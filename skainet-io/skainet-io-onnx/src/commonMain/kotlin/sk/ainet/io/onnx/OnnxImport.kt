@@ -672,6 +672,38 @@ public class OnnxToComputeGraphImporter {
                     OnnxMappedOperation(opName = "pow", type = "math")
                 }
             }
+            "LSTM" -> {
+                val hiddenSize = attributes["hidden_size"]?.ints?.firstOrNull()?.toSafeInt()
+                val direction = attributes["direction"]?.strings?.firstOrNull() ?: "forward"
+                val layout = attributes["layout"]?.ints?.firstOrNull()?.toSafeInt() ?: 0
+                val activations = attributes["activations"]?.strings
+                val defaultActivations = activations.isNullOrEmpty() ||
+                    activations.map { it.lowercase() } == listOf("sigmoid", "tanh", "tanh")
+                val hasSeqLens = inputs.getOrNull(4)?.isNotEmpty() == true
+                val hasPeepholes = inputs.getOrNull(7)?.isNotEmpty() == true
+                val supported = hiddenSize != null && direction == "forward" && layout == 0 &&
+                    defaultActivations && !hasSeqLens && !hasPeepholes &&
+                    "clip" !in attributes
+                if (supported) {
+                    OnnxLstmOperation(
+                        hiddenSize = hiddenSize!!,
+                        hasBias = inputs.getOrNull(3)?.isNotEmpty() == true,
+                        hasInitialH = inputs.getOrNull(5)?.isNotEmpty() == true,
+                        hasInitialC = inputs.getOrNull(6)?.isNotEmpty() == true,
+                    )
+                } else {
+                    OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf(
+                            "reason" to "LSTM supports direction=forward, layout=0, default " +
+                                "activations, no sequence_lens/peepholes/clip",
+                            "direction" to direction,
+                            "layout" to layout,
+                        )
+                    )
+                }
+            }
             "IF" -> OnnxPlaceholderOperation(
                 opType = opType,
                 type = "onnx",
@@ -808,6 +840,7 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxGemmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReduceMeanOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxCastOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxLstmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGatherConstOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxAxesOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReflectPadOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
@@ -1262,6 +1295,45 @@ private class OnnxAxesOperation(
                 shape = outputShape,
                 dtype = inputs.firstOrNull()?.dtype ?: "unknown",
             )
+        )
+    }
+}
+
+/**
+ * ONNX `LSTM` (opset ≥ 7), forward direction, layout 0, default activations. The executor's
+ * `onnxLstm` case implements the recurrence directly in ONNX terms: gate order i, o, f, c in
+ * `W [1, 4H, in]` / `R [1, 4H, H]`, `B [1, 8H]` = Wb ++ Rb, inputs `X [seq, batch, in]`,
+ * outputs `Y [seq, 1, batch, H]`, `Y_h`/`Y_c [1, batch, H]`. Optional inputs arrive compacted
+ * (empty names are not wired), so their presence travels as parameters.
+ */
+private class OnnxLstmOperation(
+    private val hiddenSize: Int,
+    hasBias: Boolean,
+    hasInitialH: Boolean,
+    hasInitialC: Boolean,
+) : BasePlaceholderOperation(
+    "onnxLstm",
+    mapOf(
+        "hiddenSize" to hiddenSize,
+        "hasBias" to hasBias,
+        "hasInitialH" to hasInitialH,
+        "hasInitialC" to hasInitialC,
+    ),
+    "recurrent",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val x = inputs.getOrNull(0)?.shape
+        val seq = x?.getOrNull(0)
+        val batch = x?.getOrNull(1)
+        fun spec(name: String, shape: List<Int?>?) = TensorSpec(
+            name = name,
+            shape = shape?.takeIf { dims -> dims.all { it != null } }?.filterNotNull(),
+            dtype = inputs.firstOrNull()?.dtype ?: "unknown",
+        )
+        return listOf(
+            spec("onnxLstm_Y", listOf(seq, 1, batch, hiddenSize)),
+            spec("onnxLstm_Y_h", listOf(1, batch, hiddenSize)),
+            spec("onnxLstm_Y_c", listOf(1, batch, hiddenSize)),
         )
     }
 }
