@@ -54,16 +54,19 @@ class KernelSupportMatrixTest {
         // `matmulQ6K()` from the best available provider, so the FFM kernel wins over Panama).
         Tier("native-ffm", 100, setOf("JVM"),
             setOf("Float32", "BFloat16", "Float16", "Q8_0", "Q4_0", "Q4_K", "Q6_K", "Q5_K", "Q5_1", "Q5_0")),
+        // native-jni gained the dense tier with #1275: Float32 (plain + x·Wᵀ), Float16 and
+        // BFloat16 bridge the same C kernels, so attention's QKᵀ/AV GEMMs leave the scalar path.
         Tier("native-jni", 100, setOf("Android"),
-            setOf("Q8_0", "Q4_0", "Q4_K", "Q5_K", "Q6_K", "Q5_1", "Q5_0")),
+            setOf("Float32", "BFloat16", "Float16", "Q8_0", "Q4_0", "Q4_K", "Q5_K", "Q6_K", "Q5_1", "Q5_0")),
         // native-cinterop: NativeKnKernelProvider (nativeMain) — the same C
         // kernels statically embedded into the K/N klibs (#941/#942). Linux
         // since 0.39.x; Apple (iosArm64/iosSimulatorArm64/macosArm64) since
         // #959, with runtime FEAT_DotProd dispatch on Apple (#958: A13+/
         // M-series fast path, A12 scalar-int fallback). Registration is
         // manual via installNativeKernels() — no ServiceLoader on K/N.
+        // Dense FP32 SGEMM since #722 (the same skainet_fp32_matmul the FFM tier binds).
         Tier("native-cinterop", 100, setOf("Native·linux", "Native·apple"),
-            setOf("Q8_0", "Q4_0", "Q4_K", "Q5_K", "Q6_K", "Q5_1", "Q5_0")),
+            setOf("Float32", "Q8_0", "Q4_0", "Q4_K", "Q5_K", "Q6_K", "Q5_1", "Q5_0")),
         // wasm-simd128: WasmKernelProvider (skainet-backend-wasm-simd, wasmJsMain) — the same C
         // kernels compiled by Emscripten into a SIMD128 sidecar module (SKEEP-007 Tier 1), with
         // pthreads on cross-origin-isolated pages and under Node. Installed by WasmSimd.install();

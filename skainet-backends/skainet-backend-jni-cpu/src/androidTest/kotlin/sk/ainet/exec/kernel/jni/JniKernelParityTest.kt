@@ -8,6 +8,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import sk.ainet.exec.kernel.Q4_KQ8ActivationReferenceKernel
 import sk.ainet.exec.kernel.Q6_KQ8ActivationReferenceKernel
+import sk.ainet.exec.kernel.ScalarBf16MatmulKernel
+import sk.ainet.exec.kernel.ScalarFp16MatmulKernel
+import sk.ainet.exec.kernel.ScalarMatmulKernel
 import sk.ainet.exec.kernel.ScalarQ4_0MatmulKernel
 import sk.ainet.exec.kernel.ScalarQ4_KMatmulKernel
 import sk.ainet.exec.kernel.ScalarQ5_0MatmulKernel
@@ -338,6 +341,109 @@ class JniKernelParityTest {
         JniKernels.smoke(input, output, 4)
         assertEquals(2f, output[0], 0f)
         assertEquals(8f, output[3], 0f)
+    }
+
+    // ---- Dense FP32 / FP16 / BF16 (#1275) --------------------------------------------
+    // Attention's activation × activation GEMMs. Exact-float kernels: the NEON lanes may
+    // reorder the FP32 accumulation, so parity vs the scalar reference is per-element
+    // absolute-or-relative, like q8_0/q4_0.
+
+    private fun assertDenseParity(ref: FloatArray, got: FloatArray) {
+        for (i in ref.indices) {
+            val diff = abs(ref[i] - got[i])
+            val rel = diff / (abs(ref[i]) + 1e-9f)
+            assertTrue(
+                "[$i]: scalar=${ref[i]} jni=${got[i]} diff=$diff (variant=${JniKernels.variant})",
+                diff <= 1e-4f || rel < 1e-4f,
+            )
+        }
+    }
+
+    @Test
+    fun fp32_matmul_matchesScalar_includingOffsetsAndStrides() {
+        val kernel = JniKernelProvider.matmulFp32()!!
+        val m = 5
+        val k = 37
+        val n = 9
+        val rnd = Random(11)
+        // Padded parents: A stride k+3 offset 2, B stride n+1 offset 1, C stride n+2 offset 3
+        // — the #1173 class of bug (offsets/strides silently ignored) fails these.
+        val a = FloatArray(2 + m * (k + 3)) { rnd.nextFloat() - 0.5f }
+        val b = FloatArray(1 + k * (n + 1)) { rnd.nextFloat() - 0.5f }
+        val ref = FloatArray(3 + m * (n + 2)) { -7f }
+        val got = ref.copyOf()
+
+        ScalarMatmulKernel.matmul(a, 2, k + 3, b, 1, n + 1, ref, 3, n + 2, m, n, k)
+        kernel.matmul(a, 2, k + 3, b, 1, n + 1, got, 3, n + 2, m, n, k)
+
+        assertDenseParity(ref, got)
+        assertEquals("offset prefix must stay untouched", -7f, got[0], 0f)
+    }
+
+    @Test
+    fun fp32_matmulWt_matchesScalarOnTheTransposedWeight() {
+        val kernel = JniKernelProvider.matmulFp32Wt()!!
+        val m = 3
+        val k = 40
+        val n = 7
+        val rnd = Random(13)
+        val x = FloatArray(m * k) { rnd.nextFloat() - 0.5f }
+        val w = FloatArray(n * k) { rnd.nextFloat() - 0.5f } // row-major [n, k]
+        val wT = FloatArray(k * n)
+        for (r in 0 until n) for (c in 0 until k) wT[c * n + r] = w[r * k + c]
+
+        val ref = FloatArray(m * n)
+        ScalarMatmulKernel.matmul(x, 0, k, wT, 0, n, ref, 0, n, m, n, k)
+        val got = FloatArray(m * n)
+        kernel.matmulWt(x, 0, w, 0, got, 0, m, n, k)
+
+        assertDenseParity(ref, got)
+    }
+
+    private fun packNarrow(values: FloatArray, codec: sk.ainet.lang.types.NarrowFloatCodec): ByteArray {
+        val bytes = ByteArray(values.size * 2)
+        for (i in values.indices) {
+            val bits = codec.encode(values[i])
+            bytes[i * 2] = (bits and 0xFF).toByte()
+            bytes[i * 2 + 1] = ((bits shr 8) and 0xFF).toByte()
+        }
+        return bytes
+    }
+
+    @Test
+    fun fp16_matmul_matchesTheScalarReference() {
+        val kernel = JniKernelProvider.matmulFp16()!!
+        val m = 4
+        val k = 32
+        val n = 6
+        val rnd = Random(17)
+        val a = FloatArray(m * k) { rnd.nextFloat() - 0.5f }
+        val b = packNarrow(FloatArray(k * n) { rnd.nextFloat() - 0.5f }, sk.ainet.lang.types.Fp16Codec)
+
+        val ref = FloatArray(m * n)
+        ScalarFp16MatmulKernel.matmul(a, 0, k, b, 0, n * 2, ref, 0, n, m, n, k)
+        val got = FloatArray(m * n)
+        kernel.matmul(a, 0, k, b, 0, n * 2, got, 0, n, m, n, k)
+
+        assertDenseParity(ref, got)
+    }
+
+    @Test
+    fun bf16_matmul_matchesTheScalarReference() {
+        val kernel = JniKernelProvider.matmulBf16()!!
+        val m = 4
+        val k = 32
+        val n = 6
+        val rnd = Random(19)
+        val a = FloatArray(m * k) { rnd.nextFloat() - 0.5f }
+        val b = packNarrow(FloatArray(k * n) { rnd.nextFloat() - 0.5f }, sk.ainet.lang.types.Bf16Codec)
+
+        val ref = FloatArray(m * n)
+        ScalarBf16MatmulKernel.matmul(a, 0, k, b, 0, n * 2, ref, 0, n, m, n, k)
+        val got = FloatArray(m * n)
+        kernel.matmul(a, 0, k, b, 0, n * 2, got, 0, n, m, n, k)
+
+        assertDenseParity(ref, got)
     }
 
     private companion object {

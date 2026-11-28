@@ -87,6 +87,49 @@ public object JniKernels {
     /** `skainet_smoke_double`: output[i] = 2 * input[i]. Used by the availability probe. */
     public external fun smoke(input: FloatArray, output: FloatArray, length: Int)
 
+    /**
+     * `skainet_fp32_matmul` (#1275): dense row-major FP32 SGEMM `C(m,n) = A(m,k) · B(k,n)`,
+     * strides in floats, the output block fully overwritten. NEON on arm64; threads over
+     * output rows through the shared row pool. The activation × activation GEMMs of
+     * attention (QKᵀ, AV) run here instead of the scalar Kotlin path.
+     */
+    public external fun fp32Matmul(
+        a: FloatArray, aOffset: Int, aStride: Int,
+        b: FloatArray, bOffset: Int, bStride: Int,
+        output: FloatArray, outOffset: Int, outStride: Int,
+        m: Int, n: Int, k: Int,
+    )
+
+    /**
+     * `skainet_fp32_matmul_wt` (#1275): dense `C(m,n) = X(m,k) · Wᵀ` over a row-major
+     * `[n, k]` weight — attention's `QKᵀ` shape without a transpose copy per head.
+     */
+    public external fun fp32MatmulWt(
+        x: FloatArray, xOffset: Int,
+        w: FloatArray, wOffset: Int,
+        output: FloatArray, outOffset: Int,
+        m: Int, n: Int, k: Int,
+    )
+
+    /**
+     * `skainet_fp16_matmul` (#1275): `C(m,n) = A(m,k) · B(k,n)` with B packed IEEE binary16
+     * (byte offset/stride), FP32 accumulation — whisper.cpp ships F16 GGUFs.
+     */
+    public external fun fp16Matmul(
+        a: FloatArray, aOffset: Int, aStride: Int,
+        b: ByteArray, bByteOffset: Int, bByteStride: Int,
+        output: FloatArray, outOffset: Int, outStride: Int,
+        m: Int, n: Int, k: Int,
+    )
+
+    /** `skainet_bf16_matmul` (#1275): as [fp16Matmul] with B packed BF16. */
+    public external fun bf16Matmul(
+        a: FloatArray, aOffset: Int, aStride: Int,
+        b: ByteArray, bByteOffset: Int, bByteStride: Int,
+        output: FloatArray, outOffset: Int, outStride: Int,
+        m: Int, n: Int, k: Int,
+    )
+
     public external fun q80Matmul(
         input: FloatArray, inputOffset: Int,
         weight: ByteArray, weightByteOffset: Int,
