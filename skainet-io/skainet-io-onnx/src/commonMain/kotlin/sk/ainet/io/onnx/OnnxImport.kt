@@ -73,6 +73,21 @@ public data class OnnxAttributeValue(
 )
 
 /**
+ * Options for [OnnxToComputeGraphImporter.import].
+ *
+ * [pinnedInputs] fixes a graph input to a scalar at import time, which lets control flow that
+ * depends on it fold away: Silero VAD's sample-rate branch is `If(Equal(sr, 16000))` over the
+ * *runtime* input `sr`, so pinning `sr = 16000` is what makes the `If` resolvable at import.
+ */
+public data class OnnxImportOptions(
+    val pinnedInputs: Map<String, Long> = emptyMap(),
+) {
+    public companion object {
+        public val DEFAULT: OnnxImportOptions = OnnxImportOptions()
+    }
+}
+
+/**
  * Stub importer that will map an ONNX graph view to a ComputeGraph.
  * The mapping logic will be filled in as operator support lands.
  */
@@ -84,12 +99,21 @@ public class OnnxToComputeGraphImporter {
         val tensorSpec: TensorSpec
     )
 
-    public fun import(graph: OnnxGraphView): ComputeGraph {
+    public fun import(graph: OnnxGraphView): ComputeGraph = import(graph, OnnxImportOptions.DEFAULT)
+
+    public fun import(graphView: OnnxGraphView, options: OnnxImportOptions): ComputeGraph {
+        val pinned = options.pinnedInputs.mapValues { (_, v) ->
+            OnnxConstTensor.ofLongs(emptyList(), longArrayOf(v))
+        }
+        // Inline every If whose condition folds (possibly through the pinned inputs) before
+        // the node loop sees it; the taken branch's nodes and initializers splice in.
+        val graph = inlineFoldableIfs(graphView, pinned)
+
         val computeGraph = DefaultComputeGraph()
         val producers = mutableMapOf<String, ProducedTensor>()
 
         val tensorInfo = buildTensorInfo(graph)
-        val folder = OnnxConstantFolder(graph.initializers, tensorInfo)
+        val folder = OnnxConstantFolder(graph.initializers, tensorInfo, pinned)
 
         // Add initializer-backed constant nodes first so downstream edges can connect.
         graph.initializers.values.forEach { initializer ->
@@ -182,6 +206,76 @@ public class OnnxToComputeGraphImporter {
         }
 
         return computeGraph
+    }
+
+    /**
+     * Repeatedly inlines the taken branch of every `If` whose condition is an import-time
+     * constant (an initializer, a folded chain, or a pinned input). Each pass re-runs the
+     * constant sweep, so an `If` nested inside an inlined branch resolves on the next round.
+     * An `If` whose condition stays unknown is left for the converter's loud placeholder.
+     */
+    private fun inlineFoldableIfs(
+        graph: OnnxGraphView,
+        pinned: Map<String, OnnxConstTensor>,
+    ): OnnxGraphView {
+        var current = graph
+        while (true) {
+            val folder = OnnxConstantFolder(current.initializers, buildTensorInfo(current), pinned)
+            current.nodes.forEach { folder.tryFold(it) }
+            val ifNode = current.nodes.firstOrNull { node ->
+                node.opType.uppercase() == "IF" &&
+                    folder.constant(node.inputs.getOrNull(0))?.scalarLong() != null
+            } ?: return current
+            val takeThen = folder.constant(ifNode.inputs[0])!!.scalarLong() != 0L
+            val branch = (if (takeThen) ifNode.attributes["then_branch"] else ifNode.attributes["else_branch"])
+                ?.graph
+                ?: error(
+                    "ONNX If '${ifNode.name}' is missing its ${if (takeThen) "then" else "else"}_branch subgraph"
+                )
+            current = spliceBranch(current, ifNode, branch)
+        }
+    }
+
+    /**
+     * Replaces [ifNode] with the nodes of [branch]: branch outputs take over the If node's
+     * output names, branch initializers and value infos hoist to the top level, and a branch
+     * node whose name collides with an outer node is prefixed with the If node's name.
+     * References to outer-scope values (ONNX subgraphs capture lexically) pass through.
+     */
+    private fun spliceBranch(
+        graph: OnnxGraphView,
+        ifNode: OnnxNodeView,
+        branch: onnx.GraphProto,
+    ): OnnxGraphView {
+        val rename = branch.output.map { it.name }.zip(ifNode.outputs).toMap()
+        val existingNames = graph.nodes.map { it.name }.toSet()
+        val branchNodes = branch.node.mapIndexed { idx, node ->
+            val base = node.name.ifEmpty { "${ifNode.name}_${idx}_${node.opType}" }
+            OnnxNodeView(
+                name = if (base in existingNames) "${ifNode.name}_$base" else base,
+                opType = node.opType,
+                inputs = node.input.map { rename[it] ?: it },
+                outputs = node.output.map { rename[it] ?: it },
+                attributes = node.attribute.associateBy { it.name }.mapValues { (_, attr) -> attr.toValue() },
+            )
+        }
+        val branchInits = branch.initializer.associateBy { it.name }.mapValues { (name, tensor) ->
+            OnnxTensorView(
+                name = name,
+                shape = tensor.dims,
+                dtype = TensorProto.DataType.fromValue(tensor.dataType).name ?: tensor.dataType.toString(),
+                proto = tensor,
+            )
+        }
+        val branchValueInfos = branch.valueInfo.associate { vi ->
+            val renamed = rename[vi.name] ?: vi.name
+            renamed to vi.toView().copy(name = renamed)
+        }
+        return graph.copy(
+            nodes = graph.nodes.flatMap { if (it === ifNode) branchNodes else listOf(it) },
+            initializers = graph.initializers + branchInits,
+            valueInfos = graph.valueInfos + branchValueInfos,
+        )
     }
 
     private fun ensureProducer(
@@ -578,6 +672,15 @@ public class OnnxToComputeGraphImporter {
                     OnnxMappedOperation(opName = "pow", type = "math")
                 }
             }
+            "IF" -> OnnxPlaceholderOperation(
+                opType = opType,
+                type = "onnx",
+                parameters = mapOf(
+                    "reason" to "If requires a condition that folds at import; pin the deciding " +
+                        "graph input via OnnxImportOptions(pinnedInputs) " +
+                        "(condition: '${inputs.firstOrNull() ?: ""}')",
+                )
+            )
             "CONSTANT", "SHAPE", "CONSTANTOFSHAPE", "EQUAL", "WHERE" -> OnnxPlaceholderOperation(
                 // These fold at import when their inputs are import-time constants; reaching
                 // the converter means they depend on runtime values.
