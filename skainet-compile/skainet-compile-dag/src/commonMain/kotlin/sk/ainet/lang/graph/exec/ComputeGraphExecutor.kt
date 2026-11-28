@@ -333,10 +333,17 @@ public class ComputeGraphExecutor(
                 // Shape can come from different parameter keys depending on trace source
                 val targetShape = (params["shape"] as? List<Int>)
                     ?: (params["newShape"] as? Shape)?.dimensions?.toList()
+                    ?: (params["newShape"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
                     ?: (params["outputShape"] as? List<Int>)
                     ?: (params["outputShapes"] as? List<*>)?.firstOrNull()?.let { it as? List<Int> }
                     ?: error("reshape requires 'shape' or 'newShape' parameter, got keys: ${params.keys}")
-                listOf(ops.reshape(inputs[0], Shape(targetShape.toIntArray())))
+                // ONNX semantics: 0 copies the input dim at that position, one -1 is inferred.
+                val inDims = inputs[0].shape.dimensions
+                val resolved = targetShape.mapIndexed { i, d -> if (d == 0) inDims[i] else d }
+                val known = resolved.filter { it != -1 }.fold(1) { a, b -> a * b }
+                val total = inDims.fold(1) { a, b -> a * b }
+                val finalShape = resolved.map { if (it == -1) total / known else it }
+                listOf(ops.reshape(inputs[0], Shape(finalShape.toIntArray())))
             }
             "concat", "concatenate", "cat" -> {
                 // Traces record "dim"; the ONNX importer records "axis" (possibly negative).
@@ -410,6 +417,55 @@ public class ComputeGraphExecutor(
                 val start = (params["start"] as? Number)?.toInt() ?: 0
                 val length = (params["length"] as? Number)?.toInt() ?: 1
                 listOf(ops.narrow(inputs[0], dim, start, length))
+            }
+            "onnxGatherConst" -> {
+                // Gather with a constant scalar index: narrow, then drop the axis unless the
+                // index tensor had rank 1 (ONNX keeps a size-1 axis then).
+                val axisRaw = (params["axis"] as? Number)?.toInt() ?: 0
+                val axis = if (axisRaw < 0) axisRaw + inputs[0].rank else axisRaw
+                val indexRaw = (params["index"] as? Number)?.toInt() ?: 0
+                val index = if (indexRaw < 0) indexRaw + inputs[0].shape[axis] else indexRaw
+                val narrowed = ops.narrow(inputs[0], axis, index, 1)
+                listOf(if (params["keepAxis"] == true) narrowed else ops.squeeze(narrowed, axis))
+            }
+            "onnxUnsqueeze" -> {
+                val axes = (params["axes"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+                    ?: error("onnxUnsqueeze requires 'axes'")
+                var result = inputs[0]
+                for (a in axes.sorted()) {
+                    val pos = if (a < 0) a + result.rank + 1 else a
+                    result = ops.unsqueeze(result, pos)
+                }
+                listOf(result)
+            }
+            "onnxSqueeze" -> {
+                val axes = (params["axes"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+                var result = inputs[0]
+                if (axes == null) {
+                    result = ops.squeeze(result, null)
+                } else {
+                    val norm = axes.map { if (it < 0) it + result.rank else it }.sortedDescending()
+                    for (a in norm) result = ops.squeeze(result, a)
+                }
+                listOf(result)
+            }
+            "onnxReflectPadLast" -> {
+                // Reflect padding on the last axis, edge sample excluded: left pad of p is
+                // x[.., p], …, x[.., 1]; right pad of q is x[.., L-2], …, x[.., L-1-q].
+                val left = (params["left"] as? Number)?.toInt() ?: 0
+                val right = (params["right"] as? Number)?.toInt() ?: 0
+                val x = inputs[0]
+                val dim = x.rank - 1
+                val len = x.shape[dim]
+                require(left < len && right < len) {
+                    "reflect pad ($left, $right) must be smaller than the padded axis ($len)"
+                }
+                val parts = buildList {
+                    for (i in left downTo 1) add(ops.narrow(x, dim, i, 1))
+                    add(x)
+                    for (i in 1..right) add(ops.narrow(x, dim, len - 1 - i, 1))
+                }
+                listOf(if (parts.size == 1) x else ops.concat(parts, dim))
             }
 
             // Reduction ops
