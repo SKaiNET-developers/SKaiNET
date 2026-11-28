@@ -101,6 +101,26 @@ class NormalizationDefaultParametersTest {
         assertTrained("GroupNormalization", defaults, explicit)
     }
 
+    /**
+     * Scale and shift are often created before the training context exists (loaded weights, a model built
+     * elsewhere). They must train all the same: the layer may not compute on the parameters' own ops.
+     */
+    @Test
+    fun parameters_created_on_another_context_train_like_the_training_context_s_own() {
+        val elsewhere = trainCtx()
+        val cases: List<Triple<String, Shape, (Tensor<FP32, Float>, Tensor<FP32, Float>) -> Module<FP32, Float>>> = listOf(
+            Triple("LayerNormalization", Shape(2, 3)) { g, b -> LayerNormalization(normalizedShape = intArrayOf(3), initGamma = g, initBeta = b) },
+            Triple("BatchNormalization", Shape(4, 3)) { g, b -> BatchNormalization(numFeatures = 3, initGamma = g, initBeta = b) },
+            Triple("GroupNormalization", Shape(2, 4, 3)) { g, b -> GroupNormalization(numGroups = 2, numChannels = 4, initGamma = g, initBeta = b) },
+        )
+        for ((name, shape, build) in cases) {
+            val n = shape.dimensions[1].let { if (name == "LayerNormalization") shape.dimensions.last() else it }
+            val foreign = oneStep(shape) { build(elsewhere.ones(n), elsewhere.zeros(n)) }
+            val own = oneStep(shape) { build(it.ones(n), it.zeros(n)) }
+            assertTrained("$name, parameters from another context", foreign, own)
+        }
+    }
+
     @Test
     fun default_parameters_are_declared_until_the_first_forward_and_real_after() {
         val layer = LayerNormalization<FP32, Float>(normalizedShape = intArrayOf(3))

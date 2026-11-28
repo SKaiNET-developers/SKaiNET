@@ -161,12 +161,14 @@ public class BatchNormalization<T : DType, V>(
         return if (affine) {
             var gamma = params[0].value // (C)
             var beta = params[1].value  // (C)
-            // reshape to broadcast along channel dim
+            // Reshape to broadcast along the channel dim. The reshape runs on the input's ops, not the
+            // parameters' own: a scale created on another context would otherwise be reshaped outside
+            // the tape that records this forward pass, and never receive a gradient.
             val bshape = input.shape
             if (bshape.rank >= 2) {
                 val dims = IntArray(bshape.rank) { idx -> if (idx == 1) numFeatures else 1 }
-                gamma = gamma.reshape(Shape(dims))
-                beta = beta.reshape(Shape(dims))
+                gamma = input.ops.reshape(gamma, Shape(dims))
+                beta = input.ops.reshape(beta, Shape(dims))
             }
             normalized * gamma + beta
         } else {
