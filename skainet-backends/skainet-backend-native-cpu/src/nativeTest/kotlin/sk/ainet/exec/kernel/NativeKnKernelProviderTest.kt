@@ -26,6 +26,50 @@ class NativeKnKernelProviderTest {
     fun reset() = KernelRegistry.clearForTesting()
 
     @Test
+    fun fp32_sgemm_matchesTheScalarReference() {
+        installNativeKernels()
+        val kernel = KernelRegistry.bestAvailable()!!.matmulFp32()!!
+        assertSame(NativeKnFp32MatmulKernel, kernel)
+
+        val m = 7
+        val k = 33
+        val n = 13
+        val rnd = Random(7)
+        val a = FloatArray(m * k) { rnd.nextFloat() - 0.5f }
+        val b = FloatArray(k * n) { rnd.nextFloat() - 0.5f }
+
+        val ref = FloatArray(m * n)
+        ScalarMatmulKernel.matmul(a, 0, k, b, 0, n, ref, 0, n, m, n, k)
+        val got = FloatArray(m * n)
+        kernel.matmul(a, 0, k, b, 0, n, got, 0, n, m, n, k)
+
+        for (i in ref.indices) {
+            assertTrue(abs(ref[i] - got[i]) <= 1e-4f, "fp32 sgemm [$i]: ref ${ref[i]}, got ${got[i]}")
+        }
+    }
+
+    @Test
+    fun fp32_sgemm_respectsOffsetsAndStrides() {
+        installNativeKernels()
+        val kernel = KernelRegistry.bestAvailable()!!.matmulFp32()!!
+
+        // A (2, 3) embedded in a padded buffer with stride 5 and offset 2; C likewise.
+        val a = FloatArray(2 + 2 * 5) { -99f }
+        val aVals = floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f)
+        for (r in 0 until 2) for (c in 0 until 3) a[2 + r * 5 + c] = aVals[r * 3 + c]
+        val b = floatArrayOf(1f, 0f, 0f, 1f, 1f, 1f) // (3, 2)
+        val out = FloatArray(1 + 2 * 4) { -99f }
+
+        kernel.matmul(a, 2, 5, b, 0, 2, out, 1, 4, 2, 2, 3)
+
+        // Row 0: [1*1+2*0+3*1, 1*0+2*1+3*1] = [4, 5]; row 1: [4+0+6, 0+5+6] = [10, 11].
+        assertEquals(4f, out[1]); assertEquals(5f, out[2])
+        assertEquals(10f, out[1 + 4]); assertEquals(11f, out[2 + 4])
+        assertEquals(-99f, out[0], "offset prefix must stay untouched")
+        assertEquals(-99f, out[3], "stride padding must stay untouched")
+    }
+
+    @Test
     fun installs_and_resolves_native_quant_kernels() {
         installNativeKernels()
 

@@ -43,6 +43,13 @@
 
 ### Added
 
+- **Dense FP32 matmul is accelerated on Kotlin/Native (#722).** `NativeKnKernelProvider` now serves
+  `matmulFp32()` through the statically linked C kernels (`skainet_fp32_matmul`: NEON on aarch64,
+  runtime-dispatched AVX2+FMA on x86_64) — the same routine the JVM FFM provider uses — so
+  `linuxX64`/`linuxArm64` binaries that call `installNativeKernels()` + `KernelPacks.install(...)` stop
+  running dense matmul on the scalar floor. No external BLAS needed: the kernels ship inside the klib
+  (#941), so there is no "library not installed" case to fall back from. Held to the scalar reference
+  in the native test suite, including offset/stride handling.
 - **ONNX `LSTM` nodes import and execute.** Forward direction, layout 0, default activations: the
   executor implements the opset recurrence directly in ONNX terms (gate order i, o, f, c in
   `W [1, 4H, in]`/`R [1, 4H, H]`, `B [1, 8H]` = Wb ++ Rb, optional B/initial_h/initial_c tracked by
