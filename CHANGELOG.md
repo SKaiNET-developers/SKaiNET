@@ -43,6 +43,13 @@
 
 ### Added
 
+- **ONNX `LSTM` nodes import and execute.** Forward direction, layout 0, default activations: the
+  executor implements the opset recurrence directly in ONNX terms (gate order i, o, f, c in
+  `W [1, 4H, in]`/`R [1, 4H, H]`, `B [1, 8H]` = Wb ++ Rb, optional B/initial_h/initial_c tracked by
+  presence flags since empty-named inputs are not wired), emitting `Y [seq, 1, batch, H]`, `Y_h` and
+  `Y_c`. Bidirectional/reverse, custom activations, `sequence_lens`, peepholes and `clip` keep the
+  loud placeholder. Held to an independent scalar reimplementation of the recurrence; consuming `Y_h`
+  downstream exercises the multi-output wiring (#1279).
 - **Silero VAD imports end to end through the ONNX graph importer — the #1279 gate holds.** The pinned
   upstream `silero_vad.onnx` (v6.3) imports without hand edits — `OnnxImportOptions(pinnedInputs = sr→16000)`
   folds the sample-rate `If`, the STFT padding chain folds to one reflect pad, and every remaining node

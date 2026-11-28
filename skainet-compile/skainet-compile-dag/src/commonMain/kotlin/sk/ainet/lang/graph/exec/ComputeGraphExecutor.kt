@@ -482,6 +482,57 @@ public class ComputeGraphExecutor(
                 listOf(ops.softmax(inputs[0], dim))
             }
 
+            // ONNX LSTM (forward, layout 0, default activations): gate order i, o, f, c in
+            // W [1, 4H, in] / R [1, 4H, H], B [1, 8H] = Wb ++ Rb, X [seq, batch, in] →
+            // Y [seq, 1, batch, H], Y_h and Y_c [1, batch, H]. Optional inputs arrive
+            // compacted (empty ONNX names are not wired), so presence flags are parameters.
+            "onnxLstm" -> {
+                val h = (params["hiddenSize"] as? Number)?.toInt()
+                    ?: error("onnxLstm requires 'hiddenSize'")
+                val x = inputs[0]
+                var next = 3
+                val wT = ops.transpose(ops.squeeze(inputs[1], 0))
+                val rT = ops.transpose(ops.squeeze(inputs[2], 0))
+                val bias = if (params["hasBias"] == true) {
+                    val flat = ops.squeeze(inputs[next++], 0)
+                    val wb = ops.narrow(flat, 0, 0, 4 * h)
+                    val rb = ops.narrow(flat, 0, 4 * h, 4 * h)
+                    ops.reshape(ops.add(wb, rb), Shape(1, 4 * h))
+                } else {
+                    null
+                }
+                val initH = if (params["hasInitialH"] == true) ops.squeeze(inputs[next++], 0) else null
+                val initC = if (params["hasInitialC"] == true) ops.squeeze(inputs[next], 0) else null
+
+                val seq = x.shape[0]
+                var hCur = initH
+                var cCur = initC
+                val ySlices = mutableListOf<Tensor<T, V>>()
+                for (t in 0 until seq) {
+                    val xt = ops.squeeze(ops.narrow(x, 0, t, 1), 0)
+                    var gates = ops.matmul(xt, wT)
+                    if (hCur == null || cCur == null) {
+                        // ONNX default initial state: zeros [batch, H].
+                        val zeros = ops.mulScalar(ops.narrow(gates, 1, 0, h), 0f)
+                        hCur = hCur ?: zeros
+                        cCur = cCur ?: zeros
+                    }
+                    gates = ops.add(gates, ops.matmul(hCur, rT))
+                    if (bias != null) gates = ops.add(gates, bias)
+                    val i = ops.sigmoid(ops.narrow(gates, 1, 0, h))
+                    val o = ops.sigmoid(ops.narrow(gates, 1, h, h))
+                    val f = ops.sigmoid(ops.narrow(gates, 1, 2 * h, h))
+                    val g = ops.tanh(ops.narrow(gates, 1, 3 * h, h))
+                    val c = ops.add(ops.multiply(f, cCur), ops.multiply(i, g))
+                    val hNew = ops.multiply(o, ops.tanh(c))
+                    hCur = hNew
+                    cCur = c
+                    ySlices += ops.unsqueeze(ops.unsqueeze(hNew, 0), 0)
+                }
+                val y = if (ySlices.size == 1) ySlices[0] else ops.concat(ySlices, 0)
+                listOf(y, ops.unsqueeze(hCur!!, 0), ops.unsqueeze(cCur!!, 0))
+            }
+
             // Attention
             "scaled_dot_product_attention", "scaledDotProductAttention", "sdpa" -> {
                 val causal = params["causal"] as? Boolean ?: false
