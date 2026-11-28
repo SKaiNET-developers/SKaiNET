@@ -4135,6 +4135,23 @@ public final class sk/ainet/lang/nn/reflection/Summary {
 	public static synthetic fun summary$default (Lsk/ainet/lang/nn/reflection/Summary;Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;IILjava/lang/Object;)Ljava/util/List;
 }
 
+public final class sk/ainet/lang/nn/topology/DeclaredParameterData : sk/ainet/lang/tensor/data/TensorData {
+	public fun copyToFloatArray ()[F
+	public fun get ([I)Ljava/lang/Object;
+	public fun getEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public final fun getFill ()F
+	public fun getHeapFloats ()[F
+	public fun getHeapFloatsOffset ()I
+	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getTransposeOf ()Lsk/ainet/lang/tensor/data/TensorData;
+	public fun getView ()Lsk/ainet/lang/memory/TensorView;
+	public fun set ([ILjava/lang/Object;)V
+}
+
+public final class sk/ainet/lang/nn/topology/DeclaredParameterKt {
+	public static final fun isDeclaredOnly (Lsk/ainet/lang/nn/topology/ModuleParameter;)Z
+}
+
 public final class sk/ainet/lang/nn/topology/MLP : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
 	public fun <init> ([Lsk/ainet/lang/nn/Module;Ljava/lang/String;)V
 	public synthetic fun <init> ([Lsk/ainet/lang/nn/Module;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

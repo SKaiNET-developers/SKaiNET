@@ -4,6 +4,8 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
+import sk.ainet.lang.nn.topology.declaredParameter
+import sk.ainet.lang.nn.topology.materializeDeclared
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.*
@@ -53,33 +55,10 @@ public class BatchNormalization<T : DType, V>(
     override val modules: List<Module<T, V>>
         get() = emptyList()
 
-    @Suppress("UNCHECKED_CAST")
-    private fun createOnesParameter(): Tensor<T, V> {
-        // Create a placeholder tensor - this is a minimal implementation for tests to pass
-        // In a real implementation, this would need proper tensor initialization
-        return VoidOpsTensor(
-            object : sk.ainet.lang.tensor.data.TensorData<T, V> {
-                override val shape = Shape(numFeatures)
-                override fun get(vararg indices: Int): V = 1.0f as V
-                override fun set(vararg indices: Int, value: V) {}
-            },
-            (dtype ?: Any::class) as KClass<T>
-        )
-    }
+    // Declared, not created: the layer has no context here. `forward` turns them into real tensors.
+    private fun createOnesParameter(): Tensor<T, V> = declaredParameter(Shape(numFeatures), 1f, dtype)
 
-    @Suppress("UNCHECKED_CAST")
-    private fun createZerosParameter(): Tensor<T, V> {
-        // Create a placeholder tensor - this is a minimal implementation for tests to pass
-        // In a real implementation, this would need proper tensor initialization
-        return VoidOpsTensor(
-            object : sk.ainet.lang.tensor.data.TensorData<T, V> {
-                override val shape = Shape(numFeatures)
-                override fun get(vararg indices: Int): V = 0.0f as V
-                override fun set(vararg indices: Int, value: V) {}
-            },
-            (dtype ?: Any::class) as KClass<T>
-        )
-    }
+    private fun createZerosParameter(): Tensor<T, V> = declaredParameter(Shape(numFeatures), 0f, dtype)
 
     /**
      * Set the module to training mode
@@ -97,6 +76,8 @@ public class BatchNormalization<T : DType, V>(
 
     override fun forward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> =
         sk.ainet.lang.nn.hooks.withForwardHooks(ctx, this, input) {
+            // Default scale and shift become real tensors here, before any kernel or op reads them.
+            materializeDeclared(params, ctx, input.dtype)
             // Gate behavior via execution phase. Keep legacy isTraining as fallback if needed.
             val train = ctx.inTraining
             if (train) {
