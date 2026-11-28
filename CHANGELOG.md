@@ -130,6 +130,13 @@
 
 ### Fixed
 
+- **The JVM artifact ships `native/linux-arm64/libskainet_kernels.so`.** The publish workflow's ubuntu leg
+  already cross-built the aarch64 kernels for the K/N static archive but never staged the shared library, so
+  a linux-arm64 JVM (Raspberry Pi, Qualcomm boards, Graviton) silently fell back to the ~1000× reference
+  kernel. The cross-build step now also stages and uploads the `.so` (guarded by an `objdump`/`sdot` check so
+  a featureless build fails the job, like the Apple legs), and the publish job bundles it alongside the other
+  three platforms. `NativeLibraryLoader` also stops failing mutely: a missing resource or a failed
+  `System.load` prints one `[SKaiNET]` line naming the resource path and the consequence (#1356).
 - **Imported ONNX graphs with Conv, Gemm, Concat, Split or Slice nodes now execute — and correctly.**
   The importer accepted these ops but the executor could not run them: Conv had no executor case at all
   (and 1-D convolutions were mapped as 2-D); Gemm dropped `transA`/`transB`, `alpha`/`beta` and the C bias;

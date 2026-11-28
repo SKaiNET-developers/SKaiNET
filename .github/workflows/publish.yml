@@ -121,7 +121,25 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q gcc-aarch64-linux-gnu
           ./gradlew --no-daemon --stacktrace --no-configuration-cache -PcrossArm64=true \
-            :skainet-backends:skainet-backend-native-cpu:buildNativeKernelsArm64
+            :skainet-backends:skainet-backend-native-cpu:buildNativeKernelsArm64 \
+            :skainet-backends:skainet-backend-native-cpu:packageNativeKernelsArm64
+          # #1356: the cross-built .so ships in the JVM artifact as
+          # native/linux-arm64/libskainet_kernels.so. Guard against a silently
+          # featureless build the same way the Apple leg does (#958): the
+          # dotprod dispatch body must contain sdot.
+          SO=skainet-backends/skainet-backend-native-cpu/build/native/resources/native/linux-arm64/libskainet_kernels.so
+          test -f "$SO" || { echo "linux-arm64 .so was not staged" >&2; exit 1; }
+          aarch64-linux-gnu-objdump -d "$SO" | grep -qw sdot \
+            || { echo "no sdot in linux-arm64 .so — dotprod paths missing" >&2; exit 1; }
+
+      - name: Upload linux-arm64 JVM native lib (Linux only)
+        if: matrix.arch_label == 'linux-x86_64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-linux-arm64
+          path: skainet-backends/skainet-backend-native-cpu/build/native/resources/native/linux-arm64/libskainet_kernels.so
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload K/N static archives (Linux only)
         if: matrix.arch_label == 'linux-x86_64'
@@ -226,7 +244,7 @@ jobs:
         run: |
           set -euo pipefail
           DEST="skainet-backends/skainet-backend-native-cpu/build/native/resources/native"
-          for arch in linux-x86_64 macos-arm64 windows-x86_64; do
+          for arch in linux-x86_64 linux-arm64 macos-arm64 windows-x86_64; do
             src_dir="native-artifacts/native-${arch}"
             if [ ! -d "$src_dir" ]; then
               echo "Missing native artifact for ${arch}" >&2

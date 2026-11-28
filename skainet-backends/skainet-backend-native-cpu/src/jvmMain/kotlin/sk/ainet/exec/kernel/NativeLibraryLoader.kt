@@ -60,7 +60,18 @@ internal object NativeLibraryLoader {
         val loader = NativeLibraryLoader::class.java.classLoader
             ?: ClassLoader.getSystemClassLoader()
 
-        val stream = loader.getResourceAsStream(resourcePath) ?: return false
+        // A recognized platform without the bundled lib means the FFM kernel pack is silently
+        // unavailable and packed-weight matmul degrades (#1356: the linux-arm64 case). Name the
+        // missing resource once instead of failing mutely.
+        val stream = loader.getResourceAsStream(resourcePath) ?: run {
+            println(
+                "[SKaiNET] NativeLibraryLoader: no '$resourcePath' resource in skainet-backend-native-cpu — " +
+                    "the native (FFM) kernels are unavailable and a slower provider takes over. Usual causes: " +
+                    "a platform the artifact does not bundle, an artifact predating linux-arm64 bundling " +
+                    "(#1356), or a shadow JAR that stripped the native/ resources."
+            )
+            return false
+        }
         val tmpDir: Path = Files.createTempDirectory("skainet-native-")
         tmpDir.toFile().deleteOnExit()
         val libFile = tmpDir.resolve(resourcePath.substringAfterLast('/'))
@@ -71,7 +82,13 @@ internal object NativeLibraryLoader {
             System.load(libFile.toAbsolutePath().toString())
             loadedLookup = SymbolLookup.libraryLookup(libFile, arena)
             true
-        }.getOrElse { false }
+        }.getOrElse { e ->
+            println(
+                "[SKaiNET] NativeLibraryLoader: '$resourcePath' was found but failed to load " +
+                    "(${e.message}) — the native (FFM) kernels are unavailable and a slower provider takes over."
+            )
+            false
+        }
     }
 
     private fun resolveResourcePath(): String? {
