@@ -347,4 +347,246 @@ class OnnxRealOpsExecuteTest {
 
         assertEquals("Pad", graph.nodes.first { it.id == "pad2" }.operation.name)
     }
+
+    // ── #1279 existing-op parity: Conv (1D/2D), Gemm, Concat, Split, Slice, Tanh, Pow,
+    //    ReduceMean — ops the importer accepted but the executor could not run (or ran wrong).
+
+    @Test
+    fun conv1d_importsAndExecutes() {
+        val node = NodeProto(
+            name = "conv1d0",
+            opType = "Conv",
+            input = listOf("x", "w"),
+            output = listOf("y"),
+            attribute = listOf(
+                AttributeProto(name = "kernel_shape", ints = listOf(2L)),
+                AttributeProto(name = "strides", ints = listOf(1L)),
+                AttributeProto(name = "pads", ints = listOf(0L, 0L)),
+            ),
+        )
+        val graph = importSingleNode(
+            node,
+            inputs = listOf(valueInfo("x", 1, 1, 4)),
+            initializers = listOf(floatInitializer("w", floatArrayOf(1f, 1f), 1, 1, 2)),
+        )
+
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf(
+                "x" to tensor(Shape(1, 1, 4), floatArrayOf(1f, 2f, 3f, 4f)),
+                "w" to tensor(Shape(1, 1, 2), floatArrayOf(1f, 1f)),
+            )
+        ).getValue("conv1d0")
+
+        assertEquals(listOf(1, 1, 3), result.shape.dimensions.toList())
+        assertValues(floatArrayOf(3f, 5f, 7f), result)
+    }
+
+    @Test
+    fun conv2d_importsAndExecutes() {
+        val node = NodeProto(
+            name = "conv2d0",
+            opType = "Conv",
+            input = listOf("x", "w"),
+            output = listOf("y"),
+            attribute = listOf(AttributeProto(name = "kernel_shape", ints = listOf(2L, 2L))),
+        )
+        val graph = importSingleNode(
+            node,
+            inputs = listOf(valueInfo("x", 1, 1, 2, 2)),
+            initializers = listOf(floatInitializer("w", floatArrayOf(1f, 1f, 1f, 1f), 1, 1, 2, 2)),
+        )
+
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf(
+                "x" to tensor(Shape(1, 1, 2, 2), floatArrayOf(1f, 2f, 3f, 4f)),
+                "w" to tensor(Shape(1, 1, 2, 2), floatArrayOf(1f, 1f, 1f, 1f)),
+            )
+        ).getValue("conv2d0")
+
+        assertValues(floatArrayOf(10f), result)
+    }
+
+    @Test
+    fun conv_asymmetricPads_staysPlaceholder() {
+        val node = NodeProto(
+            name = "convAsym",
+            opType = "Conv",
+            input = listOf("x", "w"),
+            output = listOf("y"),
+            attribute = listOf(AttributeProto(name = "pads", ints = listOf(1L, 0L))),
+        )
+        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 1, 1, 4)))
+
+        assertEquals("Conv", graph.nodes.first { it.id == "convAsym" }.operation.name)
+    }
+
+    @Test
+    fun gemm_transB_withBias_matchesOnnxSemantics() {
+        // Y = A · Bᵀ + C — the Silero LSTM-cell projection shape.
+        val node = NodeProto(
+            name = "gemm0",
+            opType = "Gemm",
+            input = listOf("a", "b", "c"),
+            output = listOf("y"),
+            attribute = listOf(
+                AttributeProto(name = "transB", i = 1L, type = AttributeProto.AttributeType.INT),
+                AttributeProto(name = "alpha", f = 1f, type = AttributeProto.AttributeType.FLOAT),
+                AttributeProto(name = "beta", f = 1f, type = AttributeProto.AttributeType.FLOAT),
+            ),
+        )
+        val graph = importSingleNode(
+            node,
+            inputs = listOf(valueInfo("a", 1, 3)),
+            initializers = listOf(
+                floatInitializer("b", floatArrayOf(1f, 0f, 0f, 0f, 1f, 1f), 2, 3),
+                floatInitializer("c", floatArrayOf(10f, 20f), 2),
+            ),
+        )
+
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf(
+                "a" to tensor(Shape(1, 3), floatArrayOf(1f, 2f, 3f)),
+                "b" to tensor(Shape(2, 3), floatArrayOf(1f, 0f, 0f, 0f, 1f, 1f)),
+                "c" to tensor(Shape(2), floatArrayOf(10f, 20f)),
+            )
+        ).getValue("gemm0")
+
+        // A·Bᵀ = [1, 5]; + C = [11, 25]
+        assertValues(floatArrayOf(11f, 25f), result)
+    }
+
+    @Test
+    fun concat_respectsTheAxisAttribute() {
+        val node = NodeProto(
+            name = "concat0",
+            opType = "Concat",
+            input = listOf("x1", "x2"),
+            output = listOf("y"),
+            attribute = listOf(AttributeProto(name = "axis", i = 1L, type = AttributeProto.AttributeType.INT)),
+        )
+        val graph = importSingleNode(node, inputs = listOf(valueInfo("x1", 2, 1), valueInfo("x2", 2, 1)))
+
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf(
+                "x1" to tensor(Shape(2, 1), floatArrayOf(1f, 3f)),
+                "x2" to tensor(Shape(2, 1), floatArrayOf(2f, 4f)),
+            )
+        ).getValue("concat0")
+
+        // Along axis 1 the rows interleave; along axis 0 (the old bug) this would be [1,3,2,4].
+        assertEquals(listOf(2, 2), result.shape.dimensions.toList())
+        assertValues(floatArrayOf(1f, 2f, 3f, 4f), result)
+    }
+
+    @Test
+    fun split_unequalSizes_executes() {
+        val node = NodeProto(
+            name = "split0",
+            opType = "Split",
+            input = listOf("x"),
+            output = listOf("y0", "y1"),
+            attribute = listOf(
+                AttributeProto(name = "axis", i = 1L, type = AttributeProto.AttributeType.INT),
+                AttributeProto(name = "split", ints = listOf(3L, 1L)),
+            ),
+        )
+        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 1, 4)))
+
+        // execute() surfaces the first output per node; the narrow lowering is what's under test.
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf("x" to tensor(Shape(1, 4), floatArrayOf(1f, 2f, 3f, 4f)))
+        ).getValue("split0")
+
+        assertEquals(listOf(1, 3), result.shape.dimensions.toList())
+        assertValues(floatArrayOf(1f, 2f, 3f), result)
+    }
+
+    @Test
+    fun slice_attributeForm_executes() {
+        val node = NodeProto(
+            name = "slice0",
+            opType = "Slice",
+            input = listOf("x"),
+            output = listOf("y"),
+            attribute = listOf(
+                AttributeProto(name = "starts", ints = listOf(1L)),
+                AttributeProto(name = "ends", ints = listOf(3L)),
+                AttributeProto(name = "axes", ints = listOf(1L)),
+            ),
+        )
+        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 1, 4)))
+
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf("x" to tensor(Shape(1, 4), floatArrayOf(1f, 2f, 3f, 4f)))
+        ).getValue("slice0")
+
+        assertEquals(listOf(1, 2), result.shape.dimensions.toList())
+        assertValues(floatArrayOf(2f, 3f), result)
+    }
+
+    @Test
+    fun tanh_importsAndExecutes() {
+        val node = NodeProto(name = "tanh0", opType = "Tanh", input = listOf("x"), output = listOf("y"))
+        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 1, 3)))
+
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf("x" to tensor(Shape(1, 3), floatArrayOf(-1f, 0f, 1f)))
+        ).getValue("tanh0")
+
+        assertValues(floatArrayOf(kotlin.math.tanh(-1f), 0f, kotlin.math.tanh(1f)), result)
+    }
+
+    @Test
+    fun pow_importsAndExecutes() {
+        val node = NodeProto(name = "pow0", opType = "Pow", input = listOf("x", "e"), output = listOf("y"))
+        val graph = importSingleNode(
+            node,
+            inputs = listOf(valueInfo("x", 1, 3)),
+            initializers = listOf(floatInitializer("e", floatArrayOf(2f, 2f, 2f), 1, 3)),
+        )
+
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf(
+                "x" to tensor(Shape(1, 3), floatArrayOf(2f, 3f, 4f)),
+                "e" to tensor(Shape(1, 3), floatArrayOf(2f, 2f, 2f)),
+            )
+        ).getValue("pow0")
+
+        assertValues(floatArrayOf(4f, 9f, 16f), result)
+    }
+
+    @Test
+    fun reduceMean_singleAxis_noKeepdims_executes() {
+        val node = NodeProto(
+            name = "rmean0",
+            opType = "ReduceMean",
+            input = listOf("x"),
+            output = listOf("y"),
+            attribute = listOf(
+                AttributeProto(name = "axes", ints = listOf(1L)),
+                AttributeProto(name = "keepdims", i = 0L, type = AttributeProto.AttributeType.INT),
+            ),
+        )
+        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 2, 3)))
+
+        val result = ComputeGraphExecutor(graph, ops).execute<FP32, Float>(
+            mapOf("x" to tensor(Shape(2, 3), floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f)))
+        ).getValue("rmean0")
+
+        assertValues(floatArrayOf(2f, 5f), result)
+    }
+
+    @Test
+    fun reduceMean_keepdims_staysPlaceholder() {
+        val node = NodeProto(
+            name = "rmean1",
+            opType = "ReduceMean",
+            input = listOf("x"),
+            output = listOf("y"),
+            attribute = listOf(AttributeProto(name = "axes", ints = listOf(1L))),
+        )
+        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 2, 3)))
+
+        assertEquals("ReduceMean", graph.nodes.first { it.id == "rmean1" }.operation.name)
+    }
 }

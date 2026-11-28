@@ -162,6 +162,7 @@ public class ComputeGraphExecutor(
             "gelu" -> listOf(ops.gelu(inputs[0], params["approximate"] as? Boolean ?: true))
             "erf" -> listOf(ops.erf(inputs[0]))
             "sigmoid" -> listOf(ops.sigmoid(inputs[0]))
+            "tanh" -> listOf(ops.tanh(inputs[0]))
             "exp" -> listOf(ops.exp(inputs[0]))
             "expm1" -> listOf(ops.expm1(inputs[0]))
             "sqrt" -> listOf(ops.sqrt(inputs[0]))
@@ -202,7 +203,38 @@ public class ComputeGraphExecutor(
                 listOf(ops.add(ops.multiply(normalized, scale), bias))
             }
 
-            // Convolution ops
+            // Convolution ops (weight and bias arrive as inputs 1 and 2)
+            "conv1d" -> listOf(
+                ops.conv1d(
+                    input = inputs[0],
+                    weight = inputs[1],
+                    bias = inputs.getOrNull(2),
+                    stride = (params["stride"] as? Number)?.toInt() ?: 1,
+                    padding = (params["padding"] as? Number)?.toInt() ?: 0,
+                    dilation = (params["dilation"] as? Number)?.toInt() ?: 1,
+                    groups = (params["groups"] as? Number)?.toInt() ?: 1,
+                )
+            )
+            "conv2d" -> {
+                // Conv2dOperation carries ONNX-style list parameters; pads are symmetric
+                // ([hb, wb, he, we] with begins == ends, enforced at import).
+                fun intList(key: String): List<Int>? =
+                    (params[key] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+                val strides = intList("strides")
+                val pads = intList("pads")
+                val dilations = intList("dilations")
+                listOf(
+                    ops.conv2d(
+                        input = inputs[0],
+                        weight = inputs[1],
+                        bias = inputs.getOrNull(2),
+                        stride = (strides?.getOrNull(0) ?: 1) to (strides?.getOrNull(1) ?: 1),
+                        padding = (pads?.getOrNull(0) ?: 0) to (pads?.getOrNull(1) ?: 0),
+                        dilation = (dilations?.getOrNull(0) ?: 1) to (dilations?.getOrNull(1) ?: 1),
+                        groups = (params["groups"] as? Number)?.toInt() ?: 1,
+                    )
+                )
+            }
             "convTranspose1d" -> listOf(
                 ops.convTranspose1d(
                     input = inputs[0],
@@ -238,6 +270,12 @@ public class ComputeGraphExecutor(
                 if (inputs.size >= 2) listOf(ops.divide(inputs[1], inputs[0]))
                 else listOf(ops.divide(inputs[0], inputs[0])) // fallback: x/x = 1
             }
+            "pow" -> listOf(ops.pow(inputs[0], inputs[1]))
+            "powScalar" -> {
+                val exponent = (params["exponent"] as? Number)
+                    ?: error("powScalar requires 'exponent' parameter")
+                listOf(ops.powScalar(inputs[0], exponent))
+            }
 
             // Scalar ops (unary with scalar parameter)
             "addScalar", "scalar_add" -> {
@@ -252,6 +290,23 @@ public class ComputeGraphExecutor(
                 val a = if (transposeA) ops.transpose(inputs[0]) else inputs[0]
                 val b = if (transposeB) ops.transpose(inputs[1]) else inputs[1]
                 listOf(ops.matmul(a, b))
+            }
+            "onnxGemm" -> {
+                // ONNX Gemm: Y = alpha * A' * B' + beta * C, C unidirectionally broadcast.
+                val a = if (params["transA"] == true) ops.transpose(inputs[0]) else inputs[0]
+                val b = if (params["transB"] == true) ops.transpose(inputs[1]) else inputs[1]
+                val alpha = (params["alpha"] as? Number)?.toFloat() ?: 1f
+                val beta = (params["beta"] as? Number)?.toFloat() ?: 1f
+                var y = ops.matmul(a, b)
+                if (alpha != 1f) y = ops.mulScalar(y, alpha)
+                val c = inputs.getOrNull(2)
+                if (c != null && beta != 0f) {
+                    var bias = if (beta != 1f) ops.mulScalar(c, beta) else c
+                    // Broadcast a rank-1 C of length N over the rows of [M, N].
+                    if (bias.rank == 1) bias = ops.reshape(bias, Shape(1, bias.shape[0]))
+                    y = ops.add(y, bias)
+                }
+                listOf(y)
             }
 
             // Shape ops
@@ -284,15 +339,63 @@ public class ComputeGraphExecutor(
                 listOf(ops.reshape(inputs[0], Shape(targetShape.toIntArray())))
             }
             "concat", "concatenate", "cat" -> {
-                val dim = params["dim"] as? Int ?: 0
+                // Traces record "dim"; the ONNX importer records "axis" (possibly negative).
+                val raw = (params["dim"] as? Number)?.toInt()
+                    ?: (params["axis"] as? Number)?.toInt()
+                    ?: 0
+                val dim = if (raw < 0) raw + inputs[0].rank else raw
                 listOf(ops.concat(inputs, dim))
             }
             "split", "chunk" -> {
-                val splitSize = (params["splitSize"] as? Number)?.toInt()
-                    ?: (params["split_size"] as? Number)?.toInt()
-                    ?: error("split requires 'splitSize' parameter")
-                val dim = (params["dim"] as? Number)?.toInt() ?: 0
-                ops.split(inputs[0], splitSize, dim)
+                val rawDim = (params["dim"] as? Number)?.toInt()
+                    ?: (params["axis"] as? Number)?.toInt()
+                    ?: 0
+                val dim = if (rawDim < 0) rawDim + inputs[0].rank else rawDim
+                val sizes = (params["split"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+                when {
+                    // ONNX per-output sizes: equal sizes map to split, unequal to narrows.
+                    !sizes.isNullOrEmpty() -> {
+                        if (sizes.all { it == sizes[0] } && sizes[0] * sizes.size == inputs[0].shape[dim]) {
+                            ops.split(inputs[0], sizes[0], dim)
+                        } else {
+                            var start = 0
+                            sizes.map { length ->
+                                val part = ops.narrow(inputs[0], dim, start, length)
+                                start += length
+                                part
+                            }
+                        }
+                    }
+                    else -> {
+                        val splitSize = (params["splitSize"] as? Number)?.toInt()
+                            ?: (params["split_size"] as? Number)?.toInt()
+                            ?: error("split requires 'splitSize' or 'split' parameter")
+                        ops.split(inputs[0], splitSize, dim)
+                    }
+                }
+            }
+            "slice" -> {
+                // ONNX Slice with import-time starts/ends/axes, lowered to narrows (step 1 only).
+                fun intList(key: String): List<Int>? =
+                    (params[key] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+                val starts = intList("starts") ?: error("slice requires 'starts' parameter")
+                val ends = intList("ends") ?: error("slice requires 'ends' parameter")
+                val axes = intList("axes") ?: starts.indices.toList()
+                val steps = intList("steps")
+                require(steps == null || steps.all { it == 1 }) {
+                    "slice supports step 1 only, got $steps"
+                }
+                var result = inputs[0]
+                axes.forEachIndexed { idx, axisRaw ->
+                    val axis = if (axisRaw < 0) axisRaw + result.rank else axisRaw
+                    val dimSize = result.shape[axis]
+                    val start = (starts[idx].let { if (it < 0) it + dimSize else it })
+                        .coerceIn(0, dimSize)
+                    val end = (ends[idx].let { if (it < 0) it + dimSize else it })
+                        .coerceIn(0, dimSize)
+                    result = ops.narrow(result, axis, start, (end - start).coerceAtLeast(0))
+                }
+                listOf(result)
             }
             "squeeze" -> {
                 val dim = (params["dim"] as? Number)?.toInt()
