@@ -43,6 +43,13 @@
 
 ### Added
 
+- **ONNX `If` with an import-time-constant condition inlines the taken branch.** The condition may be
+  an initializer, a folded chain, or — new — a *pinned input*: `OnnxImportOptions(pinnedInputs)` fixes a
+  graph input to a scalar at import, which is what resolves Silero VAD's sample-rate branch
+  (`If(Equal(sr, 16000))` over the runtime input `sr`). The taken branch's nodes splice in (outputs take
+  over the If node's names, colliding node names get prefixed), its initializers and value infos hoist to
+  the top level, and nested `If`s resolve iteratively. An `If` whose condition stays unknown keeps the
+  loud placeholder, naming the condition and the pinning option (#1279).
 - **The ONNX importer folds constants at import and understands the shape/dtype ops around them.**
   A new import-time constant folder (seeded from initializers and `Constant` nodes) evaluates
   `Shape`, `ConstantOfShape`, `Concat`, `Reshape`, `Slice` (any step, ±), `Transpose`, `Cast`,
