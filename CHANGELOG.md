@@ -96,6 +96,17 @@
 
 ### Fixed
 
+- **Imported ONNX graphs with Conv, Gemm, Concat, Split or Slice nodes now execute — and correctly.**
+  The importer accepted these ops but the executor could not run them: Conv had no executor case at all
+  (and 1-D convolutions were mapped as 2-D); Gemm dropped `transA`/`transB`, `alpha`/`beta` and the C bias;
+  Concat always ran on axis 0 whatever the `axis` attribute said; Split and Slice threw. Conv now dispatches
+  to `conv1d`/`conv2d` by spatial rank (asymmetric pads and `auto_pad` fail loudly), Gemm maps to a dedicated
+  `onnxGemm` with full semantics, Concat/Split honor their axis (negative axes normalized, unequal split
+  sizes lower to `narrow`), and Slice lowers to `narrow` chains. Tanh, Pow, Sqrt and single-axis
+  `keepdims=0` ReduceMean gain converters; attribute decoding is type-aware, so an explicit `transB = 0`
+  or `keepdims = 0` is no longer indistinguishable from an absent attribute, and a symbolic (`dim_param`)
+  dimension no longer silently shrinks a value-info shape's rank. Groundwork for the Silero VAD import
+  gate (#1279).
 - **Q2_K and Q3_K dequantization now matches llama.cpp — every value was wrong before.** The Q2_K decoder read
   `d`/`dmin` from the start of the block (they are stored at the end, after `scales[16]` and `qs[64]`), took the
   scale from the wrong nibble, divided by 15 and walked the quants in the wrong order; Q3_K additionally unpacked

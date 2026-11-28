@@ -66,7 +66,10 @@ public data class OnnxAttributeValue(
     val ints: List<Long> = emptyList(),
     val floats: List<Float> = emptyList(),
     val strings: List<String> = emptyList(),
-    val tensor: TensorProto? = null
+    val tensor: TensorProto? = null,
+    /** Subgraph attribute (ONNX `If`'s then/else branches); null for every other attribute. */
+    val graph: onnx.GraphProto? = null,
+    val graphs: List<onnx.GraphProto> = emptyList(),
 )
 
 /**
@@ -235,15 +238,52 @@ public class OnnxToComputeGraphImporter {
         val upper = opType.uppercase()
         val attrInts = { key: String -> attributes[key]?.ints?.map { it.toSafeInt() } }
         return when (upper) {
-            "CONV" -> Conv2dOperation<DType, Any>(
-                parameters = buildMap {
-                    attrInts("strides")?.let { put("strides", it) }
-                    attrInts("pads")?.let { put("pads", it) }
-                    attrInts("dilations")?.let { put("dilations", it) }
-                    attributes["group"]?.ints?.firstOrNull()?.toSafeInt()?.let { put("groups", it) }
-                    attrInts("kernel_shape")?.let { put("kernelShape", it) }
+            "CONV" -> {
+                val strides = attrInts("strides")
+                val pads = attrInts("pads")
+                val dilations = attrInts("dilations")
+                val group = attributes["group"]?.ints?.firstOrNull()?.toSafeInt() ?: 1
+                val kernel = attrInts("kernel_shape")
+                val autoPad = attributes["auto_pad"]?.strings?.firstOrNull() ?: "NOTSET"
+                // ONNX pads are [*_begins..., *_ends...]; SKaiNET convs take one symmetric
+                // padding per axis, so asymmetric pads keep the placeholder (same rule as
+                // ConvTranspose below).
+                val spatialRank = kernel?.size
+                    ?: strides?.size
+                    ?: dilations?.size
+                    ?: pads?.let { it.size / 2 }
+                    ?: inputs.getOrNull(1)?.takeIf { it.isNotEmpty() }
+                        ?.let { initializers[it]?.shape?.size?.minus(2) }
+                val symmetricPads = pads == null ||
+                    (pads.size % 2 == 0 &&
+                        (0 until pads.size / 2).all { pads[it] == pads[it + pads.size / 2] })
+                when {
+                    autoPad != "NOTSET" || !symmetricPads -> OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf(
+                            "reason" to "Conv supports auto_pad=NOTSET with symmetric pads",
+                            "autoPad" to autoPad,
+                            "pads" to (pads ?: emptyList<Int>()),
+                        )
+                    )
+                    spatialRank == 1 -> OnnxConv1dOperation(
+                        stride = strides?.get(0) ?: 1,
+                        padding = pads?.get(0) ?: 0,
+                        dilation = dilations?.get(0) ?: 1,
+                        groups = group,
+                    )
+                    else -> Conv2dOperation<DType, Any>(
+                        parameters = buildMap {
+                            strides?.let { put("strides", it) }
+                            pads?.let { put("pads", it) }
+                            dilations?.let { put("dilations", it) }
+                            put("groups", group)
+                            kernel?.let { put("kernelShape", it) }
+                        }
+                    )
                 }
-            )
+            }
             "CONVTRANSPOSE" -> {
                 // ONNX weight layout equals TensorOps.convTranspose{1,2}d ([C_in, C_out/groups, k...]).
                 // ONNX pads are [*_begins..., *_ends...] per spatial axis while SKaiNET takes one
@@ -360,7 +400,34 @@ public class OnnxToComputeGraphImporter {
             "DIV" -> DivideOperation<DType, Any>()
             "SUB" -> SubtractOperation<DType, Any>()
             "MATMUL" -> MatmulOperation<DType, Any>()
-            "GEMM" -> MatmulOperation<DType, Any>(parameters = mapOf("onnxGemm" to true))
+            "GEMM" -> OnnxGemmOperation(
+                transA = (attributes["transA"]?.ints?.firstOrNull()?.toSafeInt() ?: 0) == 1,
+                transB = (attributes["transB"]?.ints?.firstOrNull()?.toSafeInt() ?: 0) == 1,
+                alpha = attributes["alpha"]?.floats?.firstOrNull() ?: 1f,
+                beta = attributes["beta"]?.floats?.firstOrNull() ?: 1f,
+            )
+            "TANH" -> OnnxMappedOperation(opName = "tanh", type = "activation")
+            "SQRT" -> OnnxMappedOperation(opName = "sqrt", type = "math")
+            "POW" -> OnnxMappedOperation(opName = "pow", type = "math")
+            "REDUCEMEAN" -> {
+                // Opset <= 17 carries axes as an attribute. keepdims defaults to 1; SKaiNET's
+                // mean drops the reduced axis, so only the keepdims=0 single-axis form maps.
+                val axes = attrInts("axes")
+                val keepdims = attributes["keepdims"]?.ints?.firstOrNull()?.toSafeInt() ?: 1
+                if (axes?.size == 1 && keepdims == 0 && inputs.size == 1) {
+                    OnnxReduceMeanOperation(dim = axes[0])
+                } else {
+                    OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf(
+                            "reason" to "ReduceMean supports a single `axes` attribute entry with keepdims=0",
+                            "axes" to (axes ?: emptyList<Int>()),
+                            "keepdims" to keepdims,
+                        )
+                    )
+                }
+            }
             "MAXPOOL" -> MaxPool2dOperation<DType, Any>(
                 parameters = attrInts("kernel_shape")?.let { mapOf("kernelShape" to it) } ?: emptyMap()
             )
@@ -468,6 +535,9 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxPadOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxConvTranspose1dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxConvTranspose2dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxConv1dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxGemmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxReduceMeanOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is Conv2dOperation<*, *> -> inputs.firstOrNull()?.shape
         is MaxPool2dOperation<*, *> -> inputs.firstOrNull()?.shape
         is Upsample2dOperation<*, *> -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
@@ -494,24 +564,37 @@ private fun broadcastShape(shapes: List<List<Int>?>): List<Int>? {
 
 private fun AttributeProto.toValue(): OnnxAttributeValue = OnnxAttributeValue(
     name = name,
-    ints = when {
-        ints.isNotEmpty() -> ints
-        i != 0L -> listOf(i)
+    // The `type` field is authoritative since IR v3: an explicit scalar 0 is a present value
+    // (`transB = 0`, `keepdims = 0`), which the old nonzero heuristic could not represent.
+    // Untyped attributes (type UNDEFINED, ancient writers) keep the presence heuristic.
+    ints = when (type) {
+        AttributeProto.AttributeType.INT -> listOf(i)
+        AttributeProto.AttributeType.INTS -> ints
+        AttributeProto.AttributeType.UNDEFINED ->
+            if (ints.isNotEmpty()) ints else if (i != 0L) listOf(i) else emptyList()
         else -> emptyList()
     },
-    floats = when {
-        floats.isNotEmpty() -> floats
-        f != 0f -> listOf(f)
+    floats = when (type) {
+        AttributeProto.AttributeType.FLOAT -> listOf(f)
+        AttributeProto.AttributeType.FLOATS -> floats
+        AttributeProto.AttributeType.UNDEFINED ->
+            if (floats.isNotEmpty()) floats else if (f != 0f) listOf(f) else emptyList()
         else -> emptyList()
     },
     strings = if (s.array.isNotEmpty()) listOf(s.array.decodeToString()) else strings.map { it.array.decodeToString() },
-    tensor = if (t != null && t != TensorProto.defaultInstance) t else null
+    tensor = if (t != null && t != TensorProto.defaultInstance) t else null,
+    graph = g,
+    graphs = graphs,
 )
 
 private fun ValueInfoProto.toView(): OnnxValueInfoView = OnnxValueInfoView(
     name = name,
-    shape = type?.tensorType?.shape?.dim?.mapNotNull { dim ->
-        dim.dimValue?.toSafeInt()
+    // A symbolic (`dim_param`) or zero dim means the dimension is unknown. Dropping just that
+    // dim would silently shrink the rank, so the whole shape becomes null instead and the
+    // importer falls back to op shape inference.
+    shape = type?.tensorType?.shape?.dim?.let { dims ->
+        val resolved = dims.map { d -> d.dimValue?.takeIf { it > 0L }?.toSafeInt() }
+        if (resolved.any { it == null }) null else resolved.filterNotNull()
     },
     dtype = type?.tensorType?.elemType?.let { TensorProto.DataType.fromValue(it).name }
 )
@@ -614,6 +697,104 @@ private class OnnxPadOperation(
         return listOf(
             TensorSpec(
                 name = "pad2d_output",
+                shape = outputShape,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown"
+            )
+        )
+    }
+}
+
+/**
+ * ONNX `Conv` (1D) mapped to SKaiNET `conv1d` over NCL input. Output length is
+ * `(in + 2 * padding - dilation * (k - 1) - 1) / stride + 1`.
+ */
+private class OnnxConv1dOperation(
+    private val stride: Int,
+    private val padding: Int,
+    private val dilation: Int,
+    private val groups: Int,
+) : BasePlaceholderOperation(
+    "conv1d",
+    mapOf(
+        "stride" to stride,
+        "padding" to padding,
+        "dilation" to dilation,
+        "groups" to groups,
+    ),
+    "convolution",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val x = inputs.getOrNull(0)?.shape
+        val w = inputs.getOrNull(1)?.shape
+        val outputShape = if (x != null && w != null && x.size == 3 && w.size == 3) {
+            listOf(
+                x[0],
+                w[0],
+                (x[2] + 2 * padding - dilation * (w[2] - 1) - 1) / stride + 1,
+            )
+        } else {
+            null
+        }
+        return listOf(
+            TensorSpec(
+                name = "conv1d_output",
+                shape = outputShape,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown"
+            )
+        )
+    }
+}
+
+/**
+ * ONNX `Gemm`: `Y = alpha * A' * B' + beta * C` with per-operand transpose flags and a
+ * unidirectionally broadcast optional C. Executed by the `onnxGemm` executor case.
+ */
+private class OnnxGemmOperation(
+    private val transA: Boolean,
+    private val transB: Boolean,
+    alpha: Float,
+    beta: Float,
+) : BasePlaceholderOperation(
+    "onnxGemm",
+    mapOf(
+        "transA" to transA,
+        "transB" to transB,
+        "alpha" to alpha,
+        "beta" to beta,
+    ),
+    "linear",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val a = inputs.getOrNull(0)?.shape
+        val b = inputs.getOrNull(1)?.shape
+        val outputShape = if (a != null && b != null && a.size == 2 && b.size == 2) {
+            listOf(if (transA) a[1] else a[0], if (transB) b[0] else b[1])
+        } else {
+            null
+        }
+        return listOf(
+            TensorSpec(
+                name = "onnxGemm_output",
+                shape = outputShape,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown"
+            )
+        )
+    }
+}
+
+/** ONNX `ReduceMean` (single axis, keepdims=0) mapped to SKaiNET `mean(dim)`. */
+private class OnnxReduceMeanOperation(
+    private val dim: Int,
+) : BasePlaceholderOperation("mean", mapOf("dim" to dim), "reduction") {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val inputShape = inputs.firstOrNull()?.shape
+        val outputShape = inputShape?.let { shape ->
+            val axis = if (dim < 0) dim + shape.size else dim
+            shape.filterIndexed { idx, _ -> idx != axis }
+        }
+        return listOf(
+            TensorSpec(
+                name = "mean_output",
                 shape = outputShape,
                 dtype = inputs.firstOrNull()?.dtype ?: "unknown"
             )
