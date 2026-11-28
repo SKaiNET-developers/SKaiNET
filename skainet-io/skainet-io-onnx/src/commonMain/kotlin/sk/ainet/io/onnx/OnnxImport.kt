@@ -89,6 +89,7 @@ public class OnnxToComputeGraphImporter {
         val producers = mutableMapOf<String, ProducedTensor>()
 
         val tensorInfo = buildTensorInfo(graph)
+        val folder = OnnxConstantFolder(graph.initializers, tensorInfo)
 
         // Add initializer-backed constant nodes first so downstream edges can connect.
         graph.initializers.values.forEach { initializer ->
@@ -119,9 +120,13 @@ public class OnnxToComputeGraphImporter {
             producers[input.name] = ProducedTensor(node, 0, spec)
         }
 
-        // Map each ONNX node to a ComputeGraph node and wire edges.
+        // Map each ONNX node to a ComputeGraph node and wire edges. A node whose inputs are
+        // all import-time constants folds away entirely (shape math, Constant chains); its
+        // value surfaces again only if a runtime op consumes it, as a synthetic initializer
+        // (see ensureProducer).
         graph.nodes.forEach { nodeView ->
-            val op = nodeView.toOperation(graph.initializers)
+            if (folder.tryFold(nodeView)) return@forEach
+            val op = nodeView.toOperation(graph.initializers, folder)
 
             // Ops like Clip/Pad fold their trailing initializer inputs (min/max, pads) into
             // parameters at import time — only the data input stays wired.
@@ -133,7 +138,7 @@ public class OnnxToComputeGraphImporter {
 
             val inputSpecs = nodeInputs.mapNotNull { inputName ->
                 if (inputName.isEmpty()) return@mapNotNull null
-                val produced = ensureProducer(inputName, tensorInfo, computeGraph, producers)
+                val produced = ensureProducer(inputName, tensorInfo, computeGraph, producers, folder)
                 produced.tensorSpec
             }
 
@@ -157,7 +162,7 @@ public class OnnxToComputeGraphImporter {
             // Wire edges now that we have a concrete destination.
             nodeInputs.forEachIndexed { inputIdx, inputName ->
                 if (inputName.isEmpty()) return@forEachIndexed
-                val produced = ensureProducer(inputName, tensorInfo, computeGraph, producers)
+                val produced = ensureProducer(inputName, tensorInfo, computeGraph, producers, folder)
                 computeGraph.addEdge(
                     GraphEdge(
                         id = "${produced.node.id}->${graphNode.id}[$inputIdx]",
@@ -183,9 +188,32 @@ public class OnnxToComputeGraphImporter {
         inputName: String,
         tensorInfo: Map<String, OnnxValueInfoView>,
         computeGraph: DefaultComputeGraph,
-        producers: MutableMap<String, ProducedTensor>
+        producers: MutableMap<String, ProducedTensor>,
+        folder: OnnxConstantFolder? = null,
     ): ProducedTensor {
         producers[inputName]?.let { return it }
+        // A folded constant consumed by a runtime op surfaces as a synthetic initializer, so
+        // the regular weight-materialization path (metadata["initializer"]) can deliver it.
+        folder?.constant(inputName)?.let { const ->
+            val proto = const.toProto(inputName)
+            val spec = TensorSpec(
+                name = inputName,
+                shape = const.dims,
+                dtype = if (const.isInt) "INT64" else "FLOAT",
+                metadata = mapOf("initializer" to true),
+            )
+            val node = GraphNode(
+                id = "init_$inputName",
+                operation = InitializerOperation(inputName),
+                inputs = emptyList(),
+                outputs = listOf(spec),
+                metadata = mapOf("initializer" to proto, "foldedConstant" to true)
+            )
+            computeGraph.addNode(node)
+            val produced = ProducedTensor(node, 0, spec)
+            producers[inputName] = produced
+            return produced
+        }
         val spec = tensorInfo[inputName]?.toTensorSpec()
             ?: TensorSpec(name = inputName, shape = null, dtype = "unknown")
         val node = GraphNode(
@@ -220,7 +248,10 @@ public class OnnxToComputeGraphImporter {
         outputIndex: Int
     ): TensorSpec {
         val info = tensorInfo[outputName]
-        val dtype = info?.dtype
+        // A cast's own target wins: the value-info (or the input spec) carries the ONNX
+        // spelling ("FLOAT"), which the executor's dtype lookup does not know.
+        val dtype = (op as? OnnxCastOperation)?.targetDtype
+            ?: info?.dtype
             ?: inputSpecs.firstOrNull()?.dtype
             ?: op.parameters["dtype"] as? String
             ?: "unknown"
@@ -234,9 +265,16 @@ public class OnnxToComputeGraphImporter {
         )
     }
 
-    private fun OnnxNodeView.toOperation(initializers: Map<String, OnnxTensorView>): Operation {
+    private fun OnnxNodeView.toOperation(
+        initializers: Map<String, OnnxTensorView>,
+        folder: OnnxConstantFolder,
+    ): Operation {
         val upper = opType.uppercase()
         val attrInts = { key: String -> attributes[key]?.ints?.map { it.toSafeInt() } }
+        /** Axes/sizes that arrive as an attribute (opset < 13) or as a constant input (13+). */
+        val attrOrConstInputInts = { key: String, inputIdx: Int ->
+            attrInts(key) ?: folder.constant(inputs.getOrNull(inputIdx))?.intList()
+        }
         return when (upper) {
             "CONV" -> {
                 val strides = attrInts("strides")
@@ -370,25 +408,32 @@ public class OnnxToComputeGraphImporter {
                 }
             }
             "PAD" -> {
-                // Only the form pad2d covers: constant mode, zero fill, 4D input with no
-                // batch/channel padding. pads order (4D): [Nb, Cb, Hb, Wb, Ne, Ce, He, We].
+                // Constant mode: only the pad2d form (zero fill, 4D, spatial-only pads,
+                // order [Nb, Cb, Hb, Wb, Ne, Ce, He, We]). Reflect mode: last-axis-only pads
+                // (Silero's STFT context padding) — any other axis keeps the placeholder.
                 val mode = attributes["mode"]?.strings?.firstOrNull() ?: "constant"
                 val pads = attrInts("pads")
-                    ?: inputs.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { initializers[it]?.intListOrNull() }
+                    ?: folder.constant(inputs.getOrNull(1))?.intList()
                 val constantValue = attributes["value"]?.floats?.firstOrNull()
                     ?: resolveScalarFloatInitializer(inputs.getOrNull(2), initializers)
                     ?: 0f
-                if (mode == "constant" && constantValue == 0f &&
-                    pads != null && pads.size == 8 &&
-                    pads[0] == 0 && pads[1] == 0 && pads[4] == 0 && pads[5] == 0
-                ) {
-                    OnnxPadOperation(padTop = pads[2], padLeft = pads[3], padBottom = pads[6], padRight = pads[7])
-                } else {
-                    OnnxPlaceholderOperation(
+                val rank = pads?.size?.div(2) ?: 0
+                val lastAxisOnly = pads != null && pads.size % 2 == 0 &&
+                    (0 until rank - 1).all { pads[it] == 0 } &&
+                    (rank until 2 * rank - 1).all { pads[it] == 0 }
+                when {
+                    mode == "constant" && constantValue == 0f &&
+                        pads != null && pads.size == 8 &&
+                        pads[0] == 0 && pads[1] == 0 && pads[4] == 0 && pads[5] == 0 ->
+                        OnnxPadOperation(padTop = pads[2], padLeft = pads[3], padBottom = pads[6], padRight = pads[7])
+                    mode == "reflect" && pads != null && lastAxisOnly ->
+                        OnnxReflectPadOperation(left = pads[rank - 1], right = pads[2 * rank - 1])
+                    else -> OnnxPlaceholderOperation(
                         opType = opType,
                         type = "onnx",
                         parameters = mapOf(
-                            "reason" to "Pad supports constant mode with zero value and 4D spatial-only pads",
+                            "reason" to "Pad supports constant mode (zero value, 4D spatial-only pads) " +
+                                "or reflect mode on the last axis",
                             "mode" to mode,
                             "pads" to (pads ?: emptyList<Int>()),
                         )
@@ -408,7 +453,6 @@ public class OnnxToComputeGraphImporter {
             )
             "TANH" -> OnnxMappedOperation(opName = "tanh", type = "activation")
             "SQRT" -> OnnxMappedOperation(opName = "sqrt", type = "math")
-            "POW" -> OnnxMappedOperation(opName = "pow", type = "math")
             "REDUCEMEAN" -> {
                 // Opset <= 17 carries axes as an attribute. keepdims defaults to 1; SKaiNET's
                 // mean drops the reduced axis, so only the keepdims=0 single-axis form maps.
@@ -434,8 +478,115 @@ public class OnnxToComputeGraphImporter {
             "UPSAMPLE", "RESIZE" -> Upsample2dOperation<DType, Any>(
                 parameters = attrInts("scales")?.let { mapOf("scale" to it) } ?: emptyMap()
             )
-            "RESHAPE" -> ReshapeOperation<DType, Any>(
-                parameters = attrInts("shape")?.let { mapOf("newShape" to it) } ?: emptyMap()
+            "RESHAPE" -> {
+                // Opset < 5 carries the shape as an attribute; >= 5 as the second input, which
+                // must be an import-time constant (0 = copy input dim, one -1 inferred — both
+                // resolved by the executor against the runtime input).
+                val newShape = attrOrConstInputInts("shape", 1)
+                if (newShape != null) {
+                    ReshapeOperation<DType, Any>(
+                        parameters = mapOf(
+                            "newShape" to newShape,
+                            ONNX_INPUTS_CONSUMED_AT_IMPORT to true,
+                        )
+                    )
+                } else {
+                    OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf("reason" to "Reshape needs a shape attribute or a constant shape input")
+                    )
+                }
+            }
+            "CAST" -> {
+                val to = attributes["to"]?.ints?.firstOrNull()?.toSafeInt()
+                val target = when (to) {
+                    TensorProto.DataType.FLOAT.value -> "FP32"
+                    TensorProto.DataType.FLOAT16.value -> "FP16"
+                    TensorProto.DataType.BFLOAT16.value -> "BF16"
+                    TensorProto.DataType.DOUBLE.value -> "FP64"
+                    TensorProto.DataType.INT8.value -> "Int8"
+                    TensorProto.DataType.INT16.value -> "Int16"
+                    TensorProto.DataType.INT32.value -> "Int32"
+                    TensorProto.DataType.INT64.value -> "Int64"
+                    else -> null
+                }
+                if (target != null) {
+                    OnnxCastOperation(target)
+                } else {
+                    OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf("reason" to "Cast target type $to has no SKaiNET dtype")
+                    )
+                }
+            }
+            "GATHER" -> {
+                val axis = attributes["axis"]?.ints?.firstOrNull()?.toSafeInt() ?: 0
+                val indices = folder.constant(inputs.getOrNull(1))
+                when {
+                    // Constant scalar (or one-element) index: narrow + optional squeeze at
+                    // execute — works on any axis and rank, unlike the runtime gather kernel.
+                    indices != null && indices.count == 1 -> OnnxGatherConstOperation(
+                        axis = axis,
+                        index = indices.intList()[0],
+                        keepAxis = indices.dims.isNotEmpty(),
+                    )
+                    // Runtime indices: the CPU gather kernel serves axis 0 on rank-2 data.
+                    indices == null && axis == 0 -> OnnxMappedOperation(
+                        opName = "gather",
+                        type = "indexing",
+                        parameters = mapOf("dim" to 0)
+                    )
+                    else -> OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf(
+                            "reason" to "Gather supports a constant scalar index on any axis, " +
+                                "or runtime indices on axis 0",
+                            "axis" to axis,
+                        )
+                    )
+                }
+            }
+            "UNSQUEEZE", "SQUEEZE" -> {
+                val axes = attrOrConstInputInts("axes", 1)
+                when {
+                    axes != null || upper == "SQUEEZE" -> OnnxAxesOperation(
+                        opName = if (upper == "UNSQUEEZE") "onnxUnsqueeze" else "onnxSqueeze",
+                        axes = axes,
+                    )
+                    else -> OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf("reason" to "Unsqueeze needs axes (attribute or constant input)")
+                    )
+                }
+            }
+            "POW" -> {
+                val exponent = folder.constant(inputs.getOrNull(1))?.scalarFloat()
+                if (exponent != null) {
+                    OnnxMappedOperation(
+                        opName = "powScalar",
+                        type = "math",
+                        parameters = mapOf(
+                            "exponent" to exponent,
+                            ONNX_INPUTS_CONSUMED_AT_IMPORT to true,
+                        )
+                    )
+                } else {
+                    OnnxMappedOperation(opName = "pow", type = "math")
+                }
+            }
+            "CONSTANT", "SHAPE", "CONSTANTOFSHAPE", "EQUAL", "WHERE" -> OnnxPlaceholderOperation(
+                // These fold at import when their inputs are import-time constants; reaching
+                // the converter means they depend on runtime values.
+                opType = opType,
+                type = "onnx",
+                parameters = mapOf(
+                    "reason" to "$opType is supported only when it folds at import " +
+                        "(all inputs known at import time)",
+                )
             )
             "TRANSPOSE" -> TransposeOperation<DType, Any>(
                 // ONNX reverses all dimensions when `perm` is absent; SKaiNET's own transpose
@@ -453,15 +604,30 @@ public class OnnxToComputeGraphImporter {
             "CONCAT" -> OnnxConcatOperation(
                 axis = attributes["axis"]?.ints?.firstOrNull()?.toSafeInt() ?: 0
             )
-            "SLICE" -> OnnxSliceOperation(
-                starts = attributes["starts"]?.ints?.map { it.toSafeInt() }.orEmpty(),
-                ends = attributes["ends"]?.ints?.map { it.toSafeInt() }.orEmpty(),
-                axes = attributes["axes"]?.ints?.map { it.toSafeInt() },
-                steps = attributes["steps"]?.ints?.map { it.toSafeInt() }
-            )
+            "SLICE" -> {
+                // Opset < 10 attributes, or >= 10 constant inputs (starts, ends, axes, steps).
+                val starts = attrOrConstInputInts("starts", 1)
+                val ends = attrOrConstInputInts("ends", 2)
+                if (starts != null && ends != null) {
+                    OnnxSliceOperation(
+                        starts = starts,
+                        ends = ends,
+                        axes = attrOrConstInputInts("axes", 3),
+                        steps = attrOrConstInputInts("steps", 4),
+                        consumedInputs = inputs.size > 1,
+                    )
+                } else {
+                    OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf("reason" to "Slice needs constant starts/ends (attributes or inputs)")
+                    )
+                }
+            }
             "SPLIT" -> OnnxSplitOperation(
                 axis = attributes["axis"]?.ints?.firstOrNull()?.toSafeInt() ?: 0,
-                split = attributes["split"]?.ints?.map { it.toSafeInt() }
+                split = attrOrConstInputInts("split", 1),
+                consumedInputs = inputs.size > 1,
             )
             "SOFTMAX" -> SoftmaxOperation<DType, Any>()
             else -> OnnxPlaceholderOperation(
@@ -538,6 +704,10 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxConv1dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGemmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReduceMeanOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxCastOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxGatherConstOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxAxesOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxReflectPadOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is Conv2dOperation<*, *> -> inputs.firstOrNull()?.shape
         is MaxPool2dOperation<*, *> -> inputs.firstOrNull()?.shape
         is Upsample2dOperation<*, *> -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
@@ -896,6 +1066,134 @@ private class OnnxPlaceholderOperation(
     type
 )
 
+/**
+ * ONNX `Cast` mapped to the executor's `cast`, which reads the target dtype from the node's
+ * output spec — so this operation's one job is to pin that output dtype.
+ */
+private class OnnxCastOperation(
+    val targetDtype: String,
+) : BasePlaceholderOperation("cast", mapOf("to" to targetDtype), "dtype") {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> = listOf(
+        TensorSpec(
+            name = "cast_output",
+            shape = inputs.firstOrNull()?.shape,
+            dtype = targetDtype,
+        )
+    )
+}
+
+/**
+ * ONNX `Gather` with a constant scalar (or one-element) index: `narrow` on [axis] at [index],
+ * dropping the axis when the index was a scalar. Runs as the executor's `onnxGatherConst`.
+ */
+private class OnnxGatherConstOperation(
+    private val axis: Int,
+    private val index: Int,
+    private val keepAxis: Boolean,
+) : BasePlaceholderOperation(
+    "onnxGatherConst",
+    mapOf(
+        "axis" to axis,
+        "index" to index,
+        "keepAxis" to keepAxis,
+        ONNX_INPUTS_CONSUMED_AT_IMPORT to true,
+    ),
+    "indexing",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val inputShape = inputs.firstOrNull()?.shape
+        val outputShape = inputShape?.let { shape ->
+            val ax = if (axis < 0) axis + shape.size else axis
+            when {
+                ax !in shape.indices -> null
+                keepAxis -> shape.mapIndexed { i, d -> if (i == ax) 1 else d }
+                else -> shape.filterIndexed { i, _ -> i != ax }
+            }
+        }
+        return listOf(
+            TensorSpec(
+                name = "onnxGatherConst_output",
+                shape = outputShape,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown",
+            )
+        )
+    }
+}
+
+/**
+ * ONNX `Squeeze`/`Unsqueeze` with an axes list (attribute or constant input). Null axes on
+ * squeeze means "drop every size-1 dim". Runs as `onnxSqueeze`/`onnxUnsqueeze`.
+ */
+private class OnnxAxesOperation(
+    opName: String,
+    private val axes: List<Int>?,
+) : BasePlaceholderOperation(
+    opName,
+    buildMap<String, Any> {
+        axes?.let { put("axes", it) }
+        put(ONNX_INPUTS_CONSUMED_AT_IMPORT, true)
+    },
+    "shape",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val inputShape = inputs.firstOrNull()?.shape
+        val outputShape = inputShape?.let { shape ->
+            when (name) {
+                "onnxUnsqueeze" -> axes?.sorted()?.fold(shape) { dims, a ->
+                    val pos = if (a < 0) a + dims.size + 1 else a
+                    if (pos in 0..dims.size) dims.subList(0, pos) + listOf(1) + dims.subList(pos, dims.size) else dims
+                }
+                else -> {
+                    if (axes == null) {
+                        shape.filter { it != 1 }
+                    } else {
+                        val norm = axes.map { if (it < 0) it + shape.size else it }.toSet()
+                        shape.filterIndexed { i, _ -> i !in norm }
+                    }
+                }
+            }
+        }
+        return listOf(
+            TensorSpec(
+                name = "${name}_output",
+                shape = outputShape,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown",
+            )
+        )
+    }
+}
+
+/**
+ * ONNX `Pad` in reflect mode over the last axis (the edge sample is not repeated:
+ * a left pad of p takes `x[1..p]` mirrored). Runs as the executor's `onnxReflectPadLast`.
+ */
+private class OnnxReflectPadOperation(
+    private val left: Int,
+    private val right: Int,
+) : BasePlaceholderOperation(
+    "onnxReflectPadLast",
+    mapOf(
+        "left" to left,
+        "right" to right,
+        ONNX_INPUTS_CONSUMED_AT_IMPORT to true,
+    ),
+    "shape",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val inputShape = inputs.firstOrNull()?.shape
+        val outputShape = inputShape?.toMutableList()?.also {
+            if (it.isNotEmpty()) it[it.size - 1] = it.last() + left + right
+        }
+        return listOf(
+            TensorSpec(
+                name = "onnxReflectPadLast_output",
+                shape = outputShape,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown",
+            )
+        )
+    }
+}
+
 private class OnnxConcatOperation(
     private val axis: Int
 ) : BasePlaceholderOperation("concat", mapOf("axis" to axis), "shape") {
@@ -925,7 +1223,8 @@ private class OnnxSliceOperation(
     private val starts: List<Int>,
     private val ends: List<Int>,
     private val axes: List<Int>?,
-    private val steps: List<Int>?
+    private val steps: List<Int>?,
+    consumedInputs: Boolean = false,
 ) : BasePlaceholderOperation(
     "slice",
     buildMap<String, Any> {
@@ -933,6 +1232,7 @@ private class OnnxSliceOperation(
         put("ends", ends)
         axes?.let { put("axes", it) }
         steps?.let { put("steps", it) }
+        if (consumedInputs) put(ONNX_INPUTS_CONSUMED_AT_IMPORT, true)
     },
     "shape"
 ) {
@@ -965,12 +1265,14 @@ private class OnnxSliceOperation(
 
 private class OnnxSplitOperation(
     private val axis: Int,
-    private val split: List<Int>?
+    private val split: List<Int>?,
+    consumedInputs: Boolean = false,
 ) : BasePlaceholderOperation(
     "split",
     buildMap<String, Any> {
         put("axis", axis)
         split?.let { put("split", it) }
+        if (consumedInputs) put(ONNX_INPUTS_CONSUMED_AT_IMPORT, true)
     },
     "shape"
 ) {

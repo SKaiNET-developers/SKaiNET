@@ -43,7 +43,18 @@
 
 ### Added
 
-- **GGUF tensors of type IQ1_S and IQ1_M can be loaded — ggml 1.0 type coverage is complete.** `DequantOps`
+- **The ONNX importer folds constants at import and understands the shape/dtype ops around them.**
+  A new import-time constant folder (seeded from initializers and `Constant` nodes) evaluates
+  `Shape`, `ConstantOfShape`, `Concat`, `Reshape`, `Slice` (any step, ±), `Transpose`, `Cast`,
+  `Squeeze`/`Unsqueeze`, `Gather`, `Equal`, `Where` and int64 arithmetic over known values, so whole
+  shape-computation chains (Silero VAD's STFT padding block) disappear at import; a folded value a
+  runtime op still needs surfaces as a synthetic initializer. On the runtime side: `Cast` maps ONNX
+  element types to SKaiNET dtypes, `Gather` with a constant index lowers to `narrow` (any axis, any
+  rank; the scalar form drops the axis), `Squeeze`/`Unsqueeze` take their axes as attribute or
+  constant input, `Pad` gains reflect mode on the last axis, `Pow` with a constant scalar exponent
+  lowers to `powScalar`, and `Reshape`/`Slice`/`Split` accept their opset ≥ 10/13 constant-input
+  forms (`0`-copy and one `-1` resolved against the runtime shape). `Shape`, `ConstantOfShape`,
+  `Equal` and `Where` on runtime values keep the fail-loudly placeholder (#1279). `DequantOps`
   decodes the two 1.5/1.75-bpw codebook formats (50 and 56 bytes for 256 elements; IQ1_M has no fp16 field of its
   own — its block scale is reassembled from the high nibbles of the four `scales` words) to FP32 with llama.cpp's
   `iq1s_grid`, bit-identical to llama.cpp on the reference blocks of #1409, and the streaming loader accepts both
