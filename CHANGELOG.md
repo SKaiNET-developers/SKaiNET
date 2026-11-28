@@ -43,6 +43,15 @@
 
 ### Added
 
+- **Silero VAD imports end to end through the ONNX graph importer — the #1279 gate holds.** The pinned
+  upstream `silero_vad.onnx` (v6.3) imports without hand edits — `OnnxImportOptions(pinnedInputs = sr→16000)`
+  folds the sample-rate `If`, the STFT padding chain folds to one reflect pad, and every remaining node
+  executes — and its speech probabilities match a committed ONNX Runtime golden within 1e-4 over 1050
+  consecutive frames (three clips, `[2, 1, 128]` state carried across calls; measured worst |diff| ≈ 2e-7).
+  The model is downloaded on demand (`:skainet-io:skainet-io-onnx:downloadSileroVadFixture`, SHA-256
+  verified, never committed); `SileroVadImportParityTest` skips when it is absent. The golden regenerates
+  with `scripts/reference/silero_vad_golden/generate_silero_vad_golden.py` (onnxruntime is a
+  generation-time dependency only).
 - **ONNX `If` with an import-time-constant condition inlines the taken branch.** The condition may be
   an initializer, a folded chain, or — new — a *pinned input*: `OnnxImportOptions(pinnedInputs)` fixes a
   graph input to a scalar at import, which is what resolves Silero VAD's sample-rate branch
