@@ -14,6 +14,7 @@ import sk.ainet.backend.api.kernel.Q5_0MatmulKernel
 import sk.ainet.backend.api.kernel.Q5_1MatmulKernel
 import sk.ainet.backend.api.kernel.Q6KMatmulKernel
 import sk.ainet.backend.api.kernel.Q8_0MatmulKernel
+import sk.ainet.kernels.cinterop.skainet_fp32_matmul
 import sk.ainet.kernels.cinterop.skainet_q4_0_matmul
 import sk.ainet.kernels.cinterop.skainet_q4k_matmul
 import sk.ainet.kernels.cinterop.skainet_q5_0_matmul
@@ -29,8 +30,8 @@ import sk.ainet.kernels.cinterop.skainet_q8_0_matmul
  *
  * **Registration is manual on K/N** (no `ServiceLoader`): a consumer calls
  * [installNativeKernels] once at startup. [Q5KMatmulKernel] (the FunctionGemma
- * Q5_K_M hot path) plus Q4_K / Q6_K / Q8_0 / Q4_0 / Q5_0 / Q5_1 are wired; the
- * rest cascade to the scalar provider.
+ * Q5_K_M hot path) plus Q4_K / Q6_K / Q8_0 / Q4_0 / Q5_0 / Q5_1 and dense FP32
+ * SGEMM (#722) are wired; the rest cascade to the scalar provider.
  */
 @OptIn(ExperimentalForeignApi::class)
 public object NativeKnKernelProvider : KernelProvider {
@@ -41,8 +42,11 @@ public object NativeKnKernelProvider : KernelProvider {
     // libskainet_kernels.a, so the provider is unconditionally available.
     override fun isAvailable(): Boolean = true
 
-    // Abstract on KernelProvider (no default) — no native FP32 SGEMM wrapper yet.
-    override fun matmulFp32(): Fp32MatmulKernel? = null
+    // Dense FP32 SGEMM (#722): the C kernel carries NEON and runtime-dispatched
+    // AVX2 paths, so linuxX64/linuxArm64 stop running dense matmul on the
+    // scalar floor. On Apple, AccelerateCpuOps still serves dense FP32 through
+    // its own ops path; this SPI kernel is simply also available there.
+    override fun matmulFp32(): Fp32MatmulKernel = NativeKnFp32MatmulKernel
 
     override fun matmulQ5K(): Q5KMatmulKernel = NativeKnQ5KMatmulKernel
     override fun matmulQ4K(): Q4KMatmulKernel = NativeKnQ4KMatmulKernel
@@ -72,6 +76,39 @@ public object NativeKnKernelProvider : KernelProvider {
  */
 public fun installNativeKernels() {
     KernelRegistry.register(NativeKnKernelProvider)
+}
+
+/**
+ * Dense row-major FP32 SGEMM over `skainet_fp32_matmul` (#722): `C(m, n) = A(m, k) · B(k, n)`,
+ * strides in floats, output block zeroed by the kernel. NEON on aarch64, runtime-dispatched
+ * AVX2+FMA on x86_64, scalar otherwise — same C routine the JVM FFM provider uses.
+ */
+@OptIn(ExperimentalForeignApi::class)
+public object NativeKnFp32MatmulKernel : Fp32MatmulKernel {
+    override fun matmul(
+        a: FloatArray, aOffset: Int, aStride: Int,
+        b: FloatArray, bOffset: Int, bStride: Int,
+        out: FloatArray, outOffset: Int, outStride: Int,
+        m: Int, n: Int, k: Int,
+    ) {
+        if (m == 0 || n == 0) return
+        if (k == 0) {
+            // C contract: k == 0 zeros the block. Done here because pinning a
+            // possibly-empty A/B is not allowed.
+            for (r in 0 until m) {
+                out.fill(0f, outOffset + r * outStride, outOffset + r * outStride + n)
+            }
+            return
+        }
+        a.usePinned { pa -> b.usePinned { pb -> out.usePinned { po ->
+            skainet_fp32_matmul(
+                pa.addressOf(0), aOffset, aStride,
+                pb.addressOf(0), bOffset, bStride,
+                po.addressOf(0), outOffset, outStride,
+                m, n, k,
+            )
+        } } }
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class)
