@@ -42,6 +42,7 @@ public class SgdOptimizer @kotlin.jvm.JvmOverloads constructor(
     override fun step() {
         for (e in params) {
             val p = e.param
+            sk.ainet.lang.nn.topology.requireMaterialized(p)
             val tensor = p.value as Tensor<DType, Any?>
             val gradAny = tensor.grad as Tensor<DType, Any?>?
             if (!p.requiresGrad || gradAny == null) continue
