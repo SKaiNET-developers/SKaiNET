@@ -40,7 +40,13 @@ public class UnaryMathConverter : StableHloOperationConverter {
         "erf" to "chlo.erf",
     )
 
-    override val supportedOperations: Set<String> = opMap.keys
+    // log2 / log10 have no StableHLO primitive: log(x) divided by ln(base) (#1391).
+    private val logBaseDivisors: Map<String, String> = mapOf(
+        "log2" to "0.6931471805599453",
+        "log10" to "2.302585092994046",
+    )
+
+    override val supportedOperations: Set<String> = opMap.keys + logBaseDivisors.keys
 
     override fun convert(
         node: GraphNode,
@@ -48,7 +54,8 @@ public class UnaryMathConverter : StableHloOperationConverter {
         context: ConversionContext
     ): ConversionResult {
         val name = node.operation.name.lowercase()
-        val hloOp = opMap[name] ?: return ConversionResult.Unsupported(
+        val logDivisor = logBaseDivisors[name]
+        val hloOp = opMap[name] ?: if (logDivisor != null) "stablehlo.log" else return ConversionResult.Unsupported(
             node.operation.name,
             "Operation not supported by UnaryMathConverter"
         )
@@ -70,6 +77,28 @@ public class UnaryMathConverter : StableHloOperationConverter {
             val emitter = ContextEmitter(context)
             val resultValue = ErfLowering.spec.lower(context, emitter, operands[0], outputType, emptyMap())
             return ConversionResult.Success(outputValueName = resultValue, emittedOperations = emitter.lines)
+        }
+
+        if (logDivisor != null) {
+            // A float divisor in an integer tensor is invalid MLIR, and the CPU backend rejects
+            // integer log2 / log10 too.
+            val elementType = outputSpec?.let { context.getTypeMapper().mapDType(it.dtype) } ?: "f32"
+            if (!elementType.startsWith("f") && !elementType.startsWith("bf")) {
+                return ConversionResult.Failure(
+                    "$name supports floating-point tensors only, got $elementType on node ${node.id}",
+                    "Unsupported $name element type for node ${node.id}"
+                )
+            }
+            val lnValue = context.nextTempValue()
+            val divisorValue = context.nextTempValue()
+            val resultValue = context.nextTempValue()
+            val operations = listOf(
+                "$lnValue = stablehlo.log ${operands[0]} : $outputType",
+                "$divisorValue = stablehlo.constant dense<$logDivisor> : $outputType",
+                "$resultValue = stablehlo.divide $lnValue, $divisorValue : $outputType",
+            )
+            operations.forEach { context.emitOperation(it) }
+            return ConversionResult.Success(outputValueName = resultValue, emittedOperations = operations)
         }
 
         val resultValue = context.nextTempValue()

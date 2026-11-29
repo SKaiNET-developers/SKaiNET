@@ -30,7 +30,9 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
         // activation that PyTorch historically called swish. Register
         // the alias so traced LLM graphs don't fall through to the
         // "no converter found" path.
-        "silu", "SiLU"
+        "silu", "SiLU",
+        // Traced names are the exact TensorOps method names (#1390, #1394).
+        "elu", "leakyRelu", "logSoftmax"
     )
 
     override fun convert(
@@ -41,6 +43,10 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
         return when (node.operation.name.lowercase()) {
             "sigmoid" -> convertSigmoid(node, operands, context)
             "softmax" -> convertSoftmax(node, operands, context)
+            // A traced logSoftmax node carries only `dim`; the legacy recorder writes softmax + log = true.
+            "logsoftmax" -> convertSoftmax(node, operands, context, forceLog = true)
+            "elu" -> convertElu(node, operands, context)
+            "leakyrelu" -> convertLeakyRelu(node, operands, context)
             "tanh" -> convertTanh(node, operands, context)
             "gelu" -> convertGelu(node, operands, context)
             "swish", "silu" -> convertSwish(node, operands, context)
@@ -107,7 +113,8 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
     private fun convertSoftmax(
         node: GraphNode,
         operands: List<String>,
-        context: ConversionContext
+        context: ConversionContext,
+        forceLog: Boolean = false
     ): ConversionResult {
         if (operands.size != 1) {
             return ConversionResult.Failure(
@@ -122,6 +129,15 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
         val elementType = outputSpec?.let { context.getTypeMapper().mapDType(it.dtype) }
             ?: "f32"
 
+        // logSoftmax over integers has no meaning, and the float constants below would be
+        // invalid MLIR in an integer tensor. (`softmax` keeps its existing behavior here.)
+        if (forceLog && !elementType.startsWith("f") && !elementType.startsWith("bf")) {
+            return ConversionResult.Failure(
+                "logSoftmax supports floating-point tensors only, got $elementType on node ${node.id}",
+                "Unsupported logSoftmax element type for node ${node.id}"
+            )
+        }
+
         val inputShape = node.inputs.firstOrNull()?.shape ?: outputSpec?.shape ?: emptyList()
         val rank = inputShape.size
 
@@ -130,7 +146,7 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
         val params = node.operation.parameters
         val rawAxis = (params["dim"] ?: params["axis"]) as? Int ?: -1
         // logSoftmax is recorded as softmax with `log = true`: x - max - log(sum(exp(x - max))).
-        val log = params["log"] == true
+        val log = forceLog || params["log"] == true
         val axis = when {
             rank == 0 -> 0
             rawAxis < 0 -> rank + rawAxis
@@ -237,6 +253,94 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
         )
     }
     
+    /**
+     * `elu(x, alpha)` = x for x > 0, else alpha * (exp(x) - 1). Both branches give 0 at x = 0, so
+     * `GT` matches the CPU backend's `x >= 0` rule.
+     */
+    private fun convertElu(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext
+    ): ConversionResult = convertPiecewiseLinearUnit(node, operands, context, "elu", "alpha", 1.0) { x, alpha, type, emit ->
+        val expm1 = context.nextTempValue()
+        emit("$expm1 = stablehlo.exponential_minus_one $x : $type")
+        val scaled = context.nextTempValue()
+        emit("$scaled = stablehlo.multiply $alpha, $expm1 : $type")
+        scaled
+    }
+
+    /** `leakyRelu(x, negativeSlope)` = x for x > 0, else negativeSlope * x. */
+    private fun convertLeakyRelu(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext
+    ): ConversionResult = convertPiecewiseLinearUnit(
+        node, operands, context, "leakyRelu", "negativeSlope", 0.01
+    ) { x, slope, type, emit ->
+        val scaled = context.nextTempValue()
+        emit("$scaled = stablehlo.multiply $slope, $x : $type")
+        scaled
+    }
+
+    /**
+     * Shared shape of elu / leakyRelu: `select(x > 0, x, negativeBranch(x, splat(param)))`.
+     * [negativeBranch] receives the operand, the splat constant, the tensor type and an emit
+     * function, and returns the value used where x <= 0.
+     */
+    private fun convertPiecewiseLinearUnit(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext,
+        opName: String,
+        paramName: String,
+        default: Double,
+        negativeBranch: (x: String, param: String, type: String, emit: (String) -> Unit) -> String
+    ): ConversionResult {
+        if (operands.size != 1) {
+            return ConversionResult.Failure(
+                "$opName operation requires exactly 1 operand, got ${operands.size}",
+                "Unsupported $opName arity for node ${node.id}"
+            )
+        }
+        val outputSpec = node.outputs.firstOrNull()
+        val typeMapper = context.getTypeMapper()
+        val outputType = outputSpec?.let { typeMapper.mapTensorType(it) } ?: "tensor<?xf32>"
+        val elementType = outputSpec?.let { typeMapper.mapDType(it.dtype) } ?: "f32"
+        if (!elementType.startsWith("f") && !elementType.startsWith("bf")) {
+            return ConversionResult.Failure(
+                "$opName supports floating-point tensors only, got $elementType on node ${node.id}",
+                "Unsupported $opName element type for node ${node.id}"
+            )
+        }
+        val raw = node.operation.parameters[paramName]
+        // The tracer stores a Float raw; hand-built graphs may carry a String.
+        val param = when (raw) {
+            null -> default
+            is Number -> raw.toDouble()
+            is String -> raw.toDoubleOrNull()
+            else -> null
+        } ?: return ConversionResult.Failure(
+            "$opName parameter $paramName is not a number on node ${node.id}: $raw",
+            "Unsupported $opName ($paramName) for node ${node.id}"
+        )
+        val maskType = outputType.removeSuffix("$elementType>") + "i1>"
+
+        val operations = mutableListOf<String>()
+        val emit: (String) -> Unit = { operations += it; context.emitOperation(it) }
+
+        val zero = context.nextTempValue()
+        emit("$zero = stablehlo.constant dense<0.0> : $outputType")
+        val paramValue = context.nextTempValue()
+        emit("$paramValue = stablehlo.constant dense<$param> : $outputType")
+        val positive = context.nextTempValue()
+        emit("$positive = stablehlo.compare GT, ${operands[0]}, $zero : ($outputType, $outputType) -> $maskType")
+        val negative = negativeBranch(operands[0], paramValue, outputType, emit)
+        val resultValue = context.nextTempValue()
+        emit("$resultValue = stablehlo.select $positive, ${operands[0]}, $negative : $maskType, $outputType")
+
+        return ConversionResult.Success(outputValueName = resultValue, emittedOperations = operations)
+    }
+
     /**
      * Convert tanh activation using stablehlo.tanh.
      */

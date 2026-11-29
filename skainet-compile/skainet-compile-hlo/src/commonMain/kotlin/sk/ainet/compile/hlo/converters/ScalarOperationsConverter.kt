@@ -15,12 +15,15 @@ import sk.ainet.lang.graph.GraphNode
  * constant of the output type, then applies the corresponding binary op.
  *
  * `rsubScalar(a, x) = a - x` (scalar on the left); `rdivScalar(a, x) = a / x`.
+ *
+ * `powScalar(x, n)` stores the exponent under `n`. It is a `Number` in the signature, so the
+ * tracer records its `toString()`.
  */
 public class ScalarOperationsConverter : StableHloOperationConverter {
 
     override val supportedOperations: Set<String> = setOf(
         "addScalar", "subScalar", "mulScalar", "divScalar",
-        "rsubScalar", "rdivScalar",
+        "rsubScalar", "rdivScalar", "powScalar",
         // clamp(tensor, minVal, maxVal): two scalar attributes, one tensor
         // operand — the first registry gap the strict gemma3n export
         // surfaced (#1247). Lowers to stablehlo.clamp with splat bounds.
@@ -53,6 +56,18 @@ public class ScalarOperationsConverter : StableHloOperationConverter {
         val outputType = outputSpec?.let { context.getTypeMapper().mapTensorType(it) }
             ?: "tensor<?xf32>"
 
+        if (node.operation.name == "powScalar") {
+            // The exponent is emitted as a float splat, which is invalid MLIR in an integer
+            // tensor; the CPU backend rejects integer powScalar too.
+            val elementType = outputSpec?.let { context.getTypeMapper().mapDType(it.dtype) } ?: "f32"
+            if (!elementType.startsWith("f") && !elementType.startsWith("bf")) {
+                return ConversionResult.Failure(
+                    "powScalar supports floating-point tensors only, got $elementType on node ${node.id}",
+                    "Unsupported powScalar element type for node ${node.id}"
+                )
+            }
+        }
+
         val (hloOp, reversed) = when (node.operation.name) {
             "addScalar" -> "stablehlo.add" to false
             "subScalar" -> "stablehlo.subtract" to false
@@ -60,6 +75,7 @@ public class ScalarOperationsConverter : StableHloOperationConverter {
             "divScalar" -> "stablehlo.divide" to false
             "rsubScalar" -> "stablehlo.subtract" to true  // scalar - tensor
             "rdivScalar" -> "stablehlo.divide" to true    // scalar / tensor
+            "powScalar" -> "stablehlo.power" to false     // tensor ^ scalar
             else -> return ConversionResult.Unsupported(
                 node.operation.name,
                 "Operation not supported by ScalarOperationsConverter"
@@ -125,10 +141,11 @@ public class ScalarOperationsConverter : StableHloOperationConverter {
 
     /**
      * The scalar is stored under "b" by the KSP-generated tracer (see
-     * `OpAttributeFactory.scalarOp`). Accept "scalar" as an alias too.
+     * `OpAttributeFactory.scalarOp`). Accept "scalar" as an alias too. `powScalar` records its
+     * exponent as "n".
      */
     private fun extractScalar(params: Map<String, Any>): String? {
-        val raw = params["b"] ?: params["scalar"] ?: return null
+        val raw = params["b"] ?: params["scalar"] ?: params["n"] ?: return null
         return when (raw) {
             is Number -> formatFloat(raw.toDouble())
             is String -> raw.toDoubleOrNull()?.let { formatFloat(it) } ?: raw

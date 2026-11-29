@@ -151,6 +151,16 @@
   FP32, FP64, I32 and I64; a constant of another dtype stayed inline under `ConstantMaterializationPolicy.ExternalAlways`
   with a "fell back to inline" comment. FP16 and BF16 are now written as 2 little-endian bytes (narrowed with
   `Fp16Codec` / `Bf16Codec`) and I8 as 1 byte (#1419).
+- **StableHLO export lowers eight more elementwise ops.** `elu`, `leakyRelu`, `logSoftmax`, `log2`, `log10`, `lt`,
+  `ge` and `powScalar` no longer fail export with "No converter found". `elu` and `leakyRelu` lower to
+  `stablehlo.select` over a `compare GT` mask; a traced `logSoftmax` node takes the log path of the softmax lowering
+  (until now only reachable through `softmax` with `log = true`); `log2` and `log10` are `stablehlo.log` divided by
+  ln 2 and ln 10; `lt` and `ge` compare against a splat of `value` and return a 1 / 0 mask in the input dtype, as the
+  CPU backend does; `powScalar` is `stablehlo.power` with a splat exponent. All eight lower in FP32, FP16, BF16 and
+  FP64 with the tensor's own element type throughout; `lt` and `ge` also lower for integer tensors, and the six
+  float-only ops report a named failure for an integer tensor instead of emitting float constants into it. On IREE
+  3.11.0 (`llvm-cpu`) all eight compile and match the CPU backend in FP32 (within 1e-6), FP16 and BF16. The StableHLO
+  column of the operator coverage matrix goes from 51 to 59 of 67 (#1390, #1391, #1392, #1393, #1394; part of #1389).
 
 ### Fixed
 
