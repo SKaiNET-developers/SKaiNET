@@ -167,6 +167,77 @@ class ElementwiseCoverageConverterTest {
         assertFalse("No converter found" in message, message)
     }
 
+    // ── dtypes other than FP32 ───────────────────────────────────────────────────────────────
+
+    private val allOps: List<Pair<String, Map<String, Any>>> = listOf(
+        "elu" to mapOf("alpha" to 0.5f),
+        "leakyRelu" to mapOf("negativeSlope" to 0.25f),
+        "logSoftmax" to mapOf("dim" to 1),
+        "log2" to emptyMap(),
+        "log10" to emptyMap(),
+        "lt" to mapOf("value" to 0.5f),
+        "ge" to mapOf("value" to 0.5f),
+        "powScalar" to mapOf("n" to "3"),
+    )
+
+    @Test
+    fun every_op_lowers_in_the_float_family_with_the_tensor_element_type_throughout() {
+        for ((dtype, element) in listOf("FP16" to "f16", "BF16" to "bf16", "FP64" to "f64")) {
+            for ((op, params) in allOps) {
+                val content = convert(op, params, dtype = dtype)
+                assertClean(content)
+                assertTrue(content.contains("-> (tensor<2x3x$element>)"), "$op $dtype result type:\n$content")
+                // No value may fall back to f32: every tensor type is the declared element type or an i1 mask.
+                val foreign = Regex("""tensor<(?:\d+x)*([a-z]+\d+)>""").findAll(content)
+                    .map { it.groupValues[1] }.filter { it != element && it != "i1" }.toSet()
+                assertTrue(foreign.isEmpty(), "$op $dtype emits other element types $foreign:\n$content")
+            }
+        }
+    }
+
+    @Test
+    fun logSoftmax_uses_a_width_matched_negative_infinity_for_narrow_floats() {
+        // A 32-bit -inf pattern in an f16 / bf16 constant is out of range for iree-compile.
+        assertTrue(convert("logSoftmax", mapOf("dim" to 1), dtype = "FP16").contains("dense<0xFC00> : tensor<f16>"))
+        assertTrue(convert("logSoftmax", mapOf("dim" to 1), dtype = "BF16").contains("dense<0xFF80> : tensor<bf16>"))
+    }
+
+    @Test
+    fun lt_and_ge_lower_for_every_integer_dtype_with_integer_constants() {
+        for ((dtype, element) in listOf("Int8" to "i8", "Int32" to "i32", "Int64" to "i64", "UInt8" to "ui8")) {
+            for ((op, direction) in listOf("lt" to "LT", "ge" to "GE")) {
+                val content = convert(op, mapOf("value" to 2.7f), dtype = dtype)
+                assertTrue(content.contains("stablehlo.constant dense<2> : tensor<2x3x$element>"), "$op $dtype:\n$content")
+                assertTrue(content.contains("stablehlo.compare $direction"), "$op $dtype:\n$content")
+                assertFalse(Regex("""dense<-?\d+\.\d""").containsMatchIn(content), "$op $dtype has a float literal:\n$content")
+                assertClean(content)
+            }
+        }
+    }
+
+    @Test
+    fun float_only_ops_report_a_named_failure_for_integer_tensors() {
+        // Their lowerings need float constants, which are invalid MLIR in an integer tensor, and
+        // the CPU backend has no integer form of them either.
+        for (dtype in listOf("Int8", "Int32", "Int64", "UInt8")) {
+            for ((op, params) in allOps.filter { it.first !in setOf("lt", "ge") }) {
+                val e = assertFailsWith<HloConversionException>("$op $dtype must fail") { convert(op, params, dtype = dtype) }
+                val message = e.message ?: ""
+                assertTrue("supports floating-point tensors only" in message, "$op $dtype: $message")
+                assertFalse("No converter found" in message, "$op $dtype: $message")
+            }
+        }
+    }
+
+    @Test
+    fun a_dtype_without_an_mlir_element_type_is_rejected_not_exported_as_f32() {
+        // Ternary has no StableHLO element type; exporting it as f32 would misstate the data.
+        for ((op, params) in allOps) {
+            val e = assertFailsWith<IllegalArgumentException>("$op Ternary must fail") { convert(op, params, dtype = "Ternary") }
+            assertTrue("has no MLIR element type" in (e.message ?: ""), "$op: ${e.message}")
+        }
+    }
+
     private fun assertClean(content: String) {
         assertFalse(content.contains("No converter found"), content)
         assertFalse(content.contains("Conversion failed"), content)

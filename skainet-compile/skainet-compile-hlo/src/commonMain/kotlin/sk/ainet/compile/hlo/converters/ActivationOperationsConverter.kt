@@ -129,6 +129,15 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
         val elementType = outputSpec?.let { context.getTypeMapper().mapDType(it.dtype) }
             ?: "f32"
 
+        // logSoftmax over integers has no meaning, and the float constants below would be
+        // invalid MLIR in an integer tensor. (`softmax` keeps its existing behavior here.)
+        if (forceLog && !elementType.startsWith("f") && !elementType.startsWith("bf")) {
+            return ConversionResult.Failure(
+                "logSoftmax supports floating-point tensors only, got $elementType on node ${node.id}",
+                "Unsupported logSoftmax element type for node ${node.id}"
+            )
+        }
+
         val inputShape = node.inputs.firstOrNull()?.shape ?: outputSpec?.shape ?: emptyList()
         val rank = inputShape.size
 

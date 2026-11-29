@@ -80,6 +80,15 @@ public class UnaryMathConverter : StableHloOperationConverter {
         }
 
         if (logDivisor != null) {
+            // A float divisor in an integer tensor is invalid MLIR, and the CPU backend rejects
+            // integer log2 / log10 too.
+            val elementType = outputSpec?.let { context.getTypeMapper().mapDType(it.dtype) } ?: "f32"
+            if (!elementType.startsWith("f") && !elementType.startsWith("bf")) {
+                return ConversionResult.Failure(
+                    "$name supports floating-point tensors only, got $elementType on node ${node.id}",
+                    "Unsupported $name element type for node ${node.id}"
+                )
+            }
             val lnValue = context.nextTempValue()
             val divisorValue = context.nextTempValue()
             val resultValue = context.nextTempValue()

@@ -56,6 +56,18 @@ public class ScalarOperationsConverter : StableHloOperationConverter {
         val outputType = outputSpec?.let { context.getTypeMapper().mapTensorType(it) }
             ?: "tensor<?xf32>"
 
+        if (node.operation.name == "powScalar") {
+            // The exponent is emitted as a float splat, which is invalid MLIR in an integer
+            // tensor; the CPU backend rejects integer powScalar too.
+            val elementType = outputSpec?.let { context.getTypeMapper().mapDType(it.dtype) } ?: "f32"
+            if (!elementType.startsWith("f") && !elementType.startsWith("bf")) {
+                return ConversionResult.Failure(
+                    "powScalar supports floating-point tensors only, got $elementType on node ${node.id}",
+                    "Unsupported powScalar element type for node ${node.id}"
+                )
+            }
+        }
+
         val (hloOp, reversed) = when (node.operation.name) {
             "addScalar" -> "stablehlo.add" to false
             "subScalar" -> "stablehlo.subtract" to false
