@@ -1170,13 +1170,36 @@ internal class DefaultCpuOpsJvm(
         // (Panama on JDK 21+, scalar otherwise) is tile-blocked and
         // handles small + large inputs in one path, so the previous
         // simple-vs-blocked fork is no longer needed.
-        fp32MatmulKernel.matmul(
-            aWin.arr, aWin.off, k,
-            bWin.arr, bWin.off, n,
-            outBuffer, 0, n,
-            m, n, k,
-        )
+        denseKernelMatmul(aWin.arr, aWin.off, bWin.arr, bWin.off, outBuffer, m, n, k)
         return floatResult(Shape(m, n), a.dtype, outBuffer)
+    }
+
+    /**
+     * `out[m, n] = a[m, k] · b[k, n]` through [fp32MatmulKernel], split over the [schedule] by output
+     * columns (SKEEP-005). A training step or a prefill multiplies heap activations here, and without
+     * the split the whole product ran on the calling thread whatever the schedule.
+     *
+     * Columns, not rows, and at multiples of [DENSE_COLUMN_GRAIN], so each task's kernel call sees the
+     * same column tiles at the same offsets as the single call would, and the kernel picks its path by
+     * the row count, which every task shares. Every output element is then the same arithmetic in the
+     * same order whichever task computes it: a scheduled run is bit-identical to a sequential one. A
+     * product with at most [DENSE_PARALLEL_MIN_ROWS] rows stays one call: it is a decode-size product,
+     * and the kernel's few-row path is not tiled by column.
+     */
+    private fun denseKernelMatmul(
+        a: FloatArray, aOff: Int, b: FloatArray, bOff: Int, out: FloatArray, m: Int, n: Int, k: Int,
+    ) {
+        val units = (n + DENSE_COLUMN_GRAIN - 1) / DENSE_COLUMN_GRAIN
+        val tasks = if (m > DENSE_PARALLEL_MIN_ROWS) sk.ainet.context.schedule.Schedule.tasksFor(units, 1, schedule.parallelism) else 1
+        if (tasks <= 1) {
+            fp32MatmulKernel.matmul(a, aOff, k, b, bOff, n, out, 0, n, m, n, k)
+            return
+        }
+        schedule.forRange(units, grain = 1) { u0, u1 ->
+            val c0 = u0 * DENSE_COLUMN_GRAIN
+            val c1 = minOf(u1 * DENSE_COLUMN_GRAIN, n)
+            fp32MatmulKernel.matmul(a, aOff, k, b, bOff + c0, n, out, c0, n, m, c1 - c0, k)
+        }
     }
 
     private fun <T : DType, V> vectorFloatReduceAllSum(tensor: Tensor<T, V>): Tensor<T, V>? {
@@ -1208,3 +1231,13 @@ private val SEGMENT_PROBE_THREAD: Thread = Thread { }
  * keeps the per-call staging (an activation copy, an arena) a rounding error beside the dot products.
  */
 private const val WT_COLUMN_GRAIN: Int = 16
+
+/**
+ * Columns per scheduled task of a dense heap matmul. A multiple of the Panama kernel's column tile
+ * (8) and of every vector width it runs at, so a task boundary is always a tile boundary; 64 keeps
+ * the per-task repacking of its `B` slice small beside the task's arithmetic.
+ */
+private const val DENSE_COLUMN_GRAIN: Int = 64
+
+/** At or below this many rows a dense heap matmul is one kernel call (the kernel's few-row path). */
+private const val DENSE_PARALLEL_MIN_ROWS: Int = 8

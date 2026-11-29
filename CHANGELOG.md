@@ -43,6 +43,14 @@
 
 ### Added
 
+- **A dense heap FP32 matmul on the JVM runs on the context's schedule (#1609).** `DefaultCpuOpsJvm` multiplied
+  two heap tensors with one kernel call on the calling thread, whatever the schedule, and training does most of
+  its products there: activations, upstream gradients and their products are heap tensors. The product is now
+  split over the schedule by output columns, at multiples of 64. That is a multiple of the Panama kernel's column
+  tile and of every vector width it runs at, so each task's call sees the same tiles at the same offsets, and the
+  result is bit-identical to the sequential one. Products with at most 8 rows stay one call. On a 6-core
+  i7-9750H, `[400, 384] × [384, 384]` goes from 4.5 ms to 1.4 ms and `[400, 384] × [384, 1536]` from 19.1 ms to
+  3.8 ms. `DenseMatmulCoroutineParityTest` holds the scheduled product to the sequential one.
 - **Dense FP32 matmul is accelerated on Kotlin/Native (#722).** `NativeKnKernelProvider` now serves
   `matmulFp32()` through the statically linked C kernels (`skainet_fp32_matmul`: NEON on aarch64,
   runtime-dispatched AVX2+FMA on x86_64) — the same routine the JVM FFM provider uses — so
