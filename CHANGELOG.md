@@ -144,6 +144,14 @@
 - **GGUF tensors of type IQ2_XXS, IQ2_XS and IQ2_S can be loaded.** `DequantOps` decodes the three 2-bit codebook
   formats (66, 74 and 82 bytes for 256 elements) to FP32 with llama.cpp's grid and sign tables, bit-identical to
   llama.cpp on the reference blocks of #1409 (#1411).
+- **StableHLO export lowers `conv3d` and `convTranspose1d`.** Both no longer fail export with "No converter found".
+  `conv3d` is one `stablehlo.convolution` over three spatial dims (`[b, f, 0, 1, 2]x[o, i, 0, 1, 2]`), with `groups`
+  as `feature_group_count` and the bias broadcast along the feature axis. `convTranspose1d` is the 1D form of the
+  `convTranspose2d` rewrite: the kernel is flipped with `stablehlo.reverse`, read as `[i, o, 0]`, the stride becomes
+  `lhs_dilate` and the padding becomes `dilation * (K - 1) - padding`, plus `outputPadding` on the high side;
+  `groups != 1` is rejected, as for 2D. Both compile with IREE 3.11.0 (`llvm-cpu`) and match the CPU backend on
+  strided, padded, dilated and grouped cases. The StableHLO column of the operator coverage matrix gains two ops
+  (#1398, #1399; part of #1389).
 - **GGUF tensors of type MXFP4 can be loaded.** `DequantOps` decodes the MXFP4 block (17 bytes for 32 elements: a
   shared exponent byte and 4-bit codes) to FP32, bit-identical to llama.cpp on the reference blocks of #1409,
   including the subnormal and overflowing exponents (#1410).
