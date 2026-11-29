@@ -146,28 +146,83 @@ class ShapeCoverageConverterTest {
         assertFalse("No converter found" in message, message)
     }
 
+    // ── dtypes other than FP32 ───────────────────────────────────────────────────────────────
+
+    private class DtypeCase(val op: String, val params: Map<String, Any>, val inShape: List<Int>, val outShape: List<Int>)
+
+    private val dtypeCases = listOf(
+        DtypeCase("tril", mapOf("k" to 0), listOf(3, 3), listOf(3, 3)),
+        DtypeCase(
+            "pad2d", mapOf("padLeft" to 1, "padRight" to 2, "padTop" to 3, "padBottom" to 0),
+            listOf(1, 2, 2, 3), listOf(1, 2, 5, 6),
+        ),
+        DtypeCase("unfold", mapOf("dim" to 1, "size" to 3, "step" to 2), listOf(2, 7), listOf(2, 3, 3)),
+    )
+
+    @Test
+    fun every_op_keeps_the_tensor_element_type_for_float_and_integer_dtypes() {
+        val dtypes = listOf(
+            "FP16" to "f16", "BF16" to "bf16", "FP64" to "f64",
+            "Int8" to "i8", "Int32" to "i32", "Int64" to "i64", "UInt8" to "ui8",
+        )
+        for ((dtype, element) in dtypes) for (c in dtypeCases) {
+            val content = convert(c.op, c.params, c.inShape, c.outShape, dtype)
+            val label = "${c.op} $dtype"
+            assertClean(content)
+            assertTrue(content.contains("-> (tensor<${c.outShape.joinToString("x")}x$element>)"), "$label result type:\n$content")
+            // Besides the declared element type only tril's i32 index tensors and i1 mask may appear.
+            val allowed = if (c.op == "tril") setOf(element, "i32", "i1") else setOf(element)
+            val foreign = Regex("""tensor<(?:\d+x)*([a-z]+\d+)>""").findAll(content).map { it.groupValues[1] }.toSet() - allowed
+            assertTrue(foreign.isEmpty(), "$label emits other element types $foreign:\n$content")
+        }
+    }
+
+    @Test
+    fun the_zero_fill_is_an_integer_literal_for_integer_tensors_and_a_float_literal_otherwise() {
+        // `dense<0.0>` in an integer tensor (or `dense<0>` in a float one) is rejected by iree-compile.
+        assertTrue(convertCase(dtypeCases[0], "Int32").contains("stablehlo.constant dense<0> : tensor<3x3xi32>"))
+        assertTrue(convertCase(dtypeCases[0], "FP16").contains("stablehlo.constant dense<0.0> : tensor<3x3xf16>"))
+        assertTrue(convertCase(dtypeCases[1], "Int8").contains("stablehlo.constant dense<0> : tensor<i8>"))
+        assertTrue(convertCase(dtypeCases[1], "BF16").contains("stablehlo.constant dense<0.0> : tensor<bf16>"))
+    }
+
+    @Test
+    fun a_dtype_without_an_mlir_element_type_is_rejected_not_exported_as_f32() {
+        // Ternary has no StableHLO element type; exporting it as f32 would misstate the data.
+        for (c in dtypeCases) {
+            val e = assertFailsWith<IllegalArgumentException>("${c.op} Ternary must fail") { convertCase(c, "Ternary") }
+            assertTrue("has no MLIR element type" in (e.message ?: ""), "${c.op}: ${e.message}")
+        }
+    }
+
+    private fun convertCase(c: DtypeCase, dtype: String): String = convert(c.op, c.params, c.inShape, c.outShape, dtype)
+
     private fun assertClean(content: String) {
         assertFalse(content.contains("No converter found"), content)
         assertFalse(content.contains("Conversion failed"), content)
         assertFalse(content.contains("Unsupported"), content)
     }
 
-    private fun convert(opName: String, params: Map<String, Any>, inShape: List<Int>, outShape: List<Int>): String =
-        StableHloConverterFactory.createExtended().convert(oneNodeGraph(opName, params, inShape, outShape), "${opName}_test").content
+    private fun convert(
+        opName: String, params: Map<String, Any>, inShape: List<Int>, outShape: List<Int>, dtype: String = "FP32",
+    ): String = StableHloConverterFactory.createExtended()
+        .convert(oneNodeGraph(opName, params, inShape, outShape, dtype), "${opName}_test").content
 
-    private fun oneNodeGraph(opName: String, params: Map<String, Any>, inShape: List<Int>, outShape: List<Int>): ComputeGraph {
+    private fun oneNodeGraph(
+        opName: String, params: Map<String, Any>, inShape: List<Int>, outShape: List<Int>, dtype: String,
+    ): ComputeGraph {
         val graph = DefaultComputeGraph()
         val input = GraphNode(
             id = "x",
             operation = fixtureOp("input", "input", emptyMap()),
             inputs = emptyList(),
-            outputs = listOf(TensorSpec("x", inShape, "FP32"))
+            outputs = listOf(TensorSpec("x", inShape, dtype))
         )
         val node = GraphNode(
             id = "n1",
             operation = fixtureOp(opName, "trace", params),
-            inputs = listOf(TensorSpec("x", inShape, "FP32")),
-            outputs = listOf(TensorSpec("y", outShape, "FP32"))
+            inputs = listOf(TensorSpec("x", inShape, dtype)),
+            outputs = listOf(TensorSpec("y", outShape, dtype))
         )
         graph.addNode(input)
         graph.addNode(node)
