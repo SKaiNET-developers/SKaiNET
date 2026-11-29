@@ -672,15 +672,13 @@ public class DefaultGradientTape(
             else upstream.ops.unsqueeze(upstream, 1)
         } else upstream
 
-        val aT = a2d.ops.transpose(a2d)
         val bT = b2d.ops.transpose(b2d)
         
         val ga2d = upstream2d.ops.matmul(upstream2d, bT)
-        val gb2d = upstream2d.ops.matmul(aT, upstream2d)
-        
+        val gb = flattenedWeightGradient(a, b, upstream) ?: matchShape(upstream2d.ops.matmul(a2d.ops.transpose(a2d), upstream2d), b)
+
         val ga = matchShape(ga2d, a)
-        val gb = matchShape(gb2d, b)
-        
+
         return listOf(ga, gb)
     }
 
@@ -1608,15 +1606,13 @@ public class DefaultGradientTape(
                     else upstream.ops.unsqueeze(upstream, 1)
                 } else upstream
 
-                val aT = a2d.ops.transpose(a2d)
                 val bT = b2d.ops.transpose(b2d)
                 
                 val ga2d = upstream2d.ops.matmul(upstream2d, bT)
-                val gb2d = upstream2d.ops.matmul(aT, upstream2d)
-                
+                val gb = flattenedWeightGradient(a, b, upstream) ?: matchShape(upstream2d.ops.matmul(a2d.ops.transpose(a2d), upstream2d), b)
+
                 val ga = matchShape(ga2d, a)
-                val gb = matchShape(gb2d, b)
-                
+
                 listOf(ga, gb)
             }
             operation is ReluOperation<*, *> -> BackwardOp(inputs, output) { upstream ->
@@ -2385,4 +2381,28 @@ public class DefaultGradientTape(
         fill(0)
         return out
     }
+}
+
+/**
+ * The gradient of `b` in `a · b` when `a` has batch dimensions and `b` is a matrix — a projection
+ * applied to `[batch…, rows, k]` activations (#1607). The leading dimensions of `a` and of the
+ * upstream gradient fold into their rows, and the gradient is the single 2-D product
+ * `reshape(a, [M, k])ᵀ · reshape(upstream, [M, n])`, already `b`'s shape. Written as the batched
+ * product `aᵀ · upstream` summed over the batch, it is the same sum in another grouping, but a
+ * batched matmul no CPU kernel serves. `null` for every other shape pair.
+ */
+private fun <T : DType, V> flattenedWeightGradient(
+    a: Tensor<T, V>,
+    b: Tensor<T, V>,
+    upstream: Tensor<T, V>,
+): Tensor<T, V>? {
+    if (a.rank <= 2 || b.rank != 2) return null
+    val k = a.shape.dimensions.last()
+    val n = b.shape.dimensions[1]
+    val rows = a.shape.volume / k
+    if (k == 0 || k != b.shape.dimensions[0] || upstream.shape.volume != rows * n) return null
+    val ops = upstream.ops
+    val a2d = ops.reshape(a, Shape(rows, k))
+    val up2d = ops.reshape(upstream, Shape(rows, n))
+    return ops.matmul(ops.transpose(a2d), up2d)
 }

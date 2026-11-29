@@ -137,6 +137,14 @@
 
 ### Fixed
 
+- **A projection trained on activations with batch dimensions no longer takes the scalar fallback.** The tape's
+  matmul backward computed the weight gradient of `a · W` for `a` of shape `[batch…, rows, k]` as the batched
+  product `aᵀ · upstream` summed over the batch. No CPU kernel serves a batched product, so a `Linear` trained
+  on `[1, 400, 384]` activations took about 3 s per step on the JVM against 34 ms for the same rows as
+  `[400, 384]`. The batch now folds into the rows, and the gradient is the single 2-D product
+  `reshape(a, [M, k])ᵀ · reshape(upstream, [M, n])`: 41 ms per step. Both copies of the matmul backward are
+  changed; `BatchedActivationWeightGradientTest` holds the gradient to the flat input's and checks that no
+  batched matmul is asked for (#1607).
 - **The JVM artifact ships `native/linux-arm64/libskainet_kernels.so`.** The publish workflow's ubuntu leg
   already cross-built the aarch64 kernels for the K/N static archive but never staged the shared library, so
   a linux-arm64 JVM (Raspberry Pi, Qualcomm boards, Graviton) silently fell back to the ~1000× reference
