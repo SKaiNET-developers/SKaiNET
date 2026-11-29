@@ -1,7 +1,7 @@
 = Operator Coverage Matrix
 :description: Cross-backend status for every operator function in SKaiNET.
 
-Generated from `operators.json` version `0.65.0` on 2026-11-25.
+Generated from `operators.json` version `0.65.0` on 2026-11-28.
 
 Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemented(reason = …, issue = …)` (or `@InProgress`) and shows up here as ❌ (or 🚧) linked to its tracking issue; the PR that closes the gap removes the annotation. See xref:contributing/issue-taxonomy.adoc[Issue taxonomy] to pick one up.
 
@@ -45,10 +45,10 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.squeeze` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.unsqueeze` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.relu` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.leakyRelu` | ✖ | — | ❌ | ✅ | — | ✅ | — 
-| `TensorOps.elu` | ✖ | — | ❌ | ✅ | — | ✅ | — 
+| `TensorOps.leakyRelu` | ✖ | — | ✅ | ✅ | — | ✅ | — 
+| `TensorOps.elu` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.softmax` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.logSoftmax` | ✖ | — | ❌ | ✅ | — | ✅ | — 
+| `TensorOps.logSoftmax` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.sigmoid` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.tanh` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.silu` | ✖ | — | ✅ | ✅ | — | ✅ | — 
@@ -59,18 +59,18 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.argMax` | ⚠ | — | ✅ | — | — | ✅ | — 
 | `TensorOps.sqrt` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.pow` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.powScalar` | ✖ | — | ❌ | ✅ | — | ✅ | — 
+| `TensorOps.powScalar` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.log` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.log2` | ✖ | — | ❌ | ✅ | — | ✅ | — 
-| `TensorOps.log10` | ✖ | — | ❌ | ✅ | — | ✅ | — 
+| `TensorOps.log2` | ✖ | — | ✅ | ✅ | — | ✅ | — 
+| `TensorOps.log10` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.abs` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.sign` | ✖ | — | ✅ | — | — | ✅ | — 
 | `TensorOps.clamp` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.narrow` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.pad2d` | ✖ | — | ❌ | ✅ | — | ✅ | — 
 | `TensorOps.unfold` | ✖ | — | ❌ | ✅ | — | ✅ | — 
-| `TensorOps.lt` | ✖ | — | ❌ | — | — | ✅ | — 
-| `TensorOps.ge` | ✖ | — | ❌ | — | — | ✅ | — 
+| `TensorOps.lt` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.ge` | ✖ | — | ✅ | — | — | ✅ | — 
 | `TensorOps.tril` | ✖ | — | ❌ | ✅ | — | ✅ | — 
 | `TensorOps.convert` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.gather` | ✖ | — | ✅ | ✅ | — | ✅ | — 
@@ -83,7 +83,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 67* | *3 / 67* | *51 / 67* | *60 / 60* | *1 / 67* | *67 / 67* | *1 / 67* 
+| *Done* | *2 / 67* | *3 / 67* | *59 / 67* | *60 / 60* | *1 / 67* | *67 / 67* | *1 / 67* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].

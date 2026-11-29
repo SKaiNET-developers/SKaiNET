@@ -34,7 +34,9 @@ public class MathOperationsConverter : StableHloOperationConverter {
         // Element-wise type conversion. Not strictly "math", but
         // MathOperationsConverter already owns the elementwise-op
         // family and cast is an elementwise primitive.
-        "cast", "convert", "to"
+        "cast", "convert", "to",
+        // Tensor-versus-scalar comparisons returning a 1 / 0 mask in the input dtype (#1392)
+        "lt", "ge"
     )
 
     override fun convert(
@@ -54,6 +56,8 @@ public class MathOperationsConverter : StableHloOperationConverter {
             "element_add", "element_sub", "element_mul", "element_div" ->
                 convertElementWise(node, operands, context)
             "cast", "convert", "to" -> convertCast(node, operands, context)
+            "lt" -> convertScalarCompare(node, operands, context, "LT")
+            "ge" -> convertScalarCompare(node, operands, context, "GE")
             else -> ConversionResult.Unsupported(
                 node.operation.name,
                 "Operation not supported by MathOperationsConverter"
@@ -98,6 +102,61 @@ public class MathOperationsConverter : StableHloOperationConverter {
         )
     }
     
+    /**
+     * `lt(x, value)` / `ge(x, value)`: compare against a splat of `value`, then select 1 or 0 in
+     * the input dtype. The result is a numeric mask, not `i1`, matching the CPU backend. For
+     * integer tensors `value` is truncated, as the CPU backend does.
+     */
+    private fun convertScalarCompare(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext,
+        direction: String
+    ): ConversionResult {
+        val opName = node.operation.name
+        if (operands.size != 1) {
+            return ConversionResult.Failure(
+                "$opName operation requires exactly 1 tensor operand, got ${operands.size}",
+                "Unsupported $opName arity for node ${node.id}"
+            )
+        }
+        val raw = node.operation.parameters["value"]
+        val value = when (raw) {
+            is Number -> raw.toDouble()
+            is String -> raw.toDoubleOrNull()
+            else -> null
+        } ?: return ConversionResult.Failure(
+            "$opName requires a numeric value parameter on node ${node.id}, got ${node.operation.parameters.keys}",
+            "Unsupported $opName (missing value) for node ${node.id}"
+        )
+
+        val typeMapper = context.getTypeMapper()
+        val outputSpec = node.outputs.firstOrNull()
+        val outputType = outputSpec?.let { typeMapper.mapTensorType(it) } ?: "tensor<?xf32>"
+        val elementType = outputSpec?.let { typeMapper.mapDType(it.dtype) } ?: "f32"
+        val maskType = outputType.removeSuffix("$elementType>") + "i1>"
+        val isFloat = elementType.startsWith("f") || elementType.startsWith("bf")
+        val threshold = if (isFloat) value.toString() else value.toInt().toString()
+        val one = if (isFloat) "1.0" else "1"
+        val zero = if (isFloat) "0.0" else "0"
+
+        val thresholdValue = context.nextTempValue()
+        val maskValue = context.nextTempValue()
+        val oneValue = context.nextTempValue()
+        val zeroValue = context.nextTempValue()
+        val resultValue = context.nextTempValue()
+        val operations = listOf(
+            "$thresholdValue = stablehlo.constant dense<$threshold> : $outputType",
+            "$maskValue = stablehlo.compare $direction, ${operands[0]}, $thresholdValue : ($outputType, $outputType) -> $maskType",
+            "$oneValue = stablehlo.constant dense<$one> : $outputType",
+            "$zeroValue = stablehlo.constant dense<$zero> : $outputType",
+            "$resultValue = stablehlo.select $maskValue, $oneValue, $zeroValue : $maskType, $outputType",
+        )
+        operations.forEach { context.emitOperation(it) }
+
+        return ConversionResult.Success(outputValueName = resultValue, emittedOperations = operations)
+    }
+
     private fun convertPower(
         node: GraphNode,
         operands: List<String>,
