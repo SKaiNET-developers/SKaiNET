@@ -449,3 +449,94 @@ Java_sk_ainet_exec_kernel_jni_JniKernels_ternaryLmheadStage1(
     if (w) (*env)->ReleasePrimitiveArrayCritical(env, weight, w, JNI_ABORT);
     if (in) (*env)->ReleasePrimitiveArrayCritical(env, input, in, JNI_ABORT);
 }
+
+/* ---- Dense FP32 / FP16 / BF16 matmul (#1275) ------------------------------
+ * Attention runs activation × activation GEMMs (QKᵀ, AV) that the quantized
+ * weight kernels cannot serve; these shims bridge the dense C kernels so the
+ * Android tier stops running them through the scalar Kotlin path. Same
+ * critical-pin discipline as above; the dense kernels thread over output
+ * rows through the shared skainet_row_threads pool.
+ */
+
+JNIEXPORT void JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_fp32Matmul(
+    JNIEnv* env, jobject thiz,
+    jfloatArray a, jint aOffset, jint aStride,
+    jfloatArray b, jint bOffset, jint bStride,
+    jfloatArray output, jint outOffset, jint outStride,
+    jint m, jint n, jint k
+) {
+    (void) thiz;
+    jfloat* pa = (*env)->GetPrimitiveArrayCritical(env, a, NULL);
+    jfloat* pb = pa ? (*env)->GetPrimitiveArrayCritical(env, b, NULL) : NULL;
+    jfloat* po = pb ? (*env)->GetPrimitiveArrayCritical(env, output, NULL) : NULL;
+    if (po) {
+        skainet_fp32_matmul(pa, aOffset, aStride, pb, bOffset, bStride,
+                            po, outOffset, outStride, m, n, k);
+    }
+    if (po) (*env)->ReleasePrimitiveArrayCritical(env, output, po, 0);
+    if (pb) (*env)->ReleasePrimitiveArrayCritical(env, b, pb, JNI_ABORT);
+    if (pa) (*env)->ReleasePrimitiveArrayCritical(env, a, pa, JNI_ABORT);
+}
+
+JNIEXPORT void JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_fp32MatmulWt(
+    JNIEnv* env, jobject thiz,
+    jfloatArray x, jint xOffset,
+    jfloatArray w, jint wOffset,
+    jfloatArray output, jint outOffset,
+    jint m, jint n, jint k
+) {
+    (void) thiz;
+    jfloat* px = (*env)->GetPrimitiveArrayCritical(env, x, NULL);
+    jfloat* pw = px ? (*env)->GetPrimitiveArrayCritical(env, w, NULL) : NULL;
+    jfloat* po = pw ? (*env)->GetPrimitiveArrayCritical(env, output, NULL) : NULL;
+    if (po) {
+        skainet_fp32_matmul_wt(px, xOffset, pw, wOffset, po, outOffset, m, n, k);
+    }
+    if (po) (*env)->ReleasePrimitiveArrayCritical(env, output, po, 0);
+    if (pw) (*env)->ReleasePrimitiveArrayCritical(env, w, pw, JNI_ABORT);
+    if (px) (*env)->ReleasePrimitiveArrayCritical(env, x, px, JNI_ABORT);
+}
+
+JNIEXPORT void JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_fp16Matmul(
+    JNIEnv* env, jobject thiz,
+    jfloatArray a, jint aOffset, jint aStride,
+    jbyteArray b, jint bByteOffset, jint bByteStride,
+    jfloatArray output, jint outOffset, jint outStride,
+    jint m, jint n, jint k
+) {
+    (void) thiz;
+    jfloat* pa = (*env)->GetPrimitiveArrayCritical(env, a, NULL);
+    jbyte* pb = pa ? (*env)->GetPrimitiveArrayCritical(env, b, NULL) : NULL;
+    jfloat* po = pb ? (*env)->GetPrimitiveArrayCritical(env, output, NULL) : NULL;
+    if (po) {
+        skainet_fp16_matmul(pa, aOffset, aStride, (const uint8_t*) pb, bByteOffset, bByteStride,
+                            po, outOffset, outStride, m, n, k);
+    }
+    if (po) (*env)->ReleasePrimitiveArrayCritical(env, output, po, 0);
+    if (pb) (*env)->ReleasePrimitiveArrayCritical(env, b, pb, JNI_ABORT);
+    if (pa) (*env)->ReleasePrimitiveArrayCritical(env, a, pa, JNI_ABORT);
+}
+
+JNIEXPORT void JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_bf16Matmul(
+    JNIEnv* env, jobject thiz,
+    jfloatArray a, jint aOffset, jint aStride,
+    jbyteArray b, jint bByteOffset, jint bByteStride,
+    jfloatArray output, jint outOffset, jint outStride,
+    jint m, jint n, jint k
+) {
+    (void) thiz;
+    jfloat* pa = (*env)->GetPrimitiveArrayCritical(env, a, NULL);
+    jbyte* pb = pa ? (*env)->GetPrimitiveArrayCritical(env, b, NULL) : NULL;
+    jfloat* po = pb ? (*env)->GetPrimitiveArrayCritical(env, output, NULL) : NULL;
+    if (po) {
+        skainet_bf16_matmul(pa, aOffset, aStride, (const uint8_t*) pb, bByteOffset, bByteStride,
+                            po, outOffset, outStride, m, n, k);
+    }
+    if (po) (*env)->ReleasePrimitiveArrayCritical(env, output, po, 0);
+    if (pb) (*env)->ReleasePrimitiveArrayCritical(env, b, pb, JNI_ABORT);
+    if (pa) (*env)->ReleasePrimitiveArrayCritical(env, a, pa, JNI_ABORT);
+}

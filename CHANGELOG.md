@@ -52,6 +52,15 @@
   i7-9750H, `[400, 384] × [384, 384]` goes from 4.5 ms to 1.4 ms and `[400, 384] × [384, 1536]` from 19.1 ms to
   3.8 ms. `DenseMatmulCoroutineParityTest` holds the scheduled product to the sequential one.
 - **Dense FP32 matmul is accelerated on Kotlin/Native (#722).** `NativeKnKernelProvider` now serves
+- **Dense FP32, FP16 and BF16 matmul on the Android JNI tier — attention leaves the scalar path (#1275).**
+  `skainet_jni.c` gains shims for `skainet_fp32_matmul` (strided GEMM), `skainet_fp32_matmul_wt`
+  (`X · Wᵀ`, attention's `QKᵀ` shape without a transpose copy) and the FP16/BF16 narrow-float matmuls —
+  the NEON kernels the FFM tier already binds, threaded over output rows through the shared row pool.
+  `JniKernelProvider` serves them at native priority, so `KernelDispatch` picks them up on Android
+  through the existing self-installing path; on-device parity tests against the scalar references
+  (including padded offset/stride operands, the #1173 class of bug) join `JniKernelParityTest`, and the
+  kernel support matrix now shows `native-jni` for `Float32`/`Float16`/`BFloat16` on Android (and
+  `Float32` for `native-cinterop`, completing #722's bookkeeping). `NativeKnKernelProvider` now serves
   `matmulFp32()` through the statically linked C kernels (`skainet_fp32_matmul`: NEON on aarch64,
   runtime-dispatched AVX2+FMA on x86_64) — the same routine the JVM FFM provider uses — so
   `linuxX64`/`linuxArm64` binaries that call `installNativeKernels()` + `KernelPacks.install(...)` stop

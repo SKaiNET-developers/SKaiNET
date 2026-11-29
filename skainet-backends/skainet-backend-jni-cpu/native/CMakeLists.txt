@@ -10,6 +10,7 @@ set(SKAINET_KERNEL_SOURCES
     # Runtime CPU probes (x86-64 AVX2+FMA for the emulator ABI; a constant on arm64).
     ${SKAINET_KERNELS_ROOT}/src/skainet_cpu_features.c
     ${SKAINET_KERNELS_ROOT}/src/fp32_matmul.c
+    ${SKAINET_KERNELS_ROOT}/src/fp32_matmul_wt.c
     ${SKAINET_KERNELS_ROOT}/src/bf16_matmul.c
     ${SKAINET_KERNELS_ROOT}/src/fp16_matmul.c
     ${SKAINET_KERNELS_ROOT}/src/q4_0_matmul.c
