@@ -67,11 +67,11 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.sign` | ✖ | — | ✅ | — | — | ✅ | — 
 | `TensorOps.clamp` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.narrow` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.pad2d` | ✖ | — | ❌ | ✅ | — | ✅ | — 
-| `TensorOps.unfold` | ✖ | — | ❌ | ✅ | — | ✅ | — 
+| `TensorOps.pad2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
+| `TensorOps.unfold` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.lt` | ✖ | — | ✅ | — | — | ✅ | — 
 | `TensorOps.ge` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.tril` | ✖ | — | ❌ | ✅ | — | ✅ | — 
+| `TensorOps.tril` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.convert` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.gather` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.indexSelect` | ✖ | — | ✅ | ✅ | — | ✅ | — 
@@ -83,7 +83,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 67* | *3 / 67* | *59 / 67* | *60 / 60* | *1 / 67* | *67 / 67* | *1 / 67* 
+| *Done* | *2 / 67* | *3 / 67* | *62 / 67* | *60 / 60* | *1 / 67* | *67 / 67* | *1 / 67* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].
