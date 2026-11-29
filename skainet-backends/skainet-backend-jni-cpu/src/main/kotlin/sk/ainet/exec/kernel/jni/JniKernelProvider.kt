@@ -1,5 +1,8 @@
 package sk.ainet.exec.kernel.jni
 
+import sk.ainet.backend.api.kernel.Bf16MatmulKernel
+import sk.ainet.backend.api.kernel.Fp16MatmulKernel
+import sk.ainet.backend.api.kernel.Fp32MatmulWtKernel
 import sk.ainet.backend.api.kernel.KernelProvider
 import sk.ainet.backend.api.kernel.Q4KMatmulKernel
 import sk.ainet.backend.api.kernel.Q4_0MatmulKernel
@@ -45,7 +48,15 @@ public object JniKernelProvider : KernelProvider {
 
     override fun isAvailable(): Boolean = available
 
-    override fun matmulFp32(): Fp32MatmulKernel? = null // GEMM shim not bridged yet (#920)
+    // Dense tier (#1275): attention's activation × activation GEMMs (QKᵀ, AV) and
+    // F16/BF16 weights reach the NEON C kernels instead of the scalar Kotlin path.
+    override fun matmulFp32(): Fp32MatmulKernel? = if (available) JniFp32Matmul else null
+
+    override fun matmulFp32Wt(): Fp32MatmulWtKernel? = if (available) JniFp32MatmulWt else null
+
+    override fun matmulFp16(): Fp16MatmulKernel? = if (available) JniFp16Matmul else null
+
+    override fun matmulBf16(): Bf16MatmulKernel? = if (available) JniBf16Matmul else null
 
     override fun matmulQ8_0(): Q8_0MatmulKernel? = if (available) JniQ8_0Matmul else null
 
@@ -60,6 +71,48 @@ public object JniKernelProvider : KernelProvider {
     override fun matmulQ5_0(): Q5_0MatmulKernel? = if (available) JniQ5_0Matmul else null
 
     override fun matmulQ5_1(): Q5_1MatmulKernel? = if (available) JniQ5_1Matmul else null
+
+    private object JniFp32Matmul : Fp32MatmulKernel {
+        override fun matmul(
+            a: FloatArray, aOffset: Int, aStride: Int,
+            b: FloatArray, bOffset: Int, bStride: Int,
+            out: FloatArray, outOffset: Int, outStride: Int,
+            m: Int, n: Int, k: Int,
+        ): Unit = JniKernels.fp32Matmul(
+            a, aOffset, aStride, b, bOffset, bStride, out, outOffset, outStride, m, n, k
+        )
+    }
+
+    private object JniFp32MatmulWt : Fp32MatmulWtKernel {
+        override fun matmulWt(
+            x: FloatArray, xOffset: Int,
+            w: FloatArray, wOffset: Int,
+            out: FloatArray, outOffset: Int,
+            m: Int, n: Int, k: Int,
+        ): Unit = JniKernels.fp32MatmulWt(x, xOffset, w, wOffset, out, outOffset, m, n, k)
+    }
+
+    private object JniFp16Matmul : Fp16MatmulKernel {
+        override fun matmul(
+            a: FloatArray, aOffset: Int, aStride: Int,
+            b: ByteArray, bByteOffset: Int, bByteStride: Int,
+            out: FloatArray, outOffset: Int, outStride: Int,
+            m: Int, n: Int, k: Int,
+        ): Unit = JniKernels.fp16Matmul(
+            a, aOffset, aStride, b, bByteOffset, bByteStride, out, outOffset, outStride, m, n, k
+        )
+    }
+
+    private object JniBf16Matmul : Bf16MatmulKernel {
+        override fun matmul(
+            a: FloatArray, aOffset: Int, aStride: Int,
+            b: ByteArray, bByteOffset: Int, bByteStride: Int,
+            out: FloatArray, outOffset: Int, outStride: Int,
+            m: Int, n: Int, k: Int,
+        ): Unit = JniKernels.bf16Matmul(
+            a, aOffset, aStride, b, bByteOffset, bByteStride, out, outOffset, outStride, m, n, k
+        )
+    }
 
     private object JniQ8_0Matmul : Q8_0MatmulKernel {
         override fun matmul(
