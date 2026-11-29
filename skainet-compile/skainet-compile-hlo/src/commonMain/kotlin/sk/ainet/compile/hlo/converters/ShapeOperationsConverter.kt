@@ -5,6 +5,7 @@ import sk.ainet.compile.hlo.ConversionResult
 import sk.ainet.compile.hlo.StableHloOperationConverter
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.tensor.Dim
+import sk.ainet.lang.tensor.hasDynamic
 import sk.ainet.lang.tensor.ops.TensorSpec
 
 /**
@@ -35,7 +36,9 @@ public class ShapeOperationsConverter : StableHloOperationConverter {
         "narrow",
         // split(splitSize, dim) -> N equal chunks along dim. Multi-output: each
         // chunk is a stablehlo.slice registered on its own output port.
-        "split", "chunk"
+        "split", "chunk",
+        // Static-shape lowerings of the remaining shape ops (#1395, #1396, #1397)
+        "tril", "pad2d", "unfold"
     )
 
     override fun convert(
@@ -52,6 +55,9 @@ public class ShapeOperationsConverter : StableHloOperationConverter {
             "slice" -> convertSlice(node, operands, context)
             "narrow" -> convertNarrow(node, operands, context)
             "split", "chunk" -> convertSplit(node, operands, context)
+            "tril" -> convertTril(node, operands, context)
+            "pad2d" -> convertPad2d(node, operands, context)
+            "unfold" -> convertUnfold(node, operands, context)
             else -> ConversionResult.Unsupported(
                 node.operation.name,
                 "Operation not supported by ShapeOperationsConverter"
@@ -502,6 +508,211 @@ public class ShapeOperationsConverter : StableHloOperationConverter {
             emittedOperations = listOf(operation)
         )
     }
+
+    /**
+     * `tril(x, k)`: keep element `(i, j)` of the last two axes where `j - i <= k`, zero the rest.
+     * The mask is built from two `stablehlo.iota` index tensors, so it needs a static shape.
+     * A tensor of rank below 2 passes through unchanged, as on the CPU backend.
+     */
+    private fun convertTril(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext
+    ): ConversionResult {
+        if (operands.size != 1) {
+            return ConversionResult.Failure(
+                "tril operation requires exactly 1 operand, got ${operands.size}",
+                "Unsupported tril arity for node ${node.id}"
+            )
+        }
+        val spec = node.outputs.firstOrNull() ?: node.inputs.firstOrNull()
+            ?: return ConversionResult.Failure("tril requires a tensor spec", "Missing spec for tril node ${node.id}")
+        val shape = spec.shape
+            ?: return ConversionResult.Failure(
+                "tril requires a known shape on node ${node.id}",
+                "Unsupported tril (unknown shape) for node ${node.id}"
+            )
+        val rank = shape.size
+        if (rank < 2) {
+            return ConversionResult.Success(outputValueName = operands[0], emittedOperations = emptyList())
+        }
+        if (shape.hasDynamic()) {
+            return ConversionResult.Failure(
+                "tril requires a static shape, got $shape on node ${node.id}",
+                "Unsupported tril (dynamic shape) for node ${node.id}"
+            )
+        }
+        val k = node.operation.parameters["k"] as? Int ?: 0
+
+        val elementType = context.getTypeMapper().mapDType(spec.dtype)
+        val dims = shape.joinToString("x")
+        val valueType = "tensor<${dims}x$elementType>"
+        val indexType = "tensor<${dims}xi32>"
+        val maskType = "tensor<${dims}xi1>"
+        val zeroLiteral = if (isFloatElement(elementType)) "0.0" else "0"
+
+        val row = context.nextTempValue()
+        val col = context.nextTempValue()
+        val diff = context.nextTempValue()
+        val bound = context.nextTempValue()
+        val mask = context.nextTempValue()
+        val zero = context.nextTempValue()
+        val resultValue = context.nextTempValue()
+        val operations = listOf(
+            "$row = stablehlo.iota dim = ${rank - 2} : $indexType",
+            "$col = stablehlo.iota dim = ${rank - 1} : $indexType",
+            "$diff = stablehlo.subtract $col, $row : $indexType",
+            "$bound = stablehlo.constant dense<$k> : $indexType",
+            "$mask = stablehlo.compare LE, $diff, $bound : ($indexType, $indexType) -> $maskType",
+            "$zero = stablehlo.constant dense<$zeroLiteral> : $valueType",
+            "$resultValue = stablehlo.select $mask, ${operands[0]}, $zero : $maskType, $valueType",
+        )
+        operations.forEach { context.emitOperation(it) }
+        return ConversionResult.Success(outputValueName = resultValue, emittedOperations = operations)
+    }
+
+    /**
+     * `pad2d(x, padLeft, padRight, padTop, padBottom)`: zero padding of a 4D NCHW tensor. Left and
+     * right apply to W (axis 3), top and bottom to H (axis 2).
+     *
+     *     %out = stablehlo.pad %x, %zero, low = [0, 0, top, left], high = [0, 0, bottom, right],
+     *            interior = [0, 0, 0, 0] : (inType, tensor<elem>) -> outType
+     */
+    private fun convertPad2d(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext
+    ): ConversionResult {
+        if (operands.size != 1) {
+            return ConversionResult.Failure(
+                "pad2d operation requires exactly 1 operand, got ${operands.size}",
+                "Unsupported pad2d arity for node ${node.id}"
+            )
+        }
+        val inputSpec = node.inputs.firstOrNull()
+            ?: return ConversionResult.Failure("pad2d requires an input spec", "Missing input spec for pad2d node ${node.id}")
+        val inShape = inputSpec.shape ?: emptyList()
+        if (inShape.size != 4) {
+            return ConversionResult.Failure(
+                "pad2d requires a 4D tensor [N, C, H, W], got rank ${inShape.size} on node ${node.id}",
+                "Unsupported pad2d rank for node ${node.id}"
+            )
+        }
+        if (inShape.hasDynamic()) {
+            return ConversionResult.Failure(
+                "pad2d requires a static shape, got $inShape on node ${node.id}",
+                "Unsupported pad2d (dynamic shape) for node ${node.id}"
+            )
+        }
+        val params = node.operation.parameters
+        val pads = listOf("padLeft", "padRight", "padTop", "padBottom").map { params[it] as? Int }
+        if (pads.any { it == null }) {
+            return ConversionResult.Failure(
+                "pad2d requires padLeft/padRight/padTop/padBottom parameters on node ${node.id}, got ${params.keys}",
+                "Unsupported pad2d (missing padding) for node ${node.id}"
+            )
+        }
+        val (left, right, top, bottom) = pads.map { it!! }
+
+        val elementType = context.getTypeMapper().mapDType(inputSpec.dtype)
+        val inType = "tensor<${inShape.joinToString("x")}x$elementType>"
+        val outShape = listOf(inShape[0], inShape[1], inShape[2] + top + bottom, inShape[3] + left + right)
+        val outType = "tensor<${outShape.joinToString("x")}x$elementType>"
+        val zeroLiteral = if (isFloatElement(elementType)) "0.0" else "0"
+
+        val zero = context.nextTempValue()
+        val resultValue = context.nextTempValue()
+        val operations = listOf(
+            "$zero = stablehlo.constant dense<$zeroLiteral> : tensor<$elementType>",
+            "$resultValue = stablehlo.pad ${operands[0]}, $zero, low = [0, 0, $top, $left], " +
+                "high = [0, 0, $bottom, $right], interior = [0, 0, 0, 0] : ($inType, tensor<$elementType>) -> $outType",
+        )
+        operations.forEach { context.emitOperation(it) }
+        return ConversionResult.Success(outputValueName = resultValue, emittedOperations = operations)
+    }
+
+    /**
+     * `unfold(x, dim, size, step)`: sliding windows along `dim`. The output has `W = (n - size) / step + 1`
+     * on `dim` and one trailing axis of length `size`, with `out[…, w, …, e] = in[…, w * step + e, …]`.
+     *
+     * Lowered without a transpose: for each window element `e`, a strided slice along `dim`
+     * (`e : e + (W - 1) * step + 1 : step`, extent `W`), reshaped to add a trailing axis of 1, then
+     * the `size` pieces concatenated on that trailing axis.
+     */
+    private fun convertUnfold(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext
+    ): ConversionResult {
+        if (operands.size != 1) {
+            return ConversionResult.Failure(
+                "unfold operation requires exactly 1 operand, got ${operands.size}",
+                "Unsupported unfold arity for node ${node.id}"
+            )
+        }
+        val inputSpec = node.inputs.firstOrNull()
+            ?: return ConversionResult.Failure("unfold requires an input spec", "Missing input spec for unfold node ${node.id}")
+        val inShape = inputSpec.shape ?: emptyList()
+        val rank = inShape.size
+        if (rank == 0 || inShape.hasDynamic()) {
+            return ConversionResult.Failure(
+                "unfold requires a static shape of rank >= 1, got $inShape on node ${node.id}",
+                "Unsupported unfold (dynamic or scalar shape) for node ${node.id}"
+            )
+        }
+        val params = node.operation.parameters
+        val rawDim = params["dim"] as? Int
+        val size = params["size"] as? Int
+        val step = params["step"] as? Int
+        if (rawDim == null || size == null || step == null) {
+            return ConversionResult.Failure(
+                "unfold requires dim/size/step parameters on node ${node.id}, got ${params.keys}",
+                "Unsupported unfold (missing parameters) for node ${node.id}"
+            )
+        }
+        val dim = if (rawDim < 0) rank + rawDim else rawDim
+        if (dim !in 0 until rank || size < 1 || step < 1 || size > inShape[dim]) {
+            return ConversionResult.Failure(
+                "unfold parameters out of range on node ${node.id}: dim=$rawDim size=$size step=$step for shape $inShape",
+                "Unsupported unfold (parameters out of range) for node ${node.id}"
+            )
+        }
+        val windows = (inShape[dim] - size) / step + 1
+
+        val elementType = context.getTypeMapper().mapDType(inputSpec.dtype)
+        fun typeOf(dims: List<Int>) = "tensor<${dims.joinToString("x")}x$elementType>"
+        val inType = resolveOperandType(operands[0], node, context)
+        val windowShape = inShape.toMutableList().also { it[dim] = windows }
+        val sliceType = typeOf(windowShape)
+        val pieceType = typeOf(windowShape + 1)
+        val outType = typeOf(windowShape + size)
+
+        val operations = mutableListOf<String>()
+        fun emit(op: String) { operations += op; context.emitOperation(op) }
+
+        val pieces = (0 until size).map { e ->
+            val starts = List(rank) { if (it == dim) e else 0 }
+            val limits = List(rank) { if (it == dim) e + (windows - 1) * step + 1 else inShape[it] }
+            val strides = List(rank) { if (it == dim) step else 1 }
+            val sliced = context.nextTempValue()
+            emit(sliceLine(sliced, operands[0], starts, limits, strides, inType, sliceType))
+            val piece = context.nextTempValue()
+            emit("$piece = stablehlo.reshape $sliced : ($sliceType) -> $pieceType")
+            piece
+        }
+        if (pieces.size == 1) {
+            return ConversionResult.Success(outputValueName = pieces[0], emittedOperations = operations)
+        }
+        val resultValue = context.nextTempValue()
+        emit(
+            "$resultValue = stablehlo.concatenate ${pieces.joinToString(", ")}, dim = $rank : " +
+                "(${pieces.joinToString(", ") { pieceType }}) -> $outType"
+        )
+        return ConversionResult.Success(outputValueName = resultValue, emittedOperations = operations)
+    }
+
+    private fun isFloatElement(elementType: String): Boolean =
+        elementType.startsWith("f") || elementType.startsWith("bf")
 
     /**
      * Emit a `stablehlo.slice` in the canonical bracket assembly form
