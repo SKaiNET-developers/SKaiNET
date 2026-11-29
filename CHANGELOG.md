@@ -2,8 +2,24 @@
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-11-30
+
+Headline: **every tensor type a ggml 1.0 writer produces now loads from GGUF, and Silero VAD imports end to end
+from ONNX.** The new decoders (IQ1, IQ2, IQ3, MXFP4, NVFP4, Q1_0, Q2_0, F8_E4M3, plus Q4_1 and the K-quants) are
+held bit for bit to llama.cpp's own reference data, which also exposed and fixed wrong Q2_K and Q3_K decoding. The
+ONNX importer gains `LSTM`, `If` with a constant condition and import-time constant folding. Dense FP32 matmul is
+faster on three tiers: Kotlin/Native through the C kernels, Android through JNI (FP16 and BF16 too), and the JVM,
+where a heap product now runs on the context's schedule. Training fixes: normalization layers built with default
+parameters train, and a projection on activations with batch dimensions no longer takes the scalar fallback. The
+StableHLO export lowers thirteen more operators (eight elementwise ops, `tril`, `pad2d`, `unfold`, `conv3d` and
+`convTranspose1d`), each checked against the CPU backend on IREE. No breaking changes.
+
 ### Documentation
 
+- **The operator docs generator writes Markdown.** `GenerateDocumentationTask` with `DocumentationFormat.MARKDOWN`
+  threw `NotImplementedError`; it now writes `index.md`, one page per operator and `ops-status-matrix.md`, mirroring
+  the AsciiDoc output. `scripts/test_docs_markdown_stub.py` keeps the stub from coming back. The HTML format is still
+  a stub (#1418, contributed by @jay23606).
 - **How SKaiNET handles GGUF is explained.** New explanation page *How SKaiNET handles GGUF*: the layered
   reading stack (`RandomAccessSource` → `StreamingGGUFReader` → `StreamingGgufParametersLoader` → checkpoint
   view), metadata-only inspection (tensor directory, typed metadata, memory planning from the header alone),
@@ -101,21 +117,21 @@
   constant input, `Pad` gains reflect mode on the last axis, `Pow` with a constant scalar exponent
   lowers to `powScalar`, and `Reshape`/`Slice`/`Split` accept their opset ≥ 10/13 constant-input
   forms (`0`-copy and one `-1` resolved against the runtime shape). `Shape`, `ConstantOfShape`,
-  `Equal` and `Where` on runtime values keep the fail-loudly placeholder (#1279). `DequantOps`
+  `Equal` and `Where` on runtime values keep the fail-loudly placeholder (#1279).
+- **GGUF tensors of type IQ1_S and IQ1_M can be loaded — every ggml 1.0 type now loads.** `DequantOps`
   decodes the two 1.5/1.75-bpw codebook formats (50 and 56 bytes for 256 elements; IQ1_M has no fp16 field of its
   own — its block scale is reassembled from the high nibbles of the four `scales` words) to FP32 with llama.cpp's
   `iq1s_grid`, bit-identical to llama.cpp on the reference blocks of #1409, and the streaming loader accepts both
   types widened to dense FP32. With this, every type a ggml-1.0 writer can put into a GGUF file loads (#1413).
-- **GGUF files quantized as IQ3_XXS or IQ3_S now load — only IQ1 is missing for full ggml 1.0 coverage.** The two
+- **GGUF files quantized as IQ3_XXS or IQ3_S now load.** The two
   3-bit decoders of #1412 landed while the loader-gate widening (#1588) was in flight, so they missed their gate
   entry and the streaming loader still rejected both types at the pre-scan. They now load widened to dense FP32
   with a `widen-no-packed-storage` trace event, like the other types without packed storage (#1412).
-- **GGUF tensors of type Q1_0, Q2_0 and F8_E4M3 can be loaded — full ggml 1.0 type coverage except IQ3/IQ1.**
+- **GGUF tensors of type Q1_0, Q2_0 and F8_E4M3 can be loaded.**
   `DequantOps` decodes the three remaining ggml-1.0 formats (Q1_0: fp16 scale + sign bits, 18 bytes/128 elements;
   Q2_0: fp16 scale + 2-bit codes, 18 bytes/64 elements; F8_E4M3: dense OCP FP8, held to the reference on all 256
   byte values including both NaN encodings) bit-identical to llama.cpp, and the streaming loader accepts them
-  widened to FP32. With this, every type a ggml-1.0 writer can put into a GGUF file loads, except IQ3_XXS/IQ3_S
-  (#1412) and IQ1_S/IQ1_M (#1413), which keep failing fast until their decoders land (#1588).
+  widened to FP32 (#1588).
 - **GGUF tensors of type NVFP4 can be loaded.** `DequantOps` decodes the ggml-1.0 microscaling block (36 bytes
   for 64 elements: four 16-element sub-blocks, each with an unsigned E4M3 scale byte over the shared MXFP4 value
   table) to FP32, bit-identical to llama.cpp's `dequantize_row_nvfp4` on the reference blocks, and the streaming
@@ -181,6 +197,14 @@
 
 ### Fixed
 
+- **Normalization layers built without initial scale and shift train.** `LayerNormalization`,
+  `GroupNormalization` and `BatchNormalization` created their default scale and shift as read-only placeholders, so
+  an optimizer step silently zeroed the scale and left the shift at zero; nothing failed and nothing was logged.
+  The defaults are now declared parameters (`DeclaredParameterData`, `isDeclaredOnly`) that become real tensors on
+  the input's context at the first forward pass, and SGD and Adam fail with a clear message on a parameter that is
+  still only declared. `BatchNormalization` also reshapes
+  its scale and shift on the input's ops, so a layer whose parameters come from another context trains.
+  `NormalizationDefaultParametersTest` trains each layer built both ways and compares the steps (#1597).
 - **A projection trained on activations with batch dimensions no longer takes the scalar fallback.** The tape's
   matmul backward computed the weight gradient of `a · W` for `a` of shape `[batch…, rows, k]` as the batched
   product `aᵀ · upstream` summed over the batch. No CPU kernel serves a batched product, so a `Linear` trained
