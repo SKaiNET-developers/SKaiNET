@@ -149,8 +149,9 @@
   as `feature_group_count` and the bias broadcast along the feature axis. `convTranspose1d` is the 1D form of the
   `convTranspose2d` rewrite: the kernel is flipped with `stablehlo.reverse`, read as `[i, o, 0]`, the stride becomes
   `lhs_dilate` and the padding becomes `dilation * (K - 1) - padding`, plus `outputPadding` on the high side;
-  `groups != 1` is rejected, as for 2D. Both compile with IREE 3.11.0 (`llvm-cpu`) and match the CPU backend on
-  strided, padded, dilated and grouped cases. The StableHLO column of the operator coverage matrix gains two ops
+  `groups != 1` is rejected, as for 2D. Both keep the tensor's own element type for the float family and for integer tensors. On IREE 3.11.0
+  (`llvm-cpu`) they compile and match the CPU backend on strided, padded, dilated and grouped cases in FP32, FP16 and
+  BF16. The StableHLO column of the operator coverage matrix gains two ops
   (#1398, #1399; part of #1389).
 - **GGUF tensors of type MXFP4 can be loaded.** `DequantOps` decodes the MXFP4 block (17 bytes for 32 elements: a
   shared exponent byte and 4-bit codes) to FP32, bit-identical to llama.cpp on the reference blocks of #1409,

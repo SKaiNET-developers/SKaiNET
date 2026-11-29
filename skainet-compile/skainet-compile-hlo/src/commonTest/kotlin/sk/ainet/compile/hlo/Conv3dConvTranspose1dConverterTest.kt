@@ -183,6 +183,52 @@ class Conv3dConvTranspose1dConverterTest {
         assertClean(content)
     }
 
+    // ── dtypes other than FP32 ───────────────────────────────────────────────────────────────
+
+    private fun conv3dIn(dtype: String): String = convertTwoInput(
+        opName = "conv3d", params = mapOf("stride" to listOf(1, 1, 1)),
+        inputShape = listOf(1, 2, 3, 4, 4), weightShape = listOf(3, 2, 2, 2, 2), outputShape = listOf(1, 3, 2, 3, 3),
+        dtype = dtype, biasShape = listOf(3),
+    )
+
+    private fun convTranspose1dIn(dtype: String): String = convertTwoInput(
+        opName = "convTranspose1d", params = mapOf("stride" to 2, "padding" to 1, "outputPadding" to 1),
+        inputShape = listOf(1, 2, 5), weightShape = listOf(2, 3, 3), outputShape = listOf(1, 3, 10),
+        dtype = dtype, biasShape = listOf(3),
+    )
+
+    @Test
+    fun both_ops_keep_the_tensor_element_type_for_float_and_integer_dtypes() {
+        val dtypes = listOf(
+            "FP16" to "f16", "BF16" to "bf16", "FP64" to "f64",
+            "Int8" to "i8", "Int32" to "i32", "Int64" to "i64", "UInt8" to "ui8",
+        )
+        for ((dtype, element) in dtypes) {
+            val cases = listOf(
+                "conv3d" to (conv3dIn(dtype) to "tensor<1x3x2x3x3x$element>"),
+                "convTranspose1d" to (convTranspose1dIn(dtype) to "tensor<1x3x10x$element>"),
+            )
+            for ((op, pair) in cases) {
+                val (content, resultType) = pair
+                assertClean(content)
+                assertContains(content, "-> ($resultType)", message = "$op $dtype result type:\n$content")
+                // The lowering has no constants of its own, so no other element type may appear.
+                val foreign = Regex("""tensor<(?:\d+x)*([a-z]+\d+)>""").findAll(content)
+                    .map { it.groupValues[1] }.filter { it != element }.toSet()
+                assertTrue(foreign.isEmpty(), "$op $dtype emits other element types $foreign:\n$content")
+            }
+        }
+    }
+
+    @Test
+    fun a_dtype_without_an_mlir_element_type_is_rejected_not_exported_as_f32() {
+        // Ternary has no StableHLO element type; exporting it as f32 would misstate the data.
+        val conv = assertFailsWith<IllegalArgumentException> { conv3dIn("Ternary") }
+        assertTrue("has no MLIR element type" in (conv.message ?: ""), conv.message)
+        val convT = assertFailsWith<IllegalArgumentException> { convTranspose1dIn("Ternary") }
+        assertTrue("has no MLIR element type" in (convT.message ?: ""), convT.message)
+    }
+
     private fun assertClean(content: String) {
         assertFalse(content.contains("No converter found"), content)
         assertFalse(content.contains("Conversion failed"), content)
@@ -195,23 +241,31 @@ class Conv3dConvTranspose1dConverterTest {
         inputShape: List<Int>,
         weightShape: List<Int>,
         outputShape: List<Int>,
+        dtype: String = "FP32",
+        biasShape: List<Int>? = null,
     ): String {
         val graph = DefaultComputeGraph()
-        val inputSpec = TensorSpec("input", inputShape, "FP32")
-        val weightSpec = TensorSpec("weight", weightShape, "FP32")
+        val inputSpec = TensorSpec("input", inputShape, dtype)
+        val weightSpec = TensorSpec("weight", weightShape, dtype)
+        val biasSpec = biasShape?.let { TensorSpec("bias", it, dtype) }
         val input = GraphNode("input", fixtureOp("input", "input", emptyMap()), emptyList(), listOf(inputSpec))
         val weight = GraphNode("weight", fixtureOp("input", "input", emptyMap()), emptyList(), listOf(weightSpec))
         val conv = GraphNode(
             id = "conv",
             operation = fixtureOp(opName, "trace", params),
-            inputs = listOf(inputSpec, weightSpec),
-            outputs = listOf(TensorSpec("out", outputShape, "FP32"))
+            inputs = listOfNotNull(inputSpec, weightSpec, biasSpec),
+            outputs = listOf(TensorSpec("out", outputShape, dtype))
         )
         graph.addNode(input)
         graph.addNode(weight)
         graph.addNode(conv)
         graph.addEdge(GraphEdge("e1", input, conv, 0, 0, inputSpec))
         graph.addEdge(GraphEdge("e2", weight, conv, 0, 1, weightSpec))
+        if (biasSpec != null) {
+            val bias = GraphNode("bias", fixtureOp("input", "input", emptyMap()), emptyList(), listOf(biasSpec))
+            graph.addNode(bias)
+            graph.addEdge(GraphEdge("e3", bias, conv, 0, 2, biasSpec))
+        }
         return StableHloConverterFactory.createExtended().convert(graph, "${opName}_test").content
     }
 
