@@ -52,7 +52,7 @@ Add the core dependencies (Gradle Kotlin DSL):
 ```kotlin
 dependencies {
     // Recommended: import the umbrella BOM and drop versions on the engine modules.
-    implementation(platform("sk.ainet:skainet-bom:0.65.0"))
+    implementation(platform("sk.ainet:skainet-bom:0.66.0"))
 
     implementation("sk.ainet.core:skainet-lang-core")
     implementation("sk.ainet.core:skainet-backend-cpu")
@@ -315,31 +315,32 @@ val withoutLabel = dataPipeline<RawDataset>()
 
 ---
 
-## What's New in 0.65.0
+## What's New in 0.66.0
 
-One storage model: weights stay in their packed form from the file to the kernel, and the old storage layer is
-removed (SKEEP-003). This release has breaking changes; the changelog gives the migration for each removed type.
+Every tensor type a ggml 1.0 writer produces now loads from GGUF, Silero VAD imports end to end from ONNX, and dense
+FP32 matmul is faster on Kotlin/Native, Android and the JVM. No breaking changes.
 
-- **One view for every weight format** — `StreamingGGUFReader` and `StreamingSafeTensorsReader` return a
-  `TensorView` (`loadTensorView`, `loadTensorViewMapped`) over a tensor's bytes, without decoding or copying them.
-  `view.format` says what the bytes are (`Float32/Q4_0`, `Float32/TQ1_0`, `Float16/Dense(2B)`), `get` and
-  `toFloatArray` decode on read, and a mapped view works for a tensor above 2 GB.
-- **Kernels are chosen from the format** — `matmul` with a packed weight looks its kernel up by `KernelKey` from the
-  two views, on every backend. The ops no longer check the data's class: 162 downcasts became 8, and a build task
-  keeps the count from rising.
-- **Packed weights are FP32** — the packed block types are `TensorData<FP32, Float>`; `get` returns the decoded
-  value and `getCode` the stored code. `view.requantizeTo(encoding)` is the lossy conversion, `materialize()` the
-  lossless one.
-- **Your own encoding** — `TensorEncoding.Opaque`, a `BlockDecoder` and a `ViewKernel` add a weight format and its
-  matmul kernel from outside the library.
-- **New docs** — the tutorial "Weights at 1.7 bits: one view for every format", the how-to "Define your own
-  low-bit encoding", and "What the model replaced" in the memory model page. All samples are compiled and run in CI.
-- **Removed** — `TensorStorage`, `BufferHandle`, `LogicalDType`, `SlicedTensorView` and the old `TensorView`
-  marker, `loadTensorStorage*`, the two `MemorySegment` packed weight classes. `slice()` and `sliceView { }`
-  return a `Tensor`.
-- **Deprecated** — `QuantizedMatmul` and `TernaryMatmul`; use `ops.matmul(input, weight)`.
-- **Also** — optional axis labels on `Shape`, a debug-mode warning for element reads of a packed view, activation
-  ids for eager execution in debug mode, and a fix for `ops.matmul` with a ternary right-hand weight.
+- **Full ggml 1.0 coverage in GGUF** — IQ1_S/IQ1_M, IQ2_XXS/XS/S, IQ3_XXS/S, MXFP4, NVFP4, Q1_0, Q2_0, F8_E4M3,
+  Q4_1, Q2_K, Q3_K, IQ4_NL and IQ4_XS load, widened to FP32. Every decoder is held bit for bit to reference data
+  generated from llama.cpp's own `ggml-quants.c`, which found and fixed wrong Q2_K and Q3_K decoding.
+- **ONNX import runs real models** — `LSTM`, `If` with an import-time-constant condition, and constant folding of the
+  shape and dtype ops around them. The pinned Silero VAD v6.3 model imports without hand edits and matches
+  onnxruntime. Conv, Gemm, Concat, Split and Slice nodes in imported graphs now execute correctly.
+- **Faster dense matmul** — Kotlin/Native uses the C kernels (NEON, AVX2+FMA); Android's JNI tier serves FP32,
+  FP16 and BF16, so attention leaves the scalar path; on the JVM a heap product runs on the context's schedule,
+  3 to 5 times faster on 6 cores and bit-identical to one thread.
+- **Training fixes** — normalization layers built with default scale and shift train (they silently stopped
+  learning before); a projection trained on `[batch, rows, k]` activations no longer takes the scalar fallback
+  (about 70 times faster per step); causal attention with more queries than keys no longer throws, and its backward
+  gives a row with no attended key zero gradient.
+- **Docs and validation** — "How SKaiNET handles GGUF", GGUF block layouts for the IQ and MXFP4 types, choosing a
+  normalization layer, the attention backward derivation, and Markdown output from the operator docs generator.
+  Accuracy, precision, recall and F1 are validated against scikit-learn (SKEEP-009) and pinned bit for bit on every
+  tested target.
+- **StableHLO export covers more operators** — `elu`, `leakyRelu`, `logSoftmax`, `log2`, `log10`, `lt`, `ge`,
+  `powScalar`, `tril`, `pad2d`, `unfold`, `conv3d` and `convTranspose1d` now lower, and compile on IREE with results
+  matching the CPU backend. FP16, BF16 and I8 constants can be externalized.
+- **Also** — the JVM artifact ships the linux-arm64 native kernels.
 
 See [CHANGELOG.md](CHANGELOG.md) for full release notes, including every prior release.
 
@@ -365,11 +366,12 @@ We love contributions! Whether it's a new operator, documentation, or a bug fix:
 
 Browse the full codebase documentation on [DeepWiki](https://deepwiki.com/SKaiNET-developers/SKaiNET).
 
-### Contributors (0.65.0)
+### Contributors (0.66.0)
 
-- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — the finish of SKEEP-003: kernel
-  dispatch by format on every backend, views from the loaders, the removal of the old storage layer, the low-bit
-  tutorial and how-to, and the release
+- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — full ggml 1.0 GGUF coverage against the
+  llama.cpp reference, the ONNX importer work behind Silero VAD, the dense matmul kernels on Kotlin/Native, Android
+  and the JVM, the training fixes, and the release
+- **jay23606** ([@jay23606](https://github.com/jay23606)) — Markdown output for the operator docs generator (#1418)
 
 ---
 
@@ -384,7 +386,7 @@ from it). Ready-to-paste BibTeX:
   author       = {Harakal, Michal and {SKaiNET-developers contributors}},
   title        = {{SKaiNET}: A {Kotlin} Multiplatform {AI} Framework},
   year         = {2026},
-  note         = {Version 0.65.0. MIT License},
+  note         = {Version 0.66.0. MIT License},
   howpublished = {\url{https://github.com/SKaiNET-developers/SKaiNET}}
 }
 ```
