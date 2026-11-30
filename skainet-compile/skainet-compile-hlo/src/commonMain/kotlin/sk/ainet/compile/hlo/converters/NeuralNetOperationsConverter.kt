@@ -23,7 +23,7 @@ public class NeuralNetOperationsConverter : StableHloOperationConverter {
     
     override val supportedOperations: Set<String> = setOf(
         // Convolutional operations
-        "conv1d", "conv2d", "convTranspose2d",
+        "conv1d", "conv2d", "conv3d", "convTranspose1d", "convTranspose2d",
         // Pooling operations
         "maxPool2d", "avgPool2d", "averagePool2d",
         // Normalization operations
@@ -45,6 +45,8 @@ public class NeuralNetOperationsConverter : StableHloOperationConverter {
         return when (node.operation.name.lowercase()) {
             "conv1d" -> convertConv1d(node, operands, context)
             "conv2d" -> convertConv2d(node, operands, context)
+            "conv3d" -> convertConv3d(node, operands, context)
+            "convtranspose1d" -> convertConvTranspose1d(node, operands, context)
             "convtranspose2d" -> convertConvTranspose2d(node, operands, context)
             "maxpool2d" -> convertMaxPool2d(node, operands, context)
             "avgpool2d", "averagepool2d" -> convertAvgPool2d(node, operands, context)
@@ -168,6 +170,144 @@ public class NeuralNetOperationsConverter : StableHloOperationConverter {
         )
     }
     
+    /**
+     * `conv3d` over NCDHW input with an OIDHW weight: one `stablehlo.convolution` with three
+     * spatial dims. The tracer records `stride` / `padding` / `dilation` as 3-element lists.
+     */
+    private fun convertConv3d(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext
+    ): ConversionResult {
+        if (operands.size < 2) {
+            return ConversionResult.Failure(
+                "Conv3d operation requires at least 2 operands (input, weight), got ${operands.size}",
+                "Unsupported conv3d arity for node ${node.id}"
+            )
+        }
+
+        val params = node.operation.parameters
+        val stride = extractTriple(params["stride"], 1)
+        val padding = extractTriple(params["padding"], 0)
+        val dilation = extractTriple(params["dilation"], 1)
+        if (stride == null || padding == null || dilation == null) {
+            return ConversionResult.Failure(
+                "conv3d stride/padding/dilation must each be an Int or three Ints on node ${node.id}, got " +
+                    "stride=${params["stride"]} padding=${params["padding"]} dilation=${params["dilation"]}",
+                "Unsupported conv3d window parameters for node ${node.id}"
+            )
+        }
+        val groups = params["groups"] as? Int ?: 1
+
+        val typeMapper = context.getTypeMapper()
+        val outputType = node.outputs.firstOrNull()?.let { typeMapper.mapTensorType(it) } ?: "tensor<?x?x?x?x?xf32>"
+        val inputType = node.inputs.getOrNull(0)?.let { typeMapper.mapTensorType(it) } ?: "tensor<?x?x?x?x?xf32>"
+        val weightType = node.inputs.getOrNull(1)?.let { typeMapper.mapTensorType(it) } ?: "tensor<?x?x?x?x?xf32>"
+        val biasType = node.inputs.getOrNull(2)?.let { typeMapper.mapTensorType(it) }
+        val bias = operands.getOrNull(2)
+
+        val operations = mutableListOf<String>()
+        val convValue = context.nextTempValue()
+        operations += "$convValue = stablehlo.convolution(${operands[0]}, ${operands[1]}) " +
+            "dim_numbers = [b, f, 0, 1, 2]x[o, i, 0, 1, 2]->[b, f, 0, 1, 2], " +
+            "window = {stride = [${stride.joinToString(", ")}], " +
+            "pad = [${padding.joinToString(", ") { "[$it, $it]" }}], " +
+            "rhs_dilate = [${dilation.joinToString(", ")}]} " +
+            "{batch_group_count = 1 : i64, feature_group_count = $groups : i64} " +
+            ": ($inputType, $weightType) -> $outputType"
+        val resultValue = if (bias != null) {
+            // bias is [C_out]; broadcast along the feature dim (index 1) of [N, C_out, D, H, W].
+            val biasBroadcast = context.nextTempValue()
+            operations += "$biasBroadcast = stablehlo.broadcast_in_dim $bias, dims = [1] : " +
+                "(${biasType ?: "tensor<?xf32>"}) -> $outputType"
+            val sum = context.nextTempValue()
+            operations += "$sum = stablehlo.add $convValue, $biasBroadcast : $outputType"
+            sum
+        } else {
+            convValue
+        }
+        operations.forEach { context.emitOperation(it) }
+
+        return ConversionResult.Success(outputValueName = resultValue, emittedOperations = operations)
+    }
+
+    /**
+     * `convTranspose1d` over `[N, C_in, L]` input with a `[C_in, C_out, K]` weight: the 1D form
+     * of the [convertConvTranspose2d] rewrite. The kernel is flipped (`stablehlo.reverse` on
+     * dim 2) and read with `[i, o, 0]` dim numbers, the stride becomes `lhs_dilate`, and the
+     * padding becomes `low = dilation * (K - 1) - padding`, `high = low + outputPadding`.
+     */
+    private fun convertConvTranspose1d(
+        node: GraphNode,
+        operands: List<String>,
+        context: ConversionContext
+    ): ConversionResult {
+        if (operands.size < 2) {
+            return ConversionResult.Failure(
+                "ConvTranspose1d operation requires at least 2 operands (input, weight), got ${operands.size}",
+                "Unsupported convTranspose1d arity for node ${node.id}"
+            )
+        }
+
+        val params = node.operation.parameters
+        val stride = params["stride"] as? Int ?: 1
+        val padding = params["padding"] as? Int ?: 0
+        val outputPadding = (params["outputPadding"] ?: params["output_padding"]) as? Int ?: 0
+        val dilation = params["dilation"] as? Int ?: 1
+        val groups = params["groups"] as? Int ?: 1
+        if (groups != 1) {
+            return ConversionResult.Failure(
+                "convTranspose1d lowering supports groups == 1 only, got $groups",
+                "Grouped transposed convolution needs a kernel reshape that is not implemented yet (see #1375)"
+            )
+        }
+
+        // K comes from the weight spec [C_in, C_out, K]; the padding rewrite needs it.
+        val weightShape = node.inputs.getOrNull(1)?.shape
+        if (weightShape == null || weightShape.size != 3 || weightShape[2] < 1) {
+            return ConversionResult.Failure(
+                "convTranspose1d lowering requires a static 3D weight shape, got $weightShape",
+                "Missing weight shape for node ${node.id}"
+            )
+        }
+        val padLow = dilation * (weightShape[2] - 1) - padding
+        val padHigh = padLow + outputPadding
+
+        val typeMapper = context.getTypeMapper()
+        val outputType = node.outputs.firstOrNull()?.let { typeMapper.mapTensorType(it) } ?: "tensor<?x?x?xf32>"
+        val inputType = node.inputs.getOrNull(0)?.let { typeMapper.mapTensorType(it) } ?: "tensor<?x?x?xf32>"
+        val weightType = typeMapper.mapTensorType(node.inputs[1])
+        val biasType = node.inputs.getOrNull(2)?.let { typeMapper.mapTensorType(it) }
+        val bias = operands.getOrNull(2)
+
+        val operations = mutableListOf<String>()
+        val reversedWeight = context.nextTempValue()
+        operations += "$reversedWeight = stablehlo.reverse ${operands[1]}, dims = [2] : $weightType"
+        val convValue = context.nextTempValue()
+        operations += "$convValue = stablehlo.convolution(${operands[0]}, $reversedWeight) " +
+            "dim_numbers = [b, f, 0]x[i, o, 0]->[b, f, 0], " +
+            "window = {stride = [1], " +
+            "pad = [[$padLow, $padHigh]], " +
+            "lhs_dilate = [$stride], " +
+            "rhs_dilate = [$dilation]} " +
+            "{batch_group_count = 1 : i64, feature_group_count = 1 : i64} " +
+            ": ($inputType, $weightType) -> $outputType"
+        val resultValue = if (bias != null) {
+            // bias is [C_out]; broadcast along the feature dim (index 1) of [N, C_out, L].
+            val biasBroadcast = context.nextTempValue()
+            operations += "$biasBroadcast = stablehlo.broadcast_in_dim $bias, dims = [1] : " +
+                "(${biasType ?: "tensor<?xf32>"}) -> $outputType"
+            val sum = context.nextTempValue()
+            operations += "$sum = stablehlo.add $convValue, $biasBroadcast : $outputType"
+            sum
+        } else {
+            convValue
+        }
+        operations.forEach { context.emitOperation(it) }
+
+        return ConversionResult.Success(outputValueName = resultValue, emittedOperations = operations)
+    }
+
     private fun convertConvTranspose2d(
         node: GraphNode,
         operands: List<String>,
@@ -1109,6 +1249,19 @@ public class NeuralNetOperationsConverter : StableHloOperationConverter {
 
     // Helper functions for parameter extraction
     
+    /**
+     * A 3D window parameter: the tracer stores a `Triple` as a 3-element list; hand-built graphs
+     * may pass a `Triple` or one `Int` for all axes. Absent means [default]; any other form is
+     * null, so a malformed value is reported instead of silently replaced.
+     */
+    private fun extractTriple(raw: Any?, default: Int): List<Int>? = when (raw) {
+        null -> listOf(default, default, default)
+        is Int -> listOf(raw, raw, raw)
+        is Triple<*, *, *> -> listOf(raw.first, raw.second, raw.third).filterIsInstance<Int>().takeIf { it.size == 3 }
+        is List<*> -> raw.filterIsInstance<Int>().takeIf { it.size == 3 && raw.size == 3 }
+        else -> null
+    }
+
     private fun extractStride(params: Map<String, Any>): Pair<Int, Int> {
         return when (val stride = params["stride"]) {
             is Pair<*, *> -> (stride.first as? Int ?: 1) to (stride.second as? Int ?: 1)

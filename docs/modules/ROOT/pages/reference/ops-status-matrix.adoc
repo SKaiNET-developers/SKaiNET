@@ -32,8 +32,8 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.permute` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.conv1d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.conv2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.conv3d` | ✖ | — | ❌ | ✅ | — | ✅ | — 
-| `TensorOps.convTranspose1d` | ✖ | — | ❌ | ✅ | — | ✅ | — 
+| `TensorOps.conv3d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
+| `TensorOps.convTranspose1d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.convTranspose2d` | ✅ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.maxPool2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.avgPool2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
@@ -83,7 +83,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 67* | *3 / 67* | *62 / 67* | *60 / 60* | *1 / 67* | *67 / 67* | *1 / 67* 
+| *Done* | *2 / 67* | *3 / 67* | *64 / 67* | *60 / 60* | *1 / 67* | *67 / 67* | *1 / 67* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].
