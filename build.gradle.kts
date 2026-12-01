@@ -41,6 +41,10 @@ skainet {
         pin("brace-expansion", libs.versions.npm.brace.expansion, NpmPinTarget.JS)
         pin("diff", libs.versions.npm.diff, NpmPinTarget.JS)
         pin("engine.io", libs.versions.npm.engine.io, NpmPinTarget.JS)
+        pin("body-parser", libs.versions.npm.body.parser, NpmPinTarget.JS)
+        pin("cross-spawn", libs.versions.npm.cross.spawn, NpmPinTarget.JS)
+        pin("follow-redirects", libs.versions.npm.follow.redirects, NpmPinTarget.JS)
+        pin("source-map-js", libs.versions.npm.source.map.js, NpmPinTarget.JS)
     }
     // Maven pins reach every project configuration and every buildscript (plugin)
     // classpath — AGP, Kover, and Dokka ship the flagged versions there.

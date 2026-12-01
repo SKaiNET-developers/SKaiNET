@@ -50,11 +50,13 @@ kotest = "6.2.7"
 npm-ws = "8.21.1"   # GHSA-96hv-2xvq-fx4p
 npm-js-yaml = "4.3.2"              # GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh
 npm-socketio-parser = "4.2.7"      # GHSA-2m8v-j782-fhvr
-npm-fast-uri = "3.1.8"             # GHSA-7p8r-x3mc-p8w7, GHSA-v2hh-gcrm-f6hx, GHSA-jqff-g426-hqxp,
+npm-fast-uri = "3.1.9"             # GHSA-7p8r-x3mc-p8w7, GHSA-v2hh-gcrm-f6hx, GHSA-jqff-g426-hqxp,
                                     # GHSA-f65p-4m7j-42xc, GHSA-fph4-wmhf-6fwf, GHSA-5jgf-p345-68v8,
-                                    # GHSA-58mr-gqgx-xq4g, GHSA-qw65-cvwx-89v3, GHSA-hrr3-gc8f-f4qj
-npm-serialize-javascript = "7.0.5" # GHSA-5c6j-r48x-rmvq, GHSA-qj8w-gfj5-8c6v
-npm-qs = "6.16.0"                  # GHSA-4mjr-xmp4-gh2g, GHSA-x5fp-wj9c-mxmx
+                                    # GHSA-58mr-gqgx-xq4g, GHSA-qw65-cvwx-89v3, GHSA-hrr3-gc8f-f4qj,
+                                    # GHSA-333x-w4r6-6crp, GHSA-w74x-v6f9-j3xg, GHSA-wjr9-j795-jxcr,
+                                    # GHSA-xhq7-xmqj-769h
+npm-serialize-javascript = "7.1.3" # GHSA-5c6j-r48x-rmvq, GHSA-qj8w-gfj5-8c6v, GHSA-m5mm-p8h7-m29v
+npm-qs = "6.16.1"                  # GHSA-4mjr-xmp4-gh2g, GHSA-x5fp-wj9c-mxmx, GHSA-6pq8-jhm2-2vcw
 # One pin covers both major lines in the graph: minimatch 3.x asks for ^1.1.7 and
 # minimatch 9.x for ^2.0.2, and a Yarn resolution is global. 2.1.7 clears the fixed
 # sets of all advisories to date; the exported API is unchanged between the two
@@ -62,7 +64,11 @@ npm-qs = "6.16.0"                  # GHSA-4mjr-xmp4-gh2g, GHSA-x5fp-wj9c-mxmx
 npm-brace-expansion = "2.1.7"      # GHSA-rgw5-rvv9-x895, GHSA-mh99-v99m-4gvg,
                                     # GHSA-6j4f-fj2g-mc7p, GHSA-qhr7-859c-m2p7, GHSA-q2hr-2g5m-vwhr
 npm-diff = "8.0.3"                 # GHSA-73rr-hh4g-fpgx
-npm-engine-io = "6.6.10"           # GHSA-2gc4-cqfq-p2gv
+npm-engine-io = "6.6.12"           # GHSA-2gc4-cqfq-p2gv, GHSA-v775-f652-7rv6
+npm-body-parser = "1.20.9"         # GHSA-27r3-jxmh-p828
+npm-cross-spawn = "7.1.0"          # GHSA-ghv9-86vm-4v8m
+npm-follow-redirects = "1.16.2"    # GHSA-8r9p-f939-6h3c, GHSA-mrwp-f3q8-3g9p, GHSA-q3jh-wrc6-jgq8
+npm-source-map-js = "1.2.2"        # GHSA-68fv-2mgg-jv7q
 
 # --- maven pins ---------------------------------------------------------------
 # Versions forced across every project configuration AND every buildscript
