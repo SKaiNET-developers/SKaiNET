@@ -8,17 +8,8 @@
     "@antora/cli": "3.2.3",
     "@antora/lunr-extension": "gitlab:antora/antora-lunr-extension#41975fc8f62cb2219a2de2f618de1ae1482bd0ce",
     "@antora/site-generator": "3.2.3",
-    "@mermaid-js/mermaid-cli": "github:mermaid-js/mermaid-cli#a85b11df7064498d5b6b97ee9b2d4a7c10cb42ae",
+    "@mermaid-js/mermaid-cli": "github:mermaid-js/mermaid-cli#a5372aa93ff4effdc7fe9d91c3371f980c15346e",
     "@skainet/antora-site-search": "https://github.com/SKaiNET-developers/SKaiNET-rag/releases/download/antora-site-search-v0.1.2/skainet-antora-site-search-0.1.2.tgz",
     "asciidoctor-kroki": "github:asciidoctor/asciidoctor-kroki#d02fbf06cdb837524f5e4e12537c05e0bb83c715"
-  },
-  "overrides": {
-    "cosmiconfig": {
-      "js-yaml": "4.3.2"
-    },
-    "basic-ftp": "6.2.4",
-    "dompurify": "3.4.17",
-    "handlebars": "4.7.10",
-    "ip-address": "10.7.4"
   }
 }
