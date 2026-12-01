@@ -35,8 +35,6 @@ import sk.ainet.lang.memory.trace.RecordingTraceSink
 import sk.ainet.lang.memory.trace.TraceEvent
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.storage.DefaultKvCacheStore
-import sk.ainet.lang.tensor.storage.KvCacheConfig
 import sk.ainet.lang.tensor.storage.PackedBlockStorage
 import sk.ainet.lang.types.FP32
 
@@ -187,10 +185,7 @@ class M2A5DeviceMeasurement {
         assumeTrue("GGUF header lacks architecture geometry; cannot shape the decode loop", g != null)
         g!!
         val model = ModelScope(sink, "m2a5")
-        val kv = DefaultKvCacheStore(
-            KvCacheConfig(numLayers = g.layers, numHeads = g.kvHeads, headDim = g.headDim, maxSeqLen = ctxLen),
-            model,
-        )
+        val kv = KvRows(g.layers, g.kvHeads, g.headDim, ctxLen, model)
         val slabFloats = (4 * g.embeddingLength + 3 * g.feedForwardLength + g.heads * ctxLen) + g.vocabSize
         val forward = ForwardScope(slabFloats = slabFloats, sink = sink, name = "m2a5-decode")
 
@@ -279,5 +274,44 @@ class M2A5DeviceMeasurement {
         runCatching { out.writeText(text) }
         for (chunk in text.chunked(3000)) Log.i("M2A5", chunk)
         println(text)
+    }
+
+    /**
+     * Dense K/V rows the decode loop appends to, `[kvHeads, maxSeqLen, headDim]` per layer for
+     * keys and for values, allocated in [scope] so the plan-vs-actual comparison sees them. A real
+     * KV cache belongs to the architecture library; the loop only needs its allocation and its
+     * per-token write.
+     */
+    private class KvRows(
+        private val layers: Int,
+        private val kvHeads: Int,
+        private val headDim: Int,
+        private val maxSeqLen: Int,
+        private val scope: ModelScope,
+    ) {
+        private val elementsPerLayer = kvHeads * maxSeqLen * headDim
+
+        private fun allocate(kind: String, layer: Int): FloatArray {
+            val storage = scope.allocateFloats(elementsPerLayer, sk.ainet.lang.tensor.TensorId(listOf("kv", "layers[$layer]"), kind))
+            val array = storage.floats
+            return if (array != null && storage.arrayOffset == 0 && array.size == elementsPerLayer) array else FloatArray(elementsPerLayer)
+        }
+
+        private val keys: Array<FloatArray> = Array(layers) { allocate("k", it) }
+        private val values: Array<FloatArray> = Array(layers) { allocate("v", it) }
+
+        var currentSeqLen: Int = 0
+            private set
+
+        fun appendToken(layer: Int, key: FloatArray, value: FloatArray) {
+            check(currentSeqLen < maxSeqLen) { "KV rows are full: currentSeqLen=$currentSeqLen, maxSeqLen=$maxSeqLen" }
+            for (h in 0 until kvHeads) {
+                val src = h * headDim
+                val dst = (h * maxSeqLen + currentSeqLen) * headDim
+                key.copyInto(keys[layer], dst, src, src + headDim)
+                value.copyInto(values[layer], dst, src, src + headDim)
+            }
+            if (layer == layers - 1) currentSeqLen++
+        }
     }
 }

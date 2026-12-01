@@ -63,7 +63,7 @@ What left this proposal's scope:
 | # | Open part | Tracked by
 
 | 2 | `sk.ainet.lang.graph.Layout` is not deprecated; `BlockOrderLayout` implements it now | SKEEP-004, which owns the compile-side layout
-| 4 | The `(head, tail)` pair and its gather fallback exist (`WindowedKV`); only the reference attention consumes them | https://github.com/SKaiNET-developers/SKaiNET/issues/1504[#1504]
+| 4 | Withdrawn on 2026-12-01 (<<amendment-2026-12-01-kv,amendment>>): the sliding-window ring belongs to the architecture library. `WindowedKV`, its gather fallback and the KV cache stores are removed from the engine | SKaiNET-transformers: `PositionalKVCache(window = N)`; https://github.com/SKaiNET-developers/SKaiNET/issues/1504[#1504] closed as superseded
 | 7 | `SuspendingRandomAccessSource` exists in `skainet-io-core`; there is no remote module | https://github.com/SKaiNET-developers/SKaiNET/issues/1506[#1506]
 |===
 
@@ -150,6 +150,30 @@ Why amended: an adapter inserted by the generator would be a second implementati
 quantization next to the dispatcher's, tied to it only by convention, and the eager result would
 still depend on the kernel registry.
 
+[#amendment-2026-12-01-kv]
+=== Amendment (2026-12-01): decision 4 withdrawn
+
+Decision 4 is withdrawn. It gave the engine a KV cache with a `(head, tail)` window pair that
+the engine's attention kernels accept. What holds instead:
+
+. *The engine has no KV cache.* A KV cache, an attention window and a ring over positions are
+  parts of a transformer. The engine stays neutral about architecture, so that other
+  architectures can be built on it the same way. `KvCacheStore` and its implementations, the KV
+  annotations, `CompressedKvAttention`, `WindowedKV` and `WindowedAttention` are removed. No model,
+  loader or application used them.
+. *The ring lives in SKaiNET-transformers.* `PositionalKVCache(window = N)` keeps `N` rows per
+  head and its attention kernel walks the two physical runs of a wrapped ring. The pair is a
+  detail of that cache and its kernel, not a type the engine's kernels accept.
+. *The engine keeps the primitives.* `Storage`, `TensorView`, the scopes, the attention op and
+  its kernels, and the TurboQuant codec are unchanged. `Layout` stays single-segment, as decided.
+
+The memory planner still has transformer formulas (`ModelGeometry`, `KvCacheMode`, the KV and
+forward-slab sizes). Moving them out is separate work.
+
+Why withdrawn: the engine's cache had no caller, while the cache every transformer model uses
+had neither a ring nor compression. Keeping two cache families would have meant building each
+feature twice.
+
 The full analysis, terminology and diagrams are in the proposal (revision 2) and the milestone
 PRD, both preserved in the pull requests and issues linked from #932 (the design drafts under
 `docs/design/` were retired in #1106 in favour of the Antora pages linked above). The thirteen
@@ -162,7 +186,7 @@ decisions recorded there:
 | 1 | End-state A (storage-first) via B mechanics: new types beside old, `TensorData` façades, kernel-by-kernel migration, façades deleted at the next major.
 | 2 | Naming: `Storage` owns bytes, `TensorView` interprets them, `Tensor` is the DSL handle over a view or a graph node, kernels take views. Rejected: `Buffer` (`java.nio` collision), `Array` (Kotlin collision), `Arena` (the JVM implementation, not the concept). New types live in package `sk.ainet.lang.memory` of `skainet-lang-core` (a separate module would cycle with `Tensor`/`TensorData`); the existing `sk.ainet.lang.tensor.TensorView` marker and `sk.ainet.lang.graph.Layout` are deprecated when their replacements land.
 | 3 | `get()` on a packed view decodes (slow, correct) with a debug-mode warning on hot paths; it never returns a raw byte.
-| 4 | Ring wrap-around for sliding windows: `KVCache.window(from, to)` returns a `(head, tail)` view pair accepted by SKaiNET's attention kernels; a gather adapter is the fallback for kernels that do not accept a pair. `Layout` stays single-segment.
+| 4 | Ring wrap-around for sliding windows: `KVCache.window(from, to)` returns a `(head, tail)` view pair accepted by SKaiNET's attention kernels; a gather adapter is the fallback for kernels that do not accept a pair. `Layout` stays single-segment. Withdrawn on <<amendment-2026-12-01-kv,2026-12-01>>.
 | 5 | `Encoding.activation` lives on the encoding, so `HloGenerator` inserts the same requant adapter without a registry lookup. Amended on <<amendment-2026-12-01,2026-12-01>>.
 | 6 | A short throw-away `TensorView`/`Storage` prototype is benchmarked before Phase 2 on JVM (HotSpot, `MemorySegment`) and one Cortex-A55-class Android device (direct `ByteBuffer`): matmul within noise, elementwise ≤ 3 %; above that the access path is redesigned first. Flat-RSS decode loop on both.
 | 7 | `suspend` `RandomAccessSource` variant: interface in `skainet-io-core`, implementations in the optional remote module.

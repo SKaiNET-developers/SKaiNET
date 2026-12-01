@@ -10,7 +10,6 @@
 ** xref:tutorials/hlo-getting-started.adoc[StableHLO getting started]
 ** xref:tutorials/minerva-getting-started.adoc[Minerva getting started]
 ** xref:tutorials/graph-dsl.adoc[Graph DSL]
-** xref:tutorials/turboquant-getting-started.adoc[TurboQuant: KV-cache compression]
 ** xref:tutorials/schedule-getting-started.adoc[Schedules: parallel ops, same results]
 ** xref:tutorials/android-classifier-getting-started.adoc[Train a classifier on Android]
 ** xref:tutorials/ternary-getting-started.adoc[Ternary networks: getting started]
@@ -60,7 +59,7 @@
 ** xref:explanation/perf/simd-kernels.adoc[How SIMD kernels are built]
 ** xref:explanation/perf/quantized-simd-kernels.adoc[How quantized SIMD kernels are built]
 ** xref:explanation/perf/android-neon-jni-kernels.adoc[Android NEON kernels via JNI]
-** xref:explanation/perf/turboquant-kv-compression.adoc[TurboQuant KV-cache compression]
+** xref:explanation/perf/turboquant-kv-compression.adoc[TurboQuant: the vector compression codec]
 ** xref:explanation/perf/java-25-cpu-backend.adoc[Java 25 CPU backend notes]
 ** xref:explanation/issues/native-macos-accelerate-simd.adoc[Native macOS Accelerate SIMD issues]
 

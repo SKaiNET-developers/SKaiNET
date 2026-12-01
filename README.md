@@ -244,7 +244,7 @@ Runnable examples:
 
 - **ComputeGraphExecutor**: Optimized engine with fusion passes and trace-to-DAG bridging.
 - **SDPA & Gather**: High-performance Scaled Dot-Product Attention and indexing operations.
-- **TurboQuant**: Runtime KV-cache compression (~8x at 4-bit) for long-context LLM inference. Presets: `safe-lowbit`, `balanced`, `experimental-max`. See `TurboQuantUsage` for integration guide.
+- **TurboQuant**: A runtime vector compression codec (`TurboQuantCodec`: rotation, 3/4/8-bit quantization, bit-packing). SKaiNET-transformers builds its compressed KV cache on it.
 
 ### Neural Network DSL
 

@@ -1520,35 +1520,6 @@ public final class sk/ainet/lang/memory/ViewsKt {
 	public static final fun viewOrNull (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/memory/TensorView;
 }
 
-public final class sk/ainet/lang/memory/WindowedAttention {
-	public static final field INSTANCE Lsk/ainet/lang/memory/WindowedAttention;
-	public final fun decodeStep ([FLsk/ainet/lang/memory/WindowedKV;Lsk/ainet/lang/memory/WindowedKV;[FF)V
-	public static synthetic fun decodeStep$default (Lsk/ainet/lang/memory/WindowedAttention;[FLsk/ainet/lang/memory/WindowedKV;Lsk/ainet/lang/memory/WindowedKV;[FFILjava/lang/Object;)V
-	public final fun decodeStepGathered ([FLsk/ainet/lang/memory/WindowedKV;Lsk/ainet/lang/memory/WindowedKV;[FLsk/ainet/lang/memory/Scope;Lsk/ainet/lang/memory/trace/TraceSink;F)V
-	public static synthetic fun decodeStepGathered$default (Lsk/ainet/lang/memory/WindowedAttention;[FLsk/ainet/lang/memory/WindowedKV;Lsk/ainet/lang/memory/WindowedKV;[FLsk/ainet/lang/memory/Scope;Lsk/ainet/lang/memory/trace/TraceSink;FILjava/lang/Object;)V
-}
-
-public final class sk/ainet/lang/memory/WindowedKV {
-	public static final field Companion Lsk/ainet/lang/memory/WindowedKV$Companion;
-	public static final field POSITION_AXIS I
-	public fun <init> (Lsk/ainet/lang/memory/TensorView;Lsk/ainet/lang/memory/TensorView;)V
-	public synthetic fun <init> (Lsk/ainet/lang/memory/TensorView;Lsk/ainet/lang/memory/TensorView;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun gather (Lsk/ainet/lang/memory/Scope;Lsk/ainet/lang/memory/trace/TraceSink;Lsk/ainet/lang/tensor/TensorId;)Lsk/ainet/lang/memory/TensorView;
-	public static synthetic fun gather$default (Lsk/ainet/lang/memory/WindowedKV;Lsk/ainet/lang/memory/Scope;Lsk/ainet/lang/memory/trace/TraceSink;Lsk/ainet/lang/tensor/TensorId;ILjava/lang/Object;)Lsk/ainet/lang/memory/TensorView;
-	public final fun get (III)F
-	public final fun getHead ()Lsk/ainet/lang/memory/TensorView;
-	public final fun getHeadDim ()I
-	public final fun getHeads ()I
-	public final fun getLength ()I
-	public final fun getParts ()Ljava/util/List;
-	public final fun getTail ()Lsk/ainet/lang/memory/TensorView;
-	public final fun getWrapped ()Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class sk/ainet/lang/memory/WindowedKV$Companion {
-}
-
 public final class sk/ainet/lang/memory/plan/ActualMemory {
 	public static final field Companion Lsk/ainet/lang/memory/plan/ActualMemory$Companion;
 	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
@@ -4662,15 +4633,6 @@ public class sk/ainet/lang/tensor/TurboQuantEncodeBenchmark {
 	public final fun setup ()V
 }
 
-public class sk/ainet/lang/tensor/TurboQuantKvCacheBenchmark {
-	public fun <init> ()V
-	public final fun appendToken_dense ()V
-	public final fun appendToken_turbo4bit ()V
-	public final fun readKeys_dense_16tokens ()V
-	public final fun readKeys_turbo4bit_16tokens ()V
-	public final fun setup ()V
-}
-
 public final class sk/ainet/lang/tensor/VoidOpsTensor : sk/ainet/lang/tensor/Tensor, sk/ainet/lang/tensor/TensorIdBearer {
 	public fun <init> (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/GradState;)V
 	public synthetic fun <init> (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/GradState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -7118,39 +7080,6 @@ public final class sk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig$Companio
 	public static synthetic fun polarPlusQjl$default (Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig$Companion;IIIILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
 }
 
-public final class sk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset {
-	public fun <init> (Ljava/lang/String;Lsk/ainet/lang/tensor/storage/KvCacheConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Lsk/ainet/lang/tensor/storage/KvCacheConfig;
-	public final fun component3 ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
-	public final fun component4 ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
-	public final fun copy (Ljava/lang/String;Lsk/ainet/lang/tensor/storage/KvCacheConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset;
-	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset;Ljava/lang/String;Lsk/ainet/lang/tensor/storage/KvCacheConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;ILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCacheConfig ()Lsk/ainet/lang/tensor/storage/KvCacheConfig;
-	public final fun getKeyQuantConfig ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
-	public final fun getName ()Ljava/lang/String;
-	public final fun getValueQuantConfig ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class sk/ainet/lang/tensor/ops/turboquant/TurboQuantPresets {
-	public static final field INSTANCE Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPresets;
-	public final fun balanced (IIII)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset;
-	public final fun experimentalMax (IIII)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset;
-	public final fun forModel (Ljava/lang/String;IIII)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset;
-	public final fun getAvailablePresets ()Ljava/util/List;
-	public final fun safeLowbit (IIII)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset;
-}
-
-public final class sk/ainet/lang/tensor/ops/turboquant/TurboQuantUsage {
-	public static final field INSTANCE Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantUsage;
-	public final fun exampleAsymmetricCache ()Lsk/ainet/lang/tensor/storage/KvCacheStore;
-	public final fun exampleGenerationLoop ()V
-	public final fun exampleLlamaCache ()Lsk/ainet/lang/tensor/storage/KvCacheStore;
-}
-
 public final class sk/ainet/lang/tensor/scratch/NoopScratchPool : sk/ainet/lang/tensor/scratch/ScratchPool {
 	public static final field INSTANCE Lsk/ainet/lang/tensor/scratch/NoopScratchPool;
 	public fun acquireFloat (I)[F
@@ -7242,30 +7171,6 @@ public final class sk/ainet/lang/tensor/storage/AggregateMemoryReport {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class sk/ainet/lang/tensor/storage/CompressedKvAttention {
-	public fun <init> (Lsk/ainet/lang/tensor/storage/KvCacheStore;Lsk/ainet/lang/tensor/storage/CompressedKvAttention$DequantStrategy;)V
-	public synthetic fun <init> (Lsk/ainet/lang/tensor/storage/KvCacheStore;Lsk/ainet/lang/tensor/storage/CompressedKvAttention$DequantStrategy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun isKeyCompressed ()Z
-	public final fun isValueCompressed ()Z
-	public final fun keyWindowForAttention (III)Lsk/ainet/lang/memory/WindowedKV;
-	public static synthetic fun keyWindowForAttention$default (Lsk/ainet/lang/tensor/storage/CompressedKvAttention;IIIILjava/lang/Object;)Lsk/ainet/lang/memory/WindowedKV;
-	public final fun loadKeysForAttention (III)[F
-	public static synthetic fun loadKeysForAttention$default (Lsk/ainet/lang/tensor/storage/CompressedKvAttention;IIIILjava/lang/Object;)[F
-	public final fun loadValuesForAttention (III)[F
-	public static synthetic fun loadValuesForAttention$default (Lsk/ainet/lang/tensor/storage/CompressedKvAttention;IIIILjava/lang/Object;)[F
-	public final fun storeKeyValue (I[F[F)V
-	public final fun valueWindowForAttention (III)Lsk/ainet/lang/memory/WindowedKV;
-	public static synthetic fun valueWindowForAttention$default (Lsk/ainet/lang/tensor/storage/CompressedKvAttention;IIIILjava/lang/Object;)Lsk/ainet/lang/memory/WindowedKV;
-}
-
-public final class sk/ainet/lang/tensor/storage/CompressedKvAttention$DequantStrategy : java/lang/Enum {
-	public static final field FULL_TILE Lsk/ainet/lang/tensor/storage/CompressedKvAttention$DequantStrategy;
-	public static final field RAW_STORAGE Lsk/ainet/lang/tensor/storage/CompressedKvAttention$DequantStrategy;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lsk/ainet/lang/tensor/storage/CompressedKvAttention$DequantStrategy;
-	public static fun values ()[Lsk/ainet/lang/tensor/storage/CompressedKvAttention$DequantStrategy;
-}
-
 public final class sk/ainet/lang/tensor/storage/CopySourceStat {
 	public fun <init> (JJ)V
 	public final fun component1 ()J
@@ -7279,36 +7184,6 @@ public final class sk/ainet/lang/tensor/storage/CopySourceStat {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class sk/ainet/lang/tensor/storage/DefaultKvCacheStore : sk/ainet/lang/tensor/storage/KvCacheStore {
-	public fun <init> (Lsk/ainet/lang/tensor/storage/KvCacheConfig;)V
-	public fun <init> (Lsk/ainet/lang/tensor/storage/KvCacheConfig;Lsk/ainet/lang/memory/ModelScope;)V
-	public fun <init> (Lsk/ainet/lang/tensor/storage/KvCacheConfig;Lsk/ainet/lang/memory/ModelScope;Z)V
-	public synthetic fun <init> (Lsk/ainet/lang/tensor/storage/KvCacheConfig;Lsk/ainet/lang/memory/ModelScope;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun appendToken (I[F[F)V
-	public fun clear ()V
-	public fun evict (I)V
-	public fun getCurrentSeqLen ()I
-	public fun getHeadDim ()I
-	public fun getKeyBytesPerElement ()D
-	public fun getKeyEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public fun getKeyFormat ()Lsk/ainet/lang/memory/Format;
-	public fun getMaxSeqLen ()I
-	public fun getNumHeads ()I
-	public fun getNumLayers ()I
-	public fun getPlacement ()Lsk/ainet/lang/tensor/storage/Placement;
-	public final fun getPreallocatedBytes ()J
-	public final fun getSlidingWindow ()Z
-	public fun getValueBytesPerElement ()D
-	public fun getValueEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public fun getValueFormat ()Lsk/ainet/lang/memory/Format;
-	public final fun getWindowStart ()I
-	public fun keyWindow (III)Lsk/ainet/lang/memory/WindowedKV;
-	public fun memoryReport ()Lsk/ainet/lang/tensor/storage/KvCacheMemoryReport;
-	public fun readKeys (III)[F
-	public fun readValues (III)[F
-	public fun valueWindow (III)Lsk/ainet/lang/memory/WindowedKV;
-}
-
 public final class sk/ainet/lang/tensor/storage/DeviceKind : java/lang/Enum {
 	public static final field AUTO Lsk/ainet/lang/tensor/storage/DeviceKind;
 	public static final field CPU Lsk/ainet/lang/tensor/storage/DeviceKind;
@@ -7317,144 +7192,6 @@ public final class sk/ainet/lang/tensor/storage/DeviceKind : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lsk/ainet/lang/tensor/storage/DeviceKind;
 	public static fun values ()[Lsk/ainet/lang/tensor/storage/DeviceKind;
-}
-
-public abstract interface annotation class sk/ainet/lang/tensor/storage/KvCache : java/lang/annotation/Annotation {
-	public abstract fun device ()Lsk/ainet/lang/tensor/storage/DeviceKind;
-	public abstract fun keyBits ()I
-	public abstract fun maxSeqLen ()I
-	public abstract fun preset ()Ljava/lang/String;
-	public abstract fun useQjl ()Z
-	public abstract fun valueBits ()I
-}
-
-public final class sk/ainet/lang/tensor/storage/KvCacheAnnotationResolver {
-	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/KvCacheAnnotationResolver;
-	public final fun resolve (Ljava/lang/String;IIII)Lsk/ainet/lang/tensor/storage/KvCacheStore;
-	public final fun resolve (Lsk/ainet/lang/tensor/storage/KvCache;IIII)Lsk/ainet/lang/tensor/storage/KvCacheStore;
-}
-
-public abstract interface annotation class sk/ainet/lang/tensor/storage/KvCacheBypass : java/lang/annotation/Annotation {
-}
-
-public final class sk/ainet/lang/tensor/storage/KvCacheConfig {
-	public static final field Companion Lsk/ainet/lang/tensor/storage/KvCacheConfig$Companion;
-	public fun <init> (IIIILsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/Placement;Lsk/ainet/lang/types/DType;Lsk/ainet/lang/types/DType;)V
-	public synthetic fun <init> (IIIILsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/Placement;Lsk/ainet/lang/types/DType;Lsk/ainet/lang/types/DType;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun component2 ()I
-	public final fun component3 ()I
-	public final fun component4 ()I
-	public final fun component5 ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public final fun component6 ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public final fun component7 ()Lsk/ainet/lang/tensor/storage/Placement;
-	public final fun component8 ()Lsk/ainet/lang/types/DType;
-	public final fun component9 ()Lsk/ainet/lang/types/DType;
-	public final fun copy (IIIILsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/Placement;Lsk/ainet/lang/types/DType;Lsk/ainet/lang/types/DType;)Lsk/ainet/lang/tensor/storage/KvCacheConfig;
-	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/storage/KvCacheConfig;IIIILsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/Placement;Lsk/ainet/lang/types/DType;Lsk/ainet/lang/types/DType;ILjava/lang/Object;)Lsk/ainet/lang/tensor/storage/KvCacheConfig;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getHeadDim ()I
-	public final fun getKeyDType ()Lsk/ainet/lang/types/DType;
-	public final fun getKeyEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public final fun getMaxSeqLen ()I
-	public final fun getNumHeads ()I
-	public final fun getNumLayers ()I
-	public final fun getPlacement ()Lsk/ainet/lang/tensor/storage/Placement;
-	public final fun getValueDType ()Lsk/ainet/lang/types/DType;
-	public final fun getValueEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class sk/ainet/lang/tensor/storage/KvCacheConfig$Companion {
-	public final fun dense (IIII)Lsk/ainet/lang/tensor/storage/KvCacheConfig;
-	public final fun q8 (IIII)Lsk/ainet/lang/tensor/storage/KvCacheConfig;
-}
-
-public final class sk/ainet/lang/tensor/storage/KvCacheMemoryReport {
-	public fun <init> (IIIIILsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/Placement;JJJJ)V
-	public final fun component1 ()I
-	public final fun component10 ()J
-	public final fun component11 ()J
-	public final fun component12 ()J
-	public final fun component2 ()I
-	public final fun component3 ()I
-	public final fun component4 ()I
-	public final fun component5 ()I
-	public final fun component6 ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public final fun component7 ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public final fun component8 ()Lsk/ainet/lang/tensor/storage/Placement;
-	public final fun component9 ()J
-	public final fun copy (IIIIILsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/Placement;JJJJ)Lsk/ainet/lang/tensor/storage/KvCacheMemoryReport;
-	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/storage/KvCacheMemoryReport;IIIIILsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/storage/Placement;JJJJILjava/lang/Object;)Lsk/ainet/lang/tensor/storage/KvCacheMemoryReport;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCompressionRatio ()D
-	public final fun getCurrentSeqLen ()I
-	public final fun getHeadDim ()I
-	public final fun getKeyEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public final fun getKeyLogicalBytes ()J
-	public final fun getKeyPhysicalBytes ()J
-	public final fun getMaxSeqLen ()I
-	public final fun getNumHeads ()I
-	public final fun getNumLayers ()I
-	public final fun getPlacement ()Lsk/ainet/lang/tensor/storage/Placement;
-	public final fun getTotalLogicalBytes ()J
-	public final fun getTotalPhysicalBytes ()J
-	public final fun getUtilizationRatio ()D
-	public final fun getValueEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public final fun getValueLogicalBytes ()J
-	public final fun getValuePhysicalBytes ()J
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class sk/ainet/lang/tensor/storage/KvCacheStore {
-	public static final field Companion Lsk/ainet/lang/tensor/storage/KvCacheStore$Companion;
-	public abstract fun appendToken (I[F[F)V
-	public abstract fun clear ()V
-	public abstract fun evict (I)V
-	public abstract fun getCurrentSeqLen ()I
-	public abstract fun getHeadDim ()I
-	public fun getKeyBytesPerElement ()D
-	public abstract fun getKeyEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public fun getKeyFormat ()Lsk/ainet/lang/memory/Format;
-	public abstract fun getMaxSeqLen ()I
-	public abstract fun getNumHeads ()I
-	public abstract fun getNumLayers ()I
-	public abstract fun getPlacement ()Lsk/ainet/lang/tensor/storage/Placement;
-	public fun getValueBytesPerElement ()D
-	public abstract fun getValueEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public fun getValueFormat ()Lsk/ainet/lang/memory/Format;
-	public fun keyWindow (III)Lsk/ainet/lang/memory/WindowedKV;
-	public static synthetic fun keyWindow$default (Lsk/ainet/lang/tensor/storage/KvCacheStore;IIIILjava/lang/Object;)Lsk/ainet/lang/memory/WindowedKV;
-	public abstract fun memoryReport ()Lsk/ainet/lang/tensor/storage/KvCacheMemoryReport;
-	public abstract fun readKeys (III)[F
-	public static synthetic fun readKeys$default (Lsk/ainet/lang/tensor/storage/KvCacheStore;IIIILjava/lang/Object;)[F
-	public abstract fun readValues (III)[F
-	public static synthetic fun readValues$default (Lsk/ainet/lang/tensor/storage/KvCacheStore;IIIILjava/lang/Object;)[F
-	public fun valueWindow (III)Lsk/ainet/lang/memory/WindowedKV;
-	public static synthetic fun valueWindow$default (Lsk/ainet/lang/tensor/storage/KvCacheStore;IIIILjava/lang/Object;)Lsk/ainet/lang/memory/WindowedKV;
-}
-
-public final class sk/ainet/lang/tensor/storage/KvCacheStore$Companion {
-	public final fun dense (IIII)Lsk/ainet/lang/tensor/storage/KvCacheStore;
-	public final fun fromPreset (Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantPreset;)Lsk/ainet/lang/tensor/storage/KvCacheStore;
-	public final fun turboQuant (IIIIIIZ)Lsk/ainet/lang/tensor/storage/KvCacheStore;
-	public final fun turboQuant (Ljava/lang/String;IIII)Lsk/ainet/lang/tensor/storage/KvCacheStore;
-	public static synthetic fun turboQuant$default (Lsk/ainet/lang/tensor/storage/KvCacheStore$Companion;IIIIIIZILjava/lang/Object;)Lsk/ainet/lang/tensor/storage/KvCacheStore;
-}
-
-public final class sk/ainet/lang/tensor/storage/KvCacheStore$DefaultImpls {
-	public static fun getKeyBytesPerElement (Lsk/ainet/lang/tensor/storage/KvCacheStore;)D
-	public static fun getKeyFormat (Lsk/ainet/lang/tensor/storage/KvCacheStore;)Lsk/ainet/lang/memory/Format;
-	public static fun getValueBytesPerElement (Lsk/ainet/lang/tensor/storage/KvCacheStore;)D
-	public static fun getValueFormat (Lsk/ainet/lang/tensor/storage/KvCacheStore;)Lsk/ainet/lang/memory/Format;
-	public static fun keyWindow (Lsk/ainet/lang/tensor/storage/KvCacheStore;III)Lsk/ainet/lang/memory/WindowedKV;
-	public static synthetic fun keyWindow$default (Lsk/ainet/lang/tensor/storage/KvCacheStore;IIIILjava/lang/Object;)Lsk/ainet/lang/memory/WindowedKV;
-	public static synthetic fun readKeys$default (Lsk/ainet/lang/tensor/storage/KvCacheStore;IIIILjava/lang/Object;)[F
-	public static synthetic fun readValues$default (Lsk/ainet/lang/tensor/storage/KvCacheStore;IIIILjava/lang/Object;)[F
-	public static fun valueWindow (Lsk/ainet/lang/tensor/storage/KvCacheStore;III)Lsk/ainet/lang/memory/WindowedKV;
-	public static synthetic fun valueWindow$default (Lsk/ainet/lang/tensor/storage/KvCacheStore;IIIILjava/lang/Object;)Lsk/ainet/lang/memory/WindowedKV;
 }
 
 public final class sk/ainet/lang/tensor/storage/MemoryDomain : java/lang/Enum {
@@ -7800,30 +7537,6 @@ public final class sk/ainet/lang/tensor/storage/TrackedEntry {
 	public final fun getReport ()Lsk/ainet/lang/tensor/storage/StorageMemoryReport;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class sk/ainet/lang/tensor/storage/TurboQuantKvCacheStore : sk/ainet/lang/tensor/storage/KvCacheStore {
-	public fun <init> (Lsk/ainet/lang/tensor/storage/KvCacheConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;)V
-	public fun appendToken (I[F[F)V
-	public fun clear ()V
-	public fun evict (I)V
-	public fun getCurrentSeqLen ()I
-	public fun getHeadDim ()I
-	public fun getKeyBytesPerElement ()D
-	public fun getKeyEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public fun getKeyFormat ()Lsk/ainet/lang/memory/Format;
-	public fun getMaxSeqLen ()I
-	public fun getNumHeads ()I
-	public fun getNumLayers ()I
-	public fun getPlacement ()Lsk/ainet/lang/tensor/storage/Placement;
-	public fun getValueBytesPerElement ()D
-	public fun getValueEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
-	public fun getValueFormat ()Lsk/ainet/lang/memory/Format;
-	public fun keyWindow (III)Lsk/ainet/lang/memory/WindowedKV;
-	public fun memoryReport ()Lsk/ainet/lang/tensor/storage/KvCacheMemoryReport;
-	public fun readKeys (III)[F
-	public fun readValues (III)[F
-	public fun valueWindow (III)Lsk/ainet/lang/memory/WindowedKV;
 }
 
 public final class sk/ainet/lang/trace/CompositeSink : sk/ainet/lang/trace/OpSink {

@@ -150,5 +150,5 @@ xref:reference/kernel-support-matrix.adoc[] for the authoritative table.
 
 * xref:explanation/virtual-tensors.adoc[] — how one logical tensor takes many physical forms,
   and who decides.
-* xref:tutorials/turboquant-getting-started.adoc[] — KV-cache compression for on-device LLMs.
+* https://skainet-developers.github.io/SKaiNET-transformers/skainet-transformers/tutorials/turboquant-kv-cache.html[TurboQuant KV Cache — Getting Started] (SKaiNET-transformers) — KV-cache compression for on-device LLMs.
 * xref:tutorials/kotlin-getting-started.adoc[] — the broader Kotlin API tour.

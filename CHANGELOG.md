@@ -26,6 +26,27 @@
   exported with `PackedConstantHandling.DEQUANTIZE` agrees with the CPU backend on IREE 3.11.0. SKEEP-003 decision 5
   is amended accordingly. Closes #1505.
 
+### Removed
+
+- **The KV cache family is removed from the engine.** The engine is neutral about architecture; KV caches, attention
+  windows and rings over positions belong to the architecture library. No model, loader or application used these
+  types. Removed from `skainet-lang-core`: `KvCacheStore`, `KvCacheConfig`, `KvCacheMemoryReport`,
+  `DefaultKvCacheStore`, `TurboQuantKvCacheStore`, the `@KvCache` annotations and `KvCacheAnnotationResolver`,
+  `CompressedKvAttention`, `WindowedKV`, `WindowedAttention`, `TurboQuantPresets` / `TurboQuantPreset` and
+  `TurboQuantUsage`. Removed from `skainet-backend-cpu`: `JvmTurboQuantKernels`, which had no caller. The removal is
+  direct, without a deprecation release. The TurboQuant codec stays (`TurboQuantCodec`, `TurboQuantConfig`,
+  `RandomRotation`, `ScalarQuantizer`, `QjlResidual`, `BitPacker`), as do `TensorEncoding.TurboQuantPolar*`, the
+  storage primitives, the attention op and the memory planner. SKEEP-003 decision 4 is withdrawn. Supersedes #1504.
+
+  Migration, in SKaiNET-transformers:
+
+  - a sliding-window cache (`DefaultKvCacheStore(slidingWindow = true)`, `WindowedKV`): `PositionalKVCache(window = N)`;
+  - a compressed cache (`TurboQuantKvCacheStore`, `KvCacheStore.turboQuant(...)`): `TurboQuantKVCache`;
+  - the presets (`TurboQuantPresets`): `TurboQuantKvPreset`. Its `safe-lowbit` stores keys as 8-bit TurboQuant
+     codes, not as `Q8_0`.
+- The tutorial "TurboQuant: Getting Started" is removed from the engine documentation; the page on TurboQuant now
+  describes the codec only. The KV cache pages are in the SKaiNET-transformers documentation.
+
 ## [0.66.0] - 2026-11-30
 
 Headline: **every tensor type a ggml 1.0 writer produces now loads from GGUF, and Silero VAD imports end to end

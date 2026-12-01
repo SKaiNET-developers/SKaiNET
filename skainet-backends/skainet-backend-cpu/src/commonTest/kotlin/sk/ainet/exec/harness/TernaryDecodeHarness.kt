@@ -19,8 +19,6 @@ import sk.ainet.lang.memory.trace.TraceEvent
 import sk.ainet.lang.memory.trace.decodeStep
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.TensorId
-import sk.ainet.lang.tensor.storage.DefaultKvCacheStore
-import sk.ainet.lang.tensor.storage.KvCacheConfig
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.FP32
 
@@ -59,10 +57,9 @@ public class TernaryDecodeHarness(
         }
     }
 
-    private val kv = DefaultKvCacheStore(
-        KvCacheConfig(numLayers = layers, numHeads = kvHeads, headDim = hidden / heads, maxSeqLen = ctx),
-        model,
-        slidingWindow = true,                          // #1036: the ring, so a long run does not grow
+    private val kv = HarnessKvRows(
+        layers, kvHeads, headDim = hidden / heads, maxSeqLen = ctx, scope = model,
+        ring = true,                                   // #1036: the ring, so a long run does not grow
     )
 
     private val forward = ForwardScope(slabFloats = 4 * hidden + 64, sink = sink, name = "m2-decode")
