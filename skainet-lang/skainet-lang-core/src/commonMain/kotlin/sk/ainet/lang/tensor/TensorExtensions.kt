@@ -93,6 +93,7 @@ public fun <T : DType, V> Tensor<T, V>.gelu(approximate: Boolean = true): Tensor
 public fun <T : DType, V> Tensor<T, V>.exp(): Tensor<T, V> = ops.exp(this)
 public fun <T : DType, V> Tensor<T, V>.expm1(): Tensor<T, V> = ops.expm1(this)
 public fun <T : DType, V> Tensor<T, V>.erf(): Tensor<T, V> = ops.erf(this)
+public fun <T : DType, V> Tensor<T, V>.fakeQuantize(mode: sk.ainet.lang.tensor.ops.FakeQuantMode): Tensor<T, V> = ops.fakeQuantize(this, mode)
 public fun <T : DType, V> Tensor<T, V>.softmax(dim: Int = -1): Tensor<T, V> = ops.softmax(this, dim)
 public fun <T : DType, V> Tensor<T, V>.logSoftmax(dim: Int = -1): Tensor<T, V> = ops.logSoftmax(this, dim)
 public fun <T : DType, V> Tensor<T, V>.sum(dim: Int? = null): Tensor<T, V> = ops.sum(this, dim)

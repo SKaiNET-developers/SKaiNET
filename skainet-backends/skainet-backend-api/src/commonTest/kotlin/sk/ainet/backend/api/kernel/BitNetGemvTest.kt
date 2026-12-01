@@ -14,6 +14,7 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
+import kotlin.math.ulp
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -193,6 +194,55 @@ class BitNetGemvTest {
         val expected = reference(quantized, weight, rows = 1)
         for (o in 0 until n) assertTrue(abs(out.get(0, o) - expected[o]) <= 1e-3f * maxOf(1f, abs(expected[o])), "[$o]")
         scope.close()
+    }
+
+    // --- #1505: the same rounding as a graph op ----------------------------------------------------
+
+    @Test
+    fun fakeQuantizeDecodesTheCodesTheAdapterStores() {
+        val rows = 3
+        val floats = activationValues(rows)
+        val quantized = I8Absmax.requantize(TensorView.dense(Storage.Heap.wrap(floats), Shape(rows, k), FP32), Scope.Ambient)
+        val snapped = FloatArray(floats.size)
+        for (r in 0 until rows) I8Absmax.fakeQuantize(floats, r * k, snapped, r * k, k)
+        for (r in 0 until rows) for (c in 0 until k) {
+            assertEquals(I8Absmax.valueAt(quantized, r, c), snapped[r * k + c], "[$r, $c]")
+        }
+    }
+
+    @Test
+    fun fakeQuantizeLeavesAZeroVectorAlone() {
+        val snapped = FloatArray(k) { 1f }
+        I8Absmax.fakeQuantize(FloatArray(k), 0, snapped, 0, k)
+        assertTrue(snapped.all { it == 0f })
+    }
+
+    @Test
+    fun anActivationThatIsAlreadyOnTheGridGetsTheSameCodesFromTheDispatcher() {
+        // A layer snaps the activation first (fakeQuantize in the graph); the dispatcher then
+        // requantizes it again for the int8 kernel. The second rounding must not move anything.
+        val rows = 2
+        val floats = activationValues(rows)
+        val snapped = FloatArray(floats.size)
+        for (r in 0 until rows) I8Absmax.fakeQuantize(floats, r * k, snapped, r * k, k)
+
+        val raw = I8Absmax.requantize(TensorView.dense(Storage.Heap.wrap(floats), Shape(rows, k), FP32), Scope.Ambient)
+        val again = I8Absmax.requantize(TensorView.dense(Storage.Heap.wrap(snapped), Shape(rows, k), FP32), Scope.Ambient)
+        for (r in 0 until rows) {
+            for (c in 0 until k) assertEquals(I8Absmax.codeAt(raw, r, c), I8Absmax.codeAt(again, r, c), "code [$r, $c]")
+            val scale = I8Absmax.scaleOf(raw, r)
+            assertTrue(abs(I8Absmax.scaleOf(again, r) - scale) <= 2 * scale.ulp, "scale of row $r")
+        }
+
+        val weight = weightView(TensorEncoding.TQ2_0, weightValues())
+        val outRaw = TensorView.dense(Storage.Heap.floats(rows * n), Shape(rows, n), FP32)
+        val outSnapped = TensorView.dense(Storage.Heap.floats(rows * n), Shape(rows, n), FP32)
+        KernelDispatch.matmul(TensorView.dense(Storage.Heap.wrap(floats), Shape(rows, k), FP32), weight, outRaw, Scope.Ambient)
+        KernelDispatch.matmul(TensorView.dense(Storage.Heap.wrap(snapped), Shape(rows, k), FP32), weight, outSnapped, Scope.Ambient)
+        for (r in 0 until rows) for (o in 0 until n) {
+            val expected = outRaw.get(r, o)
+            assertTrue(abs(outSnapped.get(r, o) - expected) <= 1e-6f * maxOf(1f, abs(expected)), "[$r, $o]")
+        }
     }
 
     @Test

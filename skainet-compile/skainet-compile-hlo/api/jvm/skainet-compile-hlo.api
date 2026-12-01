@@ -448,6 +448,13 @@ public final class sk/ainet/compile/hlo/converters/ErfLowering {
 	public final fun getSpec ()Lsk/ainet/compile/hlo/lowering/LoweringSpec;
 }
 
+public final class sk/ainet/compile/hlo/converters/FakeQuantizeLowering {
+	public static final field I8_ABSMAX Ljava/lang/String;
+	public static final field INSTANCE Lsk/ainet/compile/hlo/converters/FakeQuantizeLowering;
+	public final fun emit (Lsk/ainet/compile/hlo/converters/HloEmitter;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun getSpec ()Lsk/ainet/compile/hlo/lowering/LoweringSpec;
+}
+
 public final class sk/ainet/compile/hlo/converters/GatherOperationsConverter : sk/ainet/compile/hlo/StableHloOperationConverter {
 	public fun <init> ()V
 	public fun convert (Lsk/ainet/lang/graph/GraphNode;Ljava/util/List;Lsk/ainet/compile/hlo/ConversionContext;)Lsk/ainet/compile/hlo/ConversionResult;
@@ -487,6 +494,12 @@ public final class sk/ainet/compile/hlo/converters/MathOperationsConverter : sk/
 }
 
 public final class sk/ainet/compile/hlo/converters/NeuralNetOperationsConverter : sk/ainet/compile/hlo/StableHloOperationConverter {
+	public fun <init> ()V
+	public fun convert (Lsk/ainet/lang/graph/GraphNode;Ljava/util/List;Lsk/ainet/compile/hlo/ConversionContext;)Lsk/ainet/compile/hlo/ConversionResult;
+	public fun getSupportedOperations ()Ljava/util/Set;
+}
+
+public final class sk/ainet/compile/hlo/converters/QuantizationOperationsConverter : sk/ainet/compile/hlo/StableHloOperationConverter {
 	public fun <init> ()V
 	public fun convert (Lsk/ainet/lang/graph/GraphNode;Ljava/util/List;Lsk/ainet/compile/hlo/ConversionContext;)Lsk/ainet/compile/hlo/ConversionResult;
 	public fun getSupportedOperations ()Ljava/util/Set;

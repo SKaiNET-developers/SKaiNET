@@ -51,11 +51,10 @@ public object I8Absmax {
         for (r in 0 until rows) {
             var amax = 0f
             for (c in 0 until cols) amax = maxOf(amax, abs(activation.get(r, c)))
-            val scale = amax / TensorEncoding.DENSE_I8_ABSMAX.CODE_RANGE
-            val inverse = if (scale != 0f) 1f / scale else 0f
+            val scale = scaleFor(amax)
+            val inverse = inverseOf(scale)
             for (c in 0 until cols) {
-                val code = (activation.get(r, c) * inverse).roundToInt().coerceIn(-127, 127)
-                bytes[r * cols + c] = code.toByte()
+                bytes[r * cols + c] = codeFor(activation.get(r, c), inverse).toByte()
             }
             putFloat(bytes, scaleBase + r * 4, scale)
         }
@@ -74,6 +73,30 @@ public object I8Absmax {
             )
         }
         return view(storage, rows, cols, target)
+    }
+
+    /** The absmax scale of a vector whose largest magnitude is [amax]. */
+    private fun scaleFor(amax: Float): Float = amax / TensorEncoding.DENSE_I8_ABSMAX.CODE_RANGE
+
+    /** `1 / scale`, and `0` for the scale of an all-zero vector, so its codes are all zero. */
+    private fun inverseOf(scale: Float): Float = if (scale != 0f) 1f / scale else 0f
+
+    /** The int8 code of [value]: rounded to nearest (ties toward positive infinity), clamped to ±127. */
+    private fun codeFor(value: Float, inverse: Float): Int = (value * inverse).roundToInt().coerceIn(-127, 127)
+
+    /**
+     * Quantize [length] values of [source] and decode them again: `code * scale`, one absmax scale
+     * for the whole vector. The codes and the scale are the ones [requantize] stores, so a tensor
+     * that went through this and a kernel that reads [requantize]d bytes see the same numbers.
+     *
+     * [target] may be [source] (in-place). A vector of zeros stays zero.
+     */
+    public fun fakeQuantize(source: FloatArray, sourceOffset: Int, target: FloatArray, targetOffset: Int, length: Int) {
+        var amax = 0f
+        for (i in 0 until length) amax = maxOf(amax, abs(source[sourceOffset + i]))
+        val scale = scaleFor(amax)
+        val inverse = inverseOf(scale)
+        for (i in 0 until length) target[targetOffset + i] = codeFor(source[sourceOffset + i], inverse) * scale
     }
 
     /** A view over already-quantized bytes: `rows * cols` codes then `rows` FP32 scales. */
