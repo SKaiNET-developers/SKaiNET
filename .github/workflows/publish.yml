@@ -34,7 +34,9 @@ name: release
 
 # Dry run: "Run workflow" (workflow_dispatch) on any branch executes the SAME pipeline — native
 # matrix, Android SDK + NDK setup, signing — but ends in `publishToMavenLocal` on the runner
-# instead of `publish`. It is never given the Maven Central credentials, so it cannot upload.
+# instead of `publish`. It is given no secret at all: not the Maven Central credentials, so it
+# cannot upload, and not the release signing key either — it signs with a key it generates on the
+# runner. A build started by hand from any branch therefore never sees release material.
 # Run it on the release branch before tagging: this workflow is otherwise only ever exercised by
 # the tag push itself, which is how a broken runner setup step surfaced mid-release in 0.56.0.
 
@@ -301,8 +303,25 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
 
-      # Dry run (workflow_dispatch): same Gradle invocation, same signing, but into the runner's
-      # ~/.m2 — and deliberately WITHOUT mavenCentralUsername/Password in the environment.
+      # Dry run (workflow_dispatch): a throwaway key, made on the runner and gone with it. The dry
+      # run has to show that the build signs every publication; any key shows that, so the release
+      # key stays out of manual runs.
+      - name: Dry run — generate a disposable signing key
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$(mktemp -d)"
+          PASSPHRASE="$(openssl rand -hex 24)"
+          gpg --batch --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+            --quick-generate-key "SKaiNET publish dry run <dry-run@invalid>" rsa3072 sign 1d
+          {
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=$PASSPHRASE"
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKey<<DRY_RUN_KEY_EOF"
+            gpg --batch --pinentry-mode loopback --passphrase "$PASSPHRASE" --armor --export-secret-keys
+            echo "DRY_RUN_KEY_EOF"
+          } >> "$GITHUB_ENV"
+
+      # Same Gradle invocation as the release, into the runner's ~/.m2. No secret is referenced.
       - name: Dry run — publish to Maven Local (no upload)
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -312,9 +331,6 @@ jobs:
             -PskainetKernelsIosArm64Dir="$SKAINET_KERNELS_IOS_DIR" \
             -PskainetKernelsIosSimulatorArm64Dir="$SKAINET_KERNELS_IOS_SIM_DIR" \
             -PskainetKernelsMacosArm64Dir="$SKAINET_KERNELS_MACOS_DIR"
-        env:
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
 
       - name: Dry run — summarize what would have been published
         if: github.event_name == 'workflow_dispatch'
