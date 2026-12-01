@@ -14,7 +14,6 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
-import kotlin.math.ulp
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -205,9 +204,9 @@ class BitNetGemvTest {
         val quantized = I8Absmax.requantize(TensorView.dense(Storage.Heap.wrap(floats), Shape(rows, k), FP32), Scope.Ambient)
         val snapped = FloatArray(floats.size)
         for (r in 0 until rows) I8Absmax.fakeQuantize(floats, r * k, snapped, r * k, k)
-        for (r in 0 until rows) for (c in 0 until k) {
-            assertEquals(I8Absmax.valueAt(quantized, r, c), snapped[r * k + c], "[$r, $c]")
-        }
+        // Through a FloatArray on both sides: on Kotlin/JS a Float product is a double until stored.
+        val decoded = FloatArray(floats.size) { I8Absmax.valueAt(quantized, it / k, it % k) }
+        for (i in decoded.indices) assertEquals(decoded[i], snapped[i], "[${i / k}, ${i % k}]")
     }
 
     @Test
@@ -231,7 +230,8 @@ class BitNetGemvTest {
         for (r in 0 until rows) {
             for (c in 0 until k) assertEquals(I8Absmax.codeAt(raw, r, c), I8Absmax.codeAt(again, r, c), "code [$r, $c]")
             val scale = I8Absmax.scaleOf(raw, r)
-            assertTrue(abs(I8Absmax.scaleOf(again, r) - scale) <= 2 * scale.ulp, "scale of row $r")
+            // 127 * (amax / 127) may differ from amax in the last bit, and the scale with it.
+            assertTrue(abs(I8Absmax.scaleOf(again, r) - scale) <= 3e-7f * scale, "scale of row $r")
         }
 
         val weight = weightView(TensorEncoding.TQ2_0, weightValues())

@@ -96,7 +96,10 @@ public object I8Absmax {
         for (i in 0 until length) amax = maxOf(amax, abs(source[sourceOffset + i]))
         val scale = scaleFor(amax)
         val inverse = inverseOf(scale)
-        for (i in 0 until length) target[targetOffset + i] = codeFor(source[sourceOffset + i], inverse) * scale
+        // [requantize] stores the scale as FP32 bits. Decode with that value on every platform:
+        // on Kotlin/JS a Float is a double until it is stored.
+        val storedScale = Float.fromBits(scale.toRawBits())
+        for (i in 0 until length) target[targetOffset + i] = codeFor(source[sourceOffset + i], inverse) * storedScale
     }
 
     /** A view over already-quantized bytes: `rows * cols` codes then `rows` FP32 scales. */

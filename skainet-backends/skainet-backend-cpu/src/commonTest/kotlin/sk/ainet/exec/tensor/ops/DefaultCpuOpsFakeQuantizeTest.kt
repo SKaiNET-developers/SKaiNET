@@ -38,8 +38,11 @@ class DefaultCpuOpsFakeQuantizeTest {
         val amax = row.maxOf { abs(it) }
         if (amax == 0f) return FloatArray(row.size)
         val scale = amax / 127f
-        return FloatArray(row.size) { (row[it] * (1f / scale)).roundToInt().coerceIn(-127, 127) * scale }
+        return FloatArray(row.size) { (row[it] * (1f / scale)).roundToInt().coerceIn(-127, 127) * fp32(scale) }
     }
+
+    /** The value as an FP32 holds it. On Kotlin/JS a Float is a double until it is stored. */
+    private fun fp32(value: Float): Float = Float.fromBits(value.toRawBits())
 
     @Test
     fun aRowLandsOnItsOwnInt8Grid() {
@@ -48,7 +51,7 @@ class DefaultCpuOpsFakeQuantizeTest {
 
         assertEquals(Shape(1, 4), y.shape)
         assertEquals(FP32::class, y.dtype)
-        val scale = 2.5f / 127f
+        val scale = fp32(2.5f / 127f)
         assertContentEquals(floatArrayOf(15 * scale, -56 * scale, 36 * scale, 127 * scale), valuesOf(y))
     }
 
