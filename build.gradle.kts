@@ -45,6 +45,7 @@ skainet {
         pin("cross-spawn", libs.versions.npm.cross.spawn, NpmPinTarget.JS)
         pin("follow-redirects", libs.versions.npm.follow.redirects, NpmPinTarget.JS)
         pin("source-map-js", libs.versions.npm.source.map.js, NpmPinTarget.JS)
+        pin("terser", libs.versions.npm.terser, NpmPinTarget.JS)
     }
     // Maven pins reach every project configuration and every buildscript (plugin)
     // classpath — AGP, Kover, and Dokka ship the flagged versions there.
