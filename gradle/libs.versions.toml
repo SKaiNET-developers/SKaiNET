@@ -47,7 +47,7 @@ kotest = "6.2.7"
 #   pin("diff", libs.versions.npm.diff, NpmPinTarget.JS)
 # Check which graph holds a package before deciding:
 #   grep -c '^diff@' kotlin-js-store/yarn.lock kotlin-js-store/wasm/yarn.lock
-npm-ws = "8.21.1"   # GHSA-96hv-2xvq-fx4p
+npm-ws = "8.23.0"   # GHSA-96hv-2xvq-fx4p, GHSA-37g9-w4hg-h9qr
 npm-js-yaml = "4.3.2"              # GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh
 npm-socketio-parser = "4.2.7"      # GHSA-2m8v-j782-fhvr
 npm-fast-uri = "3.1.9"             # GHSA-7p8r-x3mc-p8w7, GHSA-v2hh-gcrm-f6hx, GHSA-jqff-g426-hqxp,
@@ -69,6 +69,7 @@ npm-body-parser = "1.20.9"         # GHSA-27r3-jxmh-p828
 npm-cross-spawn = "7.1.0"          # GHSA-ghv9-86vm-4v8m
 npm-follow-redirects = "1.16.2"    # GHSA-8r9p-f939-6h3c, GHSA-mrwp-f3q8-3g9p, GHSA-q3jh-wrc6-jgq8
 npm-source-map-js = "1.2.2"        # GHSA-68fv-2mgg-jv7q
+npm-terser = "5.51.3"              # GHSA-6jpm-p5cq-9q44
 
 # --- maven pins ---------------------------------------------------------------
 # Versions forced across every project configuration AND every buildscript
