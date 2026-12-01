@@ -1,8 +1,11 @@
 package sk.ainet.lang.nn
 
 import sk.ainet.context.ExecutionContext
+import sk.ainet.lang.memory.BlockSpec
+import sk.ainet.lang.memory.blockSpec
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.*
+import sk.ainet.lang.tensor.ops.FakeQuantMode
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
@@ -73,10 +76,20 @@ public open class Linear<T : DType, V> @kotlin.jvm.JvmOverloads constructor(
         val weight = params.weights().value
         val bias = params.biasOrNull()?.value
 
+        // A ternary weight asks for int8 activations (`W1.58A8`, SKEEP-003 decision 5). The request
+        // is answered here, as an op, rather than inside the kernel dispatcher: an op is recorded
+        // on the tape, so the exported graph quantizes exactly as the eager run does, and every
+        // backend computes the same numbers whichever kernels it has registered (#1505).
+        val activation = if (weight.data.encoding?.blockSpec?.activation == BlockSpec.INT8_ACTIVATION) {
+            ctx.ops.fakeQuantize(input, FakeQuantMode.I8_ABSMAX)
+        } else {
+            input
+        }
+
         // `x · Wᵀ` asked for directly (#973/#1096): the weight stays `[out, in]`, and a backend
         // that would otherwise relayout a packed weight on every forward pass does it once.
         // `matmul(x, weight.t())` is the same thing for dense data and a per-call copy for packed.
-        val matmulResult = ctx.ops.matmulWeightTransposed(input, weight)
+        val matmulResult = ctx.ops.matmulWeightTransposed(activation, weight)
         if (bias == null) return matmulResult
 
         // If input is a 1D vector, ensure bias is also 1D to avoid broadcasting to [1, out]

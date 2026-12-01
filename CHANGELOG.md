@@ -16,6 +16,15 @@
 
 - **`TensorOps` has a new abstract method, `fakeQuantize`.** Implementors of the interface must add the override
   (#1505).
+- **A `Linear` over a ternary weight quantizes its input on every backend.** When the weight's encoding asks for int8
+  activations (`TQ1_0`, `TQ2_0`, `BITNET_B1_58`, `TernaryPacked`), `Linear` now calls
+  `fakeQuantize(input, FakeQuantMode.I8_ABSMAX)` before the matmul. Until now only a backend with an int8 ternary
+  kernel registered (wasm) quantized, inside the kernel dispatcher; the default JVM and Android backends computed on
+  the unquantized activation, and the StableHLO export did not quantize at all. **Results of ternary `Linear` layers
+  on JVM and Android change** by up to one int8 step per input value. Dense, `Q*` and `BITNET_PLANES` weights are
+  unaffected. The quantization is now part of the traced graph and of the exported module; a ternary `Linear`
+  exported with `PackedConstantHandling.DEQUANTIZE` agrees with the CPU backend on IREE 3.11.0. SKEEP-003 decision 5
+  is amended accordingly. Closes #1505.
 
 ## [0.66.0] - 2026-11-30
 

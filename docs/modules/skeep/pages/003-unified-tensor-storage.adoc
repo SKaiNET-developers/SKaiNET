@@ -64,12 +64,17 @@ What left this proposal's scope:
 
 | 2 | `sk.ainet.lang.graph.Layout` is not deprecated; `BlockOrderLayout` implements it now | SKEEP-004, which owns the compile-side layout
 | 4 | The `(head, tail)` pair and its gather fallback exist (`WindowedKV`); only the reference attention consumes them | https://github.com/SKaiNET-developers/SKaiNET/issues/1504[#1504]
-| 5 | `BlockSpec.activation` drives the eager dispatcher; the StableHLO export does not read it | https://github.com/SKaiNET-developers/SKaiNET/issues/1505[#1505]
 | 7 | `SuspendingRandomAccessSource` exists in `skainet-io-core`; there is no remote module | https://github.com/SKaiNET-developers/SKaiNET/issues/1506[#1506]
 |===
 
+Part 5 of that list, the activation request of a ternary weight in the StableHLO export, was
+closed on 2026-12-01 by the <<amendment-2026-12-01,amendment of that date>>
+(https://github.com/SKaiNET-developers/SKaiNET/issues/1505[#1505]).
+
 Compiled parity (P7 below) was closed as superseded: IREE validation lives in the IREE-tools and
-conformity repositories (#1148), and this repository has no eager-versus-compiled parity test.
+conformity repositories (#1148). This repository has one eager-versus-compiled parity case, for a
+ternary `Linear`: `TernaryLinearParityIreeDumpTest` writes the exported module and the CPU
+backend's result, and IREE runs the module against that result.
 
 == Decision (2026-08-22)
 
@@ -120,6 +125,31 @@ class and the hot paths that read the array directly, for no change a user of th
 The parts of the model that users gain from (packed weights from file to kernel, mapped loading,
 scoped activations, one view type, memory reports) do not depend on it.
 
+[#amendment-2026-12-01]
+=== Amendment (2026-12-01)
+
+Decision 5 is amended. It said that `HloGenerator` inserts the same requant adapter the eager
+dispatcher inserts. What is built instead:
+
+. *The layer answers the request with an op.* `Linear` reads `BlockSpec.activation` from its
+  weight's encoding and, when the weight asks for int8 activations, calls
+  `fakeQuantize(input, FakeQuantMode.I8_ABSMAX)` before the matmul. The op returns the activation
+  rounded onto the int8 absmax grid, in the activation's own float dtype.
+. *The export lowers the node.* The op is recorded on the tape like any other, so `HloGenerator`
+  needs neither the hint nor the weight's encoding: the node is in the graph, and its lowering
+  writes the same arithmetic in StableHLO.
+. *Every backend computes the same numbers.* Before, the quantization ran only inside
+  `KernelDispatch`, and only when an int8 ternary kernel was registered; a backend without one
+  computed on the unquantized activation. Now the default JVM and Android backends quantize as
+  well. This changes their results for ternary `Linear` layers.
+
+`KernelDispatch` keeps its adapter. With an int8 ternary kernel registered it requantizes the
+already rounded activation and gets the same codes, which `BitNetGemvTest` holds it to.
+
+Why amended: an adapter inserted by the generator would be a second implementation of the
+quantization next to the dispatcher's, tied to it only by convention, and the eager result would
+still depend on the kernel registry.
+
 The full analysis, terminology and diagrams are in the proposal (revision 2) and the milestone
 PRD, both preserved in the pull requests and issues linked from #932 (the design drafts under
 `docs/design/` were retired in #1106 in favour of the Antora pages linked above). The thirteen
@@ -133,7 +163,7 @@ decisions recorded there:
 | 2 | Naming: `Storage` owns bytes, `TensorView` interprets them, `Tensor` is the DSL handle over a view or a graph node, kernels take views. Rejected: `Buffer` (`java.nio` collision), `Array` (Kotlin collision), `Arena` (the JVM implementation, not the concept). New types live in package `sk.ainet.lang.memory` of `skainet-lang-core` (a separate module would cycle with `Tensor`/`TensorData`); the existing `sk.ainet.lang.tensor.TensorView` marker and `sk.ainet.lang.graph.Layout` are deprecated when their replacements land.
 | 3 | `get()` on a packed view decodes (slow, correct) with a debug-mode warning on hot paths; it never returns a raw byte.
 | 4 | Ring wrap-around for sliding windows: `KVCache.window(from, to)` returns a `(head, tail)` view pair accepted by SKaiNET's attention kernels; a gather adapter is the fallback for kernels that do not accept a pair. `Layout` stays single-segment.
-| 5 | `Encoding.activation` lives on the encoding, so `HloGenerator` inserts the same requant adapter without a registry lookup.
+| 5 | `Encoding.activation` lives on the encoding, so `HloGenerator` inserts the same requant adapter without a registry lookup. Amended on <<amendment-2026-12-01,2026-12-01>>.
 | 6 | A short throw-away `TensorView`/`Storage` prototype is benchmarked before Phase 2 on JVM (HotSpot, `MemorySegment`) and one Cortex-A55-class Android device (direct `ByteBuffer`): matmul within noise, elementwise ≤ 3 %; above that the access path is redesigned first. Flat-RSS decode loop on both.
 | 7 | `suspend` `RandomAccessSource` variant: interface in `skainet-io-core`, implementations in the optional remote module.
 | 8 | Axis labels on `Shape`: yes, additive and optional.
