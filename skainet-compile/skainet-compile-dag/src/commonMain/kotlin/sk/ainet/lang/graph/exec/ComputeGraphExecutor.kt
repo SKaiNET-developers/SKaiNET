@@ -161,6 +161,11 @@ public class ComputeGraphExecutor(
             "silu" -> listOf(ops.silu(inputs[0]))
             "gelu" -> listOf(ops.gelu(inputs[0], params["approximate"] as? Boolean ?: true))
             "erf" -> listOf(ops.erf(inputs[0]))
+            "fakeQuantize" -> {
+                val modeName = params["mode"]?.toString()
+                    ?: error("fakeQuantize node '${node.id}' declares no mode")
+                listOf(ops.fakeQuantize(inputs[0], sk.ainet.lang.tensor.ops.FakeQuantMode.valueOf(modeName)))
+            }
             "sigmoid" -> listOf(ops.sigmoid(inputs[0]))
             "tanh" -> listOf(ops.tanh(inputs[0]))
             "exp" -> listOf(ops.exp(inputs[0]))

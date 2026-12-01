@@ -557,6 +557,11 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, tensor.dtype)
     }
 
+    override fun <T : DType, V> fakeQuantize(x: Tensor<T, V>, mode: FakeQuantMode): Tensor<T, V> {
+        val resultData = dataFactory.zeros<T, V>(x.shape, x.dtype)
+        return VoidOpsTensor(resultData, x.dtype)
+    }
+
     override fun <T : DType, V> sin(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
         return VoidOpsTensor(resultData, tensor.dtype)

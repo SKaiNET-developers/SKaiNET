@@ -1250,6 +1250,26 @@ fun convert(tensor:Tensor, targetType:TTo): Tensor
 
 `Tensor`
 
+== fakeQuantize
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun fakeQuantize(x:Tensor, mode:FakeQuantMode): Tensor
+----
+
+=== Parameters
+
+* `x: Tensor`
+* `mode: FakeQuantMode`
+
+=== Return Type
+
+`Tensor`
+
 == gather
 
 [.darc-none]#✖ Generated facts only (no human prose)#

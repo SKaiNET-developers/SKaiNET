@@ -10,6 +10,7 @@ import sk.ainet.compile.hlo.converters.LegacyOperationsConverter
 import sk.ainet.compile.hlo.converters.LinalgOperationsConverter
 import sk.ainet.compile.hlo.converters.MathOperationsConverter
 import sk.ainet.compile.hlo.converters.NeuralNetOperationsConverter
+import sk.ainet.compile.hlo.converters.QuantizationOperationsConverter
 import sk.ainet.compile.hlo.converters.ReductionOperationsConverter
 import sk.ainet.compile.hlo.converters.ScalarOperationsConverter
 import sk.ainet.compile.hlo.converters.ShapeOperationsConverter
@@ -75,6 +76,8 @@ public object StableHloConverterFactory {
         // Must be present so downstream consumers don't cascade-fail with
         // "wrong arity" when an upstream op is silently dropped.
         registry.register(UnaryMathConverter())
+        // fakeQuantize: activation rounding recorded as a graph op (#1505)
+        registry.register(QuantizationOperationsConverter())
 
         // Register tensor+scalar ops (addScalar / mulScalar / …) emitted by the
         // KSP-generated tracing wrapper for `tensor op Number` expressions.
@@ -137,6 +140,8 @@ public object StableHloConverterFactory {
         // Must be present so downstream consumers don't cascade-fail with
         // "wrong arity" when an upstream op is silently dropped.
         registry.register(UnaryMathConverter())
+        // fakeQuantize: activation rounding recorded as a graph op (#1505)
+        registry.register(QuantizationOperationsConverter())
 
         // Register tensor+scalar ops (addScalar / mulScalar / …) emitted by the
         // KSP-generated tracing wrapper for `tensor op Number` expressions.
@@ -181,6 +186,8 @@ public object StableHloConverterFactory {
         // argMax: logits -> index, lowered to reduce-max + broadcast + compare + iota + select + reduce-min
         registry.register(ArgMaxOperationsConverter())
         registry.register(UnaryMathConverter())
+        // fakeQuantize: activation rounding recorded as a graph op (#1505)
+        registry.register(QuantizationOperationsConverter())
         registry.register(ScalarOperationsConverter())
         registry.register(ConstantOperationsConverter())
         // block_quant_matmul exists only where BlockQuantMatmulFusionPass ran; packed weights stay packed

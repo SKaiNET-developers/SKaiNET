@@ -1184,6 +1184,13 @@ public class DefaultGradientTape(
         return listOf(upstream.ops.convert(upstream, sourceType))
     }
 
+    override fun fakeQuantizeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        // Rounding onto the grid has a zero gradient almost everywhere, which would stop all
+        // training in front of the op. The gradient is handed through unchanged instead
+        // (straight-through estimate), as for the rounding of a narrowing `convert`.
+        return listOf(upstream)
+    }
+
     /** The dtype instance of a floating-point tensor that `convert` can target, else `null`. */
     private fun floatDTypeOf(tensor: Tensor<DType, Any>): DType? = when (tensor.dtype) {
         sk.ainet.lang.types.FP32::class -> sk.ainet.lang.types.FP32
@@ -1512,6 +1519,7 @@ public class DefaultGradientTape(
             "cos" to ::cosBackward,
             "tril" to ::trilBackward,
             "convert" to ::convertBackward,
+            "fakeQuantize" to ::fakeQuantizeBackward,
             "gather" to ::gatherBackward,
             "indexSelect" to ::indexSelectBackward,
             "unfold" to ::unfoldBackward,

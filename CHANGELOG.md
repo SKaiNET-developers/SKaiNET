@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`fakeQuantize`: activation quantization as a graph op.** `TensorOps.fakeQuantize(x, FakeQuantMode.I8_ABSMAX)`
+  rounds a float tensor onto the int8 absmax grid of the ternary kernels (one scale per vector along the last axis)
+  and returns it in its own dtype, so the rounding can be recorded, exported and trained through. CPU kernel on the
+  numbers of `I8Absmax`, straight-through backward rule, Java facade `TensorJavaOps.fakeQuantize`, and a StableHLO
+  lowering (`abs`, `reduce` max, `floor(v + 0.5)`, `clamp`, `select`) that a target can keep fused as the composite
+  `skainet.fake_quantize`. FP32, FP16 and BF16 modules agree with the CPU backend on IREE 3.11.0. First part of #1505;
+  no layer calls the op yet.
+
+### Changed
+
+- **`TensorOps` has a new abstract method, `fakeQuantize`.** Implementors of the interface must add the override
+  (#1505).
+
 ## [0.66.0] - 2026-11-30
 
 Headline: **every tensor type a ggml 1.0 writer produces now loads from GGUF, and Silero VAD imports end to end

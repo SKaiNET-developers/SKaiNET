@@ -4,6 +4,7 @@ package sk.ainet.java
 
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.ops.FakeQuantMode
 import sk.ainet.lang.tensor.ops.UpsampleMode
 import sk.ainet.lang.types.DType
 
@@ -177,6 +178,14 @@ public object TensorJavaOps {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         return ta.ops.erf(ta)
+    }
+
+    /** Rounds a float tensor onto the grid of [mode] and returns it in its own dtype. */
+    @JvmStatic
+    public fun fakeQuantize(a: Tensor<*, *>, mode: FakeQuantMode): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.fakeQuantize(ta, mode)
     }
 
     /** Softmax along the given dimension. */

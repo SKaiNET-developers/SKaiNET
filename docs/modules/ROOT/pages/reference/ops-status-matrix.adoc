@@ -1,7 +1,7 @@
 = Operator Coverage Matrix
 :description: Cross-backend status for every operator function in SKaiNET.
 
-Generated from `operators.json` version `0.66.0` on 2026-11-30.
+Generated from `operators.json` version `0.66.0` on 2026-12-01.
 
 Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemented(reason = …, issue = …)` (or `@InProgress`) and shows up here as ❌ (or 🚧) linked to its tracking issue; the PR that closes the gap removes the annotation. See xref:contributing/issue-taxonomy.adoc[Issue taxonomy] to pick one up.
 
@@ -73,6 +73,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.ge` | ✖ | — | ✅ | — | — | ✅ | — 
 | `TensorOps.tril` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.convert` | ✖ | — | ✅ | ✅ | — | ✅ | — 
+| `TensorOps.fakeQuantize` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.gather` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.indexSelect` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.exp` | ✖ | — | ✅ | ✅ | — | ✅ | — 
@@ -83,7 +84,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 67* | *3 / 67* | *64 / 67* | *60 / 60* | *1 / 67* | *67 / 67* | *1 / 67* 
+| *Done* | *2 / 68* | *4 / 68* | *65 / 68* | *61 / 61* | *1 / 68* | *68 / 68* | *1 / 68* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].

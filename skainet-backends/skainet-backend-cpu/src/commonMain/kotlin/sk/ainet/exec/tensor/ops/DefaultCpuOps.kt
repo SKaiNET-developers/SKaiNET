@@ -15,6 +15,7 @@ import sk.ainet.backend.api.kernel.OperandKey
 import sk.ainet.backend.api.kernel.reshapeContiguous
 import sk.ainet.lang.memory.BlockOrder
 import sk.ainet.lang.memory.Format
+import sk.ainet.lang.memory.I8Absmax
 import sk.ainet.lang.memory.Storage
 import sk.ainet.lang.memory.TensorView
 import sk.ainet.lang.tensor.data.packedBlockTensorData
@@ -22,6 +23,7 @@ import sk.ainet.lang.tensor.data.RowDequantSource
 import sk.ainet.lang.tensor.data.TransposedWeightTensorData
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.data.TensorDataFactory
+import sk.ainet.lang.tensor.ops.FakeQuantMode
 import sk.ainet.lang.tensor.ops.UpsampleMode
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.Bf16Codec
@@ -3853,6 +3855,37 @@ public open class DefaultCpuOpsBase(
             )
         }
         return CpuTensor(outData, this, targetClass, GradState(requiresGrad = tensor.requiresGrad))
+    }
+
+    @TensorOp()
+    override fun <T : DType, V> fakeQuantize(x: Tensor<T, V>, mode: FakeQuantMode): Tensor<T, V> {
+        val narrow = when (x.dtype) {
+            FP32::class -> null
+            FP16::class -> Fp16Codec
+            BF16::class -> Bf16Codec
+            else -> throw IllegalArgumentException(
+                "fakeQuantize supports FP32, FP16 and BF16 tensors, got ${x.dtype.simpleName}"
+            )
+        }
+        val values = copyTensorValuesAsFloatArray(x)
+        when (mode) {
+            // One absmax scale per vector along the last axis; a scalar is its own vector.
+            FakeQuantMode.I8_ABSMAX -> {
+                val width = if (x.rank == 0) 1 else x.shape[x.rank - 1]
+                if (width > 0) {
+                    var offset = 0
+                    while (offset < values.size) {
+                        I8Absmax.fakeQuantize(values, offset, values, offset, width)
+                        offset += width
+                    }
+                }
+            }
+        }
+        // The grid is computed in FP32; a narrow tensor then holds the nearest value of its format.
+        if (narrow != null) for (i in values.indices) values[i] = narrow.decode(narrow.encode(values[i]))
+        val outData = dataFactory.adoptFloatArray<T, Float>(x.shape, x.dtype, values)
+        @Suppress("UNCHECKED_CAST")
+        return newTensor(outData as TensorData<T, V>, x.dtype, x)
     }
 
     override fun <T : DType, V> gather(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> {

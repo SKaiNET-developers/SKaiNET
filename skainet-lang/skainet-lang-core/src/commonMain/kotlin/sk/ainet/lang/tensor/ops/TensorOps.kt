@@ -363,6 +363,21 @@ public interface TensorOps {
         targetType: TTo
     ): Tensor<TTo, V>
 
+    /**
+     * Rounds [x] onto the quantization grid of [mode] and returns it in its own dtype: the values
+     * are quantized, the tensor stays floating point ("quantize, then dequantize", #1505).
+     *
+     * A layer whose weight asks for quantized activations calls this before its matmul, so the
+     * rounding is part of the recorded graph and every backend and every export computes the
+     * same numbers. Floating-point dtypes only.
+     *
+     * Differentiable: rounding has a zero gradient almost everywhere, so the backward pass hands
+     * the upstream gradient through unchanged (a straight-through estimate, as [convert] does).
+     */
+    @Diff
+    @Lowering(composite = "skainet.fake_quantize")
+    public fun <T : DType, V> fakeQuantize(x: Tensor<T, V>, mode: FakeQuantMode): Tensor<T, V>
+
     // --- LLM / Transformer primitives ---
 
     /** Gather rows from [input] along [dim] using integer [indices].
