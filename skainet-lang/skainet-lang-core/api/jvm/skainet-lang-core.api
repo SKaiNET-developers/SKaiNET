@@ -1583,6 +1583,14 @@ public final class sk/ainet/lang/memory/plan/Budget$Companion {
 	public final fun of (J)Lsk/ainet/lang/memory/plan/Budget;
 }
 
+public final class sk/ainet/lang/memory/plan/CostScope : java/lang/Enum {
+	public static final field MODEL Lsk/ainet/lang/memory/plan/CostScope;
+	public static final field STEP Lsk/ainet/lang/memory/plan/CostScope;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lsk/ainet/lang/memory/plan/CostScope;
+	public static fun values ()[Lsk/ainet/lang/memory/plan/CostScope;
+}
+
 public final class sk/ainet/lang/memory/plan/DequantSeverity : java/lang/Enum {
 	public static final field ERROR Lsk/ainet/lang/memory/plan/DequantSeverity;
 	public static final field OK Lsk/ainet/lang/memory/plan/DequantSeverity;
@@ -1726,9 +1734,10 @@ public final class sk/ainet/lang/memory/plan/KvCacheMode : java/lang/Enum {
 }
 
 public final class sk/ainet/lang/memory/plan/MemoryPlan {
-	public fun <init> (Lsk/ainet/lang/memory/plan/PlanInput;JJJJJLsk/ainet/lang/memory/plan/Budget;JJ)V
-	public synthetic fun <init> (Lsk/ainet/lang/memory/plan/PlanInput;JJJJJLsk/ainet/lang/memory/plan/Budget;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lsk/ainet/lang/memory/plan/PlanInput;JJJJJLsk/ainet/lang/memory/plan/Budget;JJLjava/util/List;)V
+	public synthetic fun <init> (Lsk/ainet/lang/memory/plan/PlanInput;JJJJJLsk/ainet/lang/memory/plan/Budget;JJLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lsk/ainet/lang/memory/plan/PlanInput;
+	public final fun component10 ()Ljava/util/List;
 	public final fun component2 ()J
 	public final fun component3 ()J
 	public final fun component4 ()J
@@ -1737,8 +1746,8 @@ public final class sk/ainet/lang/memory/plan/MemoryPlan {
 	public final fun component7 ()Lsk/ainet/lang/memory/plan/Budget;
 	public final fun component8 ()J
 	public final fun component9 ()J
-	public final fun copy (Lsk/ainet/lang/memory/plan/PlanInput;JJJJJLsk/ainet/lang/memory/plan/Budget;JJ)Lsk/ainet/lang/memory/plan/MemoryPlan;
-	public static synthetic fun copy$default (Lsk/ainet/lang/memory/plan/MemoryPlan;Lsk/ainet/lang/memory/plan/PlanInput;JJJJJLsk/ainet/lang/memory/plan/Budget;JJILjava/lang/Object;)Lsk/ainet/lang/memory/plan/MemoryPlan;
+	public final fun copy (Lsk/ainet/lang/memory/plan/PlanInput;JJJJJLsk/ainet/lang/memory/plan/Budget;JJLjava/util/List;)Lsk/ainet/lang/memory/plan/MemoryPlan;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/plan/MemoryPlan;Lsk/ainet/lang/memory/plan/PlanInput;JJJJJLsk/ainet/lang/memory/plan/Budget;JJLjava/util/List;ILjava/lang/Object;)Lsk/ainet/lang/memory/plan/MemoryPlan;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBudget ()Lsk/ainet/lang/memory/plan/Budget;
 	public final fun getBudgetedBytes ()J
@@ -1750,7 +1759,10 @@ public final class sk/ainet/lang/memory/plan/MemoryPlan {
 	public final fun getKvBytes ()J
 	public final fun getKvBytesAlternate ()J
 	public final fun getLines ()Ljava/util/List;
+	public final fun getModelScopeBytes ()J
 	public final fun getResidentBytes ()J
+	public final fun getRuntimeCosts ()Ljava/util/List;
+	public final fun getStepScopeBytes ()J
 	public final fun getTotalBytes ()J
 	public final fun getWeightsAsStoredBytes ()J
 	public final fun getWeightsBytes ()J
@@ -1807,8 +1819,8 @@ public final class sk/ainet/lang/memory/plan/ModelGeometry {
 public final class sk/ainet/lang/memory/plan/PlanInput {
 	public static final field Companion Lsk/ainet/lang/memory/plan/PlanInput$Companion;
 	public static final field DEFAULT_PREFILL_CHUNK I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/memory/plan/ModelGeometry;IILsk/ainet/lang/memory/plan/KvCacheMode;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/memory/plan/ModelGeometry;IILsk/ainet/lang/memory/plan/KvCacheMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/memory/plan/ModelGeometry;IILsk/ainet/lang/memory/plan/KvCacheMode;Lsk/ainet/lang/memory/plan/RuntimeCostModel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/memory/plan/ModelGeometry;IILsk/ainet/lang/memory/plan/KvCacheMode;Lsk/ainet/lang/memory/plan/RuntimeCostModel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/List;
@@ -1816,8 +1828,9 @@ public final class sk/ainet/lang/memory/plan/PlanInput {
 	public final fun component5 ()I
 	public final fun component6 ()I
 	public final fun component7 ()Lsk/ainet/lang/memory/plan/KvCacheMode;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/memory/plan/ModelGeometry;IILsk/ainet/lang/memory/plan/KvCacheMode;)Lsk/ainet/lang/memory/plan/PlanInput;
-	public static synthetic fun copy$default (Lsk/ainet/lang/memory/plan/PlanInput;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/memory/plan/ModelGeometry;IILsk/ainet/lang/memory/plan/KvCacheMode;ILjava/lang/Object;)Lsk/ainet/lang/memory/plan/PlanInput;
+	public final fun component8 ()Lsk/ainet/lang/memory/plan/RuntimeCostModel;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/memory/plan/ModelGeometry;IILsk/ainet/lang/memory/plan/KvCacheMode;Lsk/ainet/lang/memory/plan/RuntimeCostModel;)Lsk/ainet/lang/memory/plan/PlanInput;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/plan/PlanInput;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/memory/plan/ModelGeometry;IILsk/ainet/lang/memory/plan/KvCacheMode;Lsk/ainet/lang/memory/plan/RuntimeCostModel;ILjava/lang/Object;)Lsk/ainet/lang/memory/plan/PlanInput;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getArchitecture ()Ljava/lang/String;
 	public final fun getCtx ()I
@@ -1825,6 +1838,7 @@ public final class sk/ainet/lang/memory/plan/PlanInput {
 	public final fun getKvMode ()Lsk/ainet/lang/memory/plan/KvCacheMode;
 	public final fun getModelName ()Ljava/lang/String;
 	public final fun getPrefillChunk ()I
+	public final fun getRuntime ()Lsk/ainet/lang/memory/plan/RuntimeCostModel;
 	public final fun getUnmappedWeights ()Ljava/util/List;
 	public final fun getWeights ()Ljava/util/List;
 	public fun hashCode ()I
@@ -2007,6 +2021,39 @@ public final class sk/ainet/lang/memory/plan/ProfiledPlan {
 	public final fun requireFits (Lsk/ainet/lang/memory/plan/DeviceMemory;)V
 	public static synthetic fun requireFits$default (Lsk/ainet/lang/memory/plan/ProfiledPlan;Lsk/ainet/lang/memory/plan/DeviceMemory;ILjava/lang/Object;)V
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/plan/RuntimeCost {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLsk/ainet/lang/memory/plan/CostScope;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()Lsk/ainet/lang/memory/plan/CostScope;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JLsk/ainet/lang/memory/plan/CostScope;)Lsk/ainet/lang/memory/plan/RuntimeCost;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/plan/RuntimeCost;Ljava/lang/String;Ljava/lang/String;JLsk/ainet/lang/memory/plan/CostScope;ILjava/lang/Object;)Lsk/ainet/lang/memory/plan/RuntimeCost;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()J
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getScope ()Lsk/ainet/lang/memory/plan/CostScope;
+	public final fun getSection ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/plan/RuntimeCostAlternative {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lsk/ainet/lang/memory/plan/RuntimeCostModel;)V
+	public final fun getHint ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getModel ()Lsk/ainet/lang/memory/plan/RuntimeCostModel;
+}
+
+public abstract interface class sk/ainet/lang/memory/plan/RuntimeCostModel {
+	public fun cheaper ()Lsk/ainet/lang/memory/plan/RuntimeCostAlternative;
+	public abstract fun costs (I)Ljava/util/List;
+}
+
+public final class sk/ainet/lang/memory/plan/RuntimeCostModel$DefaultImpls {
+	public static fun cheaper (Lsk/ainet/lang/memory/plan/RuntimeCostModel;)Lsk/ainet/lang/memory/plan/RuntimeCostAlternative;
 }
 
 public final class sk/ainet/lang/memory/plan/StorageCapabilities {

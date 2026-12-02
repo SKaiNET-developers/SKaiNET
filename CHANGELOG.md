@@ -12,8 +12,24 @@
   `skainet.fake_quantize`. FP32, FP16 and BF16 modules agree with the CPU backend on IREE 3.11.0. First part of #1505;
   no layer calls the op yet.
 
+- **The memory planner takes a model's other costs as input.** `PlanInput.runtime` carries a `RuntimeCostModel`
+  from the library that knows the architecture: `costs(ctx)` returns the plan's lines besides the weights, each a
+  `RuntimeCost` with a `CostScope` (`MODEL` for memory held while the model is loaded, `STEP` for one forward pass),
+  and `cheaper()` offers a variant that needs less, as a `RuntimeCostAlternative`. A plan that does not fit suggests
+  that variant, and a `PlannerProfile` takes it once the plan passes the profile's threshold. `MemoryPlan` gains
+  `runtimeCosts`, `modelScopeBytes` and `stepScopeBytes`. `planInput` of the GGUF, safetensors and ONNX readers take
+  `runtime`, so a safetensors or ONNX plan is no longer limited to weights. Without a cost model every plan has the
+  numbers and the report it had before.
+
 ### Changed
 
+- **`PlanInput` and `MemoryPlan` have one more constructor parameter** (`runtime`, `runtimeCosts`; both last, with
+  a default). Kotlin callers compile unchanged; the JVM signatures of the constructors and of `copy` change. The
+  `planInput` extensions of the three readers get a new last parameter, which changes their JVM signatures too.
+- **The planner's own transformer estimate is on its way out.** `ModelGeometry`, `KvCacheMode`,
+  `MemoryPlans.kvElements`, `MemoryPlans.forwardBytes`, `StreamingGGUFReader.ggufGeometry()` and the `geometry`,
+  `kvMode` and `prefillChunk` fields of `PlanInput` still work and are not yet annotated as deprecated. They will be
+  removed once SKaiNET-transformers supplies its own cost model. New callers pass `PlanInput.runtime`.
 - **`TensorOps` has a new abstract method, `fakeQuantize`.** Implementors of the interface must add the override
   (#1505).
 - **A `Linear` over a ternary weight quantizes its input on every backend.** When the weight's encoding asks for int8

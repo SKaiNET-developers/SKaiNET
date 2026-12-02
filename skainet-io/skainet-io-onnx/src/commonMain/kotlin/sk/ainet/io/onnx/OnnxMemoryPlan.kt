@@ -3,6 +3,7 @@ package sk.ainet.io.onnx
 import sk.ainet.lang.memory.Format
 import sk.ainet.lang.memory.plan.PlanInput
 import sk.ainet.lang.memory.plan.PlanTensor
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DType
@@ -19,12 +20,14 @@ import sk.ainet.lang.types.Int8
  * records names, dims, dtypes and byte counts (including `external_data` lengths for >2 GB
  * models) without materializing any tensor (#1169).
  *
- * ONNX carries no transformer-geometry metadata, so [PlanInput.geometry] is `null` and the plan
- * is weights-only: KV cache and forward slab are not modelled, and the caller should say so.
+ * ONNX carries no transformer-geometry metadata, so [PlanInput.geometry] is `null`. Without
+ * [runtime] the plan is weights-only; a caller that knows the architecture passes its
+ * [RuntimeCostModel] and gets the model's other costs planned too.
  */
 public fun StreamingOnnxReader.planInput(
     modelName: String,
     ctx: Int = 1,
+    runtime: RuntimeCostModel? = null,
 ): PlanInput {
     val weights = tensors.map { t ->
         PlanTensor(
@@ -41,6 +44,7 @@ public fun StreamingOnnxReader.planInput(
         weights = weights,
         geometry = null,
         ctx = ctx,
+        runtime = runtime,
     )
 }
 

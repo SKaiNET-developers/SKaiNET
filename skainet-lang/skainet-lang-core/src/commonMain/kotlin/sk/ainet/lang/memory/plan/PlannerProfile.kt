@@ -72,7 +72,16 @@ public data class PlannerProfile(
         // Budget pressure comes from what is charged against the budget — mapped weights page
         // against device RAM, not the heap (#1189), so they must not trigger KV quantization.
         val share = if (budget.bytes > 0) base.budgetedBytes.toDouble() / budget.bytes else Double.MAX_VALUE
-        if (kvMode != KvCacheMode.TURBOQUANT_4 && share > kvAutoQuantizeAbove) {
+        if (input.runtime != null) {
+            // The cost model says what is cheaper; the profile only decides when to take it.
+            val cheaper = if (share > kvAutoQuantizeAbove) base.cheaperPlan() else null
+            if (cheaper != null && cheaper.second.budgetedBytes < base.budgetedBytes) {
+                plan = cheaper.second
+                notes += "switched to ${cheaper.first.label}: the plan needed " +
+                    "${percent(share)} of the budget (over ${percent(kvAutoQuantizeAbove)}), saving " +
+                    MemoryPlans.formatBytes(base.budgetedBytes - cheaper.second.budgetedBytes)
+            }
+        } else if (kvMode != KvCacheMode.TURBOQUANT_4 && share > kvAutoQuantizeAbove) {
             val quantized = MemoryPlans.plan(base.input.copy(kvMode = KvCacheMode.TURBOQUANT_4), budget)
             if (quantized.budgetedBytes < base.budgetedBytes) {
                 plan = quantized

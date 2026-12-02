@@ -6,6 +6,7 @@ import sk.ainet.lang.memory.plan.KvCacheMode
 import sk.ainet.lang.memory.plan.ModelGeometry
 import sk.ainet.lang.memory.plan.PlanInput
 import sk.ainet.lang.memory.plan.PlanTensor
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DType
@@ -23,6 +24,8 @@ import sk.ainet.lang.types.Int8
  * context length of the model when the header has one. [nameMap] gives each planned tensor its
  * [sk.ainet.lang.tensor.TensorId]; pass `nameMap(registry)` of the architecture library in use.
  * Without it the plan is the same and the tensors carry their checkpoint names only.
+ * [runtime] is the architecture library's own account of what the model costs besides its
+ * weights; when given it replaces the engine's estimate from the header's geometry and [kvMode].
  */
 public fun StreamingGGUFReader.planInput(
     ctx: Int? = null,
@@ -36,6 +39,7 @@ public fun StreamingGGUFReader.planInput(
      * the heap). `null` for every tensor plans the pre-form default: everything heap-charged.
      */
     formFor: (String) -> sk.ainet.lang.memory.plan.WeightForm? = { null },
+    runtime: RuntimeCostModel? = null,
 ): PlanInput {
     val arch = fields["general.architecture"] as? String ?: "unknown"
     val name = fields["general.name"] as? String ?: arch
@@ -52,7 +56,7 @@ public fun StreamingGGUFReader.planInput(
         )
     }
     val ctxUsed = ctx ?: geometry?.trainedContextLength ?: 2048
-    return PlanInput(name, arch, weights, geometry, ctxUsed, prefillChunk, kvMode)
+    return PlanInput(name, arch, weights, geometry, ctxUsed, prefillChunk, kvMode, runtime)
 }
 
 /** Architecture metadata (`<arch>.block_count`, `<arch>.attention.head_count`, …) as a [ModelGeometry], or `null` if the header lacks it. */

@@ -3,6 +3,7 @@ package sk.ainet.io.safetensors
 import sk.ainet.lang.memory.Format
 import sk.ainet.lang.memory.plan.PlanInput
 import sk.ainet.lang.memory.plan.PlanTensor
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DType
@@ -18,14 +19,16 @@ import sk.ainet.lang.types.Int8
  * Build a [PlanInput] from a safetensors **header only** — the JSON tensor table at the start of
  * the file; no tensor payload is read (#1169).
  *
- * safetensors carries no architecture metadata, so [PlanInput.geometry] is `null` and the plan is
- * weights-only: KV cache and forward slab are not modelled, and the caller should say so.
+ * safetensors carries no architecture metadata, so [PlanInput.geometry] is `null`. Without
+ * [runtime] the plan is weights-only; a caller that knows the architecture passes its
+ * [RuntimeCostModel] and gets the model's other costs planned too.
  * Per-tensor byte counts come from the header's `data_offsets` — authoritative even for dtypes
  * with no fixed per-element width.
  */
 public fun StreamingSafeTensorsReader.planInput(
     modelName: String,
     ctx: Int = 1,
+    runtime: RuntimeCostModel? = null,
 ): PlanInput {
     val weights = tensors.map { t ->
         PlanTensor(
@@ -42,6 +45,7 @@ public fun StreamingSafeTensorsReader.planInput(
         weights = weights,
         geometry = null,
         ctx = ctx,
+        runtime = runtime,
     )
 }
 

@@ -168,11 +168,28 @@ the engine's attention kernels accept. What holds instead:
   its kernels, and the TurboQuant codec are unchanged. `Layout` stays single-segment, as decided.
 
 The memory planner still has transformer formulas (`ModelGeometry`, `KvCacheMode`, the KV and
-forward-slab sizes). Moving them out is separate work.
+forward-slab sizes). Moving them out is separate work; its first step is the
+<<amendment-2026-12-02-planner,amendment of 2026-12-02>>.
 
 Why withdrawn: the engine's cache had no caller, while the cache every transformer model uses
 had neither a ring nor compression. Keeping two cache families would have meant building each
 feature twice.
+
+[#amendment-2026-12-02-planner]
+=== Amendment (2026-12-02): the planner takes a model's other costs as input
+
+The planner prices weights itself. What a model needs besides its weights is supplied by the
+caller as a `RuntimeCostModel`: `costs(ctx)` returns the plan's lines, each with a scope (`MODEL`
+for memory held while the model is loaded, `STEP` for one forward pass), and `cheaper()` offers a
+variant that needs less. `PlanInput.runtime` carries it. A profile no longer has to know what the
+cheaper variant is; it only decides when to take it.
+
+This step is additive. Without a cost model the planner computes what it computed before, from
+`ModelGeometry` and `KvCacheMode`. Those, the two formulas and the GGUF geometry reader are to be
+removed once SKaiNET-transformers supplies its own cost model, because they describe one
+architecture and already differ from what that library allocates: its dense caches hold 4 bytes
+per element where the planner's default assumes 2, and its windowed caches hold fewer rows than
+the context.
 
 The full analysis, terminology and diagrams are in the proposal (revision 2) and the milestone
 PRD, both preserved in the pull requests and issues linked from #932 (the design drafts under
