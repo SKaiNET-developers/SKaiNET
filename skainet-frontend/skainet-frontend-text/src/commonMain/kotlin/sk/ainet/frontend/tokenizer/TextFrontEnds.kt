@@ -27,7 +27,7 @@ import kotlin.jvm.JvmStatic
  * `tokenizer.json` (+ `tokenizer_config.json`), the GGUF `tokenizer.ggml.*` fields, `vocab.txt`.
  *
  * ```kotlin
- * val resolver = TextFrontEnds.resolver()                 // builtIn registry, no ExecutionContext needed
+ * val resolver = TextFrontEnds.resolver()                 // no family registry, no ExecutionContext needed
  * val text = resolver.resolveText(GgufCheckpointView(reader))
  * val ids = text.tokenizer.encode("Hello", addSpecialTokens = true)
  * ```
@@ -36,10 +36,10 @@ public object TextFrontEnds : FrontEndProvider {
 
     override val modality: Modality get() = Modality.TEXT
 
-    /** A [FrontEndResolver] with this provider only. */
+    /** A [FrontEndResolver] with this provider only; [registry] is empty unless the caller passes one. */
     @JvmStatic
     @JvmOverloads
-    public fun resolver(registry: ModelFamilyRegistry = ModelFamilyRegistry.builtIn, ctx: ExecutionContext? = null): FrontEndResolver =
+    public fun resolver(registry: ModelFamilyRegistry = ModelFamilyRegistry.empty, ctx: ExecutionContext? = null): FrontEndResolver =
         FrontEndResolver(listOf(this), registry, ctx)
 
     override fun describe(view: CheckpointView, identity: ModelIdentity): FrontEndSpec? {

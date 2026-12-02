@@ -17,7 +17,7 @@ import sk.ainet.lang.tensor.TensorId
  * `model.layers[N].mlp.{gate,up,down}_proj.weight`, `model.layers[N].{attn_norm,ffn_norm,post_attention_norm,post_ffw_norm}.weight`.
  */
 public interface NameMap {
-    /** Model family this map is for (`llama`, `qwen2`, `gemma3`). */
+    /** Model family this map is for, as its architecture library names it. */
     public val family: String
 
     /** Checkpoint format this map reads (`gguf`, `safetensors`). */

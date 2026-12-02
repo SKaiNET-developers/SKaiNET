@@ -1,16 +1,14 @@
 package sk.ainet.model
 
-import sk.ainet.model.families.BertFamilyDescriptor
-import sk.ainet.model.families.GemmaFamilyDescriptor
-import sk.ainet.model.families.LlamaFamilyDescriptor
-import sk.ainet.model.families.QwenFamilyDescriptor
-
 /**
  * Immutable set of [ModelFamilyDescriptor]s (SKEEP-006 §Identity).
  *
+ * The engine ships no families: which models exist is knowledge of the architecture library
+ * (for transformers, SKaiNET-transformers). That library builds its registry once, for example
+ * `ModelFamilyRegistry.of(llamaFamily, gemmaFamily, …)`, and hands it to loaders and resolvers.
+ *
  * Compose with [plus]; there is deliberately no global mutable `register()` and no service
- * loading. SKaiNET-transformers builds `ModelFamilyRegistry.builtIn + llamaFamily + …` once and
- * hands it to loaders and resolvers.
+ * loading.
  */
 public class ModelFamilyRegistry private constructor(
     private val descriptors: List<ModelFamilyDescriptor>,
@@ -90,16 +88,11 @@ public class ModelFamilyRegistry private constructor(
             return first?.takeIf { it.isNotBlank() }
         }
 
-        /** An empty registry; every view identifies to its lower-cased architecture. */
-        public val empty: ModelFamilyRegistry = ModelFamilyRegistry(emptyList())
-
         /**
-         * The families the engine ships name maps or tokenizer dispatch for. Downstream
-         * repositories compose their own descriptors on top (`builtIn + …`).
+         * An empty registry; every view identifies to its lower-cased architecture, with no
+         * descriptor and no name map. This is the default of the engine's resolvers.
          */
-        public val builtIn: ModelFamilyRegistry = ModelFamilyRegistry(
-            listOf(LlamaFamilyDescriptor, QwenFamilyDescriptor, GemmaFamilyDescriptor, BertFamilyDescriptor),
-        )
+        public val empty: ModelFamilyRegistry = ModelFamilyRegistry(emptyList())
 
         /** A registry from explicit descriptors. */
         public fun of(vararg descriptors: ModelFamilyDescriptor): ModelFamilyRegistry =

@@ -117,9 +117,19 @@ class MemoryPlanTest {
     @Test
     fun unmappedWeightsAreListedNotDropped() {
         val f = Format(FP32, TensorEncoding.Q8_0)
-        val input = PlanInput("m", "test", listOf(PlanTensor("blk.0.ffn_gate_exps.weight", null, f, 32, 34)), null, 16)
+        val known = PlanTensor("blk.0.attn_q.weight", TensorId.parse("model.layers[0].attn.q_proj.weight"), f, 32, 34)
+        val unknown = PlanTensor("blk.0.ffn_gate_exps.weight", null, f, 32, 34)
+        val input = PlanInput("m", "test", listOf(known, unknown), null, 16)
         assertEquals(listOf("blk.0.ffn_gate_exps.weight"), input.unmappedWeights)
         assertTrue(MemoryPlans.plan(input).render().contains("unmapped tensors (kept, not identified): 1"))
+    }
+
+    @Test
+    fun aPlanBuiltWithoutANameMapReportsNoUnmappedLine() {
+        val f = Format(FP32, TensorEncoding.Q8_0)
+        val input = PlanInput("m", "test", listOf(PlanTensor("a.weight", null, f, 32, 34), PlanTensor("b.weight", null, f, 32, 34)), null, 16)
+        assertEquals(listOf("a.weight", "b.weight"), input.unmappedWeights)
+        assertTrue(!MemoryPlans.plan(input).render().contains("unmapped tensors"))
     }
 
     @Test

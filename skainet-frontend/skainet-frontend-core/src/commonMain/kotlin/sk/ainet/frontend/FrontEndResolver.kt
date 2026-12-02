@@ -20,15 +20,17 @@ import sk.ainet.model.ModelIdentity
  * the registry's families.
  *
  * @param providers one per modality module, e.g. `TextFrontEnds.provider` from `skainet-frontend-text`
- * @param registry the family registry; downstream repositories pass `builtIn + theirFamilies`
+ * @param registry the family registry of the architecture library in use. The default is empty:
+ *   resolution from side files and metadata still works, no family decorates the result, and the
+ *   identity's family is the lower-cased architecture.
  * @param ctx required only by tensor-producing providers (audio, image); text ignores it
  */
 public class FrontEndResolver(
     private val providers: List<FrontEndProvider>,
-    private val registry: ModelFamilyRegistry = ModelFamilyRegistry.builtIn,
+    private val registry: ModelFamilyRegistry = ModelFamilyRegistry.empty,
     private val ctx: ExecutionContext? = null,
 ) {
-    public constructor(provider: FrontEndProvider, registry: ModelFamilyRegistry = ModelFamilyRegistry.builtIn, ctx: ExecutionContext? = null) :
+    public constructor(provider: FrontEndProvider, registry: ModelFamilyRegistry = ModelFamilyRegistry.empty, ctx: ExecutionContext? = null) :
         this(listOf(provider), registry, ctx)
 
     init {

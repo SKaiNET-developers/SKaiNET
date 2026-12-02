@@ -11,6 +11,7 @@ import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.resolveWeightForms
 import sk.ainet.lang.memory.trace.NoopTraceSink
 import sk.ainet.lang.memory.trace.TraceSink
+import sk.ainet.model.ModelFamilyRegistry
 
 /**
  * Plan → load, wired (#1144): the loader consults what the resolvers decided, instead of the two
@@ -55,6 +56,10 @@ public object ResolvedGguf {
      *   implementation from the backend in use, or [KernelCapabilities.DENSE_ONLY] to price the
      *   worst case
      * @param overrideFormFor the user-wins channel; `null` per tensor means "resolver decides"
+     * @param registry the family registry of the architecture library in use. Its name map gives
+     *   the planned weights their `TensorId`s (shown by [Resolution.explainPlacements] and the plan
+     *   report). The engine ships no families, so the default is empty: the plan and the load are
+     *   the same, and weights are identified by their checkpoint names only.
      * @throws IllegalStateException when the profile is strict and a weight would dequantize
      */
     public fun resolve(
@@ -66,9 +71,11 @@ public object ResolvedGguf {
         overrideFormFor: (tensorName: String) -> WeightForm? = { null },
         onProgress: (current: Long, total: Long, message: String?) -> Unit = { _, _, _ -> },
         traceSink: TraceSink = NoopTraceSink,
+        registry: ModelFamilyRegistry = ModelFamilyRegistry.empty,
     ): Resolution {
         val resolved = sourceProvider().use { source ->
-            StreamingGGUFReader.open(source).planInput(ctx)
+            val reader = StreamingGGUFReader.open(source)
+            reader.planInput(ctx, nameMap = reader.nameMap(registry))
         }.resolveWeightForms(profile, capabilities)
         val overridden = resolved.copy(
             weights = resolved.weights.map { w -> overrideFormFor(w.name)?.let { w.copy(form = it) } ?: w },

@@ -73,7 +73,6 @@ public final class sk/ainet/model/ModelFamilyRegistry {
 public final class sk/ainet/model/ModelFamilyRegistry$Companion {
 	public final fun architectureOf (Ljava/util/Map;)Ljava/lang/String;
 	public final fun getARCHITECTURE_KEYS ()Ljava/util/List;
-	public final fun getBuiltIn ()Lsk/ainet/model/ModelFamilyRegistry;
 	public final fun getEmpty ()Lsk/ainet/model/ModelFamilyRegistry;
 	public final fun of ([Lsk/ainet/model/ModelFamilyDescriptor;)Lsk/ainet/model/ModelFamilyRegistry;
 }
@@ -137,52 +136,5 @@ public final class sk/ainet/model/RoleTableNameMap : sk/ainet/model/NameMap {
 	public fun toTensorId (Ljava/lang/String;)Lsk/ainet/lang/tensor/TensorId;
 	public fun toTensorIds (Ljava/lang/Iterable;)Ljava/util/Map;
 	public fun unmapped (Ljava/lang/Iterable;)Ljava/util/List;
-}
-
-public final class sk/ainet/model/TransformerNameMaps {
-	public static final field INSTANCE Lsk/ainet/model/TransformerNameMaps;
-}
-
-public final class sk/ainet/model/TransformerNameMaps$Gguf {
-	public static final field INSTANCE Lsk/ainet/model/TransformerNameMaps$Gguf;
-	public final fun forArchitecture (Ljava/lang/String;)Lsk/ainet/model/NameMap;
-	public final fun getGemma3 ()Lsk/ainet/model/NameMap;
-	public final fun getLlama ()Lsk/ainet/model/NameMap;
-	public final fun getQwen2 ()Lsk/ainet/model/NameMap;
-}
-
-public final class sk/ainet/model/TransformerNameMaps$Hf {
-	public static final field INSTANCE Lsk/ainet/model/TransformerNameMaps$Hf;
-	public final fun getGemma3 ()Lsk/ainet/model/NameMap;
-	public final fun getLlama ()Lsk/ainet/model/NameMap;
-	public final fun getQwen2 ()Lsk/ainet/model/NameMap;
-}
-
-public final class sk/ainet/model/families/BertFamilyDescriptor : sk/ainet/model/ModelFamilyDescriptor {
-	public static final field INSTANCE Lsk/ainet/model/families/BertFamilyDescriptor;
-	public fun getArchitectures ()Ljava/util/Set;
-	public fun getFamily ()Ljava/lang/String;
-	public fun nameMap (Lsk/ainet/model/ModelFormat;)Lsk/ainet/model/NameMap;
-}
-
-public final class sk/ainet/model/families/GemmaFamilyDescriptor : sk/ainet/model/ModelFamilyDescriptor {
-	public static final field INSTANCE Lsk/ainet/model/families/GemmaFamilyDescriptor;
-	public fun getArchitectures ()Ljava/util/Set;
-	public fun getFamily ()Ljava/lang/String;
-	public fun nameMap (Lsk/ainet/model/ModelFormat;)Lsk/ainet/model/NameMap;
-}
-
-public final class sk/ainet/model/families/LlamaFamilyDescriptor : sk/ainet/model/ModelFamilyDescriptor {
-	public static final field INSTANCE Lsk/ainet/model/families/LlamaFamilyDescriptor;
-	public fun getArchitectures ()Ljava/util/Set;
-	public fun getFamily ()Ljava/lang/String;
-	public fun nameMap (Lsk/ainet/model/ModelFormat;)Lsk/ainet/model/NameMap;
-}
-
-public final class sk/ainet/model/families/QwenFamilyDescriptor : sk/ainet/model/ModelFamilyDescriptor {
-	public static final field INSTANCE Lsk/ainet/model/families/QwenFamilyDescriptor;
-	public fun getArchitectures ()Ljava/util/Set;
-	public fun getFamily ()Ljava/lang/String;
-	public fun nameMap (Lsk/ainet/model/ModelFormat;)Lsk/ainet/model/NameMap;
 }
 

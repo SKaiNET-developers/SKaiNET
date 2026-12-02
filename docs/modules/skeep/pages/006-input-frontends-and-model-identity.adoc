@@ -203,9 +203,12 @@ public class ModelFamilyRegistry private constructor(…) {   // immutable; comp
     fun identify(view: CheckpointView): ModelIdentity
     fun descriptorFor(identity: ModelIdentity): ModelFamilyDescriptor?
     operator fun plus(d: ModelFamilyDescriptor): ModelFamilyRegistry
-    companion object { val builtIn: ModelFamilyRegistry }
+    companion object { val empty: ModelFamilyRegistry; fun of(vararg d: ModelFamilyDescriptor): ModelFamilyRegistry }
 }
 ----
+
+The registry originally had a `builtIn` value with four families. It was removed on 2026-12-02;
+see the <<amendment-2026-12-02-families,amendment>>.
 
 Family identity is a `String`, not an enum. Registries are immutable values composed with
 `plus`; there is no global mutable `register()` and no `ServiceLoader`. `ModelFormat`, `NameMap`
@@ -298,8 +301,8 @@ would make it a grab bag, and a browser build can pull `skainet-frontend-text` w
 === SKaiNET-transformers after migration
 
 Families become `object : ModelFamilyDescriptor` (Llama, Qwen, Gemma, Apertus, BitNet, BERT,
-Voxtral, Whisper, Moonshine, …) and `TransformersFamilies.registry = ModelFamilyRegistry.builtIn
-+ …`. Its `Tokenizer` interface extends the engine interface for two releases (narrowing bos/eos
+Voxtral, Whisper, Moonshine, …) and `TransformersFamilies.registry = ModelFamilyRegistry.empty
++ …` (originally `builtIn + …`; see the <<amendment-2026-12-02-families,amendment>>). Its `Tokenizer` interface extends the engine interface for two releases (narrowing bos/eos
 to `Int`), then becomes a type alias. Stop tokens collapse to
 `textFrontEnd.tokenizer.specialTokens.stopIds`. The legacy `GGUFTokenizer`, its strategies, the
 wrapper factory, the adapters and the bert tokenizer are deprecated WARNING → ERROR → removed
@@ -390,6 +393,36 @@ from the old Kotlin, before a call site migrates.
   the registry's families make it visible.
 * *Tekken constants.* Switching Voxtral from hard-coded ids to the file's values may change
   behaviour; covered by its tests.
+
+[#amendment-2026-12-02-families]
+== Amendment (2026-12-02): the engine ships no model families
+
+The first version of this design gave the engine four family descriptors (Llama, Qwen, Gemma,
+BERT), the tensor-name tables for three of them (`TransformerNameMaps`) and a registry value,
+`ModelFamilyRegistry.builtIn`, that the resolvers used by default. That put model knowledge in
+the engine: a new Gemma variant or a renamed tensor needed an engine change and an engine
+release. What holds instead:
+
+. *The engine has the mechanism and no models.* `ModelIdentity`, `ModelFormat`,
+  `CheckpointView`, `NameMap`, `RoleTableNameMap`, `ModelFamilyDescriptor` and
+  `ModelFamilyRegistry` stay. `TransformerNameMaps`, the four descriptors in
+  `sk.ainet.model.families` and `ModelFamilyRegistry.builtIn` are removed.
+. *Families live in the architecture library.* SKaiNET-transformers declares every family it
+  runs, each with its own name maps, and builds its registry from them alone.
+. *The registry is passed in.* Every engine entry point that needs a family takes the registry
+  as a parameter. The default is `ModelFamilyRegistry.empty`. With it, resolution from side
+  files and metadata works as before, no family decorates the result, and a checkpoint's family
+  is its lower-cased architecture string.
+. *Name maps are supplied at load time.* A GGUF file is a container of tensors; how a model
+  spells its tensor names is a convention of the tool that wrote the file for that model, not a
+  property of the format. So `StreamingGGUFReader.nameMap(registry)` has no default,
+  `tensorIds(map)` takes its map explicitly, and `planInput`, `ResolvedGgufLoading.resolve` and
+  the Android planning helpers take the name map or the registry from the caller, who knows
+  which family it is loading. Without one, the memory plan has the same numbers and identifies
+  weights by their checkpoint names.
+
+There is still no global `register()` and no `ServiceLoader`: the reasons in the Identity section
+hold, and `ServiceLoader` exists on one of the engine's targets only.
 
 == Open Questions
 

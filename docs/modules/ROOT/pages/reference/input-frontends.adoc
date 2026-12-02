@@ -13,7 +13,7 @@ own side files and decorated by its model family.
 | Module | Holds | Depends on
 
 | `skainet-model-identity` (`sk.ainet.model`)
-| `ModelIdentity`, `ModelFormat`, `CheckpointView`, `ModelFamilyDescriptor`, `ModelFamilyRegistry`, `NameMap`, `TransformerNameMaps`
+| `ModelIdentity`, `ModelFormat`, `CheckpointView`, `ModelFamilyDescriptor`, `ModelFamilyRegistry`, `NameMap`, `RoleTableNameMap`. No families: an architecture library declares them and passes its registry in
 | `skainet-lang-core`
 
 | `skainet-frontend-core` (`sk.ainet.frontend`)

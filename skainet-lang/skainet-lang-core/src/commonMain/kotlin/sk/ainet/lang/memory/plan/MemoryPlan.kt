@@ -109,7 +109,10 @@ public data class PlanInput(
 ) {
     init { require(ctx > 0) { "ctx must be > 0" }; require(prefillChunk > 0) { "prefillChunk must be > 0" } }
 
-    /** Names the checkpoint's name map could not translate — never dropped (M0-F4). */
+    /**
+     * Names the checkpoint's name map could not translate — never dropped (M0-F4). When the plan
+     * was built without a name map, this is every weight.
+     */
     val unmappedWeights: List<String> get() = weights.filter { it.id == null }.map { it.name }
 
     public companion object {
@@ -288,8 +291,9 @@ public data class MemoryPlan(
                 append("  suggestions: "); append(s.joinToString(" · ") { "${it.text} (−${MemoryPlans.formatBytes(it.savesBytes)})" }); append('\n')
             }
         } else append('\n')
+        // With no id at all, no name map was in use, so "not identified" would say nothing.
         val unmapped = input.unmappedWeights
-        if (unmapped.isNotEmpty()) {
+        if (unmapped.isNotEmpty() && unmapped.size < input.weights.size) {
             append("  unmapped tensors (kept, not identified): "); append(unmapped.size); append(" — "); append(unmapped.take(5).joinToString(", ")); if (unmapped.size > 5) append(", …"); append('\n')
         }
     }

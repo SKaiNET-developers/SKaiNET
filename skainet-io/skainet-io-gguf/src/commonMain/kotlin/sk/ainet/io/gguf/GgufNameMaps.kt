@@ -5,17 +5,19 @@ import sk.ainet.model.ModelFamilyRegistry
 import sk.ainet.model.NameMap
 
 /**
- * The [NameMap] for this GGUF's `general.architecture` through [registry] (default: the engine's
- * built-in families), or `null` if no registered family claims the architecture (SKEEP-006).
+ * The [NameMap] for this GGUF's `general.architecture` through [registry], or `null` if no
+ * registered family claims the architecture (SKEEP-006). The registry comes from the architecture
+ * library in use; the engine ships no families, so there is no default.
  */
-public fun StreamingGGUFReader.nameMap(registry: ModelFamilyRegistry = ModelFamilyRegistry.builtIn): NameMap? =
+public fun StreamingGGUFReader.nameMap(registry: ModelFamilyRegistry): NameMap? =
     registry.nameMapFor(registry.identify(checkpointView()))
 
 /**
- * Translate every tensor of this GGUF to a [TensorId] through [map] (default: the map for the
- * file's architecture). Unknown names are kept with a `null` id — see [NameMap.unmapped].
+ * Translate every tensor of this GGUF to a [TensorId] through [map], usually `nameMap(registry)`.
+ * Unknown names, and every name when [map] is `null`, are kept with a `null` id — see
+ * [NameMap.unmapped].
  */
-public fun StreamingGGUFReader.tensorIds(map: NameMap? = nameMap()): Map<String, TensorId?> =
+public fun StreamingGGUFReader.tensorIds(map: NameMap?): Map<String, TensorId?> =
     tensors.associate { it.name to map?.toTensorId(it.name) }
 
 /**

@@ -20,13 +20,15 @@ import sk.ainet.lang.types.Int8
 /**
  * Build a [PlanInput] from a GGUF **header only** — tensor names, shapes and types plus the
  * architecture metadata keys; no tensor bytes are read (PRD M0-F1). [ctx] defaults to the trained
- * context length of the model when the header has one.
+ * context length of the model when the header has one. [nameMap] gives each planned tensor its
+ * [sk.ainet.lang.tensor.TensorId]; pass `nameMap(registry)` of the architecture library in use.
+ * Without it the plan is the same and the tensors carry their checkpoint names only.
  */
 public fun StreamingGGUFReader.planInput(
     ctx: Int? = null,
     prefillChunk: Int = PlanInput.DEFAULT_PREFILL_CHUNK,
     kvMode: KvCacheMode = KvCacheMode.BF16,
-    nameMap: NameMap? = nameMap(),
+    nameMap: NameMap? = null,
     /**
      * The [sk.ainet.lang.memory.plan.WeightForm] the load will use, per tensor name — the same
      * knob `StreamingGgufParametersLoader` takes, so the plan prices what the load will actually
