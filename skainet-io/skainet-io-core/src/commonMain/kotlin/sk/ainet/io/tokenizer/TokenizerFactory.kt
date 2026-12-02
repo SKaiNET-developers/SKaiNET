@@ -46,13 +46,13 @@ public object TokenizerFactory {
     @JvmStatic
     public fun fromVocabTxt(content: String, doLowerCase: Boolean): Tokenizer = translate { TextFrontEnds.fromVocabTxt(content, doLowerCase) }
 
-    /** Resolve the text front end of a checkpoint view through the built-in family registry. */
+    /** Resolve the text front end of a checkpoint view from its side files and metadata, with no family registry. */
     @JvmStatic
     public fun fromCheckpoint(view: CheckpointView): TextFrontEnd = translate { resolver().resolveText(view) }
 
-    /** A text-only [FrontEndResolver] over [registry]. */
+    /** A text-only [FrontEndResolver] over [registry] (empty unless the caller passes one). */
     @JvmStatic
-    public fun resolver(registry: ModelFamilyRegistry = ModelFamilyRegistry.builtIn): FrontEndResolver = TextFrontEnds.resolver(registry)
+    public fun resolver(registry: ModelFamilyRegistry = ModelFamilyRegistry.empty): FrontEndResolver = TextFrontEnds.resolver(registry)
 
     private inline fun <T> translate(block: () -> T): T = try {
         block()

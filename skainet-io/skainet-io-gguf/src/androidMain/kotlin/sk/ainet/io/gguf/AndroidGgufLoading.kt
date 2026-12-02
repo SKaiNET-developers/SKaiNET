@@ -14,6 +14,7 @@ import sk.ainet.lang.memory.plan.MemoryPlans
 import sk.ainet.lang.memory.plan.PlannerProfile
 import sk.ainet.lang.memory.plan.ProfiledPlan
 import sk.ainet.lang.memory.plan.fitOn
+import sk.ainet.model.ModelFamilyRegistry
 
 /**
  * Loading a GGUF on Android: mapped weights by default, and a fit check *before* the load
@@ -70,10 +71,19 @@ public object AndroidGguf {
     /**
      * The plan a GGUF's *header* predicts at [ctx] — tensor table and metadata only, no payload
      * (M0-F1), so this costs a few kilobytes and a couple of reads.
+     *
+     * @param registry the family registry of the architecture library in use; its name map gives
+     *   the planned weights their `TensorId`s. Empty by default: same numbers, checkpoint names only.
      */
-    public fun plan(filePath: String, ctx: Int, budget: Budget? = null): MemoryPlan =
+    public fun plan(
+        filePath: String,
+        ctx: Int,
+        budget: Budget? = null,
+        registry: ModelFamilyRegistry = ModelFamilyRegistry.empty,
+    ): MemoryPlan =
         openSource(filePath).use { source ->
-            MemoryPlans.plan(StreamingGGUFReader.open(source).planInput(ctx), budget)
+            val reader = StreamingGGUFReader.open(source)
+            MemoryPlans.plan(reader.planInput(ctx, nameMap = reader.nameMap(registry)), budget)
         }
 
     private fun openSource(filePath: String): RandomAccessSource =
@@ -106,8 +116,10 @@ public object AndroidGguf {
         ctx: Int,
         device: DeviceMemory,
         profile: PlannerProfile = PlannerProfile.MOBILE_2GB,
+        registry: ModelFamilyRegistry = ModelFamilyRegistry.empty,
     ): ProfiledPlan = openSource(filePath).use { source ->
-        profile.plan(StreamingGGUFReader.open(source).planInput(ctx), device.availableRamBytes)
+        val reader = StreamingGGUFReader.open(source)
+        profile.plan(reader.planInput(ctx, nameMap = reader.nameMap(registry)), device.availableRamBytes)
     }
 
     /** [profiledPlan] reading this device's memory itself. */

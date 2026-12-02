@@ -3,6 +3,8 @@ package sk.ainet.frontend.tokenizer
 import sk.ainet.frontend.UnsupportedFrontEndException
 import sk.ainet.frontend.text.Tokenizer
 import sk.ainet.model.InMemoryCheckpointView
+import sk.ainet.model.ModelFamilyDescriptor
+import sk.ainet.model.ModelFamilyRegistry
 import sk.ainet.model.ModelFormat
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -57,7 +59,21 @@ class TextFrontEndsDispatchTest {
         val described = resolver.describe(view)
         assertEquals(1, described.size)
         assertEquals("bpe", (described[0] as sk.ainet.frontend.FrontEndSpec.Text).algorithm)
+        // no family registry: the family is the lower-cased architecture
+        assertEquals("qwen2", resolver.identify(view).family)
+    }
+
+    @Test
+    fun `resolver identifies the family through the registry it is given`() {
+        val qwen = object : ModelFamilyDescriptor {
+            override val family = "qwen"
+            override val architectures = setOf("qwen2", "qwen3")
+        }
+        val view = InMemoryCheckpointView(ModelFormat.GGUF, qwenStyleFields() + ("general.architecture" to "qwen2"))
+        val resolver = TextFrontEnds.resolver(ModelFamilyRegistry.of(qwen))
         assertEquals("qwen", resolver.identify(view).family)
+        assertEquals("qwen2", resolver.identify(view).variant)
+        assertEquals("{{ messages }}", resolver.resolve(view).text!!.chatTemplateSource)
     }
 
     @Test
@@ -246,8 +262,16 @@ class TextFrontEndsDispatchTest {
     @Test
     fun `a view without text evidence resolves to null and resolveText names the registry`() {
         val view = InMemoryCheckpointView(ModelFormat.ONNX, mapOf("architecture" to "resnet"))
-        assertNull(TextFrontEnds.resolver().resolve(view).text)
-        val ex = assertFailsWith<UnsupportedFrontEndException> { TextFrontEnds.resolver().resolveText(view) }
+        val llama = object : ModelFamilyDescriptor {
+            override val family = "llama"
+            override val architectures = setOf("llama")
+        }
+        val resolver = TextFrontEnds.resolver(ModelFamilyRegistry.of(llama))
+        assertNull(resolver.resolve(view).text)
+        val ex = assertFailsWith<UnsupportedFrontEndException> { resolver.resolveText(view) }
         assertTrue("llama" in ex.message!! && "resnet" in ex.message!!, ex.message)
+        // with no registry the message says so by listing no families
+        val bare = assertFailsWith<UnsupportedFrontEndException> { TextFrontEnds.resolver().resolveText(view) }
+        assertTrue("registry families []" in bare.message!!, bare.message)
     }
 }

@@ -31,7 +31,7 @@ Useful flags:
 | `--budget 1.3G` | The memory available; without it, the JVM's own maximum is used
 | `--kv bf16\|turboquant` | KV cache format
 | `--profile mobile\|desktop\|native\|browser` | Plan under a device profile — see below
-| `--list 'model.layers[3].*'` | List matching tensors with their `TensorId`, format and size
+| `--list 'blk.3.*'` | List matching tensors with their format and size. The pattern matches the checkpoint's own tensor names. This tool knows no model family, so it shows no `TensorId`; a tool built on an architecture library passes that library's name map to `planInput` and can match on ids such as `model.layers[3].*`
 | `--no-budget` | Print the plan without a fit check
 |===
 

@@ -26,6 +26,19 @@
   exported with `PackedConstantHandling.DEQUANTIZE` agrees with the CPU backend on IREE 3.11.0. SKEEP-003 decision 5
   is amended accordingly. Closes #1505.
 
+- **Family registries default to empty.** `FrontEndResolver`, `TextFrontEnds.resolver` and
+  `TokenizerFactory.resolver` took `ModelFamilyRegistry.builtIn` by default and now take
+  `ModelFamilyRegistry.empty`. Tokenizers and front ends resolve from side files and metadata as before. Without a
+  registry, `identify(view).family` is the lower-cased architecture (`qwen2`, not `qwen`) and no family decorates
+  the result.
+- **Name maps are supplied by the caller.** `StreamingGGUFReader.nameMap(registry)` and `tensorIds(map)` have no
+  default any more. `StreamingGGUFReader.planInput` defaults `nameMap` to `null`; `ResolvedGgufLoading.resolve`,
+  `AndroidGgufLoading.plan` and `AndroidGgufLoading.profiledPlan` take a `registry` (default empty). A plan built
+  without a name map has the same numbers and identifies weights by their checkpoint names, so
+  `skainet plan --list` matches checkpoint names (`blk.3.*`).
+- The plan report prints its "unmapped tensors" line only when some weights were identified and others were not.
+  A plan built without any name map (SafeTensors, ONNX, GGUF without a registry) no longer lists every tensor there.
+
 ### Removed
 
 - **The KV cache family is removed from the engine.** The engine is neutral about architecture; KV caches, attention
@@ -46,6 +59,19 @@
      codes, not as `Q8_0`.
 - The tutorial "TurboQuant: Getting Started" is removed from the engine documentation; the page on TurboQuant now
   describes the codec only. The KV cache pages are in the SKaiNET-transformers documentation.
+
+- **The engine ships no model families.** Removed from `skainet-model-identity`: `TransformerNameMaps`, the four
+  descriptors in `sk.ainet.model.families` (`LlamaFamilyDescriptor`, `QwenFamilyDescriptor`,
+  `GemmaFamilyDescriptor`, `BertFamilyDescriptor`) and `ModelFamilyRegistry.builtIn`. Which models exist, and how
+  they spell their tensors, is knowledge of the architecture library. The mechanism stays: `ModelIdentity`,
+  `ModelFormat`, `CheckpointView`, `NameMap`, `RoleTableNameMap`, `ModelFamilyDescriptor`, `ModelFamilyRegistry`
+  (`empty`, `of(...)`, `+`). The removal is direct, without a deprecation release. SKEEP-006 is amended.
+
+  Migration:
+
+  - with SKaiNET-transformers: pass `TransformersFamilies.registry` where a registry is taken; the name tables are
+    `sk.ainet.apps.llm.families.TransformerNameMaps`;
+  - without it: declare a `ModelFamilyDescriptor` per family and build `ModelFamilyRegistry.of(...)`.
 
 ## [0.66.0] - 2026-11-30
 

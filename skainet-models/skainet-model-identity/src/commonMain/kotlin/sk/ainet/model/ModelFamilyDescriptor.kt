@@ -1,8 +1,9 @@
 package sk.ainet.model
 
 /**
- * What the engine knows about one model family (SKEEP-006 §Identity): which raw architecture
+ * What a registry knows about one model family (SKEEP-006 §Identity): which raw architecture
  * strings belong to it and how its checkpoint tensors map onto SKaiNET ids per format.
+ * Implementations live in the architecture library that runs the family; the engine has none.
  *
  * Family *policy* for input front ends (special tokens, stop set, prompt renderer, placeholder
  * expansion) is declared by additionally implementing `sk.ainet.frontend.FamilyFrontEnds` from

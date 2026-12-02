@@ -32,7 +32,7 @@ class GgufMemoryPlanTest {
             assertEquals(144L * 2, byName["w.q4k"]!!.bytes)
             assertEquals(34L * 2, byName["w.q8"]!!.bytes)
             assertEquals(TensorEncoding.Dense(4), byName["w.f32"]!!.format.encoding); assertEquals(40L, byName["w.f32"]!!.bytes)
-            // unknown architecture: no name map, names kept as unmapped
+            // no name map was passed: names are kept, none is identified
             assertEquals(listOf("w.q4k", "w.q8", "w.f32"), input.unmappedWeights)
             val plan = MemoryPlans.plan(input, Budget.of(1L shl 30))
             assertEquals(288L + 68 + 40, plan.weightsBytes)
@@ -66,7 +66,7 @@ class GgufMemoryPlanTest {
             val input = reader.planInput(ctx = 2048)
             val g = assertNotNull(input.geometry)
             assertEquals(24, g.layers); assertEquals(896, g.embeddingLength); assertEquals(14, g.heads); assertEquals(2, g.kvHeads)
-            assertTrue(input.unmappedWeights.isEmpty(), "unmapped: ${input.unmappedWeights}")
+            assertEquals(input.weights.size, input.unmappedWeights.size, "no name map was passed")
             val plan = MemoryPlans.plan(input, Budget.of(1300L shl 20))
             // Q8_0 0.5B: weights ≈ file size (header excluded), within 2 %
             val packedBytes = reader.tensors.sumOf { it.nBytes }
