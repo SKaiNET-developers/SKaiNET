@@ -7,7 +7,7 @@ calibration, scales, and the int8 matmul shape — that an int8 NPU or accelerat
 
 For the *weight* side, this article is an overview; the depth lives in
 xref:explanation/perf/quantized-simd-kernels.adoc[How quantized SIMD kernels are built] and
-xref:explanation/perf/turboquant-kv-compression.adoc[TurboQuant KV-cache compression].
+xref:explanation/perf/turboquant-kv-compression.adoc[the TurboQuant codec].
 
 == Two regimes, one word
 

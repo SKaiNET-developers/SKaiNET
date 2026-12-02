@@ -412,15 +412,6 @@ protected final class sk/ainet/exec/tensor/ops/DefaultCpuOpsBase$FloatWindow {
 	public fun <init> ([FI)V
 }
 
-public final class sk/ainet/exec/tensor/ops/JvmTurboQuantKernels {
-	public static final field INSTANCE Lsk/ainet/exec/tensor/ops/JvmTurboQuantKernels;
-	public final fun absMax ([FII)F
-	public final fun dequantize ([B[F[FI)V
-	public static synthetic fun dequantize$default (Lsk/ainet/exec/tensor/ops/JvmTurboQuantKernels;[B[F[FIILjava/lang/Object;)V
-	public final fun quantize ([FI)Lsk/ainet/lang/tensor/ops/turboquant/QuantizedVector;
-	public final fun walshHadamardButterfly ([FII)V
-}
-
 public final class sk/ainet/exec/tensor/ops/KernelProfile {
 	public static final field INSTANCE Lsk/ainet/exec/tensor/ops/KernelProfile;
 	public final fun getFp32Calls ()J

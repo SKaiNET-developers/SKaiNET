@@ -2,11 +2,10 @@ package sk.ainet.lang.tensor
 
 import kotlinx.benchmark.*
 import sk.ainet.lang.tensor.ops.turboquant.*
-import sk.ainet.lang.tensor.storage.*
 import kotlin.random.Random
 
 /**
- * JMH benchmarks for TurboQuant KV-cache compression.
+ * JMH benchmarks for the TurboQuant codec.
  *
  * Measures encode/decode throughput, compression ratio, and accuracy
  * for different TurboQuant configurations.
@@ -178,67 +177,5 @@ public open class RandomRotationBenchmark {
         RandomRotation.rotate(v, 42)
         RandomRotation.inverseRotate(v, 42)
         return v
-    }
-}
-
-// --- KV cache throughput ---
-
-@State(Scope.Benchmark)
-@BenchmarkMode(Mode.AverageTime)
-@OutputTimeUnit(BenchmarkTimeUnit.MICROSECONDS)
-public open class TurboQuantKvCacheBenchmark {
-    private lateinit var denseStore: DefaultKvCacheStore
-    private lateinit var turboStore: TurboQuantKvCacheStore
-    private lateinit var keyProjection: FloatArray
-    private lateinit var valueProjection: FloatArray
-
-    @Setup
-    public fun setup() {
-        val rng = Random(42)
-        val numHeads = 8
-        val headDim = 128
-        val maxSeqLen = 256
-
-        denseStore = DefaultKvCacheStore(
-            KvCacheConfig(numLayers = 1, numHeads = numHeads, headDim = headDim, maxSeqLen = maxSeqLen)
-        )
-        turboStore = TurboQuantKvCacheStore(
-            KvCacheConfig(
-                numLayers = 1, numHeads = numHeads, headDim = headDim, maxSeqLen = maxSeqLen,
-                keyEncoding = TensorEncoding.TurboQuantPolar(bitsPerElement = 4),
-                valueEncoding = TensorEncoding.TurboQuantPolar(bitsPerElement = 4)
-            ),
-            keyConfig = TurboQuantConfig.polarOnly(bits = 4),
-            valueConfig = TurboQuantConfig.polarOnly(bits = 4)
-        )
-
-        keyProjection = FloatArray(numHeads * headDim) { rng.nextFloat() * 2 - 1 }
-        valueProjection = FloatArray(numHeads * headDim) { rng.nextFloat() * 2 - 1 }
-    }
-
-    @Benchmark
-    public fun appendToken_dense() {
-        denseStore.clear()
-        denseStore.appendToken(0, keyProjection, valueProjection)
-    }
-
-    @Benchmark
-    public fun appendToken_turbo4bit() {
-        turboStore.clear()
-        turboStore.appendToken(0, keyProjection, valueProjection)
-    }
-
-    @Benchmark
-    public fun readKeys_dense_16tokens() {
-        denseStore.clear()
-        for (i in 0 until 16) denseStore.appendToken(0, keyProjection, valueProjection)
-        denseStore.readKeys(0)
-    }
-
-    @Benchmark
-    public fun readKeys_turbo4bit_16tokens() {
-        turboStore.clear()
-        for (i in 0 until 16) turboStore.appendToken(0, keyProjection, valueProjection)
-        turboStore.readKeys(0)
     }
 }

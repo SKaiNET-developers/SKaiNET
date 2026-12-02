@@ -71,9 +71,8 @@ public data class ModelGeometry(
 /** How the KV cache is stored. */
 public enum class KvCacheMode(public val label: String) {
     /**
-     * 4 bytes per element — what `DefaultKvCacheStore` actually stores today (dense FloatArray
-     * rings). Planning a dense store as [BF16] understates it by 2×, which is the kind of drift
-     * the plan-vs-actual check exists to catch (#1074).
+     * 4 bytes per element — a dense float cache. Planning a dense cache as [BF16] understates it
+     * by 2×, which is the kind of drift the plan-vs-actual check exists to catch (#1074).
      */
     FP32("fp32"),
 

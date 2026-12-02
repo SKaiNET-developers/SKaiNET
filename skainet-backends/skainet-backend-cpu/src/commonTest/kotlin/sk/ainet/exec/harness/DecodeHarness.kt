@@ -23,8 +23,6 @@ import sk.ainet.lang.memory.trace.sample
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
-import sk.ainet.lang.tensor.storage.DefaultKvCacheStore
-import sk.ainet.lang.tensor.storage.KvCacheConfig
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.FP32
 
@@ -71,10 +69,7 @@ public class DecodeHarness(
         }
     }
 
-    private val kv = DefaultKvCacheStore(
-        KvCacheConfig(numLayers = layers, numHeads = kvHeads, headDim = hidden / heads, maxSeqLen = ctx),
-        model,
-    )
+    private val kv = HarnessKvRows(layers, kvHeads, headDim = hidden / heads, maxSeqLen = ctx, scope = model)
 
     /** The forward slab: activations of one step, sized from the plan. */
     private val forward = ForwardScope(slabFloats = forwardFloats(), sink = sink, name = "decode")
