@@ -2,19 +2,9 @@
 
 This document describes the testing infrastructure for validating SKaiNET tensor operations against PyTorch ground truth.
 
-> **Related: the GGUF dequantization reference.** SKaiNET has a second, separate ground-truth
-> pipeline for the GGUF *dequantizers*, with llama.cpp (not PyTorch) as the oracle. It lives in
-> `skainet-io/skainet-io-gguf` rather than here for two reasons: this module loads its PyTorch
-> fixtures *through* the GGUF reader, so holding the reader's own decoders to fixtures delivered
-> as GGUF files would validate the reader with itself (and create a module cycle); and the
-> contract differs — the dequant reference is **bit-exact** (`Float.toRawBits()` equality, no
-> tolerance) and its fixtures are generated Kotlin committed to git, so the tests run on every
-> KMP target with no Docker or Python at test time.
-> Generator: `scripts/reference/gguf_iq_reference/` (a C harness linked against llama.cpp's own
-> `ggml-quants.c`, cross-checked against gguf-py). Fixtures: `GgufIqDequantReference.kt` and
-> `GgufQuantDequantReference.kt` in that module's `commonTest`, pinned to a llama.cpp commit.
-> Regenerate with
-> `./gradlew :skainet-io:skainet-io-gguf:generateDequantReference -PllamaCppDir=/path/to/llama.cpp`.
+SKaiNET holds no reference script of its own: every reference value comes from a suite of
+`skainet-ground-truth`. Section 6 describes the suites whose cases a test of another module
+needs (as exported Kotlin), and the llama.cpp reference of the GGUF dequantizers.
 
 ## Overview
 
@@ -233,6 +223,66 @@ executors fail a case that names something they do not know (a metric, an optimi
 `MetricExecutorTest` and `OptimizerExecutorTest` build cases by hand and need neither Docker nor
 generated fixtures.
 
+### 6. Fixtures as Kotlin, for the tests of other modules
+
+The harness of this module reads GGUF files, on the JVM, and only where the fixtures were
+generated (Docker). A test in `commonTest` of another module runs on every target and in every
+build. Such a test gets the cases of its suite as a Kotlin object, which is committed. The suite
+stays the one source: the Kotlin file is exported from the fixtures, and a check fails when the
+two differ.
+
+| Suite | Reference | Exported to | Used by |
+|-------|-----------|-------------|---------|
+| `TS-010` transposed convolution | PyTorch | `ConvTranspose2dGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `ConvTranspose2dOpsTest`, every target |
+| `TS-011` group normalization | PyTorch | `GroupNormGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `GroupNormalizationTest`, every target |
+| `TS-012` Silero VAD | ONNX Runtime | `SileroVadGroundTruth.kt` (`skainet-io-onnx`, jvmTest) | `SileroVadImportParityTest` |
+| `TS-101` GGUF dequantization | llama.cpp | `GgufIqTables.kt` (commonMain), `GgufIqDequantReference.kt` and `GgufQuantDequantReference.kt` (commonTest) of `skainet-io-gguf` | the dequantizers themselves and their tests, every target |
+
+`TS-010` and `TS-011` are also validated by this module's harness (`conv_transpose2d` and
+`group_norm` in `OperationExecutor`). `group_norm` runs the `GroupNormalization` layer, so the
+validator needs an execution context: `GroundTruthValidator(context)`.
+
+The export list is in this module's `build.gradle.kts` (`groundTruthFixtureExports`). To add a
+suite, add one line there. The exported object declares its own `Tensor` and `Case` classes, so
+the module that holds it needs no dependency on this one.
+
+```bash
+# After a suite in the list changed: generate, export, commit the Kotlin files.
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:generateGroundTruth
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:exportGroundTruthFixtures
+
+# What CI runs: fails when a committed file is not the export of its suite.
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:checkGroundTruthFixtures
+```
+
+The check compares numbers with a tolerance (`1e-6` absolute, `1e-5` relative), because the
+reference rounds differently on another CPU, and everything else exactly.
+
+#### The llama.cpp reference (`TS-101`)
+
+The GGUF dequantizers are held to llama.cpp, not to PyTorch. The suite is in the `llamacpp`
+module of `skainet-ground-truth`, which has its own runner and its own Docker image: a C
+harness is linked against llama.cpp's own `ggml-quants.c` at a pinned commit, and every case is
+decoded a second time with gguf-py. The contract is bit-exact (`Float.toRawBits()` equality, no
+tolerance), and the generated fixtures are the same on arm64 and x86-64.
+
+`DequantReferenceExporter` writes three Kotlin files into `skainet-io-gguf`. One of them,
+`GgufIqTables.kt`, is production code: the constant tables the decoders index. The harness of
+this module does not validate these cases itself: it would read the reference through the GGUF
+reader whose decoders are under test.
+
+```bash
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:buildDequantReferenceDocker
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:generateDequantFixtures
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:exportDequantReference
+
+# What CI runs: exact comparison.
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:checkDequantReference
+```
+
+To move to another llama.cpp commit, change `LLAMA_CPP_COMMIT` in
+`skainet-ground-truth/llamacpp/Dockerfile`, then run the three tasks above.
+
 ## Tolerance Configuration
 
 Different operations require different tolerances due to floating-point precision:
@@ -276,12 +326,22 @@ skainet-ground-truth/pytorch/
 │   ├── TS-006/            # Broadcasting
 │   ├── TS-007/            # Advanced slicing
 │   ├── TS-008/            # Classification metrics (metric cases)
-│   └── TS-009/            # Optimizers (optimizer cases)
+│   ├── TS-009/            # Optimizers (optimizer cases)
+│   ├── TS-010/            # Transposed convolution
+│   ├── TS-011/            # Group normalization
+│   └── TS-012/            # Silero VAD against ONNX Runtime (model cases)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
     │   ├── TS_001_UC_001.basic_2D_convolution.gguf
     │   └── ...
     └── ...
+
+skainet-ground-truth/llamacpp/   # llama.cpp reference, own runner and Docker image
+├── Dockerfile              # pins the llama.cpp commit
+├── llamaref/               # the runner: python -m llamaref src results
+├── src/
+│   └── TS-101/            # GGUF dequantization: harness.c, UC-001.py, UC-002.py
+└── results/               # Generated GGUF files (not in git)
 ```
 
 ## Gradle Tasks

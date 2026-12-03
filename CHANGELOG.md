@@ -58,6 +58,25 @@
   Adamax; SGD and Adam had unit tests only before. The Ground Truth Validation workflow now also runs when
   `sk.ainet.lang.nn.optim` changes.
 
+- **Every reference value comes from `skainet-ground-truth`; the repository holds no reference script.**
+  `scripts/reference/` is removed. Its five generators are suites there: `TS-010` transposed convolution and
+  `TS-011` group normalization (PyTorch), `TS-012` Silero VAD (ONNX Runtime), and `TS-101` GGUF dequantization in
+  the new `llamacpp` module (llama.cpp, with the C harness). The check of the attention backward derivation is in
+  `pytorch/derivations` of that repository.
+
+  The tests of other modules still run on every target: `skainet-test-groundtruth` exports a suite as a Kotlin
+  object (`exportGroundTruthFixtures`), and writes `GgufIqTables.kt` and the two dequantization fixtures of
+  `skainet-io-gguf` from `TS-101` (`exportDequantReference`, which replaces
+  `:skainet-io:skainet-io-gguf:generateDequantReference`). `checkGroundTruthFixtures` and `checkDequantReference`
+  fail when a committed file is not the export of its suite; the Ground Truth Validation workflow runs both. The
+  dequantization reference is unchanged bit for bit. `ConvTranspose2dTorchReference` and `GroupNormTorchReference`
+  are replaced by `ConvTranspose2dGroundTruth` and `GroupNormGroundTruth`, and the Silero golden text file by
+  `SileroVadGroundTruth`.
+
+  The harness runs `conv_transpose2d` and `group_norm` cases. `group_norm` runs the `GroupNormalization` layer, so
+  `OperationExecutor` and `GroundTruthValidator` take an optional `ExecutionContext`
+  (`GroundTruthValidator(context)`), and `OperationParams` has `outputPadding`, `numGroups` and `eps`.
+
 - **The loading helpers take the architecture library's cost model.** `ResolvedGguf.resolve`, `AndroidGguf.plan`,
   `AndroidGguf.fits` and `AndroidGguf.profiledPlan` open the file themselves, so they take a factory,
   `runtime = { reader -> ... }`, that builds the `RuntimeCostModel` from the open header. The default plans weights

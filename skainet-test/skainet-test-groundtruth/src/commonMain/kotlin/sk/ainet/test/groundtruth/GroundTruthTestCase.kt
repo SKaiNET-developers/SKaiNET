@@ -64,11 +64,22 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
 
     fun float(name: String): Float? = (rawOpParams[name] as? Number)?.toFloat()
 
+    // A float32 in the file was written from a Python literal: `1e-5` arrives as `1e-5f`.
+    // Its shortest decimal form is that literal again (see CaseParams.double).
+    fun double(name: String): Double? = when (val v = rawOpParams[name]) {
+        is Float -> v.toString().toDouble()
+        is Number -> v.toDouble()
+        else -> null
+    }
+
     return OperationParams(
         stride = pair("stride"),
         padding = pair("padding"),
         dilation = pair("dilation"),
+        outputPadding = pair("output_padding") ?: pair("outputPadding"),
         groups = int("groups"),
+        numGroups = int("num_groups") ?: int("numGroups"),
+        eps = double("eps"),
         kernelSize = pair("kernel_size") ?: pair("kernelSize"),
         dim = int("dim"),
         startDim = int("start_dim") ?: int("startDim"),
@@ -154,5 +165,14 @@ public data class OperationParams(
     val alpha: Float? = null,
 
     /** GELU form: `false` = exact erf, `true`/null = tanh approximation */
-    val approximate: Boolean? = null
+    val approximate: Boolean? = null,
+
+    /** Output padding for transposed convolution */
+    val outputPadding: Pair<Int, Int>? = null,
+
+    /** Number of groups for group normalization */
+    val numGroups: Int? = null,
+
+    /** Value added to the variance in a normalization */
+    val eps: Double? = null
 )

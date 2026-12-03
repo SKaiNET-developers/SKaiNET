@@ -1,5 +1,7 @@
 package sk.ainet.test.groundtruth
 
+import sk.ainet.context.ExecutionContext
+import sk.ainet.lang.nn.normalization.GroupNormalization
 import sk.ainet.lang.tensor.GradState
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -13,10 +15,15 @@ import kotlin.reflect.KClass
 /**
  * Executes SKaiNET operations based on ground truth test cases.
  * Maps operation names to their corresponding TensorOps methods.
+ *
+ * An operation the reference has as a function but SKaiNET has as a layer (`group_norm`) is
+ * run through that layer, built with the case's inputs as its parameters. A layer's forward
+ * pass needs an execution context, so such a case needs [context].
  */
 public class OperationExecutor(
     private val ops: TensorOps,
-    private val dataFactory: TensorDataFactory = DenseTensorDataFactory()
+    private val dataFactory: TensorDataFactory = DenseTensorDataFactory(),
+    private val context: ExecutionContext? = null
 ) {
 
     /**
@@ -84,6 +91,14 @@ public class OperationExecutor(
             }
             "conv1d" -> {
                 executeConv1d(inputs, params)
+            }
+            "conv_transpose2d", "convtranspose2d" -> {
+                executeConvTranspose2d(inputs, params)
+            }
+
+            // Normalization
+            "group_norm", "groupnorm" -> {
+                executeGroupNorm(inputs, params)
             }
 
             // Pooling operations
@@ -229,6 +244,60 @@ public class OperationExecutor(
         )
     }
 
+    private fun executeConvTranspose2d(
+        inputs: Map<String, Tensor<FP32, Float>>,
+        params: OperationParams
+    ): Tensor<FP32, Float> {
+        val input = getInput(inputs, "input", "input_0", "x")
+        val weight = getInput(inputs, "weight", "input_1")
+        val bias = getInputOrNull(inputs, "bias", "input_2")
+
+        return ops.convTranspose2d(
+            input = input,
+            weight = weight,
+            bias = bias,
+            stride = params.stride ?: (1 to 1),
+            padding = params.padding ?: (0 to 0),
+            outputPadding = params.outputPadding ?: (0 to 0),
+            dilation = params.dilation ?: (1 to 1),
+            groups = params.groups ?: 1
+        )
+    }
+
+    /**
+     * `group_norm` runs the [GroupNormalization] layer. With a weight (`input_1`) and a bias
+     * (`input_2`) the layer is affine and takes them as its parameters; with the input alone
+     * it is not affine. The default `eps` is that of the reference, `1e-5`.
+     */
+    private fun executeGroupNorm(
+        inputs: Map<String, Tensor<FP32, Float>>,
+        params: OperationParams
+    ): Tensor<FP32, Float> {
+        val ctx = requireNotNull(context) {
+            "group_norm runs a layer and needs an execution context: " +
+                "create the executor or the validator with one"
+        }
+        val input = getInput(inputs, "input", "input_0", "x")
+        val weight = getInputOrNull(inputs, "weight", "input_1")
+        val bias = getInputOrNull(inputs, "bias", "input_2")
+        require((weight == null) == (bias == null)) {
+            "group_norm takes the input alone, or the input with a weight and a bias; found ${inputs.keys}"
+        }
+        val numGroups = requireNotNull(params.numGroups) { "group_norm needs op.num_groups" }
+        require(input.shape.rank >= 2) { "group_norm needs an input [N, C, ...], found ${input.shape}" }
+
+        val layer = GroupNormalization<FP32, Float>(
+            numGroups = numGroups,
+            numChannels = input.shape.dimensions[1],
+            eps = params.eps ?: 1e-5,
+            affine = weight != null,
+            name = "group_norm",
+            initGamma = weight,
+            initBeta = bias,
+        )
+        return layer.forward(input, ctx)
+    }
+
     private fun normalizeOperationName(name: String): String {
         return name.lowercase()
             .replace(" ", "_")
@@ -318,6 +387,9 @@ public class OperationParamsBuilder {
     private var negativeSlope: Float? = null
     private var alpha: Float? = null
     private var approximate: Boolean? = null
+    private var outputPadding: Pair<Int, Int>? = null
+    private var numGroups: Int? = null
+    private var eps: Double? = null
 
     public fun stride(h: Int, w: Int): OperationParamsBuilder {
         stride = h to w
@@ -339,6 +411,23 @@ public class OperationParamsBuilder {
     }
 
     public fun dilation(value: Int): OperationParamsBuilder = dilation(value, value)
+
+    public fun outputPadding(h: Int, w: Int): OperationParamsBuilder {
+        outputPadding = h to w
+        return this
+    }
+
+    public fun outputPadding(value: Int): OperationParamsBuilder = outputPadding(value, value)
+
+    public fun numGroups(value: Int): OperationParamsBuilder {
+        numGroups = value
+        return this
+    }
+
+    public fun eps(value: Double): OperationParamsBuilder {
+        eps = value
+        return this
+    }
 
     public fun groups(value: Int): OperationParamsBuilder {
         groups = value
@@ -393,7 +482,10 @@ public class OperationParamsBuilder {
         endDim = endDim,
         negativeSlope = negativeSlope,
         alpha = alpha,
-        approximate = approximate
+        approximate = approximate,
+        outputPadding = outputPadding,
+        numGroups = numGroups,
+        eps = eps
     )
 }
 

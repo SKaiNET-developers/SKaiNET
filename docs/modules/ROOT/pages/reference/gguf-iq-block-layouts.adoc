@@ -19,11 +19,14 @@ The source is `ggml/src/ggml-common.h` (block structs and tables) and
 |===
 | File | Content
 
-| `scripts/reference/gguf_iq_reference/harness.c`
-| A C program that links llama.cpp's `ggml-quants.c`, decodes fixed blocks with `dequantize_row_*` and prints blocks, expected floats and the constant tables.
+| `llamacpp/src/TS-101/harness.c` in https://github.com/SKaiNET-developers/skainet-ground-truth[skainet-ground-truth]
+| A C program that links llama.cpp's `ggml-quants.c`, decodes fixed blocks with `dequantize_row_*` and prints blocks, expected floats and the constant tables. It is not in this repository.
 
-| `scripts/reference/gguf_iq_reference/gguf_iq_reference.py`
-| Builds and runs the harness and writes the two Kotlin files below. `--crosscheck` compares every case with gguf-py, an independent NumPy decoder.
+| Suite `TS-101` of skainet-ground-truth (`llamacpp` module)
+| Builds and runs the harness, compares every case with gguf-py, an independent NumPy decoder, and stores tables and cases as fixtures.
+
+| `DequantReferenceExporter` (`skainet-test-groundtruth`)
+| Writes the Kotlin files below from those fixtures (`exportDequantReference`), and checks that they still match (`checkDequantReference`).
 
 | `GgufIqTables.kt` (`skainet-io-gguf`, commonMain)
 | The grids, the sign table and the value tables, generated. The MXFP4, IQ2 and IQ3 decoders read their tables from here; the IQ1 grid waits for its decoder.
@@ -39,8 +42,11 @@ To regenerate after a llama.cpp change:
 
 [source,bash]
 ----
-git clone --depth 1 https://github.com/ggml-org/llama.cpp /path/to/llama.cpp
-python3 scripts/reference/gguf_iq_reference/gguf_iq_reference.py --llama-cpp /path/to/llama.cpp --crosscheck
+# With skainet-ground-truth checked out next to this repository, and the llama.cpp commit
+# set in its llamacpp/Dockerfile:
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:buildDequantReferenceDocker
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:generateDequantFixtures
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:exportDequantReference
 ----
 
 == Common rules
