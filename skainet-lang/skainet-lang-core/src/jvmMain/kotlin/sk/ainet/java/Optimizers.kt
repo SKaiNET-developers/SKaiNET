@@ -67,4 +67,78 @@ public object Optimizers {
         momentum: Double = 0.0,
         weightDecay: Double = 0.0
     ): Optimizer = SgdOptimizer(lr, momentum, weightDecay)
+
+    /**
+     * Creates an RMSProp optimizer.
+     *
+     * @param lr Learning rate (default: 0.01)
+     * @param alpha Smoothing constant of the running average of squared gradients (default: 0.99)
+     * @param epsilon Numerical stability constant (default: 1e-8)
+     * @param momentum Momentum factor (default: 0.0)
+     * @param weightDecay Weight decay coefficient (default: 0.0)
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun rmsprop(
+        lr: Double = 0.01,
+        alpha: Double = 0.99,
+        epsilon: Double = 1e-8,
+        momentum: Double = 0.0,
+        weightDecay: Double = 0.0
+    ): Optimizer = RmsPropOptimizer(lr, alpha, epsilon, momentum, weightDecay)
+
+    /**
+     * Creates an AdaGrad optimizer.
+     *
+     * @param lr Learning rate (default: 0.01)
+     * @param lrDecay Learning-rate decay per step (default: 0.0)
+     * @param initialAccumulatorValue Starting value of the sum of squared gradients (default: 0.0)
+     * @param epsilon Numerical stability constant (default: 1e-10)
+     * @param weightDecay Weight decay coefficient (default: 0.0)
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun adagrad(
+        lr: Double = 0.01,
+        lrDecay: Double = 0.0,
+        initialAccumulatorValue: Double = 0.0,
+        epsilon: Double = 1e-10,
+        weightDecay: Double = 0.0
+    ): Optimizer = AdaGradOptimizer(lr, lrDecay, initialAccumulatorValue, epsilon, weightDecay)
+
+    /**
+     * Creates an AdaDelta optimizer.
+     *
+     * @param lr Scale of the step; 1.0 is the method as published (default: 1.0)
+     * @param rho Decay of the running averages (default: 0.9)
+     * @param epsilon Numerical stability constant (default: 1e-6)
+     * @param weightDecay Weight decay coefficient (default: 0.0)
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun adadelta(
+        lr: Double = 1.0,
+        rho: Double = 0.9,
+        epsilon: Double = 1e-6,
+        weightDecay: Double = 0.0
+    ): Optimizer = AdaDeltaOptimizer(lr, rho, epsilon, weightDecay)
+
+    /**
+     * Creates an Adamax optimizer.
+     *
+     * @param lr Learning rate (default: 0.002)
+     * @param beta1 Decay of the running average of the gradient (default: 0.9)
+     * @param beta2 Decay of the running maximum (default: 0.999)
+     * @param epsilon Numerical stability constant (default: 1e-8)
+     * @param weightDecay Weight decay coefficient (default: 0.0)
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun adamax(
+        lr: Double = 0.002,
+        beta1: Double = 0.9,
+        beta2: Double = 0.999,
+        epsilon: Double = 1e-8,
+        weightDecay: Double = 0.0
+    ): Optimizer = AdamaxOptimizer(lr, beta1, beta2, epsilon, weightDecay)
 }

@@ -43,6 +43,14 @@
 
 ### Added
 
+- **Four more optimizers: RMSProp, AdaGrad, AdaDelta and Adamax.** `RmsPropOptimizer`, `AdaGradOptimizer`,
+  `AdaDeltaOptimizer` and `AdamaxOptimizer` in `sk.ainet.lang.nn.optim`, with the factories `rmsprop()`,
+  `adagrad()`, `adadelta()` and `adamax()` and their Java counterparts on `sk.ainet.java.Optimizers`. They
+  implement `Optimizer` like SGD and Adam, have a mutable `lr` for schedules, take L2 weight decay, and each has
+  `reset()`. The update rules and defaults are those of `torch.optim`; `scripts/reference/optimizers_reference.py`
+  computes the test values and checks them against PyTorch when it is installed. New how-to page
+  *Choose an optimizer*; its examples are compiled and run by `skainet-docs-samples` (`OptimizerChoice.kt`).
+
 - **The loading helpers take the architecture library's cost model.** `ResolvedGguf.resolve`, `AndroidGguf.plan`,
   `AndroidGguf.fits` and `AndroidGguf.profiledPlan` open the file themselves, so they take a factory,
   `runtime = { reader -> ... }`, that builds the `RuntimeCostModel` from the open header. The default plans weights

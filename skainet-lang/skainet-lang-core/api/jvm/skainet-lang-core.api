@@ -663,6 +663,19 @@ public final class sk/ainet/java/Losses {
 
 public final class sk/ainet/java/Optimizers {
 	public static final field INSTANCE Lsk/ainet/java/Optimizers;
+	public static final fun adadelta ()Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adadelta (D)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adadelta (DD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adadelta (DDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adadelta (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun adadelta$default (DDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adagrad ()Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adagrad (D)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adagrad (DD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adagrad (DDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adagrad (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adagrad (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun adagrad$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adam ()Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adam (D)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adam (DD)Lsk/ainet/lang/nn/optim/Optimizer;
@@ -670,6 +683,13 @@ public final class sk/ainet/java/Optimizers {
 	public static final fun adam (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adam (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static synthetic fun adam$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adamax ()Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adamax (D)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adamax (DD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adamax (DDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adamax (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun adamax (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun adamax$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adamw ()Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adamw (D)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adamw (DD)Lsk/ainet/lang/nn/optim/Optimizer;
@@ -677,6 +697,13 @@ public final class sk/ainet/java/Optimizers {
 	public static final fun adamw (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adamw (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static synthetic fun adamw$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun rmsprop ()Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun rmsprop (D)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun rmsprop (DD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun rmsprop (DDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun rmsprop (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun rmsprop (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun rmsprop$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun sgd (D)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun sgd (DD)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun sgd (DDD)Lsk/ainet/lang/nn/optim/Optimizer;
@@ -3994,6 +4021,49 @@ public final class sk/ainet/lang/nn/normalization/LayerNormalization : sk/ainet/
 	public fun getParams ()Ljava/util/List;
 }
 
+public final class sk/ainet/lang/nn/optim/AdaDeltaKt {
+	public static final fun adadelta (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun adadelta$default (DDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+}
+
+public final class sk/ainet/lang/nn/optim/AdaDeltaOptimizer : sk/ainet/lang/nn/optim/Optimizer {
+	public fun <init> ()V
+	public fun <init> (D)V
+	public fun <init> (DD)V
+	public fun <init> (DDD)V
+	public fun <init> (DDDD)V
+	public synthetic fun <init> (DDDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/ModuleParameter;Z)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/Parameter;Z)V
+	public final fun getLr ()D
+	public final fun reset ()V
+	public final fun setLr (D)V
+	public fun step ()V
+	public fun zeroGrad ()V
+}
+
+public final class sk/ainet/lang/nn/optim/AdaGradKt {
+	public static final fun adagrad (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun adagrad$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+}
+
+public final class sk/ainet/lang/nn/optim/AdaGradOptimizer : sk/ainet/lang/nn/optim/Optimizer {
+	public fun <init> ()V
+	public fun <init> (D)V
+	public fun <init> (DD)V
+	public fun <init> (DDD)V
+	public fun <init> (DDDD)V
+	public fun <init> (DDDDD)V
+	public synthetic fun <init> (DDDDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/ModuleParameter;Z)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/Parameter;Z)V
+	public final fun getLr ()D
+	public final fun reset ()V
+	public final fun setLr (D)V
+	public fun step ()V
+	public fun zeroGrad ()V
+}
+
 public final class sk/ainet/lang/nn/optim/AdamKt {
 	public static final fun adam (DDDDDZZ)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static synthetic fun adam$default (DDDDDZZILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
@@ -4011,6 +4081,28 @@ public final class sk/ainet/lang/nn/optim/AdamOptimizer : sk/ainet/lang/nn/optim
 	public fun <init> (DDDDDZ)V
 	public fun <init> (DDDDDZZ)V
 	public synthetic fun <init> (DDDDDZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/ModuleParameter;Z)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/Parameter;Z)V
+	public final fun getLr ()D
+	public final fun reset ()V
+	public final fun setLr (D)V
+	public fun step ()V
+	public fun zeroGrad ()V
+}
+
+public final class sk/ainet/lang/nn/optim/AdamaxKt {
+	public static final fun adamax (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun adamax$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+}
+
+public final class sk/ainet/lang/nn/optim/AdamaxOptimizer : sk/ainet/lang/nn/optim/Optimizer {
+	public fun <init> ()V
+	public fun <init> (D)V
+	public fun <init> (DD)V
+	public fun <init> (DDD)V
+	public fun <init> (DDDD)V
+	public fun <init> (DDDDD)V
+	public synthetic fun <init> (DDDDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun addParameter (Lsk/ainet/lang/nn/topology/ModuleParameter;Z)V
 	public fun addParameter (Lsk/ainet/lang/nn/topology/Parameter;Z)V
 	public final fun getLr ()D
@@ -4041,6 +4133,28 @@ public abstract interface class sk/ainet/lang/nn/optim/Optimizer {
 public final class sk/ainet/lang/nn/optim/Optimizer$DefaultImpls {
 	public static synthetic fun addParameter$default (Lsk/ainet/lang/nn/optim/Optimizer;Lsk/ainet/lang/nn/topology/ModuleParameter;ZILjava/lang/Object;)V
 	public static synthetic fun addParameter$default (Lsk/ainet/lang/nn/optim/Optimizer;Lsk/ainet/lang/nn/topology/Parameter;ZILjava/lang/Object;)V
+}
+
+public final class sk/ainet/lang/nn/optim/RmsPropKt {
+	public static final fun rmsprop (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun rmsprop$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+}
+
+public final class sk/ainet/lang/nn/optim/RmsPropOptimizer : sk/ainet/lang/nn/optim/Optimizer {
+	public fun <init> ()V
+	public fun <init> (D)V
+	public fun <init> (DD)V
+	public fun <init> (DDD)V
+	public fun <init> (DDDD)V
+	public fun <init> (DDDDD)V
+	public synthetic fun <init> (DDDDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/ModuleParameter;Z)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/Parameter;Z)V
+	public final fun getLr ()D
+	public final fun reset ()V
+	public final fun setLr (D)V
+	public fun step ()V
+	public fun zeroGrad ()V
 }
 
 public final class sk/ainet/lang/nn/optim/SGDKt {
