@@ -1,6 +1,10 @@
 package sk.ainet.io.safetensors
 
 import sk.ainet.io.RandomAccessSource
+import sk.ainet.lang.memory.plan.CostScope
+import sk.ainet.lang.memory.plan.MemoryPlans
+import sk.ainet.lang.memory.plan.RuntimeCost
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -47,6 +51,19 @@ class SafeTensorsMemoryPlanTest {
         assertEquals(128L, w.bytes)
         assertEquals(w.bytes, w.residentBytes, "no form resolved: resident = as stored")
         assertEquals(144L, input.weights.sumOf { it.bytes })
+    }
+
+    @Test
+    fun theCallersCostModelIsCarriedIntoThePlan() {
+        val json = """{"w":{"dtype":"F32","shape":[4,8],"data_offsets":[0,128]}}"""
+        val reader = StreamingSafeTensorsReader.open(ByteSource(file(json, 128)))
+        val cost = object : RuntimeCostModel {
+            override fun costs(ctx: Int): List<RuntimeCost> =
+                listOf(RuntimeCost("cache", "dense @ ctx $ctx", 16L * ctx, CostScope.MODEL))
+        }
+        val plan = MemoryPlans.plan(reader.planInput(modelName = "test.safetensors", ctx = 64, runtime = cost))
+        assertEquals(16L * 64, plan.modelScopeBytes)
+        assertEquals(128L, plan.weightsBytes)
     }
 
     @Test

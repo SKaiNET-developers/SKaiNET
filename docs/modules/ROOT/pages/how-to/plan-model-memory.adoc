@@ -85,10 +85,43 @@ println(verdict.render())        // ✔ fits / ✘ does not fit, with suggestion
 `EDGE` treats the number you pass as the *usable* RAM — nothing is subtracted. ONNX weights kept
 in a sibling `external_data` file are priced by their declared lengths, so multi-gigabyte models
 report their real size. Two honest limits: safetensors and ONNX carry no architecture metadata,
-so their plans are weights-only (`geometry == null` — KV cache and forward slab are modelled for
-GGUF only); and file weights are a lower bound — leave headroom for the runtime's own buffers on
+so their plans are weights-only unless the caller passes a `RuntimeCostModel` (see below); and
+file weights are a lower bound — leave headroom for the runtime's own buffers on
 top of the verdict. A standalone multi-format CLI over this API is incubating in the
 SKaiNET-research repository; the in-repo `skainet-plan` CLI covers GGUF.
+
+== Plan what the model needs besides its weights
+
+The planner prices weights from the file. What else a model allocates depends on its architecture
+and on choices of the caller, such as the kind of cache, so the library that knows the
+architecture says it. It passes a `RuntimeCostModel`:
+
+[source,kotlin]
+----
+class MyDecoderCost(private val cacheBytesPerToken: Long, private val scratchBytes: Long) : RuntimeCostModel {
+    override fun costs(ctx: Int) = listOf(
+        RuntimeCost("cache", "dense @ ctx $ctx", cacheBytesPerToken * ctx, CostScope.MODEL),
+        RuntimeCost("scratch", "one pass", scratchBytes, CostScope.STEP),
+    )
+}
+
+val input = reader.planInput(ctx = 4096, runtime = MyDecoderCost(cacheBytesPerToken, scratchBytes))
+----
+
+* Each `RuntimeCost` is one line of the plan. `CostScope.MODEL` is memory held as long as the model
+  is loaded; `CostScope.STEP` is memory of one forward pass.
+* `costs(ctx)` is called again with half the context, to price the `--ctx` suggestion, so it must
+  depend on `ctx` alone.
+* A model that has a variant needing less memory, for example a compressed cache, returns it from
+  `cheaper()`. A profile takes it once the plan passes the profile's threshold, and a plan that
+  does not fit suggests it.
+* `planInput` of the GGUF, safetensors and ONNX readers all take `runtime`.
+
+Without a cost model, a GGUF plan uses the engine's own estimate for a decoder transformer
+(`ModelGeometry`, `KvCacheMode`, read from the header), and a safetensors or ONNX plan is
+weights-only. The engine's estimate does not know which cache an architecture library really
+allocates. It stays for now and will be removed; a tool built on an architecture library should
+pass that library's cost model.
 
 == Check a real device, before allocating
 

@@ -2,7 +2,10 @@ package sk.ainet.io.gguf
 
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.Budget
+import sk.ainet.lang.memory.plan.CostScope
 import sk.ainet.lang.memory.plan.MemoryPlans
+import sk.ainet.lang.memory.plan.RuntimeCost
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.FP32
 import java.io.File
@@ -37,6 +40,21 @@ class GgufMemoryPlanTest {
             val plan = MemoryPlans.plan(input, Budget.of(1L shl 30))
             assertEquals(288L + 68 + 40, plan.weightsBytes)
             assertEquals(true, plan.fits)
+        }
+    }
+
+    @Test
+    fun theCallersCostModelBecomesThePlansNonWeightLines() {
+        val file = SyntheticGguf.write(SyntheticGguf.tensor("w.f32", GGMLQuantizationType.F32, 10))
+        val cost = object : RuntimeCostModel {
+            override fun costs(ctx: Int): List<RuntimeCost> =
+                listOf(RuntimeCost("cache", "dense @ ctx $ctx", 16L * ctx, CostScope.MODEL))
+        }
+        JvmRandomAccessSource.open(file).use { src ->
+            val input = StreamingGGUFReader.open(src).planInput(ctx = 256, runtime = cost)
+            val plan = MemoryPlans.plan(input)
+            assertEquals(16L * 256, plan.modelScopeBytes)
+            assertEquals(listOf("weights", "cache", "heap"), plan.lines.map { it.section })
         }
     }
 
