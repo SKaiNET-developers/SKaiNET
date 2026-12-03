@@ -52,7 +52,7 @@ Add the core dependencies (Gradle Kotlin DSL):
 ```kotlin
 dependencies {
     // Recommended: import the umbrella BOM and drop versions on the engine modules.
-    implementation(platform("sk.ainet:skainet-bom:0.66.0"))
+    implementation(platform("sk.ainet:skainet-bom:0.67.0"))
 
     implementation("sk.ainet.core:skainet-lang-core")
     implementation("sk.ainet.core:skainet-backend-cpu")
@@ -315,32 +315,26 @@ val withoutLabel = dataPipeline<RawDataset>()
 
 ---
 
-## What's New in 0.66.0
+## What's New in 0.67.0
 
-Every tensor type a ggml 1.0 writer produces now loads from GGUF, Silero VAD imports end to end from ONNX, and dense
-FP32 matmul is faster on Kotlin/Native, Android and the JVM. No breaking changes.
+The engine is neutral about model architecture: KV caches and model families now live in SKaiNET-transformers, and
+the memory planner takes a model's run-time costs as input. This release has breaking changes; the changelog gives
+the migration for each.
 
-- **Full ggml 1.0 coverage in GGUF** — IQ1_S/IQ1_M, IQ2_XXS/XS/S, IQ3_XXS/S, MXFP4, NVFP4, Q1_0, Q2_0, F8_E4M3,
-  Q4_1, Q2_K, Q3_K, IQ4_NL and IQ4_XS load, widened to FP32. Every decoder is held bit for bit to reference data
-  generated from llama.cpp's own `ggml-quants.c`, which found and fixed wrong Q2_K and Q3_K decoding.
-- **ONNX import runs real models** — `LSTM`, `If` with an import-time-constant condition, and constant folding of the
-  shape and dtype ops around them. The pinned Silero VAD v6.3 model imports without hand edits and matches
-  onnxruntime. Conv, Gemm, Concat, Split and Slice nodes in imported graphs now execute correctly.
-- **Faster dense matmul** — Kotlin/Native uses the C kernels (NEON, AVX2+FMA); Android's JNI tier serves FP32,
-  FP16 and BF16, so attention leaves the scalar path; on the JVM a heap product runs on the context's schedule,
-  3 to 5 times faster on 6 cores and bit-identical to one thread.
-- **Training fixes** — normalization layers built with default scale and shift train (they silently stopped
-  learning before); a projection trained on `[batch, rows, k]` activations no longer takes the scalar fallback
-  (about 70 times faster per step); causal attention with more queries than keys no longer throws, and its backward
-  gives a row with no attended key zero gradient.
-- **Docs and validation** — "How SKaiNET handles GGUF", GGUF block layouts for the IQ and MXFP4 types, choosing a
-  normalization layer, the attention backward derivation, and Markdown output from the operator docs generator.
-  Accuracy, precision, recall and F1 are validated against scikit-learn (SKEEP-009) and pinned bit for bit on every
-  tested target.
-- **StableHLO export covers more operators** — `elu`, `leakyRelu`, `logSoftmax`, `log2`, `log10`, `lt`, `ge`,
-  `powScalar`, `tril`, `pad2d`, `unfold`, `conv3d` and `convTranspose1d` now lower, and compile on IREE with results
-  matching the CPU backend. FP16, BF16 and I8 constants can be externalized.
-- **Also** — the JVM artifact ships the linux-arm64 native kernels.
+- **No KV cache in the engine** — `KvCacheStore`, its TurboQuant and windowed variants, the `@KvCache` annotations
+  and `TurboQuantPresets` are removed. Use `PositionalKVCache`, `TurboQuantKVCache` and `TurboQuantKvPreset` of
+  SKaiNET-transformers. The TurboQuant codec and the attention op stay.
+- **No built-in model families** — `ModelFamilyRegistry.builtIn`, the Llama, Qwen, Gemma and BERT descriptors and
+  `TransformerNameMaps` are removed. Registries default to empty and name maps are passed by the caller; with
+  SKaiNET-transformers pass `TransformersFamilies.registry`.
+- **The planner takes a model's other costs as input** — `PlanInput.runtime` carries a `RuntimeCostModel` whose
+  lines replace the engine's own KV and forward estimate; a safetensors or ONNX plan is no longer limited to
+  weights. The engine's estimate still works and will be removed in a later release.
+- **`fakeQuantize`** — activation quantization onto the int8 absmax grid as a graph op: CPU kernel,
+  straight-through backward rule, Java facade and a StableHLO lowering.
+- **Ternary `Linear` quantizes its input on every backend** — results on JVM and Android change by up to one int8
+  step per input value, and the quantization is part of the traced graph and of the exported module.
+- **Also** — security updates of the npm pins and the docs image, and a publish dry run that reads no secret.
 
 See [CHANGELOG.md](CHANGELOG.md) for full release notes, including every prior release.
 
@@ -366,12 +360,11 @@ We love contributions! Whether it's a new operator, documentation, or a bug fix:
 
 Browse the full codebase documentation on [DeepWiki](https://deepwiki.com/SKaiNET-developers/SKaiNET).
 
-### Contributors (0.66.0)
+### Contributors (0.67.0)
 
-- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — full ggml 1.0 GGUF coverage against the
-  llama.cpp reference, the ONNX importer work behind Silero VAD, the dense matmul kernels on Kotlin/Native, Android
-  and the JVM, the training fixes, and the release
-- **jay23606** ([@jay23606](https://github.com/jay23606)) — Markdown output for the operator docs generator (#1418)
+- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — the removal of the KV cache family and
+  the model families from the engine, the planner's cost-model input, `fakeQuantize` and the ternary `Linear`
+  change, and the release
 
 ---
 
@@ -386,7 +379,7 @@ from it). Ready-to-paste BibTeX:
   author       = {Harakal, Michal and {SKaiNET-developers contributors}},
   title        = {{SKaiNET}: A {Kotlin} Multiplatform {AI} Framework},
   year         = {2026},
-  note         = {Version 0.66.0. MIT License},
+  note         = {Version 0.67.0. MIT License},
   howpublished = {\url{https://github.com/SKaiNET-developers/SKaiNET}}
 }
 ```

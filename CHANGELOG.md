@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-12-03
+
+Headline: **the engine is neutral about model architecture.** The KV cache family and the built-in model families
+are removed; both now live in SKaiNET-transformers, and callers pass a family registry and a name map where the
+engine used to assume one. The memory planner takes what a model costs besides its weights from the library that
+knows the architecture (`RuntimeCostModel`), so its own transformer estimate can go in a later release.
+`fakeQuantize` makes activation quantization a graph op, and a `Linear` over a ternary weight now quantizes its
+input on every backend and in the StableHLO export. **This release has breaking changes**: the removals are direct,
+without a deprecation release, the registry and name-map defaults changed, `TensorOps` has a new abstract method,
+and results of ternary `Linear` layers on JVM and Android change by up to one int8 step per input value. The
+entries below give the migration.
+
 ### Added
 
 - **`fakeQuantize`: activation quantization as a graph op.** `TensorOps.fakeQuantize(x, FakeQuantMode.I8_ABSMAX)`
