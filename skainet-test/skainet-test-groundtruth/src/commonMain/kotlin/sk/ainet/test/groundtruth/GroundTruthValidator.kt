@@ -128,6 +128,9 @@ public class GroundTruthValidator(
             require(!testCase.operationName.startsWith(METRIC_CASE_PREFIX)) {
                 "'${testCase.operationName}' is a metric case: use validateMetric(testCase, ctx)"
             }
+            require(!testCase.operationName.startsWith(OPTIMIZER_CASE_PREFIX)) {
+                "'${testCase.operationName}' is an optimizer case: use validateOptimizer(testCase, ctx)"
+            }
 
             // Execute the operation in SKaiNET
             val actualOutput = executor.execute(testCase, params)
@@ -199,6 +202,24 @@ public class GroundTruthValidator(
             "'${testCase.operationName}' is not a metric case: use validate(testCase)"
         }
         return MetricExecutor(ctx).validate(case, tolerance)
+    }
+
+    /**
+     * Validate an optimizer case (`general.name = "optimizer.<name>"`): the value after every
+     * step against the reference. See [OptimizerExecutor.validate].
+     *
+     * @param ctx the execution context the optimizer runs in
+     */
+    public fun validateOptimizer(
+        testCase: GroundTruthTestCase,
+        ctx: ExecutionContext,
+        atol: Float = ToleranceConfig.STANDARD,
+        rtol: Float = OptimizerExecutor.DEFAULT_RTOL
+    ): OptimizerValidationResult {
+        val case = requireNotNull(testCase.toOptimizerCase()) {
+            "'${testCase.operationName}' is not an optimizer case: use validate(testCase)"
+        }
+        return OptimizerExecutor(ctx).validate(case, atol, rtol)
     }
 
     /**

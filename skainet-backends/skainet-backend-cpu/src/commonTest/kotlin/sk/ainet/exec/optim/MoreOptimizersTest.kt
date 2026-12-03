@@ -21,16 +21,16 @@ import sk.ainet.lang.tensor.withRequiresGrad
 import sk.ainet.lang.types.FP32
 
 /**
- * RMSProp, AdaGrad, AdaDelta and Adamax against the values of
- * `scripts/reference/optimizers_reference.py` (the rules of `torch.optim`, checked against
- * PyTorch): one scalar weight 10.0, gradients 2.0, -1.0, 0.5.
+ * What RMSProp, AdaGrad, AdaDelta and Adamax do apart from their update rule: weight-decay
+ * exemption, frozen parameters, `zeroGrad()`, `reset()` and a learning rate changed between
+ * steps. The update rules themselves are held to `torch.optim` by the ground-truth suite
+ * `TS-009` (`skainet-test-groundtruth`, optimizer cases).
  */
 class MoreOptimizersTest {
     private val ctx = DirectCpuExecutionContext(phase = Phase.TRAIN)
-    private val gradients = listOf(2.0, -1.0, 0.5)
 
-    /** FP32 keeps about seven digits; the weight is near 10. */
-    private val tolerance = 1e-4f
+    /** For two weights that took the same steps in FP32. */
+    private val tolerance = 1e-6f
 
     private fun weight(v: Float, train: Boolean = true): ModuleParameter.WeightParameter<FP32, Float> {
         val t = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, v).withRequiresGrad(train)
@@ -43,76 +43,25 @@ class MoreOptimizersTest {
         w.value.accumulateGrad(ctx.full<FP32, Float>(Shape(1, 1), FP32::class, g) as Tensor<FP32, Float>)
     }
 
-    /** Runs the three reference steps and checks the weight after each. */
-    private fun assertTrajectory(opt: Optimizer, vararg expected: Double) {
+    /** One step from 10.0 with gradient 2.0; returns the weight afterwards. */
+    private fun firstStep(opt: Optimizer, applyWeightDecay: Boolean = true): Float {
         val w = weight(10f)
-        opt.addParameter(w)
-        gradients.forEachIndexed { i, g ->
-            setGrad(w, g)
-            opt.step()
-            opt.zeroGrad()
-            assertEquals(expected[i].toFloat(), w.value.data[0, 0], tolerance, "after step ${i + 1}")
-        }
+        opt.addParameter(w, applyWeightDecay)
+        setGrad(w, 2.0)
+        opt.step()
+        return w.value.data[0, 0]
     }
 
     @Test
-    fun rmsprop_follows_the_reference() =
-        assertTrajectory(rmsprop(lr = 0.1, alpha = 0.9), 9.683772238983162, 9.831214192964145, 9.755750555043974)
-
-    @Test
-    fun rmsprop_with_momentum_follows_the_reference() =
-        assertTrajectory(
-            rmsprop(lr = 0.1, alpha = 0.9, momentum = 0.9),
-            9.683772238983162, 9.546609208048991, 9.347698842288068,
-        )
-
-    @Test
-    fun rmsprop_with_weight_decay_follows_the_reference() =
-        assertTrajectory(
-            rmsprop(lr = 0.1, alpha = 0.9, weightDecay = 0.1),
-            9.683772237316495, 9.68728566221367, 9.53618368985939,
-        )
-
-    @Test
-    fun adagrad_follows_the_reference() =
-        assertTrajectory(adagrad(lr = 0.1), 9.900000000005, 9.944721359552997, 9.92289957053035)
-
-    @Test
-    fun adagrad_with_lr_decay_follows_the_reference() =
-        assertTrajectory(adagrad(lr = 0.1, lrDecay = 0.5), 9.900000000005, 9.929814239703665, 9.918903345192343)
-
-    @Test
-    fun adagrad_with_an_initial_accumulator_follows_the_reference() =
-        assertTrajectory(
-            adagrad(lr = 0.1, initialAccumulatorValue = 1.0),
-            9.910557280904008, 9.951382109948728, 9.931382109949528,
-        )
-
-    @Test
-    fun adadelta_follows_the_reference() =
-        assertTrajectory(
-            adadelta(lr = 1.0, rho = 0.9, epsilon = 1e-6),
-            9.996837726292672, 9.998922866863575, 9.997769785038827,
-        )
-
-    @Test
-    fun adamax_follows_the_reference() =
-        assertTrajectory(adamax(lr = 0.1), 9.9000000005, 9.878926295321138, 9.856371984273649)
-
-    @Test
-    fun adamax_with_weight_decay_follows_the_reference() =
-        assertTrajectory(adamax(lr = 0.1, weightDecay = 0.1), 9.900000000333334, 9.852759777811396, 9.804615863282585)
-
-    @Test
     fun a_parameter_excluded_from_weight_decay_gets_none() {
-        for (opt in listOf(rmsprop(lr = 0.1, alpha = 0.9, weightDecay = 0.1), adamax(lr = 0.1, weightDecay = 0.1))) {
-            val w = weight(10f)
-            opt.addParameter(w, applyWeightDecay = false)
-            setGrad(w, 2.0)
-            opt.step()
-            // Same as the first step without weight decay: 9.6837722 for RMSProp, 9.9 for Adamax.
-            val expected = if (opt is RmsPropOptimizer) 9.683772238983162 else 9.9000000005
-            assertEquals(expected.toFloat(), w.value.data[0, 0], 1e-6f)
+        val pairs = listOf(
+            rmsprop(lr = 0.1, weightDecay = 0.1) to rmsprop(lr = 0.1),
+            adagrad(lr = 0.1, weightDecay = 0.1) to adagrad(lr = 0.1),
+            adadelta(weightDecay = 0.1) to adadelta(),
+            adamax(lr = 0.1, weightDecay = 0.1) to adamax(lr = 0.1),
+        )
+        for ((withDecay, without) in pairs) {
+            assertEquals(firstStep(without), firstStep(withDecay, applyWeightDecay = false), tolerance)
         }
     }
 
@@ -162,7 +111,7 @@ class MoreOptimizersTest {
             firstStep(rms) { rms.reset() }, firstStep(ada) { ada.reset() },
             firstStep(delta) { delta.reset() }, firstStep(max) { max.reset() },
         )) {
-            assertEquals(first, afterReset, tolerance)
+            assertEquals(first, afterReset, 1e-4f)
         }
     }
 

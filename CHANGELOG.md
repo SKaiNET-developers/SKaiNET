@@ -47,9 +47,16 @@
   `AdaDeltaOptimizer` and `AdamaxOptimizer` in `sk.ainet.lang.nn.optim`, with the factories `rmsprop()`,
   `adagrad()`, `adadelta()` and `adamax()` and their Java counterparts on `sk.ainet.java.Optimizers`. They
   implement `Optimizer` like SGD and Adam, have a mutable `lr` for schedules, take L2 weight decay, and each has
-  `reset()`. The update rules and defaults are those of `torch.optim`; `scripts/reference/optimizers_reference.py`
-  computes the test values and checks them against PyTorch when it is installed. New how-to page
+  `reset()`. The update rules and defaults are those of `torch.optim`, and the ground-truth suite `TS-009` holds
+  them to it (see *Optimizer cases* below). New how-to page
   *Choose an optimizer*; its examples are compiled and run by `skainet-docs-samples` (`OptimizerChoice.kt`).
+
+- **Optimizer cases in the ground-truth harness.** `skainet-test-groundtruth` can check an optimizer against
+  `torch.optim`: a fixture named `optimizer.<name>` holds a value, one gradient per step and the value after every
+  step, and `OptimizerExecutor` (`GroundTruthValidator.validateOptimizer`) runs it on the SKaiNET optimizer. The
+  suite `TS-009` of `skainet-ground-truth` has 24 cases for SGD, Adam, AdamW, RMSProp, AdaGrad, AdaDelta and
+  Adamax; SGD and Adam had unit tests only before. The Ground Truth Validation workflow now also runs when
+  `sk.ainet.lang.nn.optim` changes.
 
 - **The loading helpers take the architecture library's cost model.** `ResolvedGguf.resolve`, `AndroidGguf.plan`,
   `AndroidGguf.fits` and `AndroidGguf.profiledPlan` open the file themselves, so they take a factory,

@@ -262,6 +262,41 @@ Found on the way and fixed afterwards: the loader's `useCase` was always `null`,
 files are named `TS_<NNN>_UC_<MMM>.<function>.gguf` and the loader looked for a path part that
 starts with `UC-`. It affected all suites, not only metric cases.
 
+=== Amendment (2026-12-03): the same path for optimizers
+
+An optimizer has the problem this document solves for metrics: it is not one stateless tensor
+operation, so `OperationExecutor` cannot run it. SGD and Adam therefore had unit tests only, and
+RMSProp, AdaGrad, AdaDelta and Adamax would have needed a one-off reference script. The harness
+now has a third path, built like the metric path.
+
+* *Fixture.* `general.name` is `optimizer.<name>`. `input_0` is a value, `input_1 … input_n` are
+  the gradients of step 1 … n, and `result` is the value after every step, stacked along a new
+  first dimension. `op.*` holds the arguments of the `torch.optim` constructor under PyTorch's
+  names (`betas` as `beta1` and `beta2`). `CONTRACT.md` of `skainet-ground-truth` has the full
+  convention.
+* *Given gradients.* The gradients are random tensors, not the gradient of a loss. The case
+  tests the update rule alone; a model, a loss or autograd would add things that can differ for
+  other reasons.
+* *Every step.* The result holds all steps, not only the last one, because an error in an
+  optimizer's state (a moment, an accumulator, a step counter) shows in the step where it
+  starts.
+* *Defaults.* An argument the fixture does not write has PyTorch's default. `OptimizerExecutor`
+  states these defaults itself, so a SKaiNET factory whose default differs cannot hide behind
+  it.
+* *Parameters as doubles.* The file stores `op.*` numbers as 32-bit floats and SKaiNET's
+  optimizers take doubles. The executor reads a float back as its shortest decimal form, which
+  is the literal the reference ran with (`0.1f` gives `0.1`).
+* *No stateful-contract check.* `Optimizer` has no `reset()`; the classes that have one are
+  covered by unit tests.
+* *Tolerance.* The reference computes in 32-bit floats like the CPU backend. Absolute and
+  relative `1e-5`; the 24 cases of `TS-009` differ by `1.2e-7` at most.
+* *Harness.* `GroundTruthOptimizerCase`, `toOptimizerCase()`, `OptimizerExecutor` and
+  `GroundTruthValidator.validateOptimizer`. `MetricExecutor` and `OptimizerExecutor` share the
+  reader of `op.*` values. The workflow's path filter includes `sk.ainet.lang.nn.optim`.
+* *Other targets.* As for metrics, the fixtures run on the JVM
+  (https://github.com/SKaiNET-developers/SKaiNET/issues/1301[#1301]). `MoreOptimizersTest` in
+  `commonTest` runs the optimizers on every tested target, without reference values.
+
 == Acceptance Criteria
 
 All six are met. The right column says what shows it.

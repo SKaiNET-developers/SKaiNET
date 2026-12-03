@@ -212,6 +212,27 @@ flowchart TB
     CHECK_VALUES --> REPORT
 ```
 
+### 5. Cases that are not one tensor operation
+
+A fixture whose `general.name` has a prefix is not run by `OperationExecutor`. It has its own
+executor and its own method on `GroundTruthValidator`. The file layout is the same; only the
+meaning of the tensors differs. Both conventions are defined in `skainet-ground-truth`'s
+`CONTRACT.md`.
+
+| Prefix | Case | Inputs | Result | Executor | Suite |
+|--------|------|--------|--------|----------|-------|
+| `metric.` | A metric fed batch by batch (SKEEP-009) | (predictions, targets) per batch | one value over all batches | `MetricExecutor`, `validateMetric` | `TS-008` |
+| `optimizer.` | An optimizer given one gradient per step | the value, then one gradient per step | the value after every step | `OptimizerExecutor`, `validateOptimizer` | `TS-009` |
+
+An optimizer case gives the gradients, so it tests the update rule alone: no model, no loss and
+no autograd take part. `op.*` holds the arguments of the `torch.optim` constructor; an argument
+the fixture does not write has PyTorch's default, which `OptimizerExecutor` states itself. Both
+executors fail a case that names something they do not know (a metric, an optimizer or an
+`op.*` key).
+
+`MetricExecutorTest` and `OptimizerExecutorTest` build cases by hand and need neither Docker nor
+generated fixtures.
+
 ## Tolerance Configuration
 
 Different operations require different tolerances due to floating-point precision:
@@ -253,7 +274,9 @@ skainet-ground-truth/pytorch/
 │   ├── TS-002/            # Slicing operations
 │   ├── TS-003/            # Flatten operations
 │   ├── TS-006/            # Broadcasting
-│   └── TS-007/            # Advanced slicing
+│   ├── TS-007/            # Advanced slicing
+│   ├── TS-008/            # Classification metrics (metric cases)
+│   └── TS-009/            # Optimizers (optimizer cases)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
     │   ├── TS_001_UC_001.basic_2D_convolution.gguf
@@ -283,11 +306,13 @@ graph TB
 ### Usage
 
 ```bash
+# The two Docker tasks need --no-configuration-cache.
+
 # First time setup: build Docker image
-./gradlew :skainet-test:skainet-test-groundtruth:buildGroundTruthDocker
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:buildGroundTruthDocker
 
 # Generate ground truth GGUF files
-./gradlew :skainet-test:skainet-test-groundtruth:generateGroundTruth
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:generateGroundTruth
 
 # Run validation tests
 ./gradlew :skainet-test:skainet-test-groundtruth:jvmTest

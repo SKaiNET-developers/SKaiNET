@@ -83,9 +83,9 @@ parameter registered with `applyWeightDecay = false` is exempt, which is the usu
 biases and normalization parameters.
 
 The rules and the default values are those of `torch.optim.RMSprop`, `Adagrad`, `Adadelta` and
-`Adamax`. `scripts/reference/optimizers_reference.py` computes a three-step trajectory for each
-and, when PyTorch is installed, asserts that the real optimizers agree; `MoreOptimizersTest` holds
-the Kotlin implementations to those values.
+`Adamax`. The ground-truth suite `TS-009` runs the real PyTorch optimizers over five steps with
+given gradients and records the value after every step; `skainet-test-groundtruth` holds every
+SKaiNET optimizer, SGD and Adam included, to those values.
 
 == Change the learning rate during training
 
