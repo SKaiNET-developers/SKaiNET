@@ -29,7 +29,7 @@ class WeightFormPlanPricingTest {
 
     private fun input(vararg weights: PlanTensor) = PlanInput(
         modelName = "synthetic", architecture = "llama", weights = weights.toList(),
-        geometry = null, ctx = 2048,
+        ctx = 2048,
     )
 
     @Test

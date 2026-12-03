@@ -4,6 +4,10 @@
 Loading a model to find out whether it fits is an expensive way to ask the question. SKaiNET
 answers it from the file's *header*: the tensor table and the metadata, no tensor bytes.
 
+The engine prices the *weights*. It knows no model architecture, so what a model allocates besides
+them (caches, activations) comes from the library that builds the network, as a `RuntimeCostModel`
+(see <<runtime-costs>>). Without one, a plan is weights and heap headroom.
+
 == Print a plan from the command line
 
 [source,bash]
@@ -14,22 +18,24 @@ answers it from the file's *header*: the tensor table and the metadata, no tenso
 ----
 
 ....
-llama-1b · llama · 16 layers · ctx 4096
-  weights   Mapped, packed                640 MB   resident
-  kv cache  bf16 @ ctx 4096               300 MB   resident   (84 MB with TurboQuant 4-bit)
-  forward   prefill chunk 256              70 MB
+llama-1b · llama · ctx 4096
+  weights   heap-staged, packed           640 MB   resident
   heap      headroom                       64 MB
-  total                                   1.0 GB   of 1.3 GB  ✔ fits
+  total                                   704 MB   of 1.3 GB  ✔ fits
+  weights only: what the model allocates besides its weights is not planned here
 ....
+
+`skainet-plan` is the engine's own tool, so it plans weights only. For a plan that includes a
+model's caches and activations, use the tool of the architecture library: the `skainet` CLI of
+SKaiNET-transformers prints one before it loads a model.
 
 Useful flags:
 
 [cols="1,3",options="header"]
 |===
 | Flag | Effect
-| `--ctx N` | Plan for this context length (default: the model's trained length, or 2048)
+| `--ctx N` | The context length shown in the report (default: the header's context length, or 2048). Weights do not depend on it
 | `--budget 1.3G` | The memory available; without it, the JVM's own maximum is used
-| `--kv bf16\|turboquant` | KV cache format
 | `--profile mobile\|desktop\|native\|browser` | Plan under a device profile — see below
 | `--list 'blk.3.*'` | List matching tensors with their format and size. The pattern matches the checkpoint's own tensor names. This tool knows no model family, so it shows no `TensorId`; a tool built on an architecture library passes that library's name map to `planInput` and can match on ids such as `model.layers[3].*`
 | `--no-budget` | Print the plan without a fit check
@@ -52,16 +58,18 @@ profiled.requireFits()          // throws, naming the pool that ran out
 [cols="1,3",options="header"]
 |===
 | Profile | Rules
-| `MOBILE_2GB` | 700 MB reserved, prefill chunked at 256, off-heap above 256 KB, KV auto-quantized to TurboQuant-4 once the plan passes 80 % of the budget, dispatcher dequantization warns above 5 % of bytes read, weights mapped
-| `DESKTOP` | The same reserve, no automatic KV quantization, heap staging
+| `MOBILE_2GB` | 700 MB reserved, off-heap above 256 KB, the cost model's cheaper variant taken once the plan passes 80 % of the budget (`cheaperVariantAbove`), dispatcher dequantization warns above 5 % of bytes read, weights mapped
+| `DESKTOP` | The same reserve, no automatic switch to a cheaper variant, heap staging
 | `NATIVE` | The smaller 300 MB Kotlin/Native reserve
-| `EDGE` | An embedded device with limited memory and compute: **zero reserve** — the number you pass is the *usable* RAM, already net of what the OS holds — weights mapped, KV auto-quantized past 80 %
-| `BROWSER` | A tab (Kotlin/Wasm or Kotlin/JS): 256 MB reserved for the page, the JavaScript heap and the Kotlin runtime; dense checkpoints quantized to `Q8_0` at load (`quantizeDenseTo`) so a Hugging Face FP32 checkpoint is held in a quarter of its bytes and served by the SIMD128 kernels; KV auto-quantized past 80 %; nothing mapped — there is no file. Off-heap allocations go to the kernel sidecar's linear memory once `WasmSimd.install()` has bound it. Plan against `PlannerProfile.BROWSER_AVAILABLE_BYTES` (2 GB) unless the host tells you more.
+| `EDGE` | An embedded device with limited memory and compute: **zero reserve** — the number you pass is the *usable* RAM, already net of what the OS holds — weights mapped, the cheaper variant taken past 80 %
+| `BROWSER` | A tab (Kotlin/Wasm or Kotlin/JS): 256 MB reserved for the page, the JavaScript heap and the Kotlin runtime; dense checkpoints quantized to `Q8_0` at load (`quantizeDenseTo`) so a Hugging Face FP32 checkpoint is held in a quarter of its bytes and served by the SIMD128 kernels; the cheaper variant taken past 80 %; nothing mapped — there is no file. Off-heap allocations go to the kernel sidecar's linear memory once `WasmSimd.install()` has bound it. Plan against `PlannerProfile.BROWSER_AVAILABLE_BYTES` (2 GB) unless the host tells you more.
 | `PlannerProfile.forDevice(device)` | `BROWSER` on a web host; otherwise `MOBILE_2GB` at or below 3 GB of RAM, `DESKTOP` above
 |===
 
-A `ProfiledPlan` records what the profile decided — the KV switch appears as a note, not a silent
-rewrite — so a plan read months later says which rules produced it.
+A `ProfiledPlan` records what the profile decided — a switch to the cheaper variant appears as a
+note, not a silent rewrite — so a plan read months later says which rules produced it. What the
+cheaper variant is, a compressed cache for example, is the cost model's knowledge: the profile
+only decides when to take it, and a plan without a cost model is never switched.
 
 == Will it fit on an embedded device? Any format, in seconds
 
@@ -84,12 +92,12 @@ println(verdict.render())        // ✔ fits / ✘ does not fit, with suggestion
 
 `EDGE` treats the number you pass as the *usable* RAM — nothing is subtracted. ONNX weights kept
 in a sibling `external_data` file are priced by their declared lengths, so multi-gigabyte models
-report their real size. Two honest limits: safetensors and ONNX carry no architecture metadata,
-so their plans are weights-only unless the caller passes a `RuntimeCostModel` (see below); and
-file weights are a lower bound — leave headroom for the runtime's own buffers on
+report their real size. Two honest limits: every plan is weights-only unless the caller passes a
+`RuntimeCostModel` (see below); and file weights are a lower bound — leave headroom for the runtime's own buffers on
 top of the verdict. A standalone multi-format CLI over this API is incubating in the
 SKaiNET-research repository; the in-repo `skainet-plan` CLI covers GGUF.
 
+[#runtime-costs]
 == Plan what the model needs besides its weights
 
 The planner prices weights from the file. What else a model allocates depends on its architecture
@@ -117,11 +125,19 @@ val input = reader.planInput(ctx = 4096, runtime = MyDecoderCost(cacheBytesPerTo
   does not fit suggests it.
 * `planInput` of the GGUF, safetensors and ONNX readers all take `runtime`.
 
-Without a cost model, a GGUF plan uses the engine's own estimate for a decoder transformer
-(`ModelGeometry`, `KvCacheMode`, read from the header), and a safetensors or ONNX plan is
-weights-only. The engine's estimate does not know which cache an architecture library really
-allocates. It stays for now and will be removed; a tool built on an architecture library should
-pass that library's cost model.
+* `ResolvedGguf.resolve` and the Android helpers (`AndroidGguf.plan`, `fits`, `profiledPlan`) open
+  the file themselves, so they take a factory, `runtime = { reader -> ... }`, which builds the
+  cost model from the open header.
+
+Without a cost model every plan is weights and heap headroom, whatever the format. Until 0.67.0
+the engine had an estimate of its own for a decoder transformer (`ModelGeometry`, `KvCacheMode`,
+read from a GGUF header). It did not know which cache an architecture library really allocates
+and is removed. With SKaiNET-transformers, pass its cost model:
+
+[source,kotlin]
+----
+val input = reader.planInput(ctx = 4096, runtime = reader.decoderMemoryCost())
+----
 
 == Check a real device, before allocating
 
@@ -132,7 +148,7 @@ cap.
 [source,kotlin]
 ----
 val device = AndroidGguf.deviceMemory(context)          // ActivityManager + the ART cap
-val fit = AndroidGguf.fits(context, path, ctx = 2048)   // header-only, before any payload
+val fit = AndroidGguf.fits(context, path, ctx = 2048, runtime = { reader -> costModelFor(reader) })   // header-only
 if (!fit.fits) {
     log(fit.render())        // names the pool that ran out and what would help
     return
@@ -143,7 +159,7 @@ if (!fit.fits) {
 llama-1b · ctx 2048 · weights mapped
   managed heap      434 MB of    472 MB   ✔
   device RAM        1.0 GB of    720 MB   ✘ short by 320 MB
-  suggestions: --kv turboquant (−216 MB) · --ctx 1024 (−42 MB)
+  suggestions: --cache compressed (−216 MB) · --ctx 1024 (−42 MB)
 ....
 
 Charging the heap for weights only when they are *not* mapped is the whole point: the same model

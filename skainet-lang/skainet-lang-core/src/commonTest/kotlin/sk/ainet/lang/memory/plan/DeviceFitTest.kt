@@ -27,11 +27,9 @@ class DeviceFitTest {
         val f = Format(FP32, TensorEncoding.Q4_K)
         val elementsPerTensor = weightsMb * mb / 144 * 256   // Q4_K: 144 bytes per 256 elements
         val tensors = listOf(PlanTensor("model.weight", null, f, elementsPerTensor, weightsMb * mb))
-        val geometry = ModelGeometry(
-            layers = 16, heads = 32, kvHeads = 8, headDim = 64,
-            embeddingLength = 2048, feedForwardLength = 5632, vocabSize = 32000,
-        )
-        return MemoryPlans.plan(PlanInput("llama-1b", "llama", tensors, geometry, ctx))
+        // 32 KiB of cache per token (64 MiB at ctx 2048) and an 88 MiB scratch buffer.
+        val runtime = CacheAndScratch(cacheBytesPerToken = 32L * 1024, scratchBytes = 92_926_976)
+        return MemoryPlans.plan(PlanInput("llama-1b", "llama", tensors, ctx, runtime))
     }
 
     /** A 2 GB phone: 512 MB largeHeap cap, ~900 MB RAM free, OS kills below 180 MB. */
@@ -53,7 +51,7 @@ class DeviceFitTest {
 
         val mapped = p.fitOn(phone(), weightsMapped = true)
         assertTrue(mapped.heap.fits, "mapped weights never touch the managed heap:\n${mapped.render()}")
-        assertEquals(p.kvBytes + p.forwardBytes + p.headroomBytes, mapped.heap.neededBytes)
+        assertEquals(p.modelScopeBytes + p.stepScopeBytes + p.headroomBytes, mapped.heap.neededBytes)
     }
 
     @Test

@@ -167,9 +167,10 @@ the engine's attention kernels accept. What holds instead:
 . *The engine keeps the primitives.* `Storage`, `TensorView`, the scopes, the attention op and
   its kernels, and the TurboQuant codec are unchanged. `Layout` stays single-segment, as decided.
 
-The memory planner still has transformer formulas (`ModelGeometry`, `KvCacheMode`, the KV and
-forward-slab sizes). Moving them out is separate work; its first step is the
-<<amendment-2026-12-02-planner,amendment of 2026-12-02>>.
+The memory planner's transformer formulas (`ModelGeometry`, `KvCacheMode`, the KV and
+forward-slab sizes) moved out in two steps: the
+<<amendment-2026-12-02-planner,amendment of 2026-12-02>> and the
+<<amendment-2026-12-03-planner,amendment of 2026-12-03>>.
 
 Why withdrawn: the engine's cache had no caller, while the cache every transformer model uses
 had neither a ring nor compression. Keeping two cache families would have meant building each
@@ -191,6 +192,30 @@ architecture and already differ from what that library allocates: its dense cach
 per element where the planner's default assumes 2, and its windowed caches hold fewer rows than
 the context.
 
+[#amendment-2026-12-03-planner]
+=== Amendment (2026-12-03): the planner names no architecture
+
+SKaiNET-transformers supplies its cost model since its build against engine 0.67.0, so the
+engine's own estimate is removed: `ModelGeometry`, `KvCacheMode`, `kvBytesFor`,
+`MemoryPlans.kvElements` and `forwardBytes`, `StreamingGGUFReader.ggufGeometry()`, and the
+`geometry`, `kvMode` and `prefillChunk` fields of `PlanInput`. What holds now:
+
+. *A plan is weights, the cost model's lines and headroom.* `MemoryPlan.modelScopeBytes` and
+  `stepScopeBytes` are the sums of the lines by scope. Without a cost model a plan is weights and
+  headroom, for every format.
+. *A profile knows no cache.* `PlannerProfile` lost `kvMode` and `prefillChunk`;
+  `kvAutoQuantizeAbove` is `cheaperVariantAbove`, the share of the budget above which the profile
+  takes the variant the cost model offers.
+. *The trace follows.* `TraceEvent.Plan` carries `modelScopeBytes` and `stepScopeBytes`; the
+  Perfetto export writes them as `model_scope` and `step_scope`.
+. *The helpers that open a file take a factory.* `ResolvedGguf.resolve` and the Android helpers
+  build the cost model from the open header through `runtime = { reader -> ... }`.
+. *`skainet-plan` plans weights only.* A plan with a model's caches comes from the tool of the
+  architecture library.
+
+This also settles decision 11's wording: "KV auto-quantized over 80 % of the budget" is now "the
+cost model's cheaper variant is taken over 80 % of the budget".
+
 The full analysis, terminology and diagrams are in the proposal (revision 2) and the milestone
 PRD, both preserved in the pull requests and issues linked from #932 (the design drafts under
 `docs/design/` were retired in #1106 in favour of the Antora pages linked above). The thirteen
@@ -210,7 +235,7 @@ decisions recorded there:
 | 8 | Axis labels on `Shape`: yes, additive and optional.
 | 9 | `TensorId` is structured (module path + parameter + discriminator) with a canonical string form.
 | 10 | Activation ids: debug-only in eager, always-on when tracing for compile.
-| 11 | Planner tuned to a 2 GB reference profile (1B-class at Q4, ctx 2–4k, BitNet-2B as stretch): budget = available − reserve (700 MB Android/JVM, 300 MB K/Native); fit check before any allocation; weights mapped, packed, counted resident; KV preallocated in `Model` scope, TurboQuant 4-bit auto when the plan exceeds 80 % of budget; `Forward` slab pre-sized, prefill chunked at 256; heap/off-heap threshold 256 KB; dispatcher-inserted dequant above 5 % warns, errors under `strict`; a desktop profile relaxes all of these.
+| 11 | Planner tuned to a 2 GB reference profile (1B-class at Q4, ctx 2–4k, BitNet-2B as stretch): budget = available − reserve (700 MB Android/JVM, 300 MB K/Native); fit check before any allocation; weights mapped, packed, counted resident; the cost model's cheaper variant taken automatically when the plan exceeds 80 % of budget (originally "KV preallocated in `Model` scope, TurboQuant 4-bit auto", and "prefill chunked at 256"; see the <<amendment-2026-12-03-planner,amendment>>); `Forward` slab pre-sized; heap/off-heap threshold 256 KB; dispatcher-inserted dequant above 5 % warns, errors under `strict`; a desktop profile relaxes all of these.
 | 12 | Debugger surface, first release: `toString()` renderer, `ExecutionContext` hooks, Perfetto/JFR/`android.os.Trace` exporters; IDE plugin and live inspector are a follow-up SKEEP.
 | 13 | `LogicalDType` merges into `DType`: after a two-way bridge, one sealed `DType` carries its `KClass` witness; `Format = (DType, Encoding)` has exactly one dtype type; `LogicalDType` deprecated with `ReplaceWith`, removed at the next major.
 |===

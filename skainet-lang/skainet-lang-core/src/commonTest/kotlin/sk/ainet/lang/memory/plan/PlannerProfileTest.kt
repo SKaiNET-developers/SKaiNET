@@ -18,20 +18,18 @@ class PlannerProfileTest {
 
     private val mb = 1024L * 1024L
 
-    private fun input(ctx: Int = 2048, weightsMb: Long = 600, prefillChunk: Int = 64): PlanInput {
+    /** 64 KiB of cache per token and 40 MiB of scratch, with a variant whose cache is a quarter the size. */
+    private val runtime = CacheAndScratch.denseWithCompressedVariant(cacheBytesPerToken = 64L * 1024, scratchBytes = 40 * mb)
+
+    private fun input(ctx: Int = 2048, weightsMb: Long = 600): PlanInput {
         val f = Format(FP32, TensorEncoding.Q4_K)
         val elements = weightsMb * mb / 144 * 256
         return PlanInput(
             modelName = "llama-1b",
             architecture = "llama",
             weights = listOf(PlanTensor("model.weight", null, f, elements, weightsMb * mb)),
-            geometry = ModelGeometry(
-                layers = 16, heads = 32, kvHeads = 8, headDim = 64,
-                embeddingLength = 2048, feedForwardLength = 5632, vocabSize = 32000,
-            ),
             ctx = ctx,
-            prefillChunk = prefillChunk,
-            kvMode = KvCacheMode.FP32,
+            runtime = runtime,
         )
     }
 
@@ -59,15 +57,14 @@ class PlannerProfileTest {
     @Test
     fun theProfilesDefaultsAreTheOnesDecisionElevenNames() {
         val m = PlannerProfile.MOBILE_2GB
-        assertEquals(256, m.prefillChunk, "prefill chunked at 256 tokens")
         assertEquals(256L * 1024, m.offHeapThresholdBytes, "heap/off-heap threshold is 256 KB")
-        assertEquals(0.80, m.kvAutoQuantizeAbove, "KV auto-quantizes over 80 % of the budget")
+        assertEquals(0.80, m.cheaperVariantAbove, "the cheaper variant is taken over 80 % of the budget")
         assertEquals(0.05, m.dequantWarnFraction, "dispatcher dequant warns over 5 %")
         assertTrue(m.weightsMapped, "on a phone the weights are mapped")
         assertTrue(m.strict, "and a missing kernel fails rather than costing several times the weight")
 
         val d = PlannerProfile.DESKTOP
-        assertEquals(1.0, d.kvAutoQuantizeAbove, "a desktop never silently re-quantizes the cache")
+        assertEquals(1.0, d.cheaperVariantAbove, "a desktop never silently switches to a cheaper variant")
         assertFalse(d.weightsMapped, "desktop staging is the heap — today's behaviour, unchanged")
     }
 
@@ -79,40 +76,38 @@ class PlannerProfileTest {
         assertEquals(MemoryDomain.HOST_OFFHEAP, p.domainFor(64 * mb))
     }
 
-    // --- the forward slab and the KV cache -----------------------------------------------------
+    // --- the cheaper variant ------------------------------------------------------------------
 
     @Test
-    fun theProfileImposesItsPrefillChunkOnTheInput() {
-        val profiled = PlannerProfile.MOBILE_2GB.plan(input(prefillChunk = 8), availableBytes = 4096 * mb)
-        assertEquals(256, profiled.plan.input.prefillChunk, "the profile's slab width wins over the caller's")
-    }
-
-    @Test
-    fun kvIsQuantizedAutomaticallyOnlyWhenThePlanIsTight() {
+    fun theCheaperVariantIsTakenAutomaticallyOnlyWhenThePlanIsTight() {
         // the same model at the same context length, planned twice: only the budget differs.
         val model = input(ctx = 8192)
 
-        // comfortable: 8 GB available — the cache stays as planned
+        // comfortable: 8 GB available — the plan stays as the cost model priced it
         val roomy = PlannerProfile.MOBILE_2GB.plan(model, availableBytes = 8192 * mb)
-        assertEquals(KvCacheMode.BF16, roomy.plan.input.kvMode, roomy.render())
+        assertEquals(8192L * 64 * 1024, roomy.plan.modelScopeBytes, roomy.render())
         assertTrue(roomy.notes.none { it.contains("switched") }, roomy.notes.toString())
 
-        // tight: a 2 GB device — the cache quantizes before anything else gives
+        // tight: a 2 GB device — the cheaper variant is taken before anything else gives
         val tight = PlannerProfile.MOBILE_2GB.plan(model, availableBytes = 2048 * mb)
-        assertEquals(KvCacheMode.TURBOQUANT_4, tight.plan.input.kvMode, tight.render())
-        assertTrue(tight.notes.any { it.contains("KV cache switched") }, tight.notes.toString())
-        assertTrue(
-            tight.plan.kvBytes < roomy.plan.kvBytes,
-            "quantizing must shrink the cache: ${tight.plan.kvBytes} vs ${roomy.plan.kvBytes}",
-        )
-        assertTrue(tight.plan.totalBytes < roomy.plan.totalBytes, "and the plan with it")
+        assertEquals(8192L * 16 * 1024, tight.plan.modelScopeBytes, tight.render())
+        assertTrue(tight.notes.any { it.contains("switched to compressed cache") }, tight.notes.toString())
+        assertTrue(tight.plan.totalBytes < roomy.plan.totalBytes, "and the plan shrinks with it")
     }
 
     @Test
-    fun theDesktopProfileLeavesTheCacheAlone() {
+    fun theDesktopProfileLeavesThePlanAlone() {
         val tight = PlannerProfile.DESKTOP.plan(input(ctx = 8192), availableBytes = 2048 * mb)
-        assertEquals(KvCacheMode.BF16, tight.plan.input.kvMode, "no automatic re-quantization off-device")
+        assertEquals(8192L * 64 * 1024, tight.plan.modelScopeBytes, "no automatic switch off-device")
         assertTrue(tight.notes.isEmpty())
+    }
+
+    @Test
+    fun aPlanWithoutACostModelIsNeverSwitched() {
+        val weightsOnly = input(ctx = 8192).copy(runtime = null)
+        val tight = PlannerProfile.MOBILE_2GB.plan(weightsOnly, availableBytes = 1400 * mb)
+        assertEquals(0L, tight.plan.modelScopeBytes)
+        assertTrue(tight.notes.none { it.contains("switched") }, tight.notes.toString())
     }
 
     // --- the fit check ------------------------------------------------------------------------
@@ -133,7 +128,7 @@ class PlannerProfileTest {
             heapMaxBytes = 512 * mb, heapUsedBytes = 40 * mb, lowMemoryThresholdBytes = 180 * mb,
         )
         val mobile = PlannerProfile.MOBILE_2GB.plan(input(weightsMb = 600, ctx = 512), availableBytes = 900 * mb)
-        mobile.requireFits(phone)   // mapped weights: the heap only carries KV + forward + headroom
+        mobile.requireFits(phone)   // mapped weights: the heap only carries the cost model's lines + headroom
 
         // the same plan with heap staging is charged for the weights and cannot fit
         val onHeap = PlannerProfile.DESKTOP.plan(input(weightsMb = 600, ctx = 512), availableBytes = 900 * mb)
@@ -200,7 +195,7 @@ class PlannerProfileTest {
         assertEquals(TensorEncoding.Q8_0, p.quantizeDenseTo, "a Hugging Face FP32 checkpoint is served packed in a tab")
         assertFalse(p.weightsMapped, "there is no file to map in a browser")
         assertFalse(p.strict, "a tab would rather load slowly than not at all")
-        assertEquals(0.80, p.kvAutoQuantizeAbove)
+        assertEquals(0.80, p.cheaperVariantAbove)
         assertEquals(PlannerProfile.OFF_HEAP_THRESHOLD, p.offHeapThresholdBytes, "off-heap means the kernel sidecar's memory when installed")
         assertEquals(MemoryDomain.HOST_OFFHEAP, p.domainFor(1024L * 1024))
         assertEquals(2048 * mb, PlannerProfile.BROWSER_AVAILABLE_BYTES)
@@ -218,10 +213,9 @@ class PlannerProfileTest {
     fun theRenderedPlanNamesTheProfileAndItsDecisions() {
         val text = PlannerProfile.MOBILE_2GB.plan(input(ctx = 8192), availableBytes = 2048 * mb).render()
         assertTrue(text.contains("profile mobile-2gb"), text)
-        assertTrue(text.contains("prefill 256"), text)
         assertTrue(text.contains("off-heap ≥ 256"), text)
-        assertTrue(text.contains("KV auto-quantize over 80.0%"), text)
-        assertTrue(text.contains("note: KV cache switched"), text)
+        assertTrue(text.contains("cheaper variant over 80.0%"), text)
+        assertTrue(text.contains("note: switched to compressed cache"), text)
         assertTrue(text.contains("note: weights are counted resident and mapped"), text)
     }
 

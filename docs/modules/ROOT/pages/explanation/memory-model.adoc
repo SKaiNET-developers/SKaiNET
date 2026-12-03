@@ -157,8 +157,9 @@ val plan = MemoryPlans.plan(reader.planInput(ctx = 2048), Budget.available(avail
 println(plan.render())
 ----
 
-It totals weights (resident), the KV cache at that context length, the forward slab and heap
-headroom, checks them against a budget, and offers concrete alternatives with their savings when
+It totals weights (resident), the run-time costs the architecture library reports for that
+context length (a `RuntimeCostModel`: caches held while the model is loaded, activations of one
+forward pass) and heap headroom, checks them against a budget, and offers concrete alternatives with their savings when
 they do not fit. On a device it is checked against *two* pools rather than one total, because a
 phone's managed heap and its physical RAM are different resources:
 
@@ -281,17 +282,18 @@ from the Kotlin/Native binary:
 | Ternary decode parity | exact (relative error 0 — the arithmetic is integer until the block scale)
 |===
 
-Planning a real checkpoint, from geometry alone (BitNet-b1.58-2B-4T: 30 layers, 2560 hidden,
-128 256 vocab):
+Planning a real checkpoint, from its shape alone (BitNet-b1.58-2B-4T: 30 layers, 2560 hidden,
+128 256 vocab). The engine prices the weights; the cache rows are what a cost model reports for a
+narrow-float cache and for a variant a quarter its size:
 
 [cols="3,1",options="header"]
 |===
 | Part | Bytes
 | Ternary linear weights (TQ2_0, 2.0625 bits/element) | 512 MB
 | Token embedding table (bf16, output head tied) | 657 MB
-| KV cache @ ctx 2048, bf16 | 150 MB
-| KV cache @ ctx 2048, TurboQuant-4 | 44 MB
-| *Resident, quantized cache* | *1.19 GB*
+| Cache @ ctx 2048, bf16 | 150 MB
+| Cache @ ctx 2048, compressed variant | 37 MB
+| *Resident, compressed cache* | *1.18 GB*
 |===
 
 Two things that table says out loud: the bf16 embedding table outweighs the entire ternary stack,

@@ -26,8 +26,11 @@ import sk.ainet.lang.memory.sample
 import sk.ainet.lang.memory.TensorView
 import sk.ainet.lang.memory.plan.ActualMemory
 import sk.ainet.lang.memory.plan.Budget
+import sk.ainet.lang.memory.plan.CostScope
 import sk.ainet.lang.memory.plan.MemoryPlans
 import sk.ainet.lang.memory.plan.PlanVsActual
+import sk.ainet.lang.memory.plan.RuntimeCost
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.WeightResidency
 import sk.ainet.lang.memory.plan.WeightShapeOrientation
@@ -122,8 +125,9 @@ class M2A5DeviceMeasurement {
         // ---- plan, from the header only --------------------------------------------------
         val (plan, geometry) = MappedRandomAccessSource.open(modelPath).let { src ->
             StreamingGGUFReader.open(src).use { reader ->
-                val input = reader.planInput(ctx = ctxLen, formFor = { loadForm })
-                MemoryPlans.plan(input, Budget.of(heapCap)) to input.geometry
+                val shape = DecodeShape.fromHeader(reader)
+                val input = reader.planInput(ctx = ctxLen, formFor = { loadForm }, runtime = shape?.costs())
+                MemoryPlans.plan(input, Budget.of(heapCap)) to shape
             }
         }
         line("## Plan"); line(); line("```"); line(plan.render().trimEnd()); line("```"); line()
@@ -186,7 +190,7 @@ class M2A5DeviceMeasurement {
         g!!
         val model = ModelScope(sink, "m2a5")
         val kv = KvRows(g.layers, g.kvHeads, g.headDim, ctxLen, model)
-        val slabFloats = (4 * g.embeddingLength + 3 * g.feedForwardLength + g.heads * ctxLen) + g.vocabSize
+        val slabFloats = g.slabFloats(ctxLen)
         val forward = ForwardScope(slabFloats = slabFloats, sink = sink, name = "m2a5-decode")
 
         // With prepack=true, each used weight is permuted ONCE into the feed order the JNI
@@ -282,6 +286,51 @@ class M2A5DeviceMeasurement {
      * KV cache belongs to the architecture library; the loop only needs its allocation and its
      * per-token write.
      */
+    /**
+     * The shape of the decode loop below, read from the GGUF header. The engine has no notion of
+     * layers or heads; this measurement drives a transformer-shaped loop, so it reads them itself.
+     */
+    private data class DecodeShape(
+        val layers: Int,
+        val heads: Int,
+        val kvHeads: Int,
+        val headDim: Int,
+        val embeddingLength: Int,
+        val feedForwardLength: Int,
+        val vocabSize: Int,
+    ) {
+        fun slabFloats(ctx: Int): Int = (4 * embeddingLength + 3 * feedForwardLength + heads * ctx) + vocabSize
+
+        /** What the loop allocates besides the weights: the K and V rows and one step's slab. */
+        fun costs(): RuntimeCostModel = object : RuntimeCostModel {
+            override fun costs(ctx: Int): List<RuntimeCost> = listOf(
+                RuntimeCost("kv rows", "fp32 @ ctx $ctx", layers.toLong() * ctx * kvHeads * 2 * headDim * 4, CostScope.MODEL),
+                RuntimeCost("forward", "one step", slabFloats(ctx).toLong() * 4, CostScope.STEP),
+            )
+        }
+
+        companion object {
+            fun fromHeader(reader: StreamingGGUFReader): DecodeShape? {
+                val arch = reader.fields["general.architecture"] as? String ?: return null
+                fun int(key: String): Int? =
+                    (reader.fields["$arch.$key"] as? Number)?.toInt() ?: (reader.fields["$arch.$key"] as? UInt)?.toInt()
+                val layers = int("block_count") ?: return null
+                val emb = int("embedding_length") ?: return null
+                val heads = int("attention.head_count") ?: return null
+                val vocab = int("vocab_size") ?: (reader.fields["tokenizer.ggml.tokens"] as? List<*>)?.size ?: 0
+                return DecodeShape(
+                    layers = layers,
+                    heads = heads,
+                    kvHeads = int("attention.head_count_kv") ?: heads,
+                    headDim = int("attention.key_length") ?: (emb / heads),
+                    embeddingLength = emb,
+                    feedForwardLength = int("feed_forward_length") ?: (4 * emb),
+                    vocabSize = vocab,
+                )
+            }
+        }
+    }
+
     private class KvRows(
         private val layers: Int,
         private val kvHeads: Int,

@@ -6,16 +6,15 @@ import sk.ainet.lang.tensor.storage.MemoryDomain
  * The rules a planner applies for a class of device (SKEEP-003 §8 item 1, decision #11; M2-F6).
  *
  * A 2 GB phone and a workstation do not want the same defaults, and the difference is not a matter
- * of taste: on the phone the reserve is large relative to the budget, weights *must* be mapped, the
- * KV cache has to shrink before the model does, and a dispatcher-inserted dequantization is a bug
+ * of taste: on the phone the reserve is large relative to the budget, weights *must* be mapped, a
+ * cheaper variant of the model's run-time state is taken before the model has to shrink, and a
+ * dispatcher-inserted dequantization is a bug
  * rather than a slow path. A profile makes those rules explicit and testable instead of leaving
  * them as folklore in whoever configures the loader.
  *
  * @property reserveBytes what the OS and the rest of the app need; the budget is `available − this`
- * @property prefillChunk tokens per prefill step — the width the forward slab is pre-sized for
- * @property kvMode the KV format a comfortable plan uses
- * @property kvAutoQuantizeAbove switch KV to [KvCacheMode.TURBOQUANT_4] when the plan needs more
- *   than this fraction of the budget (`1.0` disables the rule)
+ * @property cheaperVariantAbove take the variant [RuntimeCostModel.cheaper] offers when the plan
+ *   needs more than this fraction of the budget (`1.0` disables the rule)
  * @property offHeapThresholdBytes allocations of at least this many bytes belong off the heap
  * @property dequantWarnFraction dispatcher-inserted dequantization above this share of the bytes a
  *   decode step reads is worth a warning — it means a kernel is missing for the format on disk
@@ -25,9 +24,7 @@ import sk.ainet.lang.tensor.storage.MemoryDomain
 public data class PlannerProfile(
     val name: String,
     val reserveBytes: Long,
-    val prefillChunk: Int = PlanInput.DEFAULT_PREFILL_CHUNK,
-    val kvMode: KvCacheMode = KvCacheMode.BF16,
-    val kvAutoQuantizeAbove: Double = 1.0,
+    val cheaperVariantAbove: Double = 1.0,
     val offHeapThresholdBytes: Long = OFF_HEAP_THRESHOLD,
     val dequantWarnFraction: Double = 0.05,
     val strict: Boolean = false,
@@ -42,8 +39,7 @@ public data class PlannerProfile(
 ) {
     init {
         require(reserveBytes >= 0) { "reserveBytes must be >= 0" }
-        require(prefillChunk > 0) { "prefillChunk must be > 0" }
-        require(kvAutoQuantizeAbove > 0.0) { "kvAutoQuantizeAbove must be > 0" }
+        require(cheaperVariantAbove > 0.0) { "cheaperVariantAbove must be > 0" }
         require(offHeapThresholdBytes > 0) { "offHeapThresholdBytes must be > 0" }
     }
 
@@ -58,37 +54,25 @@ public data class PlannerProfile(
     /**
      * Plan [input] under this profile against [availableBytes].
      *
-     * The profile's prefill chunk and KV mode replace whatever the input carried, and if the
-     * resulting plan needs more than [kvAutoQuantizeAbove] of the budget, the KV cache is
-     * re-planned as TurboQuant-4 *before* anything else is suggested — quantizing the cache is the
-     * cheapest thing to give up, and doing it automatically is the difference between a model that
-     * loads and a error message on a phone.
+     * If the plan needs more than [cheaperVariantAbove] of the budget and the input's cost model
+     * offers a cheaper variant, the plan is made with that variant *before* anything else is
+     * suggested. What the variant is, a compressed cache for example, is the cost model's
+     * knowledge; the profile only decides when to take it.
      */
     public fun plan(input: PlanInput, availableBytes: Long): ProfiledPlan {
         val budget = budget(availableBytes)
-        val base = MemoryPlans.plan(input.copy(prefillChunk = prefillChunk, kvMode = kvMode), budget)
+        val base = MemoryPlans.plan(input, budget)
         val notes = ArrayList<String>()
         var plan = base
-        // Budget pressure comes from what is charged against the budget — mapped weights page
-        // against device RAM, not the heap (#1189), so they must not trigger KV quantization.
+        // Budget pressure comes from what is charged against the budget: mapped weights page
+        // against device RAM, not the heap (#1189), so they must not trigger the switch.
         val share = if (budget.bytes > 0) base.budgetedBytes.toDouble() / budget.bytes else Double.MAX_VALUE
-        if (input.runtime != null) {
-            // The cost model says what is cheaper; the profile only decides when to take it.
-            val cheaper = if (share > kvAutoQuantizeAbove) base.cheaperPlan() else null
-            if (cheaper != null && cheaper.second.budgetedBytes < base.budgetedBytes) {
-                plan = cheaper.second
-                notes += "switched to ${cheaper.first.label}: the plan needed " +
-                    "${percent(share)} of the budget (over ${percent(kvAutoQuantizeAbove)}), saving " +
-                    MemoryPlans.formatBytes(base.budgetedBytes - cheaper.second.budgetedBytes)
-            }
-        } else if (kvMode != KvCacheMode.TURBOQUANT_4 && share > kvAutoQuantizeAbove) {
-            val quantized = MemoryPlans.plan(base.input.copy(kvMode = KvCacheMode.TURBOQUANT_4), budget)
-            if (quantized.budgetedBytes < base.budgetedBytes) {
-                plan = quantized
-                notes += "KV cache switched to ${KvCacheMode.TURBOQUANT_4.label}: the plan needed " +
-                    "${percent(share)} of the budget (over ${percent(kvAutoQuantizeAbove)}), saving " +
-                    MemoryPlans.formatBytes(base.kvBytes - quantized.kvBytes)
-            }
+        val cheaper = if (share > cheaperVariantAbove) base.cheaperPlan() else null
+        if (cheaper != null && cheaper.second.budgetedBytes < base.budgetedBytes) {
+            plan = cheaper.second
+            notes += "switched to ${cheaper.first.label}: the plan needed " +
+                "${percent(share)} of the budget (over ${percent(cheaperVariantAbove)}), saving " +
+                MemoryPlans.formatBytes(base.budgetedBytes - cheaper.second.budgetedBytes)
         }
         if (weightsMapped) notes += "weights are counted resident and mapped — off the managed heap"
         return ProfiledPlan(this, plan, notes)
@@ -120,8 +104,8 @@ public data class PlannerProfile(
         public const val OFF_HEAP_THRESHOLD: Long = 256L * 1024
 
         /**
-         * A 2 GB-class phone: 700 MB reserved for the OS and the app, weights mapped, KV
-         * automatically quantized once the plan passes 80 % of the budget, and dequantization
+         * A 2 GB-class phone: 700 MB reserved for the OS and the app, weights mapped, the cost
+         * model's cheaper variant taken once the plan passes 80 % of the budget, and dequantization
          * treated as the defect it is — [strict], so a missing kernel fails rather than quietly
          * costing several times the weight's size. The default on Android.
          *
@@ -130,9 +114,7 @@ public data class PlannerProfile(
         public val MOBILE_2GB: PlannerProfile = PlannerProfile(
             name = "mobile-2gb",
             reserveBytes = Budget.RESERVE_ANDROID_JVM,
-            prefillChunk = PlanInput.DEFAULT_PREFILL_CHUNK,
-            kvMode = KvCacheMode.BF16,
-            kvAutoQuantizeAbove = 0.80,
+            cheaperVariantAbove = 0.80,
             weightsMapped = true,
             // This profile has always *said* dequantization is "the defect it is"; the flag said
             // otherwise. On a 2 GB board a missing kernel is not a slow path to take quietly — it
@@ -145,18 +127,18 @@ public data class PlannerProfile(
          * An embedded device with limited memory and compute (#1169): the number the caller passes
          * as available bytes IS the usable RAM — already net of what the OS holds — so
          * [reserveBytes] is deliberately **zero and must stay zero**; adding a reserve here would
-         * double-count what the caller already subtracted. Weights are counted mapped, the KV
-         * cache auto-quantizes past 80 % of the budget, and the profile is not strict: this
+         * double-count what the caller already subtracted. Weights are counted mapped, the
+         * cost model's cheaper variant is taken past 80 % of the budget, and the profile is not strict: this
          * profile's job is a pre-flight verdict, not a refusal.
          */
         public val EDGE: PlannerProfile = PlannerProfile(
             name = "edge",
             reserveBytes = 0,
-            kvAutoQuantizeAbove = 0.80,
+            cheaperVariantAbove = 0.80,
             weightsMapped = true,
         )
 
-        /** A desktop or server JVM: the same reserve, no automatic KV quantization, heap staging. */
+        /** A desktop or server JVM: the same reserve, no automatic switch to a cheaper variant, heap staging. */
         public val DESKTOP: PlannerProfile = PlannerProfile(
             name = "desktop",
             reserveBytes = Budget.RESERVE_ANDROID_JVM,
@@ -172,8 +154,8 @@ public data class PlannerProfile(
          * A browser tab (Kotlin/Wasm or Kotlin/JS): what the page, the JavaScript heap and the
          * Kotlin runtime need is reserved ([Budget.RESERVE_BROWSER]), dense checkpoints are
          * quantized to `Q8_0` at load — a Hugging Face FP32 checkpoint is held in a quarter of its
-         * bytes and served by the packed SIMD128 kernels — and the KV cache auto-quantizes past 80 %
-         * of the budget. Weights are never mapped: there is no file to map, a model arrives through
+         * bytes and served by the packed SIMD128 kernels — and the cost model's cheaper variant is
+         * taken past 80 % of the budget. Weights are never mapped: there is no file to map, a model arrives through
          * a `Blob` or a fetch. Off-heap allocations ([domainFor]) go to the kernel sidecar's linear
          * memory when `WasmSimd.install()` has bound it, else to the heap.
          *
@@ -184,7 +166,7 @@ public data class PlannerProfile(
         public val BROWSER: PlannerProfile = PlannerProfile(
             name = "browser",
             reserveBytes = Budget.RESERVE_BROWSER,
-            kvAutoQuantizeAbove = 0.80,
+            cheaperVariantAbove = 0.80,
             quantizeDenseTo = sk.ainet.lang.tensor.storage.TensorEncoding.Q8_0,
         )
 
@@ -251,9 +233,8 @@ public data class ProfiledPlan(
     public fun render(): String = buildString {
         append("profile ").append(profile.name)
         append(" · reserve ").append(MemoryPlans.formatBytes(profile.reserveBytes))
-        append(" · prefill ").append(profile.prefillChunk)
         append(" · off-heap ≥ ").append(MemoryPlans.formatBytes(profile.offHeapThresholdBytes))
-        if (profile.kvAutoQuantizeAbove < 1.0) append(" · KV auto-quantize over ").append(percent(profile.kvAutoQuantizeAbove))
+        if (profile.cheaperVariantAbove < 1.0) append(" · cheaper variant over ").append(percent(profile.cheaperVariantAbove))
         if (profile.strict) append(" · strict")
         append('\n')
         for (n in notes) append("  note: ").append(n).append('\n')

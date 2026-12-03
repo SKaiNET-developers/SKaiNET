@@ -132,7 +132,22 @@ class AndroidGgufLoadingHostTest {
             )
             val profiled = AndroidGguf.profiledPlan(f.absolutePath, ctx = 512, device = phone)
             assertEquals(PlannerProfile.MOBILE_2GB, profiled.profile, "Android plans as a 2 GB phone (#1039)")
-            assertEquals(256, profiled.plan.input.prefillChunk)
+            assertEquals(0L, profiled.plan.modelScopeBytes, "without a cost model the plan is weights and headroom")
+
+            // the architecture library's cost model, built from the open header, is planned too
+            val withCosts = AndroidGguf.profiledPlan(
+                f.absolutePath, ctx = 512, device = phone,
+                runtime = {
+                    object : sk.ainet.lang.memory.plan.RuntimeCostModel {
+                        override fun costs(ctx: Int) = listOf(
+                            sk.ainet.lang.memory.plan.RuntimeCost(
+                                "cache", "ctx $ctx", 1024L * ctx, sk.ainet.lang.memory.plan.CostScope.MODEL,
+                            ),
+                        )
+                    }
+                },
+            )
+            assertEquals(1024L * 512, withCosts.plan.modelScopeBytes)
             assertTrue(profiled.render().contains("profile mobile-2gb"), profiled.render())
             profiled.requireFits(phone)
 

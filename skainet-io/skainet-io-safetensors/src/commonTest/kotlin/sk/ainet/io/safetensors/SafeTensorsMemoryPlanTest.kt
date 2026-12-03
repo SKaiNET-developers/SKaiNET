@@ -44,7 +44,7 @@ class SafeTensorsMemoryPlanTest {
         val reader = StreamingSafeTensorsReader.open(ByteSource(file(json, 144)))
         val input = reader.planInput(modelName = "test.safetensors")
         assertEquals(2, input.weights.size)
-        assertNull(input.geometry, "safetensors carries no architecture metadata")
+        assertNull(input.runtime, "without a cost model the plan is weights only")
         assertEquals("safetensors", input.architecture)
         val w = input.weights.first { it.name == "w" }
         assertEquals(32L, w.elementCount)

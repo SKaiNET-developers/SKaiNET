@@ -20,8 +20,7 @@ import sk.ainet.lang.types.Int8
  * records names, dims, dtypes and byte counts (including `external_data` lengths for >2 GB
  * models) without materializing any tensor (#1169).
  *
- * ONNX carries no transformer-geometry metadata, so [PlanInput.geometry] is `null`. Without
- * [runtime] the plan is weights-only; a caller that knows the architecture passes its
+ * Without [runtime] the plan is weights-only; a caller that knows the architecture passes its
  * [RuntimeCostModel] and gets the model's other costs planned too.
  */
 public fun StreamingOnnxReader.planInput(
@@ -42,7 +41,6 @@ public fun StreamingOnnxReader.planInput(
         modelName = modelName,
         architecture = "onnx",
         weights = weights,
-        geometry = null,
         ctx = ctx,
         runtime = runtime,
     )

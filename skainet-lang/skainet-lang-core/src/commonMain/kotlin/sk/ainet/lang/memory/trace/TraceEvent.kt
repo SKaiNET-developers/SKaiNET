@@ -102,14 +102,16 @@ public sealed interface TraceEvent {
         val model: String,
         val ctx: Int,
         val weightsBytes: Long,
-        val kvBytes: Long,
-        val forwardBytes: Long,
+        /** Held while the model is loaded, besides the weights (`MemoryPlan.modelScopeBytes`). */
+        val modelScopeBytes: Long,
+        /** Needed during one forward pass (`MemoryPlan.stepScopeBytes`). */
+        val stepScopeBytes: Long,
         val headroomBytes: Long,
         val budgetBytes: Long? = null,
         val fits: Boolean? = null,
         override val timeNanos: Long = TraceClock.nowNanos(),
     ) : TraceEvent {
-        val totalBytes: Long get() = weightsBytes + kvBytes + forwardBytes + headroomBytes
+        val totalBytes: Long get() = weightsBytes + modelScopeBytes + stepScopeBytes + headroomBytes
     }
 }
 

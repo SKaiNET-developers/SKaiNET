@@ -80,8 +80,8 @@ public data class PlanVsActual(
     val tolerance: Double = DEFAULT_TOLERANCE,
 ) {
     val lines: List<PlanVsActualLine> = listOf(
-        PlanVsActualLine("weights (model scope)", plan.weightsBytes + plan.kvBytes, actual.peakModelBytes),
-        PlanVsActualLine("forward slab", plan.forwardBytes, actual.peakForwardBytes),
+        PlanVsActualLine("weights (model scope)", plan.weightsBytes + plan.modelScopeBytes, actual.peakModelBytes),
+        PlanVsActualLine("forward slab", plan.stepScopeBytes, actual.peakForwardBytes),
     )
 
     /** Lines that drifted beyond [tolerance]. */
