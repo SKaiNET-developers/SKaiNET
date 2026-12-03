@@ -2,8 +2,6 @@ package sk.ainet.io.gguf
 
 import sk.ainet.model.NameMap
 import sk.ainet.lang.memory.Format
-import sk.ainet.lang.memory.plan.KvCacheMode
-import sk.ainet.lang.memory.plan.ModelGeometry
 import sk.ainet.lang.memory.plan.PlanInput
 import sk.ainet.lang.memory.plan.PlanTensor
 import sk.ainet.lang.memory.plan.RuntimeCostModel
@@ -19,18 +17,18 @@ import sk.ainet.lang.types.Int64
 import sk.ainet.lang.types.Int8
 
 /**
- * Build a [PlanInput] from a GGUF **header only** — tensor names, shapes and types plus the
- * architecture metadata keys; no tensor bytes are read (PRD M0-F1). [ctx] defaults to the trained
- * context length of the model when the header has one. [nameMap] gives each planned tensor its
- * [sk.ainet.lang.tensor.TensorId]; pass `nameMap(registry)` of the architecture library in use.
- * Without it the plan is the same and the tensors carry their checkpoint names only.
- * [runtime] is the architecture library's own account of what the model costs besides its
- * weights; when given it replaces the engine's estimate from the header's geometry and [kvMode].
+ * Build a [PlanInput] from a GGUF **header only**: tensor names, shapes and types; no tensor bytes
+ * are read (PRD M0-F1). [ctx] defaults to the header's `<arch>.context_length`, or 2048 when the
+ * header has none. [nameMap] gives each planned tensor its [sk.ainet.lang.tensor.TensorId]; pass
+ * `nameMap(registry)` of the architecture library in use. Without it the plan is the same and the
+ * tensors carry their checkpoint names only.
+ *
+ * [runtime] is the architecture library's account of what the model costs besides its weights
+ * (caches, activations). The engine has no estimate of its own: without [runtime] the plan is
+ * weights and heap headroom.
  */
 public fun StreamingGGUFReader.planInput(
     ctx: Int? = null,
-    prefillChunk: Int = PlanInput.DEFAULT_PREFILL_CHUNK,
-    kvMode: KvCacheMode = KvCacheMode.BF16,
     nameMap: NameMap? = null,
     /**
      * The [sk.ainet.lang.memory.plan.WeightForm] the load will use, per tensor name — the same
@@ -43,7 +41,6 @@ public fun StreamingGGUFReader.planInput(
 ): PlanInput {
     val arch = fields["general.architecture"] as? String ?: "unknown"
     val name = fields["general.name"] as? String ?: arch
-    val geometry = ggufGeometry(arch)
     val weights = tensors.map { t ->
         val format = ggufFormat(t.tensorType, t.nBytes)
         PlanTensor(
@@ -55,24 +52,8 @@ public fun StreamingGGUFReader.planInput(
             form = formFor(t.name),
         )
     }
-    val ctxUsed = ctx ?: geometry?.trainedContextLength ?: 2048
-    return PlanInput(name, arch, weights, geometry, ctxUsed, prefillChunk, kvMode, runtime)
-}
-
-/** Architecture metadata (`<arch>.block_count`, `<arch>.attention.head_count`, …) as a [ModelGeometry], or `null` if the header lacks it. */
-public fun StreamingGGUFReader.ggufGeometry(architecture: String? = fields["general.architecture"] as? String): ModelGeometry? {
-    val arch = architecture ?: return null
-    fun int(key: String): Int? = (fields["$arch.$key"] as? Number)?.toInt() ?: (fields["$arch.$key"] as? UInt)?.toInt()
-    val layers = int("block_count") ?: return null
-    val emb = int("embedding_length") ?: return null
-    val heads = int("attention.head_count") ?: return null
-    val kvHeads = int("attention.head_count_kv") ?: heads
-    val headDim = int("attention.key_length") ?: (emb / heads)
-    val valueDim = int("attention.value_length") ?: headDim
-    val ffn = int("feed_forward_length") ?: (4 * emb)
-    val vocab = int("vocab_size") ?: (fields["tokenizer.ggml.tokens"] as? List<*>)?.size
-        ?: tensors.firstOrNull { it.name == "token_embd.weight" }?.shape?.lastOrNull()?.toInt() ?: 0
-    return ModelGeometry(layers, heads, kvHeads, headDim, valueDim, emb, ffn, vocab, int("context_length"))
+    val headerCtx = (fields["$arch.context_length"] as? Number)?.toInt() ?: (fields["$arch.context_length"] as? UInt)?.toInt()
+    return PlanInput(name, arch, weights, ctx ?: headerCtx ?: 2048, runtime)
 }
 
 /** `Format` of a GGUF tensor type: quantized types are logically FP32 with their block encoding. */

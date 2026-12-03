@@ -2,6 +2,52 @@
 
 ## [Unreleased]
 
+### Removed
+
+- **The memory planner's own transformer estimate is removed.** The engine prices weights; what a model allocates
+  besides them is supplied by the architecture library as a `RuntimeCostModel` (added in 0.67.0). Removed from
+  `skainet-lang-core`: `ModelGeometry`, `KvCacheMode`, `kvBytesFor`, `MemoryPlans.kvElements`,
+  `MemoryPlans.forwardBytes`, `PlanInput.geometry`, `PlanInput.kvMode`, `PlanInput.prefillChunk`,
+  `PlanInput.DEFAULT_PREFILL_CHUNK`, `MemoryPlan.kvBytes`, `MemoryPlan.kvBytesAlternate`,
+  `MemoryPlan.forwardBytes`, `PlannerProfile.kvMode` and `PlannerProfile.prefillChunk`. Removed from
+  `skainet-io-gguf`: `StreamingGGUFReader.ggufGeometry()` and the `prefillChunk` and `kvMode` parameters of
+  `planInput`. The removal is direct, without a deprecation release. SKEEP-003 is amended.
+
+  **A plan built without a cost model is now weights and heap headroom**, for GGUF as for safetensors and ONNX.
+  Until now a GGUF plan added the engine's estimate of a KV cache and a forward slab; that estimate did not match
+  what SKaiNET-transformers allocates.
+
+  Migration:
+
+  - with SKaiNET-transformers (0.67.0 or later): `reader.planInput(ctx, runtime = reader.decoderMemoryCost())`, or
+    `metadata.memoryCost()` for Gemma;
+  - without it: implement `RuntimeCostModel` for your architecture and pass it as `runtime`;
+  - `plan.kvBytes` is `plan.modelScopeBytes`, `plan.forwardBytes` is `plan.stepScopeBytes`.
+- `skainet-plan` loses `--kv` and `--prefill-chunk` and plans weights only; it prints a line that says so. A plan
+  that includes a model's caches comes from the tool of the architecture library.
+
+### Changed
+
+- **`PlannerProfile.kvAutoQuantizeAbove` is `cheaperVariantAbove`.** It is the share of the budget above which a
+  profile takes the variant the cost model offers through `cheaper()`. A profile no longer names a cache format,
+  and a plan without a cost model is never switched. The profile report prints "cheaper variant over 80.0%".
+- **`MemoryPlan` stores `modelScopeBytes` and `stepScopeBytes`** as constructor properties, in the place of
+  `kvBytes`, `kvBytesAlternate` and `forwardBytes`.
+- **`TraceEvent.Plan` carries `modelScopeBytes` and `stepScopeBytes`** instead of `kvBytes` and `forwardBytes`, and
+  the Perfetto export writes the plan's arguments as `model_scope` and `step_scope` instead of `kv` and `forward`.
+  A consumer of exported traces that reads the old keys has to follow.
+- **A plan suggests a shorter context only when it saves memory.** The `--ctx N` suggestion is priced through the
+  cost model and left out when the saving is zero, as it is for a plan without one.
+- `StreamingGGUFReader.planInput` takes its default context from the header's `<arch>.context_length`, as before,
+  and reads no other architecture key. The plan header no longer prints "N layers".
+
+### Added
+
+- **The loading helpers take the architecture library's cost model.** `ResolvedGguf.resolve`, `AndroidGguf.plan`,
+  `AndroidGguf.fits` and `AndroidGguf.profiledPlan` open the file themselves, so they take a factory,
+  `runtime = { reader -> ... }`, that builds the `RuntimeCostModel` from the open header. The default plans weights
+  only.
+
 ## [0.67.0] - 2026-12-03
 
 Headline: **the engine is neutral about model architecture.** The KV cache family and the built-in model families

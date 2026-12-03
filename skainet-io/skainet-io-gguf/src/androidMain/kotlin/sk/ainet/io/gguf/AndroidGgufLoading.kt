@@ -13,6 +13,7 @@ import sk.ainet.lang.memory.plan.MemoryPlan
 import sk.ainet.lang.memory.plan.MemoryPlans
 import sk.ainet.lang.memory.plan.PlannerProfile
 import sk.ainet.lang.memory.plan.ProfiledPlan
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.memory.plan.fitOn
 import sk.ainet.model.ModelFamilyRegistry
 
@@ -74,16 +75,19 @@ public object AndroidGguf {
      *
      * @param registry the family registry of the architecture library in use; its name map gives
      *   the planned weights their `TensorId`s. Empty by default: same numbers, checkpoint names only.
+     * @param runtime the architecture library's cost model for this checkpoint (caches,
+     *   activations), built from the open header. Without it the plan is weights and headroom only
      */
     public fun plan(
         filePath: String,
         ctx: Int,
         budget: Budget? = null,
         registry: ModelFamilyRegistry = ModelFamilyRegistry.empty,
+        runtime: (StreamingGGUFReader) -> RuntimeCostModel? = { null },
     ): MemoryPlan =
         openSource(filePath).use { source ->
             val reader = StreamingGGUFReader.open(source)
-            MemoryPlans.plan(reader.planInput(ctx, nameMap = reader.nameMap(registry)), budget)
+            MemoryPlans.plan(reader.planInput(ctx, nameMap = reader.nameMap(registry), runtime = runtime(reader)), budget)
         }
 
     private fun openSource(filePath: String): RandomAccessSource =
@@ -95,17 +99,28 @@ public object AndroidGguf {
      * managed heap and physical RAM — before a byte of payload is read.
      *
      * @param weightsMapped whether the load maps the file (`WeightResidency.MAPPED`, what [loader] does)
+     * @param runtime the architecture library's cost model, as in [plan]
      */
-    public fun fits(context: Context, filePath: String, ctx: Int, weightsMapped: Boolean = true): DeviceFit =
-        fits(deviceMemory(context), filePath, ctx, weightsMapped)
+    public fun fits(
+        context: Context,
+        filePath: String,
+        ctx: Int,
+        weightsMapped: Boolean = true,
+        runtime: (StreamingGGUFReader) -> RuntimeCostModel? = { null },
+    ): DeviceFit = fits(deviceMemory(context), filePath, ctx, weightsMapped, runtime)
 
     /** [fits] against an explicit [DeviceMemory] — the form a test or a simulation uses. */
-    public fun fits(device: DeviceMemory, filePath: String, ctx: Int, weightsMapped: Boolean = true): DeviceFit =
-        plan(filePath, ctx).fitOn(device, weightsMapped)
+    public fun fits(
+        device: DeviceMemory,
+        filePath: String,
+        ctx: Int,
+        weightsMapped: Boolean = true,
+        runtime: (StreamingGGUFReader) -> RuntimeCostModel? = { null },
+    ): DeviceFit = plan(filePath, ctx, runtime = runtime).fitOn(device, weightsMapped)
 
     /**
      * The plan under a device profile (#1039): [PlannerProfile.MOBILE_2GB] by default on Android —
-     * 700 MB reserved, weights mapped, the KV cache quantized automatically once the plan passes
+     * 700 MB reserved, weights mapped, the cost model's cheaper variant taken once the plan passes
      * 80 % of the budget — with every decision it made recorded in the result.
      *
      * `profiledPlan(...).requireFits(device)` is the refusal that happens *before* a byte is
@@ -117,9 +132,13 @@ public object AndroidGguf {
         device: DeviceMemory,
         profile: PlannerProfile = PlannerProfile.MOBILE_2GB,
         registry: ModelFamilyRegistry = ModelFamilyRegistry.empty,
+        runtime: (StreamingGGUFReader) -> RuntimeCostModel? = { null },
     ): ProfiledPlan = openSource(filePath).use { source ->
         val reader = StreamingGGUFReader.open(source)
-        profile.plan(reader.planInput(ctx, nameMap = reader.nameMap(registry)), device.availableRamBytes)
+        profile.plan(
+            reader.planInput(ctx, nameMap = reader.nameMap(registry), runtime = runtime(reader)),
+            device.availableRamBytes,
+        )
     }
 
     /** [profiledPlan] reading this device's memory itself. */
@@ -128,5 +147,6 @@ public object AndroidGguf {
         filePath: String,
         ctx: Int,
         profile: PlannerProfile = PlannerProfile.MOBILE_2GB,
-    ): ProfiledPlan = profiledPlan(filePath, ctx, deviceMemory(context), profile)
+        runtime: (StreamingGGUFReader) -> RuntimeCostModel? = { null },
+    ): ProfiledPlan = profiledPlan(filePath, ctx, deviceMemory(context), profile, runtime = runtime)
 }

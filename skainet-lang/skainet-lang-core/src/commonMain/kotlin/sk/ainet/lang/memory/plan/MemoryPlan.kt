@@ -3,7 +3,6 @@ package sk.ainet.lang.memory.plan
 import sk.ainet.lang.memory.AllocationSpec
 import sk.ainet.lang.memory.Format
 import sk.ainet.lang.tensor.TensorId
-import sk.ainet.lang.tensor.storage.TensorEncoding
 
 /**
  * One weight tensor as the planner sees it — shape and format only, never bytes (SKEEP-003 §8 item 1,
@@ -51,80 +50,30 @@ public data class PlanTensor(
     ): AllocationSpec = AllocationResolver.resolve(this, profile, platform)
 }
 
-/** The transformer geometry the KV-cache and forward-slab estimates need (from the GGUF header). */
-public data class ModelGeometry(
-    val layers: Int,
-    val heads: Int,
-    val kvHeads: Int,
-    /** Per-head key width (`attention.key_length`, = embedding / heads when absent). */
-    val headDim: Int,
-    /** Per-head value width (`attention.value_length`, = [headDim] when absent). */
-    val valueDim: Int = headDim,
-    val embeddingLength: Int,
-    /** Feed-forward width (`feed_forward_length`); 4 × embedding when absent. */
-    val feedForwardLength: Int = 4 * embeddingLength,
-    val vocabSize: Int,
-    /** The context length the model was trained for, if the header says. */
-    val trainedContextLength: Int? = null,
-)
-
-/** How the KV cache is stored. */
-public enum class KvCacheMode(public val label: String) {
-    /**
-     * 4 bytes per element — a dense float cache. Planning a dense cache as [BF16] understates it
-     * by 2×, which is the kind of drift the plan-vs-actual check exists to catch (#1074).
-     */
-    FP32("fp32"),
-
-    /** 2 bytes per element (bf16/f16) — a narrow-float KV store. */
-    BF16("bf16"),
-    /** TurboQuant 4-bit polar codes, block 128 (decision #11 default when the plan is tight). */
-    TURBOQUANT_4("TurboQuant 4-bit");
-
-    /** Bytes for [elements] cache elements under this mode. */
-    public fun bytes(elements: Long): Long = when (this) {
-        FP32 -> 4L * elements
-        BF16 -> 2L * elements
-        TURBOQUANT_4 -> TensorEncoding.TurboQuantPolar(bitsPerElement = 4, blockSize = 128).physicalBytes(elements) ?: (elements / 2)
-    }
-}
-
-/** What to plan for: the model (header only), the context length and the prefill chunk. */
 /**
- * The KV byte width taken from a store's declared `Format` — what the planner should use instead of
- * guessing a [KvCacheMode] (#1077). A dense FP32 ring reports 4 bytes per element, a bf16 ring 2, a
- * TurboQuant ring its packed width.
+ * What to plan for: the weights of a model (header only), the context length, and what the model
+ * costs besides its weights.
+ *
+ * The engine prices weights. It knows no architecture, so everything else a model allocates comes
+ * from [runtime], supplied by the library that builds the network. Without it the plan is weights
+ * and heap headroom.
  */
-public fun kvBytesFor(format: Format, elements: Long): Long =
-    format.physicalBytes(elements) ?: (format.dtype.sizeInBytes.toLong() * elements)
-
 public data class PlanInput(
     val modelName: String,
     val architecture: String,
     val weights: List<PlanTensor>,
-    val geometry: ModelGeometry?,
+    /** The context length [runtime] is asked to price. */
     val ctx: Int,
-    val prefillChunk: Int = DEFAULT_PREFILL_CHUNK,
-    val kvMode: KvCacheMode = KvCacheMode.BF16,
-    /**
-     * What the model costs besides its weights, from the library that knows the architecture.
-     * When set, the plan takes its non-weight lines from here and ignores [geometry], [kvMode]
-     * and [prefillChunk]. Those three are the engine's own transformer estimate; they stay for
-     * now and will be removed, so new callers pass [runtime].
-     */
+    /** What the model costs besides its weights, or `null` to plan weights and headroom only. */
     val runtime: RuntimeCostModel? = null,
 ) {
-    init { require(ctx > 0) { "ctx must be > 0" }; require(prefillChunk > 0) { "prefillChunk must be > 0" } }
+    init { require(ctx > 0) { "ctx must be > 0" } }
 
     /**
      * Names the checkpoint's name map could not translate — never dropped (M0-F4). When the plan
      * was built without a name map, this is every weight.
      */
     val unmappedWeights: List<String> get() = weights.filter { it.id == null }.map { it.name }
-
-    public companion object {
-        public const val DEFAULT_PREFILL_CHUNK: Int = 256
-    }
 }
 
 /**
@@ -163,18 +112,23 @@ public data class PlanLine(
 public data class Suggestion(val text: String, val savesBytes: Long)
 
 /**
- * The memory plan of a model at a context length: weights (resident), KV cache, forward slab and
+ * The memory plan of a model at a context length: weights, the costs of [PlanInput.runtime] and
  * heap headroom, totalled against a [Budget]. Pure arithmetic over [PlanInput]; nothing is
- * allocated (PRD M0-F1..F3). The estimates are deliberately simple and documented in
- * [MemoryPlans]; milestone M1's plan-vs-actual check calibrates them against real allocations.
+ * allocated (PRD M0-F1..F3). Milestone M1's plan-vs-actual check compares it with real allocations.
  */
 public data class MemoryPlan(
     val input: PlanInput,
     val weightsBytes: Long,
-    val kvBytes: Long,
-    /** KV bytes under the *other* mode, so the table can show both (bf16 vs TurboQuant). */
-    val kvBytesAlternate: Long,
-    val forwardBytes: Long,
+    /**
+     * Bytes held as long as the model is loaded, besides the weights: the sum of the
+     * [CostScope.MODEL] lines of [PlanInput.runtime], zero without a cost model.
+     */
+    val modelScopeBytes: Long,
+    /**
+     * Bytes needed during one forward pass: the sum of the [CostScope.STEP] lines of
+     * [PlanInput.runtime], zero without a cost model.
+     */
+    val stepScopeBytes: Long,
     val headroomBytes: Long,
     val budget: Budget?,
     /**
@@ -189,23 +143,9 @@ public data class MemoryPlan(
      * rather than the [budget]. Zero for a fully heap-staged model — every plan before #1189.
      */
     val weightsMappedBytes: Long = 0L,
-    /** The lines [PlanInput.runtime] returned for this plan; empty when no cost model was given. */
+    /** The lines [PlanInput.runtime] returned for this plan; empty without a cost model. */
     val runtimeCosts: List<RuntimeCost> = emptyList(),
 ) {
-    /**
-     * Bytes held as long as the model is loaded, besides the weights. With a [PlanInput.runtime]
-     * this is the sum of its [CostScope.MODEL] lines, otherwise the engine's KV estimate.
-     * Same number as [kvBytes].
-     */
-    val modelScopeBytes: Long get() = kvBytes
-
-    /**
-     * Bytes needed during one forward pass. With a [PlanInput.runtime] this is the sum of its
-     * [CostScope.STEP] lines, otherwise the engine's forward-slab estimate. Same number as
-     * [forwardBytes].
-     */
-    val stepScopeBytes: Long get() = forwardBytes
-
     /** This plan with the cheaper variant its cost model offers, or `null` when there is none. */
     internal fun cheaperPlan(): Pair<RuntimeCostAlternative, MemoryPlan>? {
         val alternative = input.runtime?.cheaper() ?: return null
@@ -222,7 +162,7 @@ public data class MemoryPlan(
     val weightsHeapBytes: Long get() = weightsBytes - weightsMappedBytes
 
     /** The full footprint — heap sections plus mapped pages. What RSS converges to, not what the heap holds. */
-    val totalBytes: Long get() = weightsBytes + kvBytes + forwardBytes + headroomBytes
+    val totalBytes: Long get() = weightsBytes + modelScopeBytes + stepScopeBytes + headroomBytes
 
     /**
      * What is charged against the [budget]: everything except the mapped weight pages, which the
@@ -230,7 +170,7 @@ public data class MemoryPlan(
      * decode under a 256 MB cap). Equal to [totalBytes] when nothing is mapped.
      */
     val budgetedBytes: Long get() = totalBytes - weightsMappedBytes
-    val residentBytes: Long get() = weightsBytes + kvBytes
+    val residentBytes: Long get() = weightsBytes + modelScopeBytes
 
     /** `true` when a budget is set and the budget-charged total fits; `null` without a budget. */
     val fits: Boolean? get() = budget?.let { budgetedBytes <= it.bytes }
@@ -261,12 +201,7 @@ public data class MemoryPlan(
                     ),
                 )
             }
-            if (input.runtime != null) {
-                for (c in runtimeCosts) add(PlanLine(c.section, c.detail, c.bytes, resident = c.scope == CostScope.MODEL))
-            } else {
-                add(PlanLine("kv cache", input.kvMode.label + " @ ctx ${input.ctx}", kvBytes, resident = true))
-                add(PlanLine("forward", "prefill chunk ${input.prefillChunk}", forwardBytes, resident = false))
-            }
+            for (c in runtimeCosts) add(PlanLine(c.section, c.detail, c.bytes, resident = c.scope == CostScope.MODEL))
             add(PlanLine("heap", "headroom", headroomBytes, resident = false))
         }
 
@@ -275,21 +210,18 @@ public data class MemoryPlan(
         val b = budget ?: return emptyList()
         if (budgetedBytes <= b.bytes) return emptyList()
         val out = ArrayList<Suggestion>()
-        if (input.runtime != null) {
-            cheaperPlan()?.let { (alternative, cheaper) ->
-                val saved = budgetedBytes - cheaper.budgetedBytes
-                if (saved > 0) out += Suggestion(alternative.hint, saved)
-            }
-        } else if (input.kvMode == KvCacheMode.BF16 && kvBytesAlternate < kvBytes) {
-            out += Suggestion("--kv turboquant", kvBytes - kvBytesAlternate)
+        cheaperPlan()?.let { (alternative, cheaper) ->
+            val saved = budgetedBytes - cheaper.budgetedBytes
+            if (saved > 0) out += Suggestion(alternative.hint, saved)
         }
+        // Half the context helps only if the cost model's lines depend on it.
         val halfCtx = (input.ctx / 2).coerceAtLeast(1)
         if (halfCtx < input.ctx) {
-            val half = MemoryPlans.plan(input.copy(ctx = halfCtx), budget)
-            out += Suggestion("--ctx $halfCtx", budgetedBytes - half.budgetedBytes)
+            val saved = budgetedBytes - MemoryPlans.plan(input.copy(ctx = halfCtx), budget).budgetedBytes
+            if (saved > 0) out += Suggestion("--ctx $halfCtx", saved)
         }
         if (formConversionBytes > 0) {
-            // Worth saying first: unlike ctx or KV mode, this cost was not asked for — it is what
+            // Worth saying: unlike the context length, this cost was not asked for — it is what
             // the resolver chose because no kernel on the target could feed the stored encoding.
             out += Suggestion(
                 "a build with kernels for the stored encoding: loading it as-is instead of re-encoding",
@@ -303,15 +235,12 @@ public data class MemoryPlan(
 
     /** The PRD §4.3 table. */
     public fun render(): String = buildString {
-        val g = input.geometry
         append(input.modelName); append(" · "); append(input.architecture)
-        if (g != null) { append(" · "); append(g.layers); append(" layers") }
         append(" · ctx "); append(input.ctx); append('\n')
         for (l in lines) {
             append("  "); append(l.section.padEnd(10)); append(l.detail.padEnd(26)); append(MemoryPlans.formatBytes(l.bytes).padStart(10))
             if (l.mapped) append("   mapped (page cache, evictable — not heap)")
             else if (l.resident) append("   resident")
-            if (input.runtime == null && l.section == "kv cache") append("   (").append(MemoryPlans.formatBytes(kvBytesAlternate)).append(" with ").append(if (input.kvMode == KvCacheMode.TURBOQUANT_4) KvCacheMode.BF16.label else KvCacheMode.TURBOQUANT_4.label).append(')')
             append('\n')
         }
         val budgetLabel = if (weightsMappedBytes > 0L) "total heap" else "total"
@@ -344,19 +273,12 @@ public object MemoryPlans {
     public const val HEAP_HEADROOM_BYTES: Long = 64L * MiB
 
     /**
-     * Build the plan. Estimates:
-     * - weights: sum of the packed byte sizes (they are touched every token, so counted resident) —
+     * Build the plan:
+     * - weights: sum of the packed byte sizes (they are touched every token, so counted resident),
      *   split by [AllocationResolver.servesFromMapping] into heap-charged bytes and mapped bytes,
      *   because a mapped weight pages against device RAM, not the budget (#1189);
-     * - kv cache: `layers × 2 × ctx × kvHeads × (headDim + valueDim)/2 × mode bytes`;
-     * - forward slab for a chunk of `T = min(prefillChunk, ctx)` tokens, FP32:
-     *   `T × (4·emb + 3·ffn + heads·ctx) × 4 B` (residual stream, attention projections, gated FFN
-     *   intermediates, attention scores over the context) plus one `vocab × 4 B` logits row;
+     * - the lines [PlanInput.runtime] returns for [PlanInput.ctx], summed by [CostScope];
      * - heap headroom: [HEAP_HEADROOM_BYTES].
-     *
-     * With a [PlanInput.runtime] the KV and forward estimates above are not used: the cost model's
-     * [CostScope.MODEL] lines take the place of the KV cache and its [CostScope.STEP] lines the
-     * place of the forward slab.
      */
     public fun plan(
         input: PlanInput,
@@ -368,32 +290,18 @@ public object MemoryPlans {
             .filter { AllocationResolver.servesFromMapping(it, platform) }
             .sumOf { it.residentBytes }
         val weightsAsStored = input.weights.sumOf { it.bytes }
-        val runtime = input.runtime
-        if (runtime != null) {
-            val costs = runtime.costs(input.ctx)
-            val model = costs.filter { it.scope == CostScope.MODEL }.sumOf { it.bytes }
-            val step = costs.filter { it.scope == CostScope.STEP }.sumOf { it.bytes }
-            val modelCheaper = runtime.cheaper()?.model?.costs(input.ctx)
-                ?.filter { it.scope == CostScope.MODEL }?.sumOf { it.bytes } ?: model
-            return MemoryPlan(
-                input, weights, model, modelCheaper, step, HEAP_HEADROOM_BYTES, budget, weightsAsStored, weightsMapped, costs,
-            )
-        }
-        val g = input.geometry
-        val kvElements = if (g != null) kvElements(g, input.ctx) else 0L
-        val kv = input.kvMode.bytes(kvElements)
-        val kvAlt = (if (input.kvMode == KvCacheMode.TURBOQUANT_4) KvCacheMode.BF16 else KvCacheMode.TURBOQUANT_4).bytes(kvElements)
-        val forward = if (g != null) forwardBytes(g, input.ctx, input.prefillChunk) else 0L
-        return MemoryPlan(input, weights, kv, kvAlt, forward, HEAP_HEADROOM_BYTES, budget, weightsAsStored, weightsMapped)
-    }
-
-    public fun kvElements(g: ModelGeometry, ctx: Int): Long =
-        g.layers.toLong() * ctx * g.kvHeads * (g.headDim + g.valueDim)
-
-    public fun forwardBytes(g: ModelGeometry, ctx: Int, prefillChunk: Int): Long {
-        val t = minOf(prefillChunk, ctx).toLong()
-        val perToken = 4L * g.embeddingLength + 3L * g.feedForwardLength + g.heads.toLong() * ctx
-        return t * perToken * 4L + g.vocabSize.toLong() * 4L
+        val costs = input.runtime?.costs(input.ctx).orEmpty()
+        return MemoryPlan(
+            input = input,
+            weightsBytes = weights,
+            modelScopeBytes = costs.filter { it.scope == CostScope.MODEL }.sumOf { it.bytes },
+            stepScopeBytes = costs.filter { it.scope == CostScope.STEP }.sumOf { it.bytes },
+            headroomBytes = HEAP_HEADROOM_BYTES,
+            budget = budget,
+            weightsAsStoredBytes = weightsAsStored,
+            weightsMappedBytes = weightsMapped,
+            runtimeCosts = costs,
+        )
     }
 
     public fun formatBytes(bytes: Long): String = when {

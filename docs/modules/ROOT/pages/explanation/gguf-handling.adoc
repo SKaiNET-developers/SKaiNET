@@ -75,12 +75,13 @@ Three things are worth knowing about this level:
   back with `isUnknownType = true` and its raw id preserved, and its byte count is inferred from
   the next tensor's offset. You can inspect any file, including one newer than your SKaiNET.
 * **Typed views exist when you want them.** `GgufModelMetadata.from(reader)` extracts the common
-  `general.*` and `tokenizer.ggml.*` fields into properties; `reader.ggufGeometry()` reads the
-  per-architecture keys (`<arch>.block_count`, `.embedding_length`, `.attention.head_count`, …)
-  into a `ModelGeometry`.
+  `general.*` and `tokenizer.ggml.*` fields into properties. The per-architecture keys
+  (`<arch>.block_count`, `.embedding_length`, `.attention.head_count`, …) are in `reader.fields`;
+  what they mean is the knowledge of the architecture library that builds the network.
 * **Memory planning happens here too.** `reader.planInput(...)` builds the input for
   xref:how-to/plan-model-memory.adoc[the memory planner] from the header alone — per-tensor
-  formats and byte counts, geometry and KV-cache mode, with no tensor bytes read.
+  formats and byte counts, with no tensor bytes read. What the model costs besides its weights is
+  passed in by the architecture library as a `RuntimeCostModel`.
 
 == Streamed loading
 

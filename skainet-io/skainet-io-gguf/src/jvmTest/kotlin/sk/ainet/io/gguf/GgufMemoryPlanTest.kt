@@ -4,6 +4,8 @@ import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.Budget
 import sk.ainet.lang.memory.plan.CostScope
 import sk.ainet.lang.memory.plan.MemoryPlans
+import sk.ainet.lang.memory.plan.PlannerProfile
+import sk.ainet.lang.memory.plan.KernelCapabilities
 import sk.ainet.lang.memory.plan.RuntimeCost
 import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.tensor.storage.TensorEncoding
@@ -11,7 +13,6 @@ import sk.ainet.lang.types.FP32
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -28,7 +29,7 @@ class GgufMemoryPlanTest {
             val reader = StreamingGGUFReader.open(src)
             val input = reader.planInput(ctx = 256)
             assertEquals("test", input.architecture)
-            assertNull(input.geometry) // synthetic header carries no architecture geometry
+            assertNull(input.runtime) // the engine has no estimate of its own besides the weights
             assertEquals(3, input.weights.size)
             val byName = input.weights.associateBy { it.name }
             assertEquals(FP32, byName["w.q4k"]!!.format.dtype); assertEquals(TensorEncoding.Q4_K, byName["w.q4k"]!!.format.encoding)
@@ -59,6 +60,35 @@ class GgufMemoryPlanTest {
     }
 
     @Test
+    fun withoutAContextLengthInTheHeaderThePlanUsesTheDefault() {
+        val file = SyntheticGguf.write(SyntheticGguf.tensor("w.f32", GGMLQuantizationType.F32, 10))
+        JvmRandomAccessSource.open(file).use { src ->
+            assertEquals(2048, StreamingGGUFReader.open(src).planInput().ctx)
+        }
+    }
+
+    @Test
+    fun theResolvedLoadPlansTheCostModelBuiltFromTheHeader() {
+        val file = SyntheticGguf.write(SyntheticGguf.tensor("w.f32", GGMLQuantizationType.F32, 10))
+        var architectureSeen: String? = null
+        val resolution = ResolvedGguf.resolve(
+            sourceProvider = { JvmRandomAccessSource.open(file) },
+            profile = PlannerProfile.DESKTOP,
+            capabilities = KernelCapabilities.EVERYTHING,
+            ctx = 128,
+            runtime = { reader ->
+                architectureSeen = reader.fields["general.architecture"] as? String
+                object : RuntimeCostModel {
+                    override fun costs(ctx: Int): List<RuntimeCost> =
+                        listOf(RuntimeCost("cache", "dense @ ctx $ctx", 16L * ctx, CostScope.MODEL))
+                }
+            },
+        )
+        assertEquals("test", architectureSeen)
+        assertEquals(16L * 128, resolution.profiledPlan(4096L shl 20).plan.modelScopeBytes)
+    }
+
+    @Test
     fun ggufFormatMapping() {
         assertEquals(TensorEncoding.Q6_K, ggufFormat(GGMLQuantizationType.Q6_K, 0).encoding)
         assertEquals(FP32, ggufFormat(GGMLQuantizationType.Q6_K, 0).dtype)
@@ -82,8 +112,8 @@ class GgufMemoryPlanTest {
         JvmRandomAccessSource.open(f).use { src ->
             val reader = StreamingGGUFReader.open(src)
             val input = reader.planInput(ctx = 2048)
-            val g = assertNotNull(input.geometry)
-            assertEquals(24, g.layers); assertEquals(896, g.embeddingLength); assertEquals(14, g.heads); assertEquals(2, g.kvHeads)
+            assertEquals("qwen2", input.architecture)
+            assertEquals(2048, input.ctx)
             assertEquals(input.weights.size, input.unmappedWeights.size, "no name map was passed")
             val plan = MemoryPlans.plan(input, Budget.of(1300L shl 20))
             // Q8_0 0.5B: weights ≈ file size (header excluded), within 2 %

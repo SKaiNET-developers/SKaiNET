@@ -8,7 +8,7 @@ public fun MemoryPlan.emit(sink: TraceSink) {
     sink.emit(
         TraceEvent.Plan(
             model = input.modelName, ctx = input.ctx,
-            weightsBytes = weightsBytes, kvBytes = kvBytes, forwardBytes = forwardBytes, headroomBytes = headroomBytes,
+            weightsBytes = weightsBytes, modelScopeBytes = modelScopeBytes, stepScopeBytes = stepScopeBytes, headroomBytes = headroomBytes,
             budgetBytes = budget?.bytes, fits = fits,
         ),
     )

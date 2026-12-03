@@ -100,7 +100,7 @@ class TraceSinkTest {
     @Test
     fun memoryPlanEmitsAPlanEvent() {
         val f = Format(FP32, TensorEncoding.Q4_K)
-        val input = PlanInput("m", "llama", listOf(PlanTensor("w", TensorId.parse("model.w"), f, 256, 144)), null, 512)
+        val input = PlanInput("m", "llama", listOf(PlanTensor("w", TensorId.parse("model.w"), f, 256, 144)), 512)
         val plan = MemoryPlans.plan(input, Budget.of(1L shl 30))
         val sink = RecordingTraceSink()
         plan.emit(sink)

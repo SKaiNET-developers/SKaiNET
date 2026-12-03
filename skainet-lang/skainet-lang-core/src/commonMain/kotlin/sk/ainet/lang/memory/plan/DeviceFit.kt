@@ -102,7 +102,7 @@ public data class DeviceFit(
 /**
  * Check [plan] against [device]'s two pools (SKEEP-002, M2-A5).
  *
- * The managed heap carries the KV cache, the forward slab and the plan's heap headroom — plus the
+ * The managed heap carries the model-scope and step-scope costs and the plan's heap headroom — plus the
  * weights when they are *not* mapped, which is exactly what makes a 600 MB Q4 model impossible
  * under a 512 MB cap and unremarkable when mapped. Physical RAM carries everything, mapped pages
  * included: they are evictable, not free.
@@ -110,7 +110,7 @@ public data class DeviceFit(
  * @param weightsMapped weights come from file-backed pages (`WeightResidency.MAPPED`)
  */
 public fun MemoryPlan.fitOn(device: DeviceMemory, weightsMapped: Boolean): DeviceFit {
-    val heapNeeded = kvBytes + forwardBytes + headroomBytes + if (weightsMapped) 0L else weightsBytes
+    val heapNeeded = modelScopeBytes + stepScopeBytes + headroomBytes + if (weightsMapped) 0L else weightsBytes
     val heap = PoolFit("managed heap", heapNeeded, device.heapFreeBytes)
     val ram = PoolFit("device RAM", totalBytes, device.usableRamBytes)
 
@@ -121,7 +121,7 @@ public fun MemoryPlan.fitOn(device: DeviceMemory, weightsMapped: Boolean): Devic
             weightsBytes,
         )
     }
-    // The plan's own advice (smaller ctx, quantized KV, a smaller model) is priced against a
+    // The plan's own advice (a cheaper variant, a smaller ctx, a smaller model) is priced against a
     // budget, and the budget here is "whatever the tighter pool is short by": a plan that misses
     // the heap cap by 200 MB has to save 200 MB, wherever those bytes were going to sit.
     val deficit = maxOf(-heap.headroomBytes, -ram.headroomBytes)

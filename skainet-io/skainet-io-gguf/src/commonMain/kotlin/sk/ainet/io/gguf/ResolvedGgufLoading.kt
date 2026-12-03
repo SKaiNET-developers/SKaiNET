@@ -6,6 +6,7 @@ import sk.ainet.lang.memory.plan.KernelCapabilities
 import sk.ainet.lang.memory.plan.PlanInput
 import sk.ainet.lang.memory.plan.PlannerProfile
 import sk.ainet.lang.memory.plan.ProfiledPlan
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.memory.plan.StorageCapabilities
 import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.resolveWeightForms
@@ -60,6 +61,8 @@ public object ResolvedGguf {
      *   the planned weights their `TensorId`s (shown by [Resolution.explainPlacements] and the plan
      *   report). The engine ships no families, so the default is empty: the plan and the load are
      *   the same, and weights are identified by their checkpoint names only.
+     * @param runtime the architecture library's cost model for this checkpoint (caches,
+     *   activations), built from the open header. Without it the plan is weights and headroom only
      * @throws IllegalStateException when the profile is strict and a weight would dequantize
      */
     public fun resolve(
@@ -72,10 +75,11 @@ public object ResolvedGguf {
         onProgress: (current: Long, total: Long, message: String?) -> Unit = { _, _, _ -> },
         traceSink: TraceSink = NoopTraceSink,
         registry: ModelFamilyRegistry = ModelFamilyRegistry.empty,
+        runtime: (StreamingGGUFReader) -> RuntimeCostModel? = { null },
     ): Resolution {
         val resolved = sourceProvider().use { source ->
             val reader = StreamingGGUFReader.open(source)
-            reader.planInput(ctx, nameMap = reader.nameMap(registry))
+            reader.planInput(ctx, nameMap = reader.nameMap(registry), runtime = runtime(reader))
         }.resolveWeightForms(profile, capabilities)
         val overridden = resolved.copy(
             weights = resolved.weights.map { w -> overrideFormFor(w.name)?.let { w.copy(form = it) } ?: w },

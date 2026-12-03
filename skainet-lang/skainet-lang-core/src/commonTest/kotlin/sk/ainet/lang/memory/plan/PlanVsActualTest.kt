@@ -20,23 +20,24 @@ import kotlin.test.assertTrue
  */
 class PlanVsActualTest {
 
-    private val geometry = ModelGeometry(layers = 2, heads = 4, kvHeads = 2, headDim = 16, valueDim = 16, embeddingLength = 64, feedForwardLength = 128, vocabSize = 256)
+    /** 256 bytes of cache per token and a 577 KiB scratch buffer: what a tiny model's library would report. */
+    private val runtime = CacheAndScratch(cacheBytesPerToken = 256, scratchBytes = 590_848)
 
     private fun planFor(weightBytes: Long, ctx: Int = 128): MemoryPlan {
         val f = Format(FP32, TensorEncoding.Q4_K)
         val elements = weightBytes / 144 * 256
         val w = PlanTensor("w", TensorId.parse("model.w"), f, elements, weightBytes)
-        return MemoryPlans.plan(PlanInput("tiny", "llama", listOf(w), geometry, ctx))
+        return MemoryPlans.plan(PlanInput("tiny", "llama", listOf(w), ctx, runtime))
     }
 
-    /** A run that allocates what the plan said: weights + KV in the model scope, the slab in forward. */
+    /** A run that allocates what the plan said: weights + cache in the model scope, the slab in forward. */
     private fun runMatching(plan: MemoryPlan): RecordingTraceSink {
         val sink = RecordingTraceSink()
         val model = ModelScope(sink)
-        model.allocate(plan.weightsBytes + plan.kvBytes, origin = TensorId.parse("model.w"))
-        val fwd = ForwardScope((plan.forwardBytes / 4).toInt(), sink)
+        model.allocate(plan.weightsBytes + plan.modelScopeBytes, origin = TensorId.parse("model.w"))
+        val fwd = ForwardScope((plan.stepScopeBytes / 4).toInt(), sink)
         repeat(3) { step ->
-            fwd.allocateFloats(((plan.forwardBytes / 4) / 2).toInt(), TensorId.parse("model.act#step=$step"))
+            fwd.allocateFloats(((plan.stepScopeBytes / 4) / 2).toInt(), TensorId.parse("model.act#step=$step"))
             fwd.reset()
         }
         fwd.close(); model.close()
@@ -61,7 +62,7 @@ class PlanVsActualTest {
         val plan = planFor(144L * 40)
         val sink = RecordingTraceSink()
         val model = ModelScope(sink)
-        model.allocate((plan.weightsBytes + plan.kvBytes) * 2)     // twice what was planned
+        model.allocate((plan.weightsBytes + plan.modelScopeBytes) * 2)     // twice what was planned
         val cmp = PlanVsActual.of(plan, sink)
         assertFalse(cmp.withinTolerance)
         assertEquals(listOf("weights (model scope)", "forward slab"), cmp.violations().map { it.section })
@@ -76,7 +77,7 @@ class PlanVsActualTest {
         val plan = planFor(144L * 10)
         val sink = runMatching(plan)
         val actual = ActualMemory.from(sink)
-        assertEquals(plan.weightsBytes + plan.kvBytes, actual.peakModelBytes)
+        assertEquals(plan.weightsBytes + plan.modelScopeBytes, actual.peakModelBytes)
         assertTrue(actual.peakForwardBytes > 0)
         assertEquals(actual.peakModelBytes + actual.peakForwardBytes, actual.peakTotalBytes)
         // the forward scope allocated its slab once; the per-step views are slices, not allocations
@@ -106,8 +107,8 @@ class PlanVsActualTest {
         val plan = planFor(144L * 40)
         val sink = RecordingTraceSink()
         val model = ModelScope(sink)
-        model.allocate((plan.weightsBytes + plan.kvBytes) * 108 / 100)   // 8 % over
-        val fwd = ForwardScope((plan.forwardBytes / 4).toInt(), sink); fwd.allocateFloats(1)
+        model.allocate((plan.weightsBytes + plan.modelScopeBytes) * 108 / 100)   // 8 % over
+        val fwd = ForwardScope((plan.stepScopeBytes / 4).toInt(), sink); fwd.allocateFloats(1)
         assertTrue(PlanVsActual.of(plan, sink).lines.first().withinTolerance(0.10))
         assertFalse(PlanVsActual.of(plan, sink, tolerance = 0.05).lines.first().withinTolerance(0.05))
         fwd.close(); model.close()

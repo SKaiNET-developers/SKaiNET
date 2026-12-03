@@ -100,8 +100,8 @@ public object PerfettoTraceExporter {
                         "plan", "plan", ts, MAIN_TID,
                         mapOf(
                             "model" to e.model, "ctx" to e.ctx.toString(),
-                            "weights" to e.weightsBytes.toString(), "kv" to e.kvBytes.toString(),
-                            "forward" to e.forwardBytes.toString(), "headroom" to e.headroomBytes.toString(),
+                            "weights" to e.weightsBytes.toString(), "model_scope" to e.modelScopeBytes.toString(),
+                            "step_scope" to e.stepScopeBytes.toString(), "headroom" to e.headroomBytes.toString(),
                             "total" to e.totalBytes.toString(), "budget" to (e.budgetBytes?.toString() ?: "—"),
                             "fits" to (e.fits?.toString() ?: "—"),
                         ),

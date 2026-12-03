@@ -13,29 +13,14 @@ import kotlin.test.assertTrue
 class RuntimeCostModelTest {
     private val mb = 1024L * 1024L
 
-    /** A cost model declared in the test: a cache that grows with the context and a fixed scratch buffer. */
-    private class CacheAndScratch(
-        private val cacheBytesPerToken: Long,
-        private val scratchBytes: Long,
-        private val label: String = "dense",
-        private val cheaperVariant: RuntimeCostAlternative? = null,
-    ) : RuntimeCostModel {
-        override fun costs(ctx: Int): List<RuntimeCost> = listOf(
-            RuntimeCost("cache", "$label @ ctx $ctx", cacheBytesPerToken * ctx, CostScope.MODEL),
-            RuntimeCost("scratch", "one pass", scratchBytes, CostScope.STEP),
-        )
-
-        override fun cheaper(): RuntimeCostAlternative? = cheaperVariant
-    }
-
     private fun weights(megabytes: Long): List<PlanTensor> {
         val f = Format(FP32, TensorEncoding.Dense(4))
         val elements = megabytes * mb / 4
         return listOf(PlanTensor("w", null, f, elements, f.physicalBytes(elements)!!))
     }
 
-    private fun input(runtime: RuntimeCostModel?, ctx: Int = 1024, geometry: ModelGeometry? = null): PlanInput =
-        PlanInput("m", "test", weights(100), geometry, ctx, runtime = runtime)
+    private fun input(runtime: RuntimeCostModel?, ctx: Int = 1024): PlanInput =
+        PlanInput("m", "test", weights(100), ctx, runtime)
 
     private val compressed = CacheAndScratch(cacheBytesPerToken = 1024, scratchBytes = 8 * mb, label = "compressed")
     private val dense = CacheAndScratch(
@@ -65,42 +50,7 @@ class RuntimeCostModelTest {
     }
 
     @Test
-    fun theCostModelWinsOverTheEnginesOwnEstimate() {
-        val geometry = ModelGeometry(
-            layers = 16, heads = 32, kvHeads = 8, headDim = 64, embeddingLength = 2048, vocabSize = 128_256,
-        )
-        val plan = MemoryPlans.plan(input(dense, geometry = geometry))
-
-        assertEquals(8 * mb, plan.modelScopeBytes)
-        assertFalse(plan.lines.any { it.section == "kv cache" })
-    }
-
-    @Test
-    fun aCostModelThatRepeatsTheEnginesFormulasGivesTheSameNumbers() {
-        val g = ModelGeometry(
-            layers = 16, heads = 32, kvHeads = 8, headDim = 64, embeddingLength = 2048,
-            feedForwardLength = 8192, vocabSize = 128_256,
-        )
-        val ctx = 4096
-        val chunk = 256
-        val same = object : RuntimeCostModel {
-            override fun costs(ctx: Int): List<RuntimeCost> = listOf(
-                RuntimeCost("kv cache", "fp32", KvCacheMode.FP32.bytes(MemoryPlans.kvElements(g, ctx)), CostScope.MODEL),
-                RuntimeCost("forward", "chunk $chunk", MemoryPlans.forwardBytes(g, ctx, chunk), CostScope.STEP),
-            )
-        }
-
-        val engine = MemoryPlans.plan(PlanInput("m", "test", weights(100), g, ctx, chunk, KvCacheMode.FP32))
-        val injected = MemoryPlans.plan(input(same, ctx))
-
-        assertEquals(engine.kvBytes, injected.modelScopeBytes)
-        assertEquals(engine.forwardBytes, injected.stepScopeBytes)
-        assertEquals(engine.totalBytes, injected.totalBytes)
-        assertEquals(engine.budgetedBytes, injected.budgetedBytes)
-    }
-
-    @Test
-    fun withoutACostModelAndWithoutGeometryThePlanIsWeightsAndHeadroom() {
+    fun withoutACostModelThePlanIsWeightsAndHeadroom() {
         val plan = MemoryPlans.plan(input(null))
 
         assertEquals(0L, plan.modelScopeBytes)
@@ -131,17 +81,17 @@ class RuntimeCostModelTest {
     }
 
     @Test
-    fun theRenderedPlanDoesNotNameTheEnginesCacheModes() {
+    fun theRenderedPlanHasOnlyTheCostModelsWords() {
         val text = MemoryPlans.plan(input(dense), Budget.of(4096 * mb)).render()
 
         assertTrue("cache" in text && "dense @ ctx 1024" in text, text)
-        assertFalse("TurboQuant" in text, text)
-        assertFalse("bf16" in text, text)
+        assertFalse("kv cache" in text, text)
+        assertFalse("layers" in text, text)
     }
 
     @Test
     fun aProfileTakesTheCheaperVariantOnlyWhenThePlanIsTight() {
-        val profile = PlannerProfile(name = "tight", reserveBytes = 0, kvAutoQuantizeAbove = 0.80)
+        val profile = PlannerProfile(name = "tight", reserveBytes = 0, cheaperVariantAbove = 0.80)
         val tightInput = input(dense, ctx = 16_384)
         val needed = MemoryPlans.plan(tightInput).budgetedBytes
 
@@ -156,7 +106,7 @@ class RuntimeCostModelTest {
 
     @Test
     fun aProfileKeepsAPlanWhoseCostModelOffersNothingCheaper() {
-        val profile = PlannerProfile(name = "tight", reserveBytes = 0, kvAutoQuantizeAbove = 0.80)
+        val profile = PlannerProfile(name = "tight", reserveBytes = 0, cheaperVariantAbove = 0.80)
         val tightInput = input(compressed, ctx = 16_384)
         val needed = MemoryPlans.plan(tightInput).budgetedBytes
 

@@ -8,9 +8,10 @@ import sk.ainet.lang.memory.PackedBlockDecoder
 import sk.ainet.lang.memory.ScopeKind
 import sk.ainet.lang.memory.Storage
 import sk.ainet.lang.memory.TensorView
-import sk.ainet.lang.memory.plan.KvCacheMode
 import sk.ainet.lang.memory.plan.MemoryPlans
-import sk.ainet.lang.memory.plan.ModelGeometry
+import sk.ainet.lang.memory.plan.CostScope
+import sk.ainet.lang.memory.plan.RuntimeCost
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.memory.plan.PlanInput
 import sk.ainet.lang.memory.plan.PlanTensor
 import sk.ainet.lang.memory.trace.RecordingTraceSink
@@ -98,8 +99,17 @@ public class DecodeHarness(
         val tensors = weights.map { w ->
             PlanTensor(w.id!!.canonical, w.id, f, w.elementCount, f.physicalBytes(w.elementCount)!!)
         }
-        val geometry = ModelGeometry(layers, heads, kvHeads, hidden / heads, hidden / heads, hidden, ffn, vocab)
-        return MemoryPlans.plan(PlanInput("harness", "llama", tensors, geometry, ctx, prefillChunk = 1, kvMode = KvCacheMode.FP32))
+        // What this harness allocates besides its weights: the K and V rows and one step's slab.
+        val costs = object : RuntimeCostModel {
+            override fun costs(ctx: Int): List<RuntimeCost> = listOf(
+                RuntimeCost(
+                    "kv rows", "fp32 @ ctx $ctx",
+                    layers.toLong() * ctx * kvHeads * 2 * (hidden / heads) * Float.SIZE_BYTES, CostScope.MODEL,
+                ),
+                RuntimeCost("forward", "one step", forwardFloats().toLong() * Float.SIZE_BYTES, CostScope.STEP),
+            )
+        }
+        return MemoryPlans.plan(PlanInput("harness", "llama", tensors, ctx, costs))
     }
 
     /**

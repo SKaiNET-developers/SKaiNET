@@ -19,8 +19,7 @@ import sk.ainet.lang.types.Int8
  * Build a [PlanInput] from a safetensors **header only** — the JSON tensor table at the start of
  * the file; no tensor payload is read (#1169).
  *
- * safetensors carries no architecture metadata, so [PlanInput.geometry] is `null`. Without
- * [runtime] the plan is weights-only; a caller that knows the architecture passes its
+ * Without [runtime] the plan is weights-only; a caller that knows the architecture passes its
  * [RuntimeCostModel] and gets the model's other costs planned too.
  * Per-tensor byte counts come from the header's `data_offsets` — authoritative even for dtypes
  * with no fixed per-element width.
@@ -43,7 +42,6 @@ public fun StreamingSafeTensorsReader.planInput(
         modelName = modelName,
         architecture = "safetensors",
         weights = weights,
-        geometry = null,
         ctx = ctx,
         runtime = runtime,
     )

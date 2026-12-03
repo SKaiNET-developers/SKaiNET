@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /**
  * M2-A1's arithmetic (#1042): **BitNet-b1.58-2B fits in 1.3 GB resident**, computed from the
- * model's geometry the way `skainet-plan` computes it from a GGUF header.
+ * model's weight table and the run-time costs its architecture library reports.
  *
  * The claim M2-A1 makes is about *planning* — what a 2 B-parameter ternary model needs before a
  * byte is read — and that is checkable here, exactly, without a checkpoint. What a real
@@ -21,6 +21,10 @@ import kotlin.test.assertTrue
  * published shape of BitNet-b1.58-2B-4T. Ternary linear weights are TQ2_0 (2.0625 bits/element on
  * disk); the embedding table and the output head stay bf16, which is what a b1.58 checkpoint ships
  * and, as the numbers below show, is where most of the resident memory actually goes.
+ *
+ * The engine prices the weights. The cache and the scratch buffer come from [runtime], a cost
+ * model declared here with the numbers a narrow-float KV cache and one prefill chunk would have
+ * for this shape; what those bytes are for is not the planner's knowledge.
  */
 class BitNet2BPlanTest {
 
@@ -33,7 +37,15 @@ class BitNet2BPlanTest {
     private val headDim = hidden / heads
     private val vocab = 128_256
 
-    private fun input(ctx: Int, kvMode: KvCacheMode = KvCacheMode.BF16): PlanInput {
+    /** A cache of two bf16 rows (key and value) per layer and KV head: 76 800 bytes per token. */
+    private val cacheBytesPerToken = layers.toLong() * kvHeads * (2 * headDim) * 2
+
+    /** The activations of one 256-token chunk at context 2048, as floats, plus one row of logits. */
+    private val scratchBytes = 256L * (4L * hidden + 3L * ffn + heads.toLong() * 2048) * 4 + vocab * 4L
+
+    private val runtime = CacheAndScratch.denseWithCompressedVariant(cacheBytesPerToken, scratchBytes)
+
+    private fun input(ctx: Int, compressedCache: Boolean = false): PlanInput {
         val ternary = Format(FP32, TensorEncoding.TQ2_0)
         val narrow = Format(BF16, TensorEncoding.Dense(2))
         val weights = ArrayList<PlanTensor>()
@@ -58,11 +70,8 @@ class BitNet2BPlanTest {
         val embeddingElements = vocab.toLong() * hidden
         weights += PlanTensor("token_embd", null, narrow, embeddingElements, narrow.physicalBytes(embeddingElements)!!)
 
-        val geometry = ModelGeometry(
-            layers = layers, heads = heads, kvHeads = kvHeads, headDim = headDim,
-            embeddingLength = hidden, feedForwardLength = ffn, vocabSize = vocab,
-        )
-        return PlanInput("BitNet-b1.58-2B", "bitnet", weights, geometry, ctx, kvMode = kvMode)
+        val costs = if (compressedCache) runtime.cheaper()!!.model else runtime
+        return PlanInput("BitNet-b1.58-2B", "bitnet", weights, ctx, costs)
     }
 
     @Test
@@ -88,16 +97,16 @@ class BitNet2BPlanTest {
     @Test
     fun m2a1_theModelIsResidentUnderOnePointThreeGigabytes() {
         val limit = (1.3 * 1024 * mb).toLong()
-        val quantizedKv = MemoryPlans.plan(input(ctx = 2048, kvMode = KvCacheMode.TURBOQUANT_4))
+        val quantizedKv = MemoryPlans.plan(input(ctx = 2048, compressedCache = true))
         assertTrue(
             quantizedKv.residentBytes <= limit,
-            "M2-A1: resident (weights + KV) must fit 1.3 GB, was ${MemoryPlans.formatBytes(quantizedKv.residentBytes)}\n" +
+            "M2-A1: resident (weights + cache) must fit 1.3 GB, was ${MemoryPlans.formatBytes(quantizedKv.residentBytes)}\n" +
                 quantizedKv.render(),
         )
 
-        // A bf16 cache fits too — but with 42 MB of headroom against the quantized cache's 148 MB,
-        // and the margin closes as the context grows. That thin margin is why the mobile profile
-        // quantizes the cache itself rather than leaving it to the caller (#1039).
+        // The dense cache fits too, but with a few tens of MB of margin against well over a hundred
+        // for the compressed one, and the margin closes as the context grows. That thin margin is
+        // why the mobile profile takes the cheaper variant itself (#1039).
         val bf16Kv = MemoryPlans.plan(input(ctx = 2048))
         assertTrue(bf16Kv.residentBytes <= limit, bf16Kv.render())
         val bf16Margin = limit - bf16Kv.residentBytes
@@ -109,8 +118,8 @@ class BitNet2BPlanTest {
 
         // and at a longer context the bf16 cache does push it over, while the quantized one does not
         val longBf16 = MemoryPlans.plan(input(ctx = 8192))
-        val longQuantized = MemoryPlans.plan(input(ctx = 8192, kvMode = KvCacheMode.TURBOQUANT_4))
-        assertTrue(longBf16.residentBytes > limit, "ctx 8192 with bf16: ${MemoryPlans.formatBytes(longBf16.residentBytes)}")
+        val longQuantized = MemoryPlans.plan(input(ctx = 8192, compressedCache = true))
+        assertTrue(longBf16.residentBytes > limit, "ctx 8192 with the dense cache: ${MemoryPlans.formatBytes(longBf16.residentBytes)}")
         assertTrue(longQuantized.residentBytes <= limit, "ctx 8192 quantized: ${longQuantized.render()}")
     }
 
@@ -158,11 +167,11 @@ class BitNet2BPlanTest {
     fun aLongerContextIsTheFirstThingToGive() {
         val short = MemoryPlans.plan(input(ctx = 2048))
         val long = MemoryPlans.plan(input(ctx = 8192))
-        assertTrue(long.kvBytes > short.kvBytes)
+        assertTrue(long.modelScopeBytes > short.modelScopeBytes)
         assertEquals(short.weightsBytes, long.weightsBytes, "context length does not change the weights")
 
-        // and quantizing the cache is what the mobile profile does about it
-        val quantized = MemoryPlans.plan(input(ctx = 8192, kvMode = KvCacheMode.TURBOQUANT_4))
-        assertTrue(quantized.kvBytes < long.kvBytes / 2, "TurboQuant-4 must more than halve a bf16 cache")
+        // and taking the cheaper variant is what the mobile profile does about it
+        val quantized = MemoryPlans.plan(input(ctx = 8192, compressedCache = true))
+        assertTrue(quantized.modelScopeBytes < long.modelScopeBytes / 2, "the compressed variant must more than halve the cache")
     }
 }

@@ -15,11 +15,8 @@ import kotlin.test.assertTrue
 /** SKEEP-003 M0-A4: plan arithmetic, fit check and suggestions — from shapes and encodings only. */
 class MemoryPlanTest {
 
-    /** Llama-3.2-1B-like geometry. */
-    private val llama1b = ModelGeometry(
-        layers = 16, heads = 32, kvHeads = 8, headDim = 64, valueDim = 64,
-        embeddingLength = 2048, feedForwardLength = 8192, vocabSize = 128_256, trainedContextLength = 131_072,
-    )
+    /** 32 KiB of cache per token (64 MiB at ctx 2048) and a 26 MiB scratch buffer, with a cheaper variant. */
+    private val runtime = CacheAndScratch.denseWithCompressedVariant(cacheBytesPerToken = 32L * KiB, scratchBytes = 26L * MiB)
 
     private fun q4k(name: String, elements: Long): PlanTensor {
         val f = Format(FP32, TensorEncoding.Q4_K)
@@ -37,38 +34,20 @@ class MemoryPlanTest {
     }
 
     @Test
-    fun kvCacheArithmetic() {
-        // layers × 2 (K,V) × ctx × kvHeads × headDim × 2 B = 16 × 2 × 2048 × 8 × 64 × 2 = 64 MiB
-        assertEquals(16L * 2048 * 8 * 128, MemoryPlans.kvElements(llama1b, 2048))
-        assertEquals(64L * MiB, KvCacheMode.BF16.bytes(MemoryPlans.kvElements(llama1b, 2048)))
-        val tq = KvCacheMode.TURBOQUANT_4.bytes(MemoryPlans.kvElements(llama1b, 2048))
-        assertTrue(tq in (14L * MiB)..(20L * MiB), "TurboQuant 4-bit KV should be ~¼ of bf16, was ${tq / MiB} MB")
-    }
-
-    @Test
-    fun forwardSlabScalesWithChunkAndContext() {
-        val decode = MemoryPlans.forwardBytes(llama1b, 2048, 1)
-        val prefill = MemoryPlans.forwardBytes(llama1b, 2048, 256)
-        assertTrue(prefill > decode)
-        // decode: 1 token × (4·2048 + 3·8192 + 32·2048) × 4 B + 128256 × 4 B
-        assertEquals((4L * 2048 + 3 * 8192 + 32 * 2048) * 4 + 128_256L * 4, decode)
-        assertEquals(MemoryPlans.forwardBytes(llama1b, 128, 256), MemoryPlans.forwardBytes(llama1b, 128, 1024)) // chunk capped at ctx
-    }
-
-    @Test
     fun planTotalsAndResidency() {
-        val input = PlanInput("Llama-3.2-1B-Instruct", "llama", llamaWeights(), llama1b, ctx = 2048)
+        val input = PlanInput("Llama-3.2-1B-Instruct", "llama", llamaWeights(), ctx = 2048, runtime = runtime)
         val plan = MemoryPlans.plan(input, Budget.of(1300L * MiB))
         assertEquals(input.weights.sumOf { it.bytes }, plan.weightsBytes)
         assertTrue(plan.weightsBytes in (600L * MiB)..(900L * MiB), "Q4_K weights ~0.7 GB, was ${plan.weightsBytes / MiB} MB")
-        assertEquals(64L * MiB, plan.kvBytes)
-        assertEquals(plan.weightsBytes + plan.kvBytes, plan.residentBytes)
-        assertEquals(plan.weightsBytes + plan.kvBytes + plan.forwardBytes + plan.headroomBytes, plan.totalBytes)
+        assertEquals(64L * MiB, plan.modelScopeBytes)
+        assertEquals(26L * MiB, plan.stepScopeBytes)
+        assertEquals(plan.weightsBytes + plan.modelScopeBytes, plan.residentBytes)
+        assertEquals(plan.weightsBytes + plan.modelScopeBytes + plan.stepScopeBytes + plan.headroomBytes, plan.totalBytes)
         assertEquals(true, plan.fits)
         assertTrue(plan.suggestions().isEmpty())
-        assertEquals(listOf("weights", "kv cache", "forward", "heap"), plan.lines.map { it.section })
+        assertEquals(listOf("weights", "cache", "scratch", "heap"), plan.lines.map { it.section })
         assertTrue(plan.lines.first { it.section == "weights" }.resident)
-        assertFalse(plan.lines.first { it.section == "forward" }.resident)
+        assertFalse(plan.lines.first { it.section == "scratch" }.resident)
         // a weight's allocation is resolved, not assumed (#1143): mapped only when its form asks
         // for MAPPED and the platform can map — these weights carry no form, so they fall to the
         // profile's heap/off-heap threshold, model-lifetime, read-only
@@ -81,13 +60,14 @@ class MemoryPlanTest {
 
     @Test
     fun doesNotFitGivesAtLeastTwoSuggestionsWithSavings() {
-        val input = PlanInput("Llama-3.2-1B-Instruct", "llama", llamaWeights(), llama1b, ctx = 2048)
+        val input = PlanInput("Llama-3.2-1B-Instruct", "llama", llamaWeights(), ctx = 2048, runtime = runtime)
         val plan = MemoryPlans.plan(input, Budget.of(500L * MiB))
         assertEquals(false, plan.fits)
         val s = plan.suggestions()
         assertTrue(s.size >= 2, "need ≥ 2 suggestions, got $s")
-        assertTrue(s.any { it.text == "--kv turboquant" && it.savesBytes == plan.kvBytes - plan.kvBytesAlternate })
-        assertTrue(s.any { it.text == "--ctx 1024" && it.savesBytes > 0 })
+        // The compressed variant is a quarter of the 64 MiB cache.
+        assertTrue(s.any { it.text == "--cache compressed" && it.savesBytes == 48L * MiB }, s.toString())
+        assertTrue(s.any { it.text == "--ctx 1024" && it.savesBytes == 32L * MiB }, s.toString())
         assertTrue(s.all { it.savesBytes > 0 })
         val r = plan.render()
         assertTrue(r.contains("✘ does not fit"), r)
@@ -95,23 +75,30 @@ class MemoryPlanTest {
     }
 
     @Test
-    fun turboQuantModeAndBudgetFromAvailableMemory() {
-        val input = PlanInput("m", "llama", llamaWeights(), llama1b, ctx = 2048, kvMode = KvCacheMode.TURBOQUANT_4)
+    fun budgetFromAvailableMemory() {
+        val input = PlanInput("m", "llama", llamaWeights(), ctx = 2048, runtime = runtime)
         val plan = MemoryPlans.plan(input, Budget.available(2L * GiB))
         assertEquals(2L * GiB - Budget.RESERVE_ANDROID_JVM, plan.budget!!.bytes)
-        assertTrue(plan.kvBytes < plan.kvBytesAlternate)
-        assertEquals(64L * MiB, plan.kvBytesAlternate)
-        assertTrue(plan.render().contains("TurboQuant 4-bit @ ctx 2048"), plan.render())
+        assertTrue(plan.render().contains("dense @ ctx 2048"), plan.render())
     }
 
     @Test
-    fun withoutGeometryOrBudget() {
-        val input = PlanInput("tiny", "test", listOf(q4k("w", 1024)), geometry = null, ctx = 512)
+    fun withoutCostModelOrBudgetThePlanIsWeightsAndHeadroom() {
+        val input = PlanInput("tiny", "test", listOf(q4k("w", 1024)), ctx = 512)
         val plan = MemoryPlans.plan(input)
-        assertEquals(0L, plan.kvBytes); assertEquals(0L, plan.forwardBytes)
+        assertEquals(0L, plan.modelScopeBytes); assertEquals(0L, plan.stepScopeBytes)
         assertNull(plan.fits); assertTrue(plan.suggestions().isEmpty())
         assertEquals(input.weights.single().bytes + MemoryPlans.HEAP_HEADROOM_BYTES, plan.totalBytes)
+        assertEquals(listOf("weights", "heap"), plan.lines.map { it.section })
         assertTrue(plan.render().contains("tiny · test · ctx 512"))
+    }
+
+    @Test
+    fun aPlanWithoutACostModelDoesNotSuggestAShorterContext() {
+        val plan = MemoryPlans.plan(PlanInput("tiny", "test", listOf(q4k("w", 1024L * 1024)), ctx = 512), Budget.of(1L * MiB))
+        assertEquals(false, plan.fits)
+        assertTrue(plan.suggestions().none { it.text.startsWith("--ctx") }, plan.suggestions().toString())
+        assertTrue(plan.suggestions().any { it.text.startsWith("a smaller model") })
     }
 
     @Test
@@ -119,7 +106,7 @@ class MemoryPlanTest {
         val f = Format(FP32, TensorEncoding.Q8_0)
         val known = PlanTensor("blk.0.attn_q.weight", TensorId.parse("model.layers[0].attn.q_proj.weight"), f, 32, 34)
         val unknown = PlanTensor("blk.0.ffn_gate_exps.weight", null, f, 32, 34)
-        val input = PlanInput("m", "test", listOf(known, unknown), null, 16)
+        val input = PlanInput("m", "test", listOf(known, unknown), 16)
         assertEquals(listOf("blk.0.ffn_gate_exps.weight"), input.unmappedWeights)
         assertTrue(MemoryPlans.plan(input).render().contains("unmapped tensors (kept, not identified): 1"))
     }
@@ -127,7 +114,7 @@ class MemoryPlanTest {
     @Test
     fun aPlanBuiltWithoutANameMapReportsNoUnmappedLine() {
         val f = Format(FP32, TensorEncoding.Q8_0)
-        val input = PlanInput("m", "test", listOf(PlanTensor("a.weight", null, f, 32, 34), PlanTensor("b.weight", null, f, 32, 34)), null, 16)
+        val input = PlanInput("m", "test", listOf(PlanTensor("a.weight", null, f, 32, 34), PlanTensor("b.weight", null, f, 32, 34)), 16)
         assertEquals(listOf("a.weight", "b.weight"), input.unmappedWeights)
         assertTrue(!MemoryPlans.plan(input).render().contains("unmapped tensors"))
     }

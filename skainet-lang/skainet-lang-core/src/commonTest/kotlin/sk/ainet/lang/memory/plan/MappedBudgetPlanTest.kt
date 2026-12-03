@@ -30,7 +30,7 @@ class MappedBudgetPlanTest {
     )
 
     private fun input(weights: List<PlanTensor>) = PlanInput(
-        modelName = "m", architecture = "llama", weights = weights, geometry = null, ctx = 512,
+        modelName = "m", architecture = "llama", weights = weights, ctx = 512,
     )
 
     @Test
