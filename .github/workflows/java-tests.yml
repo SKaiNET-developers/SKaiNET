@@ -34,6 +34,9 @@ jobs:
           distribution: 'zulu'
           java-version: 22
 
+      - name: Install the pinned Android NDK
+        uses: ./.github/actions/install-ndk
+
       - name: Run Java tests
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8"

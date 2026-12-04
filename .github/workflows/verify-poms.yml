@@ -35,6 +35,9 @@ jobs:
           distribution: 'zulu'
           java-version: 25
 
+      - name: Install the pinned Android NDK
+        uses: ./.github/actions/install-ndk
+
       - name: Publish to Maven local
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8"
