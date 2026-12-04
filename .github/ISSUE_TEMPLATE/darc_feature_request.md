@@ -42,6 +42,13 @@ Provide an evaluation of the proposal. Address the following:
 - Does this rely on an existing SKaiNET module?
 - Does it require third-party libraries or standards?
 
+### ✔️ Ground truth
+- Which reference implementation must this agree with (PyTorch, scikit-learn, ONNX Runtime, …)?
+- Which suite of `skainet-ground-truth` holds the cases: an existing `TS-NNN` or a new one?
+- Which cases: every option, the edge cases, gradients if the feature is differentiable?
+- Can the harness (`skainet-test-groundtruth`) run it today, or does it need an extension?
+- If there is no reference to agree with, say so and say how the feature is checked instead.
+
 ---
 
 # 📚 R: RESEARCH — What Must Be Understood First?
