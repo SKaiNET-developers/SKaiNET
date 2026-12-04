@@ -118,6 +118,9 @@ jobs:
       - name: Disk space (observability)
         run: df -h
 
+      - name: Install the pinned Android NDK
+        uses: ./.github/actions/install-ndk
+
       - name: Test (${{ matrix.name }})
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8"
@@ -182,6 +185,9 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
           restore-keys: |
             gradle-${{ runner.os }}-
+
+      - name: Install the pinned Android NDK
+        uses: ./.github/actions/install-ndk
 
       - name: Assemble
         env:

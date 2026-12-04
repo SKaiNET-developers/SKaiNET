@@ -1,0 +1,163 @@
+= Softmax collapse: softmax and cross-entropy when one logit dominates
+:description: Why the usual formulas for log-softmax, softmax and cross-entropy lose the gradient of a dominating logit in floating point, the three places where SKaiNET avoids it, and how the behaviour is checked against a float64 reference.
+
+Barron, Gnanapragasam and Tschannen (2026) <<barron2026>> showed that the standard way of
+computing softmax, log-softmax and cross-entropy has a numerical defect in the gradient, which
+they call _softmax collapse_. SKaiNET had it until issue
+https://github.com/SKaiNET-developers/SKaiNET/issues/1646[#1646]. This page states the defect,
+what SKaiNET does about it, and how that is checked.
+
+== The defect
+
+For logits stem:[z \in \mathbb{R}^C] and a target class stem:[t], let stem:[q = \operatorname{softmax}(z)].
+Cross-entropy and its gradient are
+
+[stem]
+++++
+L = -\log q_t, \qquad g_k = \frac{\partial L}{\partial z_k} = q_k - [k = t], \qquad \sum_k g_k = 0
+++++
+
+Define the margin of the target as in <<barron2026>>:
+
+[stem]
+++++
+m = z_t - \log \sum_{j \ne t} e^{z_j}
+++++
+
+Then stem:[q_t = 1 / (1 + e^{-m})], and the gradient in terms of the margin is
+
+[stem]
+++++
+g_t = -\frac{e^{-m}}{1 + e^{-m}}, \qquad g_j = \frac{e^{z_j - z_t}}{1 + e^{-m}} \quad (j \ne t)
+++++
+
+The usual implementation computes stem:[g_t] as stem:[q_t - 1]. Once stem:[e^{-m}] is smaller than
+half a rounding step at 1, stem:[1 + e^{-m}] is exactly 1, so stem:[q_t] is exactly 1 and
+stem:[g_t] is exactly 0. The other entries stem:[g_j] are small positive numbers and are computed
+correctly. The gradients of the row then sum to stem:[e^{-m} / (1 + e^{-m}) > 0], not to 0.
+
+The margin at which this sets in depends on the float type. The values are from <<barron2026>>:
+
+[cols="1,1",options="header"]
+|===
+| Float type | Margin above which stem:[g_t] is exactly 0
+| BF16 | about 5.5
+| FP32 | about 16.6
+| FP64 | about 36.7
+|===
+
+Three results are affected, all for the same reason:
+
+* `logSoftmax` returns exactly 0 at the dominating entry, where the value is stem:[-\operatorname{log1p}(e^{-m})].
+* The gradient of `softmax` at its dominating entry contains the factor stem:[1 - q], which is 0.
+* Cross-entropy has a loss of exactly 0 and no gradient at the target.
+
+A margin of 17 is not exotic. A classifier that has fitted its training set, or a language model
+that is sure of the next token, reaches it. <<barron2026>> connect the unbalanced gradient to loss
+spikes with Adam and to stalled generalisation after memorisation; SKaiNET has not reproduced
+those experiments.
+
+== What SKaiNET does
+
+=== Forward of `logSoftmax`
+
+The largest logit, at index stem:[i_{\max}], is taken out of the sum:
+
+[stem]
+++++
+\operatorname{logsoftmax}(z)_k = (z_k - z_{\max}) - \operatorname{log1p}\Bigl(\sum_{j \ne i_{\max}} e^{z_j - z_{\max}}\Bigr)
+++++
+
+This is the form of <<barron2026>>. `log1p` keeps a sum that is far below 1, which
+stem:[\log(1 + \cdot)] rounds away. The Kotlin kernel, the native kernel (also used by the
+WebAssembly backend) and the StableHLO export all use it.
+
+The StableHLO export has no index of the maximum, so it counts the entries that are equal to the
+maximum. With stem:[n] such entries and stem:[s] the sum of the exponentials of the others:
+
+[stem]
+++++
+\log \sum_j e^{z_j - z_{\max}} = \log(n + s) = \log n + \operatorname{log1p}(s / n)
+++++
+
+For stem:[n = 1] this is the form above.
+
+The forward of `softmax` is unchanged. A probability that rounds to 1 is the correct float32
+value of that probability.
+
+=== Backward of `softmax` and `logSoftmax`
+
+Both gradients sum to zero along the class dimension (for `logSoftmax`, stem:[g = d - qD] with
+stem:[D = \sum_j d_j] and stem:[\sum_k q_k = 1]). The backward pass computes stem:[g] from the
+probabilities as before and then applies
+
+[stem]
+++++
+g'_k = g_k - q_k \sum_j g_j
+++++
+
+In exact arithmetic the sum is 0 and stem:[g' = g]. In floating point, write stem:[G] for the true
+value at the dominating entry stem:[i], stem:[\varepsilon] for the error of the computed one, and
+stem:[O] for the sum of the other entries, which are accurate. Then stem:[G = -O], the computed
+sum is stem:[\varepsilon], and
+
+[stem]
+++++
+g'_i = (G + \varepsilon) - q_i\,\varepsilon = G + \varepsilon\,(1 - q_i)
+++++
+
+The error is multiplied by stem:[1 - q_i], which is tiny exactly when the defect occurs. The other
+entries change by stem:[q_k \varepsilon], far below their own rounding.
+
+This correction is not the formulation of <<barron2026>>, who restate cross-entropy with the
+target taken out (stem:[L = \operatorname{softplus}(-m)]). It was chosen here because it fixes
+`softmax`, `logSoftmax` and every loss built on them with existing tensor operations, and because
+a traced backward pass exports it to StableHLO like any other operation.
+
+=== Cross-entropy
+
+`CrossEntropyLoss` with class indices is stem:[-\sum_k [k = t\] \operatorname{logsoftmax}(z)_k]. It
+needs no change of its own: the forward gives stem:[L = \operatorname{log1p}(e^{-m})], and the
+backward pass gives the gradient above.
+
+== How it is checked
+
+Suite `TS-021` of
+https://github.com/SKaiNET-developers/skainet-ground-truth[skainet-ground-truth] holds 15 cases
+with gradients: the worked example of <<barron2026>>, margins from 2 to 60, two equal largest
+logits, a class dimension that is not the last, each reduction of the loss, and ordinary values.
+
+Its reference is not `torch.softmax`, which has the same defect in float64 at a larger margin. It
+is the `log1p` form in float64, and every case is asserted against 50-digit arithmetic before it
+is stored. The usual absolute tolerance of `1e-5` cannot see values of `1e-8`, so the suite
+states a relative tolerance of `1e-4`, and `GroundTruthIntegrationTest` uses it.
+
+The worked example, stem:[z = (9, -9, -9)] with target 0 (margin 17.3), in FP32:
+
+[cols="2,3,3",options="header"]
+|===
+| | Before | Now, equal to the reference
+| `logSoftmax(z)` | `[0, -18, -18]` | `[-3.046e-8, -18, -18]`
+| gradient of `softmax(z)[0]` | `[0, -1.523e-8, -1.523e-8]` | `[3.046e-8, -1.523e-8, -1.523e-8]`
+| cross-entropy | `0` | `3.046e-8`
+| gradient of cross-entropy | `[0, 1.523e-8, 1.523e-8]` | `[-3.046e-8, 1.523e-8, 1.523e-8]`
+|===
+
+`LogSoftmaxDominantLogitTest` holds the forward on every target, `CrossEntropyBackwardTest` the
+two gradients, and `NativeFusedKernelsTest` the native kernel. The exported StableHLO module of
+`logSoftmax` was compiled and run with IREE on a row with a margin of 17 and a row with two equal
+largest logits; it agrees with the exact values to a relative error of `2e-8`.
+
+== Limits
+
+* Margins above about 88 in FP32: stem:[e^{-m}] leaves the float range, and the gradient at the
+  target is 0 because no float is closer to its value.
+* Cross-entropy with probabilities as targets (distillation) has a second defect, which
+  <<barron2026>> call _softmax cancellation_: the gradient stem:[q - p] is the difference of two
+  nearly equal numbers and is not zero when the two sets of logits are equal. It is not addressed
+  yet; issue https://github.com/SKaiNET-developers/SKaiNET/issues/1646[#1646] tracks it.
+
+[bibliography]
+== References
+
+* [[[barron2026]]] Barron, J. T., Gnanapragasam, D., Tschannen, M. (2026). _A Fix for Softmax and Cross-Entropy_. https://arxiv.org/abs/2610.31642[arXiv:2610.31642] — the defect, the margins per float type, the `log1p` form of log-softmax, and the worked example used above.

@@ -39,7 +39,8 @@ class ElementwiseCoverageTapeToHloTest {
         val content = export("logSoftmax") { ops, x -> ops.logSoftmax(x, dim = 1) }
         assertContains(content, "applies stablehlo.maximum across dimensions = [1]")
         assertContains(content, "stablehlo.log ")
-        assertFalse(content.contains("stablehlo.divide"), content)
+        // log(n) + log1p(others / n), see ActivationOperationsConverter (#1646).
+        assertContains(content, "stablehlo.log_plus_one")
     }
 
     @Test

@@ -102,7 +102,8 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
     /**
      * Convert softmax activation using real reductions and broadcast_in_dim.
      * softmax(x) = exp(x - max(x)) / sum(exp(x - max(x)))
-     * log_softmax(x) = (x - max(x)) - log(sum(exp(x - max(x))))   (parameter `log = true`)
+     * log_softmax(x) = (x - max(x)) - (log(n) + log1p(others / n))   (parameter `log = true`),
+     * with n the number of entries at the maximum and `others` the sum of exp(x - max) over the rest
      *
      * The max and sum terms are lowered to stablehlo.custom_call @reduce_max
      * and @reduce_sum — matching ReductionOperationsConverter's style — then
@@ -224,6 +225,50 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
             }
             add("$shiftedValue = stablehlo.subtract ${operands[0]}, $maxBroadcast : $outputType")
             add("$expValue = stablehlo.exponential $shiftedValue : $outputType")
+            if (log) {
+                // x - max - log(sum(exp(x - max))) is exactly 0 at the largest entry once the others no
+                // longer change the sum, and the gradient of cross-entropy at the target is lost (softmax
+                // collapse: Barron et al. 2026, arXiv:2610.31642). The sum is therefore split into the
+                // n entries at the maximum, each exactly 1, and the others:
+                // log(n + others) = log(n) + log1p(others / n).
+                val maskType = outputType.removeSuffix("$elementType>") + "i1>"
+                val isMax = context.nextTempValue()
+                val isMaxFloat = context.nextTempValue()
+                val others = context.nextTempValue()
+                val othersSum = context.nextTempValue()
+                val count = context.nextTempValue()
+                val ratio = context.nextTempValue()
+                val logCount = context.nextTempValue()
+                val logOnePlus = context.nextTempValue()
+                val logSumExp = context.nextTempValue()
+                val logSumExpBroadcast = context.nextTempValue()
+                add("$sumInit = stablehlo.constant dense<0.0> : tensor<$elementType>")
+                add("$isMax = stablehlo.compare EQ, ${operands[0]}, $maxBroadcast : ($outputType, $outputType) -> $maskType")
+                add("$isMaxFloat = stablehlo.convert $isMax : ($maskType) -> $outputType")
+                // exp(0) is exactly 1, so this is exactly 0 at a maximum and exp(x - max) elsewhere.
+                add("$others = stablehlo.subtract $expValue, $isMaxFloat : $outputType")
+                add(
+                    "$othersSum = stablehlo.reduce($others init: $sumInit) " +
+                        "applies stablehlo.add across dimensions = [$axis] : " +
+                        "($outputType, tensor<$elementType>) -> $reducedType",
+                )
+                add(
+                    "$count = stablehlo.reduce($isMaxFloat init: $sumInit) " +
+                        "applies stablehlo.add across dimensions = [$axis] : " +
+                        "($outputType, tensor<$elementType>) -> $reducedType",
+                )
+                add("$ratio = stablehlo.divide $othersSum, $count : $reducedType")
+                add("$logCount = stablehlo.log $count : $reducedType")
+                add("$logOnePlus = stablehlo.log_plus_one $ratio : $reducedType")
+                add("$logSumExp = stablehlo.add $logCount, $logOnePlus : $reducedType")
+                if (dyn) {
+                    add("$logSumExpBroadcast = stablehlo.dynamic_broadcast_in_dim $logSumExp, $shapeOperand, dims = [$broadcastDims] : ($reducedType, $shapeType) -> $outputType")
+                } else {
+                    add("$logSumExpBroadcast = stablehlo.broadcast_in_dim $logSumExp, dims = [$broadcastDims] : ($reducedType) -> $outputType")
+                }
+                add("$resultValue = stablehlo.subtract $shiftedValue, $logSumExpBroadcast : $outputType")
+                return@buildList
+            }
             add("$sumInit = stablehlo.constant dense<0.0> : tensor<$elementType>")
             add(
                 "$sumValue = stablehlo.reduce($expValue init: $sumInit) " +
@@ -236,13 +281,7 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
             } else {
                 add("$sumBroadcast = stablehlo.broadcast_in_dim $sumValue, dims = [$broadcastDims] : ($reducedType) -> $outputType")
             }
-            if (log) {
-                val logSum = context.nextTempValue()
-                add("$logSum = stablehlo.log $sumBroadcast : $outputType")
-                add("$resultValue = stablehlo.subtract $shiftedValue, $logSum : $outputType")
-            } else {
-                add("$resultValue = stablehlo.divide $expValue, $sumBroadcast : $outputType")
-            }
+            add("$resultValue = stablehlo.divide $expValue, $sumBroadcast : $outputType")
         }
 
         operations.forEach { context.emitOperation(it) }

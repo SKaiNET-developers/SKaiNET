@@ -246,10 +246,11 @@ public class GroundTruthValidator(
         paramsProvider: (GroundTruthTestCase) -> OperationParams = { it.resolvedParams() },
         tolerance: Float? = null,
         rtol: Float = 1e-5f,
-        validateGradients: Boolean = false
+        validateGradients: Boolean = false,
+        gradientTolerance: Float = ToleranceConfig.GRADIENT
     ): List<ValidationResult> {
         return testCases.map { testCase ->
-            validate(testCase, paramsProvider(testCase), tolerance, rtol, validateGradients)
+            validate(testCase, paramsProvider(testCase), tolerance, rtol, validateGradients, gradientTolerance)
         }
     }
 

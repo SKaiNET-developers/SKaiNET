@@ -8,6 +8,7 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.hardSigmoid
 import sk.ainet.lang.tensor.hardSwish
+import sk.ainet.lang.nn.loss.CrossEntropyLoss
 import sk.ainet.lang.nn.loss.Loss
 import sk.ainet.lang.nn.loss.MAPELoss
 import sk.ainet.lang.nn.loss.MSLELoss
@@ -100,6 +101,11 @@ public class OperationExecutor(
                 val a = getSingleInput(inputs)
                 ops.transpose(a)
             }
+            "permute" -> {
+                val a = getSingleInput(inputs)
+                val axes = requireNotNull(params.axes) { "permute: the case has no op.dims" }
+                ops.permute(a, axes.toIntArray())
+            }
 
             // Convolution operations
             "conv2d", "basic_2d_convolution", "strided_convolution", "padded_convolution",
@@ -131,6 +137,8 @@ public class OperationExecutor(
             // Losses: input_0 holds the predictions, input_1 the targets
             "msle_loss" -> executeLoss(MSLELoss(), inputs, params)
             "mape_loss" -> executeLoss(MAPELoss(), inputs, params)
+            // Cross-entropy: input_1 holds the class index of each sample
+            "cross_entropy" -> executeCrossEntropy(inputs, params)
 
             // Attention
             "scaled_dot_product_attention", "sdpa" -> {
@@ -349,6 +357,36 @@ public class OperationExecutor(
     }
 
     /**
+     * `cross_entropy` runs [CrossEntropyLoss] with class indices: `input_0` is the logits
+     * `[N, C]`, `input_1` the class index of each sample, stored as a float like every tensor
+     * of a case. `op.reduction` is `mean`, `sum` or `none`.
+     */
+    private fun executeCrossEntropy(
+        inputs: Map<String, Tensor<FP32, Float>>,
+        params: OperationParams
+    ): Tensor<FP32, Float> {
+        val ctx = requireNotNull(context) {
+            "cross_entropy runs a loss and needs an execution context: create the executor or the validator with one"
+        }
+        val logits = getInput(inputs, "input_0")
+        val classes = getInput(inputs, "input_1")
+        val targets = ctx.fromIntArray<Int32, Int>(
+            classes.shape,
+            Int32::class,
+            IntArray(classes.shape.volume) { classes.data.copyToFloatArray()[it].toInt() },
+        )
+        val reduction = when (params.reduction) {
+            "mean" -> Reduction.MEAN
+            "sum" -> Reduction.SUM
+            "none" -> Reduction.NONE
+            else -> throw IllegalArgumentException(
+                "cross_entropy needs op.reduction (mean, sum or none), found ${params.reduction}"
+            )
+        }
+        return CrossEntropyLoss().forward(logits, targets, ctx, reduction)
+    }
+
+    /**
      * `group_norm` runs the [GroupNormalization] layer. With a weight (`input_1`) and a bias
      * (`input_2`) the layer is affine and takes them as its parameters; with the input alone
      * it is not affine. The default `eps` is that of the reference, `1e-5`.
@@ -515,6 +553,7 @@ public class OperationParamsBuilder {
     private var scale: Float? = null
     private var causal: Boolean? = null
     private var keyLengths: List<Int>? = null
+    private var axes: List<Int>? = null
     private var window: Int? = null
     private var rightContext: Int? = null
     private var beta: Float? = null
@@ -564,6 +603,12 @@ public class OperationParamsBuilder {
 
     public fun causal(value: Boolean = true): OperationParamsBuilder {
         causal = value
+        return this
+    }
+
+    /** The input axis each output axis of a permute takes. */
+    public fun axes(vararg dims: Int): OperationParamsBuilder {
+        axes = dims.toList()
         return this
     }
 
@@ -646,6 +691,7 @@ public class OperationParamsBuilder {
         keyLengths = keyLengths,
         window = window,
         rightContext = rightContext,
+        axes = axes,
         beta = beta
     )
 }

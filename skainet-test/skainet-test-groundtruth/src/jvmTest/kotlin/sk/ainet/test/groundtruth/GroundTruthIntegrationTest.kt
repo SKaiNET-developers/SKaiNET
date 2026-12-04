@@ -294,11 +294,76 @@ class GroundTruthIntegrationTest {
         assertTrue(results.all { it.gradientComparisons != null }, "every case has gradients")
     }
 
+    // =========================================================================
+    // TS-019: Elementwise operations with general broadcasting (#1639)
+    // =========================================================================
+
+    @Test
+    fun `TS-019 - validate general broadcasting and its gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-019", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        for (result in results) {
+            val compared = result.gradientComparisons?.keys.orEmpty()
+            assertTrue(compared.containsAll(listOf("input_0", "input_1")), "${result.testCase.sourcePath}: $compared")
+        }
+
+        // Every operation and both kinds of broadcast are in the suite. A suite that lost one would still pass.
+        val operations = results.map { it.testCase.operationName }.toSet()
+        assertTrue(operations.containsAll(setOf("add", "subtract", "multiply", "divide")), "operations: $operations")
+        fun broadcasts(result: GroundTruthValidator.ValidationResult, input: String): Boolean =
+            result.testCase.inputs.getValue(input).shape.volume < result.testCase.expectedOutput.shape.volume
+        assertTrue(results.any { broadcasts(it, "input_0") && broadcasts(it, "input_1") }, "a case where both operands broadcast")
+        assertTrue(results.any { broadcasts(it, "input_0") != broadcasts(it, "input_1") }, "a case where one operand broadcasts")
+    }
+
+    // =========================================================================
+    // TS-020: Permute (#1639)
+    // =========================================================================
+
+    @Test
+    fun `TS-020 - validate permute and its gradient against PyTorch`() {
+        val results = validateOperationSuite("TS-020", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        for (result in results) {
+            assertTrue("input_0" in result.gradientComparisons?.keys.orEmpty(), "${result.testCase.sourcePath}: no gradient compared")
+            assertTrue(result.params.axes != null, "${result.testCase.sourcePath}: no op.dims")
+        }
+        val axes = results.mapNotNull { it.params.axes }
+        assertTrue(axes.any { it.size == 5 }, "a case with five dimensions")
+        assertTrue(axes.any { it.last() == it.size - 1 && it != it.indices.toList() }, "a case that keeps the last dimension")
+        assertTrue(axes.any { it == it.indices.toList() }, "the identity")
+    }
+
+    // =========================================================================
+    // TS-021: Softmax, log-softmax and cross-entropy where one logit dominates (#1646)
+    // =========================================================================
+
+    @Test
+    fun `TS-021 - validate softmax and cross-entropy at large margins against the float64 reference`() {
+        // The values in question are 1e-8 and smaller, so the usual absolute tolerances do not
+        // see them. The suite states a relative tolerance of 1e-4 and an absolute one of 1e-30.
+        val results = validateOperationSuite(
+            "TS-021",
+            GroundTruthValidator(gradientContext()),
+            validateGradients = true,
+            tolerance = 1e-30f,
+            rtol = 1e-4f,
+            gradientTolerance = 1e-30f,
+        )
+
+        assertEquals(setOf("softmax", "log_softmax", "cross_entropy"), results.map { it.testCase.operationName }.toSet())
+        assertTrue(results.all { "input_0" in it.gradientComparisons?.keys.orEmpty() }, "every case compares a gradient")
+        assertTrue(results.any { it.testCase.sourcePath.orEmpty().contains("paper") }, "the worked example of the paper")
+    }
+
     /** Validates every case of an operation suite and fails on the first that does not match. */
     private fun validateOperationSuite(
         testSuite: String,
         validator: GroundTruthValidator = this.validator,
         validateGradients: Boolean = false,
+        tolerance: Float? = null,
+        rtol: Float = 1e-5f,
+        gradientTolerance: Float = ToleranceConfig.GRADIENT,
     ): List<GroundTruthValidator.ValidationResult> {
         assumeTestSuiteAvailable(testSuite)
 
@@ -306,7 +371,13 @@ class GroundTruthIntegrationTest {
         println("Found ${testCases.size} test cases in $testSuite")
         assertTrue(testCases.isNotEmpty(), "$testSuite holds no fixtures")
 
-        val results = validator.validateAll(testCases, validateGradients = validateGradients)
+        val results = validator.validateAll(
+            testCases,
+            tolerance = tolerance,
+            rtol = rtol,
+            validateGradients = validateGradients,
+            gradientTolerance = gradientTolerance,
+        )
         println(GroundTruthValidator.summaryReport(results))
 
         val failed = results.filter { !it.success }

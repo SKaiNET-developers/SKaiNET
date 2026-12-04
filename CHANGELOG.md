@@ -4,6 +4,26 @@
 
 ### Fixed
 
+- **Softmax collapse: cross-entropy keeps the gradient of a dominating target (#1646).** With a margin above
+  about 16.6 in FP32, `logSoftmax` returned exactly 0 at the largest logit, `CrossEntropyLoss` had a loss of 0 and
+  no gradient at the target, and the gradients of a row no longer summed to zero (Barron et al. 2026,
+  https://arxiv.org/abs/2610.31642). `logSoftmax` now computes `(x - max) - log1p(sum of the others)` in the
+  Kotlin kernel, the native kernel and the StableHLO export, and the backward passes of `softmax` and `logSoftmax`
+  restore the zero sum. Values of `logSoftmax` at a dominating entry change from `0` to a number around `-1e-8`;
+  nothing else moves by more than rounding. Held to a float64 reference by the ground-truth suite `TS-021`.
+  New page *Softmax collapse* under Mathematical theory, and hand-written sections for both operators.
+  Cross-entropy with probabilities as targets has a second defect of the paper, which is still open.
+- **`permute` and elementwise operations with a general broadcast leave the per-element path (#1639).** On dense
+  FP32, `add`, `subtract`, `multiply` and `divide` took a fast path only for equal shapes, a scalar and a
+  last-dimension bias; any other broadcast (`[..., s, 1]` against `[..., s, s]`, a 1 in the middle, both operands
+  broadcasting) is now one pass over the output. `permute` copies along the last output axis with one fixed source
+  stride, without a division per element. Both are in the common backend. With #1636 this is most of the attention
+  backward pass: one self-attention of a Whisper-tiny encoder layer, forward and backward at batch 32, went from
+  6.8 s to 1.9 s. Held to PyTorch by suites `TS-019` and `TS-020` of skainet-ground-truth.
+- **An identity `permute` no longer doubles its gradient (#1639).** It returned the input tensor itself, so a
+  gradient tape saw the result and the input as one node and added the gradient twice. It now returns a tensor of
+  its own that shares the data. Found by `TS-020`.
+
 - **A matrix product with batch dimensions on both operands has a kernel (#1636).** `matmul` of dense FP32 tensors
   of rank 2 or more, with leading dimensions that are equal or broadcast (`[b, h, 1, s, d] · [b, h, r, d, s]`), ran
   through the per-element loop. It is now the rank-2 product of each pair of trailing matrices: the direct loop on

@@ -1,0 +1,41 @@
+// tag::math[]
+For logits stem:[z \in \mathbb{R}^{C}] along the dimension `dim`:
+
+[stem]
+++++
+\operatorname{softmax}(z)_k = q_k = \frac{e^{z_k - z_{\max}}}{\sum_{j=1}^{C} e^{z_j - z_{\max}}}
+++++
+
+Subtracting the largest logit stem:[z_{\max}] does not change the value and keeps every exponential in stem:[(0, 1\]].
+
+The gradient for an upstream gradient stem:[d] is
+
+[stem]
+++++
+g_k = q_k \Bigl(d_k - \sum_{j} q_j d_j\Bigr), \qquad \sum_k g_k = 0
+++++
+// end::math[]
+
+// tag::intuition[]
+`softmax` turns logits into probabilities: every entry is in stem:[[0, 1\]] and a row sums to 1. Adding the same number to every logit changes nothing, so only differences between logits matter.
+
+When one logit is far above the others, its probability is 1 minus a very small number, and in floating point that is exactly 1. The value is correct to rounding. The gradient is where it shows: stem:[g] at the dominating entry is stem:[q(1 - q) \cdot d], and stem:[1 - q] computed from a stem:[q] that was rounded to 1 is 0. In FP32 this happens when the margin stem:[m = z_{\max} - \log \sum_{j \ne i_{\max}} e^{z_j}] is above about 16.6. Barron et al. (2026) call it _softmax collapse_.
+
+The backward pass therefore computes stem:[g] as above and then subtracts stem:[q_k \sum_j g_j]. In exact arithmetic that sum is 0 and nothing changes. In floating point the dominating entry receives minus the sum of the other entries, which is its value.
+
+For the logarithm of a probability use `logSoftmax`, not `log(softmax(x))`: the logarithm of a probability that was rounded to 1 is 0, and the information is gone before the logarithm is taken.
+
+xref:explanation/theory/softmax-collapse.adoc[Softmax collapse] has the derivation and how the behaviour is checked.
+// end::intuition[]
+
+// tag::examples[]
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SoftmaxSample.kt[tag=probabilities]
+----
+// end::examples[]
+
+// tag::references[]
+* Barron, J. T., Gnanapragasam, D., Tschannen, M. (2026). _A Fix for Softmax and Cross-Entropy_. https://arxiv.org/abs/2610.31642[arXiv:2610.31642] — the loss of the gradient at a dominating entry, and the margin at which it sets in.
+* https://pytorch.org/docs/stable/generated/torch.nn.functional.softmax.html[`torch.nn.functional.softmax` — PyTorch documentation]: the meaning of `dim`. SKaiNET follows it.
+// end::references[]
