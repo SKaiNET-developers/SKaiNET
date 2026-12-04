@@ -54,6 +54,10 @@
 
 ### Added
 
+- **Two regression metrics: `MeanAbsoluteError` and `MeanSquaredError`** in `sk.ainet.lang.nn.metrics`, with the
+  factories `meanAbsoluteError()` and `meanSquaredError()`. They accumulate over batches like the classification
+  metrics, so `evaluate` and `run.epochs` report them. Held to scikit-learn by the ground-truth suite `TS-008`,
+  whose metric cases gain the target encoding `value`.
 - **A training run is a sequence of reports (SKEEP-010).** `run.steps(ctx, data)` gives a lazy
   `Sequence<StepReport>` and `run.epochs(ctx, train, validation, metrics)` a `Sequence<EpochReport>`, in
   `sk.ainet.lang.nn.training`. Nothing is trained until the sequence is pulled. The epoch limit is `take`, the

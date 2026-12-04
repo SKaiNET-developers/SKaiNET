@@ -138,7 +138,11 @@ class GroundTruthIntegrationTest {
 
         // Every metric of the harness has at least one case with more than one batch.
         val multiBatch = results.filter { it.case.batches.size > 1 }.map { it.case.metricName }.toSet()
-        assertEquals(setOf("accuracy", "precision", "recall", "f1"), multiBatch, "metrics with a multi-batch case")
+        assertEquals(
+            setOf("accuracy", "precision", "recall", "f1", "mae", "mse"),
+            multiBatch,
+            "metrics with a multi-batch case",
+        )
 
         val failures = results.filter { !it.success }.map { it.toReport() }
         assertTrue(failures.isEmpty(), "Failed metric cases:\n${failures.joinToString("\n")}")
