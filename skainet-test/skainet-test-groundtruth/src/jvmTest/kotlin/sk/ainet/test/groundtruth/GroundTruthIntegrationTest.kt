@@ -99,6 +99,25 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
+    // TS-014: Matrix product with batch dimensions (#1636)
+    // =========================================================================
+
+    @Test
+    fun `TS-014 - validate matrix products with batch dimensions against PyTorch`() {
+        assumeTestSuiteAvailable("TS-014")
+
+        val testCases = GroundTruthLoader.loadTestSuite(GroundTruthConfig.resultsDir, "TS-014")
+        println("Found ${testCases.size} test cases in TS-014")
+        assertTrue(testCases.isNotEmpty(), "TS-014 holds no fixtures")
+
+        val results = validator.validateAll(testCases)
+        println(GroundTruthValidator.summaryReport(results))
+
+        val failed = results.filter { !it.success }
+        assertTrue(failed.isEmpty(), "Failed tests:\n${failed.joinToString("\n") { it.toReport() }}")
+    }
+
+    // =========================================================================
     // TS-008: Classification metrics (SKEEP-009, metric cases)
     // =========================================================================
 
