@@ -101,7 +101,9 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
         window = int("window"),
         rightContext = int("right_context") ?: int("rightContext"),
         axes = ints("dims") ?: ints("axes"),
-        beta = float("beta")
+        beta = float("beta"),
+        countIncludePad = flag("count_include_pad") ?: flag("countIncludePad"),
+        keepDims = flag("keep_dims") ?: flag("keepDims")
     )
 }
 
@@ -211,5 +213,11 @@ public data class OperationParams(
     val axes: List<Int>? = null,
 
     /** Softplus: sharpness of the curve */
-    val beta: Float? = null
+    val beta: Float? = null,
+
+    /** Average pooling: whether a padded position counts in the divisor */
+    val countIncludePad: Boolean? = null,
+
+    /** Global pooling: whether the result keeps the pooled dimensions with size 1 */
+    val keepDims: Boolean? = null
 )

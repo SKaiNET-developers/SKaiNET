@@ -251,6 +251,21 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
+    // TS-015: Global pooling and 1D pooling, forward and backward
+    // =========================================================================
+
+    @Test
+    fun `TS-015 - validate global and 1D pooling and their gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-015", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        val operations = results.map { it.testCase.operationName }.toSet()
+        assertEquals(setOf("global_avg_pool2d", "global_max_pool2d", "max_pool1d", "avg_pool1d"), operations)
+        assertTrue(results.all { it.gradientComparisons != null }, "every pooling case has gradients")
+        assertTrue(results.any { it.params.keepDims == true }, "a global pooling case that keeps the dimensions")
+        assertTrue(results.any { it.params.countIncludePad == false }, "an average pooling case without the padding")
+    }
+
+    // =========================================================================
     // TS-019: Elementwise operations with general broadcasting (#1639)
     // =========================================================================
 

@@ -215,8 +215,8 @@ A case can store gradients (`grad_result` and `grad_input_<i>`, see "Gradients" 
 This needs a validator created with a `TrainingExecutionContext` whose tape computes gradients,
 for example a `DefaultGraphExecutionContext` of `skainet-compile-dag` with a
 `DefaultGradientTape` (see `gradientContext()` in `GradientValidationTest`). A case without
-gradients is validated as before. Suites `TS-013` (scaled dot-product attention) and `TS-018`
-(activations) are checked this way. `GradientValidationTest` builds cases by hand and needs neither Docker nor generated
+gradients is validated as before. Suites `TS-013` (scaled dot-product attention), `TS-018`
+(activations) and `TS-015` (global and 1D pooling) are checked this way. `GradientValidationTest` builds cases by hand and needs neither Docker nor generated
 fixtures.
 
 ### 5. Cases that are not one tensor operation
@@ -253,6 +253,7 @@ two differ.
 | `TS-010` transposed convolution | PyTorch | `ConvTranspose2dGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `ConvTranspose2dOpsTest`, every target |
 | `TS-011` group normalization | PyTorch | `GroupNormGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `GroupNormalizationTest`, every target |
 | `TS-018` activations | PyTorch | `ActivationsGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `ComposedActivationsTest`, every target |
+| `TS-015` global and 1D pooling | PyTorch | `PoolingGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `PoolingTest`, every target |
 | `TS-012` Silero VAD | ONNX Runtime | `SileroVadGroundTruth.kt` (`skainet-io-onnx`, jvmTest) | `SileroVadImportParityTest` |
 | `TS-101` GGUF dequantization | llama.cpp | `GgufIqTables.kt` (commonMain), `GgufIqDequantReference.kt` and `GgufQuantDequantReference.kt` (commonTest) of `skainet-io-gguf` | the dequantizers themselves and their tests, every target |
 
@@ -349,6 +350,7 @@ skainet-ground-truth/pytorch/
 │   ├── TS-011/            # Group normalization
 │   ├── TS-012/            # Silero VAD against ONNX Runtime (model cases)
 │   ├── TS-013/            # Attention, forward and backward (cases with gradients)
+│   ├── TS-015/            # Global and 1D pooling, forward and backward (cases with gradients)
 │   └── TS-018/            # Activations, forward and backward (cases with gradients)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
