@@ -116,7 +116,11 @@ class GroundTruthIntegrationTest {
 
         // Every metric of the harness has at least one case with more than one batch.
         val multiBatch = results.filter { it.case.batches.size > 1 }.map { it.case.metricName }.toSet()
-        assertEquals(setOf("accuracy", "precision", "recall", "f1"), multiBatch, "metrics with a multi-batch case")
+        assertEquals(
+            setOf("accuracy", "precision", "recall", "f1", "mae", "mse"),
+            multiBatch,
+            "metrics with a multi-batch case",
+        )
 
         val failures = results.filter { !it.success }.map { it.toReport() }
         assertTrue(failures.isEmpty(), "Failed metric cases:\n${failures.joinToString("\n")}")
@@ -237,6 +241,23 @@ class GroundTruthIntegrationTest {
         assertTrue(results.all { it.gradientComparisons != null }, "every pooling case has gradients")
         assertTrue(results.any { it.params.keepDims == true }, "a global pooling case that keeps the dimensions")
         assertTrue(results.any { it.params.countIncludePad == false }, "an average pooling case without the padding")
+    }
+
+    // =========================================================================
+    // TS-016: Regression losses (MSLE, MAPE), forward and backward
+    // =========================================================================
+
+    @Test
+    fun `TS-016 - validate MSLE and MAPE and their gradients against the reference`() {
+        val results = validateOperationSuite("TS-016", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        assertEquals(setOf("msle_loss", "mape_loss"), results.map { it.testCase.operationName }.toSet())
+        // Only the predictions have a gradient.
+        assertTrue(results.all { it.gradientComparisons?.keys == setOf("input_0") }, "the gradient of the predictions")
+        for (operation in listOf("msle_loss", "mape_loss")) {
+            val reductions = results.filter { it.testCase.operationName == operation }.map { it.params.reduction }.toSet()
+            assertEquals(setOf("mean", "sum", "none"), reductions, "reductions of $operation")
+        }
     }
 
     /** Validates every case of an operation suite and fails on the first that does not match. */

@@ -15,7 +15,9 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/Activations.kt"
       # Global and 1D pooling are validated by the TS-015 cases.
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/Pooling.kt"
-      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-014, TS-015, TS-101).
+      # MSLE and MAPE are validated by the TS-016 cases.
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/loss/RegressionLosses.kt"
+      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-014, TS-015, TS-016, TS-101).
       - "skainet-backends/skainet-backend-cpu/src/commonTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"
@@ -35,7 +37,9 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/Activations.kt"
       # Global and 1D pooling are validated by the TS-015 cases.
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/Pooling.kt"
-      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-014, TS-015, TS-101).
+      # MSLE and MAPE are validated by the TS-016 cases.
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/loss/RegressionLosses.kt"
+      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-014, TS-015, TS-016, TS-101).
       - "skainet-backends/skainet-backend-cpu/src/commonTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"

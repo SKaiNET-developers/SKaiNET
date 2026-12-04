@@ -216,7 +216,9 @@ This needs a validator created with a `TrainingExecutionContext` whose tape comp
 for example a `DefaultGraphExecutionContext` of `skainet-compile-dag` with a
 `DefaultGradientTape` (see `gradientContext()` in `GradientValidationTest`). A case without
 gradients is validated as before. Suites `TS-013` (scaled dot-product attention), `TS-014`
-(activations) and `TS-015` (global and 1D pooling) are checked this way. `GradientValidationTest` builds cases by hand and needs neither Docker nor generated
+(activations), `TS-015` (global and 1D pooling) and `TS-016` (the losses MSLE and MAPE) are
+checked this way. A loss case (`msle_loss`, `mape_loss`) has the predictions as `input_0`, the
+targets as `input_1` and `op.reduction`; it needs an execution context, like `group_norm`. `GradientValidationTest` builds cases by hand and needs neither Docker nor generated
 fixtures.
 
 ### 5. Cases that are not one tensor operation
@@ -254,6 +256,7 @@ two differ.
 | `TS-011` group normalization | PyTorch | `GroupNormGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `GroupNormalizationTest`, every target |
 | `TS-014` activations | PyTorch | `ActivationsGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `ComposedActivationsTest`, every target |
 | `TS-015` global and 1D pooling | PyTorch | `PoolingGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `PoolingTest`, every target |
+| `TS-016` MSLE and MAPE losses | PyTorch formulas, asserted against scikit-learn | `RegressionLossesGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `RegressionLossesTest`, every target |
 | `TS-012` Silero VAD | ONNX Runtime | `SileroVadGroundTruth.kt` (`skainet-io-onnx`, jvmTest) | `SileroVadImportParityTest` |
 | `TS-101` GGUF dequantization | llama.cpp | `GgufIqTables.kt` (commonMain), `GgufIqDequantReference.kt` and `GgufQuantDequantReference.kt` (commonTest) of `skainet-io-gguf` | the dequantizers themselves and their tests, every target |
 
@@ -344,14 +347,15 @@ skainet-ground-truth/pytorch/
 │   ├── TS-003/            # Flatten operations
 │   ├── TS-006/            # Broadcasting
 │   ├── TS-007/            # Advanced slicing
-│   ├── TS-008/            # Classification metrics (metric cases)
+│   ├── TS-008/            # Classification and regression metrics (metric cases)
 │   ├── TS-009/            # Optimizers (optimizer cases)
 │   ├── TS-010/            # Transposed convolution
 │   ├── TS-011/            # Group normalization
 │   ├── TS-012/            # Silero VAD against ONNX Runtime (model cases)
 │   ├── TS-013/            # Attention, forward and backward (cases with gradients)
 │   ├── TS-014/            # Activations, forward and backward (cases with gradients)
-│   └── TS-015/            # Global and 1D pooling, forward and backward (cases with gradients)
+│   ├── TS-015/            # Global and 1D pooling, forward and backward (cases with gradients)
+│   └── TS-016/            # MSLE and MAPE losses, forward and backward (cases with gradients)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
     │   ├── TS_001_UC_001.basic_2D_convolution.gguf
