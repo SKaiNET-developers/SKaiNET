@@ -81,6 +81,9 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
+      - name: Install the pinned Android NDK
+        uses: ./.github/actions/install-ndk
+
       # Emit the KSP-driven operator fragments and the coverage
       # matrix into docs/modules/ROOT/pages/reference/operators/.
       # Also generate the full Dokka API aggregate so commit 6 can
