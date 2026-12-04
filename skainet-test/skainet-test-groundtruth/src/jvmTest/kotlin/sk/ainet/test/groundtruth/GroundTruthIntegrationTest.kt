@@ -123,6 +123,33 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
+    // TS-009: Optimizers (optimizer cases)
+    // =========================================================================
+
+    @Test
+    fun `TS-009 - validate optimizers against torch optim`() {
+        assumeTestSuiteAvailable("TS-009")
+
+        val testCases = GroundTruthLoader.loadTestSuite(GroundTruthConfig.resultsDir, "TS-009")
+        println("Found ${testCases.size} test cases in TS-009")
+        assertTrue(testCases.isNotEmpty(), "TS-009 holds no fixtures")
+
+        // The value after every step, for every case.
+        val results = testCases.map { validator.validateOptimizer(it, context) }
+        results.forEach { println("  ${it.toReport()}") }
+
+        // Every optimizer of the library has at least one case.
+        assertEquals(
+            setOf("sgd", "adam", "adamw", "rmsprop", "adagrad", "adadelta", "adamax"),
+            results.map { it.case.optimizerName }.toSet(),
+            "optimizers with a case",
+        )
+
+        val failures = results.filter { !it.success }.map { it.toReport() }
+        assertTrue(failures.isEmpty(), "Failed optimizer cases:\n${failures.joinToString("\n")}")
+    }
+
+    // =========================================================================
     // Validate All Available Test Suites
     // =========================================================================
 
@@ -142,8 +169,10 @@ class GroundTruthIntegrationTest {
                 continue
             }
 
-            // Metric cases (SKEEP-009) have their own executor and their own test (TS-008).
+            // Metric cases (SKEEP-009) and optimizer cases have their own executors and their
+            // own tests (TS-008, TS-009).
                 .filterNot { it.operationName.startsWith(METRIC_CASE_PREFIX) }
+                .filterNot { it.operationName.startsWith(OPTIMIZER_CASE_PREFIX) }
 
             println("  Found ${testCases.size} test cases")
 

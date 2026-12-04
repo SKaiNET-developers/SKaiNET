@@ -166,7 +166,7 @@ public class MetricExecutor(private val ctx: ExecutionContext) {
             ?: throw IllegalArgumentException(
                 "Unknown metric '${case.metricName}'. Known: ${factories.keys.sorted()}"
             )
-        val params = Params(case)
+        val params = params(case)
         params.targetEncoding() // required for every metric case
         val metric = factory(params)
         params.requireAllUsed()
@@ -175,7 +175,7 @@ public class MetricExecutor(private val ctx: ExecutionContext) {
 
     /** Feeds every batch of [case] to [metric], in order. */
     public fun feed(metric: Metric, case: GroundTruthMetricCase) {
-        val encoding = Params(case).targetEncoding()
+        val encoding = params(case).targetEncoding()
         for (batch in case.batches) {
             val predictions: Tensor<FP32, Float> =
                 ctx.fromFloatArray(batch.predictions.shape, FP32::class, batch.predictions.data)
@@ -204,66 +204,26 @@ public class MetricExecutor(private val ctx: ExecutionContext) {
 
     private enum class TargetEncoding { INDEX, ONE_HOT }
 
-    /** The `op.*` values of one case; remembers which were read so the rest can be reported. */
-    private class Params(private val case: GroundTruthMetricCase) {
-        private val used = mutableSetOf<String>()
+    private fun params(case: GroundTruthMetricCase) = CaseParams("Metric '${case.metricName}'", case.params)
 
-        fun int(name: String): Int? = read(name)?.let {
-            (it as? Number)?.toInt() ?: fail(name, it, "an int")
-        }
+    private fun CaseParams.targetEncoding(): TargetEncoding = when (val value = string("target_encoding")) {
+        "index" -> TargetEncoding.INDEX
+        "one_hot" -> TargetEncoding.ONE_HOT
+        null -> error("op.target_encoding is required (index or one_hot)")
+        else -> error("unknown op.target_encoding '$value' (index or one_hot)")
+    }
 
-        fun float(name: String): Float? = read(name)?.let {
-            (it as? Number)?.toFloat() ?: fail(name, it, "a float")
-        }
-
-        fun string(name: String): String? = read(name)?.let {
-            it as? String ?: fail(name, it, "a string")
-        }
-
-        fun targetEncoding(): TargetEncoding = when (val value = string("target_encoding")) {
-            "index" -> TargetEncoding.INDEX
-            "one_hot" -> TargetEncoding.ONE_HOT
-            null -> throw IllegalArgumentException(
-                "Metric '${case.metricName}': op.target_encoding is required (index or one_hot)"
-            )
-            else -> throw IllegalArgumentException(
-                "Metric '${case.metricName}': unknown op.target_encoding '$value' (index or one_hot)"
-            )
-        }
-
-        /** `op.average`, required for a metric that averages over classes. */
-        fun averaging(): Averaging = when (val value = string("average")) {
-            "macro" -> Averaging.MACRO
-            "micro" -> Averaging.MICRO
-            "binary" -> Averaging.BINARY
-            null -> throw IllegalArgumentException(
-                "Metric '${case.metricName}': op.average is required (macro, micro or binary)"
-            )
-            else -> throw IllegalArgumentException(
-                "Metric '${case.metricName}': unknown op.average '$value' (macro, micro or binary)"
-            )
-        }
-
-        fun requireAllUsed() {
-            val unknown = case.params.keys - used
-            require(unknown.isEmpty()) {
-                "Metric '${case.metricName}': unknown parameter(s) ${unknown.sorted().map { "op.$it" }}"
-            }
-        }
-
-        private fun read(name: String): Any? {
-            used += name
-            return case.params[name]
-        }
-
-        private fun fail(name: String, value: Any, expected: String): Nothing =
-            throw IllegalArgumentException(
-                "Metric '${case.metricName}': op.$name must be $expected, found '$value'"
-            )
+    /** `op.average`, required for a metric that averages over classes. */
+    private fun CaseParams.averaging(): Averaging = when (val value = string("average")) {
+        "macro" -> Averaging.MACRO
+        "micro" -> Averaging.MICRO
+        "binary" -> Averaging.BINARY
+        null -> error("op.average is required (macro, micro or binary)")
+        else -> error("unknown op.average '$value' (macro, micro or binary)")
     }
 
     /** Metric name -> factory. Adding a metric to the harness is one entry here. */
-    private val factories: Map<String, (Params) -> Metric> = mapOf(
+    private val factories: Map<String, (CaseParams) -> Metric> = mapOf(
         "accuracy" to { p -> Accuracy(dim = p.int("dim") ?: -1, threshold = p.float("threshold")) },
         "precision" to { p -> Precision(p.averaging(), dim = p.int("dim") ?: -1, threshold = p.float("threshold")) },
         "recall" to { p -> Recall(p.averaging(), dim = p.int("dim") ?: -1, threshold = p.float("threshold")) },

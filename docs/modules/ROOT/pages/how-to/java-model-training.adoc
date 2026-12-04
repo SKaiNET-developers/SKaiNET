@@ -150,7 +150,18 @@ Optimizer sgd = Optimizers.sgd(0.01, 0.9);
 
 // SGD with momentum and weight decay
 Optimizer sgdWd = Optimizers.sgd(0.01, 0.9, 0.0001);
+
+// RMSProp (default lr=0.01, alpha=0.99, eps=1e-8, momentum=0.0, weightDecay=0.0)
+Optimizer rmsprop = Optimizers.rmsprop(0.01);
+
+// AdaGrad (default lr=0.01), AdaDelta (default lr=1.0, rho=0.9), Adamax (default lr=0.002)
+Optimizer adagrad = Optimizers.adagrad(0.01);
+Optimizer adadelta = Optimizers.adadelta();
+Optimizer adamax = Optimizers.adamax(0.002);
 ----
+
+xref:how-to/choose-an-optimizer.adoc[Choose an optimizer] says what each one does and when to
+pick it.
 
 '''''
 
