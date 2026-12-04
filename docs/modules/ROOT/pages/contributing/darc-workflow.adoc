@@ -43,7 +43,9 @@ the design, not a write-up of an already-shipped decision.
 | *A — Assess*
 | Validate the proposal against ground truth: reference implementations
 (PyTorch, JAX, NumPy), benchmarks, numerical-stability edge cases,
-cross-platform behaviour (JVM, Android, native). The output is a
+cross-platform behaviour (JVM, Android, native). For reference values
+this means the ground-truth pipeline, see
+<<assess-with-ground-truth>>. The output is a
 decision: approve, send back to Research, or back to Document if the
 problem statement turned out to be wrong.
 
@@ -62,6 +64,50 @@ prior phases — Code is execution, not invention.
 Repeat until the artefact converges. The minimum is one full cycle;
 in practice most non-trivial contributions go through the loop more
 than once.
+
+[#assess-with-ground-truth]
+== Assess with the ground-truth pipeline
+
+"Ground truth" in the Assess phase is a concrete pipeline, not a figure of speech. Whenever a
+feature has a reference implementation to agree with (an operator, a layer, an activation, a
+loss, a metric, an optimizer, a gradient, a format decoder), its reference values come from
+that pipeline:
+
+. A suite in https://github.com/SKaiNET-developers/skainet-ground-truth[skainet-ground-truth]
+  (`TS-NNN`) runs the reference (PyTorch, scikit-learn, ONNX Runtime, llama.cpp) on fixed
+  inputs. https://github.com/SKaiNET-developers/gradienttracer[gradienttracer] stores the
+  inputs, the result and, where asked for, the gradients as a fixture.
+. The harness in `skainet-test/skainet-test-groundtruth` runs the same case on SKaiNET and
+  compares, forward and backward.
+. The Ground Truth Validation workflow repeats this on every pull request that touches the
+  code a suite covers.
+
+What this means for a contribution:
+
+* *Plan the suite in Assess, not after Code.* Name the reference, the cases (every option of
+  the feature, its edge cases, the points where a formula changes) and the tolerance, in the
+  feature issue. Writing the cases often changes the design: it shows which arguments the
+  reference accepts and where two definitions differ.
+* *No reference script in this repository, and no expected value computed by hand from the
+  rule.* A value typed into a test proves that the code matches the author's reading of the
+  rule; a fixture proves that it matches the reference. Hand-computed values remain right for
+  a test of behaviour (an error message, a shape, a `reset()`).
+* *A disagreement is a finding, not a tolerance to raise.* Decide which side is right and
+  record why. Sometimes the reference is wrong for the definition SKaiNET documents; then the
+  suite is corrected and says so.
+* *Backward passes too.* A suite can store gradients; the harness starts the backward pass
+  from the stored seed and compares what arrives at every input.
+* *Order of the pull requests.* The suite is merged in skainet-ground-truth first; the
+  workflow here checks out its `main`.
+
+The mechanics (how to write a case, how to run the pipeline in Docker, how a suite reaches
+tests on every target as a Kotlin fixture) are in
+https://github.com/SKaiNET-developers/SKaiNET/blob/develop/skainet-test/skainet-test-groundtruth/TESTING.md[TESTING.md]
+of the harness; the fixture format is `CONTRACT.md` of skainet-ground-truth.
+
+When the harness cannot express the feature yet (a stateful metric and an optimizer were such
+cases), that is itself an Assess result: say so in the issue and extend the harness, as the
+xref:contributing/darc-worked-example-f1score.adoc[worked example] does.
 
 == When DARC applies
 
@@ -251,7 +297,9 @@ All of the following must be true before the annotation goes in:
 . *A — Assess.* Every example in the partial has been executed
   against the SKaiNET implementation and produces the documented
   result. Boundary cases for any numerical-stability claims have
-  been spot-checked.
+  been spot-checked. Where the operator has a reference
+  implementation, a ground-truth suite holds it to that reference
+  (see <<assess-with-ground-truth>>).
 . *R — Research.* Every citation resolves and supports the specific
   claim it backs. Broken or drifted links are a hard fail.
 . *C — Code.* `statusByBackend` reflects reality. A function or
