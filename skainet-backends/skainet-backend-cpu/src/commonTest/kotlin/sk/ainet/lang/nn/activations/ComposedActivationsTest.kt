@@ -131,7 +131,12 @@ class ComposedActivationsTest {
     fun softplus_stays_finite_and_keeps_a_large_input() {
         val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(-1000f, 88f, 1000f, 3e38f))
         val y = x.softplus().data.copyToFloatArray()
-        assertEquals(listOf(0f, 88f, 1000f, 3e38f), y.toList())
+        // Not compared exactly: on JS a Float is computed in double precision, where
+        // log(1 + exp(20)) is 20.000000002 and not 20.
+        val expected = floatArrayOf(0f, 88f, 1000f, 3e38f)
+        for (i in expected.indices) {
+            assertTrue(abs(expected[i] - y[i]) <= rtol * abs(expected[i]), "[$i]: expected ${expected[i]}, got ${y[i]}")
+        }
     }
 
     @Test
