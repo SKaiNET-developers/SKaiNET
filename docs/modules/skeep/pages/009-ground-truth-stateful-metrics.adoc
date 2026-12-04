@@ -116,7 +116,7 @@ contract by accident.
 | One element: the reference value over all batches together.
 
 | `op.target_encoding` (string, required)
-| `index`: the values are class indices; the executor builds an `Int32` tensor. `one_hot`: the executor builds a float tensor with the same values.
+| `index`: the values are class indices; the executor builds an `Int32` tensor. `one_hot`: the executor builds a float tensor with the same values. `value` (2026-12-04, regression metrics `metric.mae` and `metric.mse`): the targets are values with the shape of the predictions; the executor builds a float tensor.
 
 | `op.average` (string)
 | `macro`, `micro` or `binary`. Absent for metrics without averaging (accuracy).

@@ -34,8 +34,10 @@ public object ToleranceConfig {
             operationName in listOf("add", "subtract", "multiply", "divide") -> STRICT
             operationName in listOf("matmul", "conv2d", "conv1d", "conv3d", "conv_transpose2d", "group_norm",
                 "scaled_dot_product_attention") -> STANDARD
-            operationName in listOf("relu", "leakyRelu", "flatten", "reshape") -> STRICT
-            operationName in listOf("sigmoid", "gelu", "silu", "softmax", "logSoftmax") -> RELAXED
+            operationName in listOf("relu", "leakyRelu", "flatten", "reshape", "relu6", "prelu") -> STRICT
+            operationName in listOf("hardsigmoid", "hardswish") -> STANDARD
+            operationName in listOf("sigmoid", "gelu", "silu", "softmax", "logSoftmax",
+                "softplus", "mish", "selu") -> RELAXED
             operationName in listOf("sum", "mean", "variance") -> STANDARD
             operationName.contains("grad") -> GRADIENT
             else -> STANDARD

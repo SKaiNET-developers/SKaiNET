@@ -65,6 +65,10 @@
 
 ### Added
 
+- **Two regression metrics: `MeanAbsoluteError` and `MeanSquaredError`** in `sk.ainet.lang.nn.metrics`, with the
+  factories `meanAbsoluteError()` and `meanSquaredError()`. They accumulate over batches like the classification
+  metrics, so `evaluate` and `run.epochs` report them. Held to scikit-learn by the ground-truth suite `TS-008`,
+  whose metric cases gain the target encoding `value`.
 - **A training run is a sequence of reports (SKEEP-010).** `run.steps(ctx, data)` gives a lazy
   `Sequence<StepReport>` and `run.epochs(ctx, train, validation, metrics)` a `Sequence<EpochReport>`, in
   `sk.ainet.lang.nn.training`. Nothing is trained until the sequence is pulled. The epoch limit is `take`, the
@@ -77,6 +81,15 @@
 - **Gradient clipping: `optimizer.clipGradNorm(maxNorm)` and `optimizer.clipGradValue(limit)`**, optimizers that
   wrap another one and clip the gradients before its step, by the rules of `torch.nn.utils`. The ground-truth
   suite `TS-009` holds both.
+- **Seven more activations: ReLU6, hard sigmoid, hard swish, softplus, Mish, SELU and PReLU.** Each is a function
+  on a tensor (`relu6()`, `hardSigmoid()`, `hardSwish()`, `softplus(beta)`, `mish()`, `selu()`, `prelu(slope)` in
+  `sk.ainet.lang.tensor`) and a module in `sk.ainet.lang.nn.activations`; all but PReLU also have an entry in the
+  network DSL. `PReLU` has a learned slope, one for the whole input or one per channel. They are composed from
+  existing operations, so every backend, the gradient tape and the graph export handle them without a new kernel.
+  Values and gradients are held to `torch.nn.functional` by the ground-truth suite `TS-018` (18 cases), and
+  `ComposedActivationsTest` runs the suite's forward cases on every target. New how-to page *Choose an
+  activation*.
+
 - **Four more optimizers: RMSProp, AdaGrad, AdaDelta and Adamax.** `RmsPropOptimizer`, `AdaGradOptimizer`,
   `AdaDeltaOptimizer` and `AdamaxOptimizer` in `sk.ainet.lang.nn.optim`, with the factories `rmsprop()`,
   `adagrad()`, `adadelta()` and `adamax()` and their Java counterparts on `sk.ainet.java.Optimizers`. They

@@ -100,7 +100,8 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
         keyLengths = ints("key_lengths") ?: ints("keyLengths"),
         window = int("window"),
         rightContext = int("right_context") ?: int("rightContext"),
-        axes = ints("dims") ?: ints("axes")
+        axes = ints("dims") ?: ints("axes"),
+        beta = float("beta")
     )
 }
 
@@ -207,5 +208,8 @@ public data class OperationParams(
     val rightContext: Int? = null,
 
     /** Permute: the input axis each output axis takes, PyTorch's `dims` (`op.dims`) */
-    val axes: List<Int>? = null
+    val axes: List<Int>? = null,
+
+    /** Softplus: sharpness of the curve */
+    val beta: Float? = null
 )

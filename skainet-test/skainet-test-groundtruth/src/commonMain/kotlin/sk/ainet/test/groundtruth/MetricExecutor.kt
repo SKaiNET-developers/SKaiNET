@@ -4,6 +4,8 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.metrics.Accuracy
 import sk.ainet.lang.nn.metrics.Averaging
 import sk.ainet.lang.nn.metrics.F1Score
+import sk.ainet.lang.nn.metrics.MeanAbsoluteError
+import sk.ainet.lang.nn.metrics.MeanSquaredError
 import sk.ainet.lang.nn.metrics.Metric
 import sk.ainet.lang.nn.metrics.Precision
 import sk.ainet.lang.nn.metrics.Recall
@@ -183,7 +185,7 @@ public class MetricExecutor(private val ctx: ExecutionContext) {
                 TargetEncoding.INDEX -> ctx.fromIntArray<Int32, Int>(
                     batch.targets.shape, Int32::class, toClassIndices(batch.targets, case)
                 )
-                TargetEncoding.ONE_HOT -> ctx.fromFloatArray<FP32, Float>(
+                TargetEncoding.ONE_HOT, TargetEncoding.VALUE -> ctx.fromFloatArray<FP32, Float>(
                     batch.targets.shape, FP32::class, batch.targets.data
                 )
             }
@@ -202,15 +204,17 @@ public class MetricExecutor(private val ctx: ExecutionContext) {
             index
         }
 
-    private enum class TargetEncoding { INDEX, ONE_HOT }
+    private enum class TargetEncoding { INDEX, ONE_HOT, VALUE }
 
     private fun params(case: GroundTruthMetricCase) = CaseParams("Metric '${case.metricName}'", case.params)
 
     private fun CaseParams.targetEncoding(): TargetEncoding = when (val value = string("target_encoding")) {
         "index" -> TargetEncoding.INDEX
         "one_hot" -> TargetEncoding.ONE_HOT
-        null -> error("op.target_encoding is required (index or one_hot)")
-        else -> error("unknown op.target_encoding '$value' (index or one_hot)")
+        // Regression: the targets are values with the shape of the predictions.
+        "value" -> TargetEncoding.VALUE
+        null -> error("op.target_encoding is required (index, one_hot or value)")
+        else -> error("unknown op.target_encoding '$value' (index, one_hot or value)")
     }
 
     /** `op.average`, required for a metric that averages over classes. */
@@ -227,6 +231,8 @@ public class MetricExecutor(private val ctx: ExecutionContext) {
         "accuracy" to { p -> Accuracy(dim = p.int("dim") ?: -1, threshold = p.float("threshold")) },
         "precision" to { p -> Precision(p.averaging(), dim = p.int("dim") ?: -1, threshold = p.float("threshold")) },
         "recall" to { p -> Recall(p.averaging(), dim = p.int("dim") ?: -1, threshold = p.float("threshold")) },
+        "mae" to { _ -> MeanAbsoluteError() },
+        "mse" to { _ -> MeanSquaredError() },
         "f1" to { p -> F1Score(p.averaging(), dim = p.int("dim") ?: -1, threshold = p.float("threshold")) },
     )
 }

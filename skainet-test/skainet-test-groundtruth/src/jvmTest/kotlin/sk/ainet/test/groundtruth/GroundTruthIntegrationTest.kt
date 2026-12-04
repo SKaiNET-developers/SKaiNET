@@ -138,7 +138,11 @@ class GroundTruthIntegrationTest {
 
         // Every metric of the harness has at least one case with more than one batch.
         val multiBatch = results.filter { it.case.batches.size > 1 }.map { it.case.metricName }.toSet()
-        assertEquals(setOf("accuracy", "precision", "recall", "f1"), multiBatch, "metrics with a multi-batch case")
+        assertEquals(
+            setOf("accuracy", "precision", "recall", "f1", "mae", "mse"),
+            multiBatch,
+            "metrics with a multi-batch case",
+        )
 
         val failures = results.filter { !it.success }.map { it.toReport() }
         assertTrue(failures.isEmpty(), "Failed metric cases:\n${failures.joinToString("\n")}")
@@ -224,6 +228,26 @@ class GroundTruthIntegrationTest {
             results.any { it.testCase.inputs.getValue("input_0").shape[1] != it.testCase.inputs.getValue("input_1").shape[1] },
             "a grouped-query case"
         )
+    }
+
+    // =========================================================================
+    // TS-018: Activations, forward and backward
+    // =========================================================================
+
+    @Test
+    fun `TS-018 - validate activations and their gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-018", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        val operations = results.map { it.testCase.operationName }.toSet()
+        assertEquals(setOf("relu6", "hardsigmoid", "hardswish", "softplus", "mish", "selu", "prelu"), operations)
+
+        // Every activation has a case with gradients, and a PReLU case has the gradient of its slope.
+        val withGradients = results.filter { it.gradientComparisons != null }
+        assertEquals(operations, withGradients.map { it.testCase.operationName }.toSet(), "activations with gradients")
+        for (result in withGradients.filter { it.testCase.operationName == "prelu" }) {
+            assertEquals(setOf("input_0", "input_1"), result.gradientComparisons!!.keys, result.testCase.sourcePath)
+        }
+        assertTrue(results.any { it.params.beta != null }, "a softplus case with its own beta")
     }
 
     // =========================================================================

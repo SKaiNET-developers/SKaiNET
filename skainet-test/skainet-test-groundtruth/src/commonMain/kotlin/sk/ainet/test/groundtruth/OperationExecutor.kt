@@ -6,6 +6,13 @@ import sk.ainet.lang.tensor.GradState
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
+import sk.ainet.lang.tensor.hardSigmoid
+import sk.ainet.lang.tensor.hardSwish
+import sk.ainet.lang.tensor.mish
+import sk.ainet.lang.tensor.prelu
+import sk.ainet.lang.tensor.relu6
+import sk.ainet.lang.tensor.selu
+import sk.ainet.lang.tensor.softplus
 import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.DType
@@ -148,6 +155,16 @@ public class OperationExecutor(
             "sigmoid" -> {
                 val a = getSingleInput(inputs)
                 ops.sigmoid(a)
+            }
+            "relu6" -> getSingleInput(inputs).relu6()
+            "hardsigmoid", "hard_sigmoid" -> getSingleInput(inputs).hardSigmoid()
+            "hardswish", "hard_swish" -> getSingleInput(inputs).hardSwish()
+            "softplus" -> getSingleInput(inputs).softplus(params.beta ?: 1f)
+            "mish" -> getSingleInput(inputs).mish()
+            "selu" -> getSingleInput(inputs).selu()
+            "prelu" -> {
+                val input = getInput(inputs, "input", "input_0", "x")
+                input.prelu(getInput(inputs, "weight", "input_1"))
             }
             "silu", "swish" -> {
                 val a = getSingleInput(inputs)
@@ -445,6 +462,7 @@ public class OperationParamsBuilder {
     private var axes: List<Int>? = null
     private var window: Int? = null
     private var rightContext: Int? = null
+    private var beta: Float? = null
 
     public fun stride(h: Int, w: Int): OperationParamsBuilder {
         stride = h to w
@@ -512,6 +530,11 @@ public class OperationParamsBuilder {
         return this
     }
 
+    public fun beta(value: Float): OperationParamsBuilder {
+        beta = value
+        return this
+    }
+
     public fun groups(value: Int): OperationParamsBuilder {
         groups = value
         return this
@@ -574,7 +597,8 @@ public class OperationParamsBuilder {
         keyLengths = keyLengths,
         window = window,
         rightContext = rightContext,
-        axes = axes
+        axes = axes,
+        beta = beta
     )
 }
 

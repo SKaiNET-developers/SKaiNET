@@ -3091,6 +3091,24 @@ public final class sk/ainet/lang/nn/activations/GELU : sk/ainet/lang/nn/Module {
 	public fun getName ()Ljava/lang/String;
 }
 
+public final class sk/ainet/lang/nn/activations/HardSigmoid : sk/ainet/lang/nn/Module {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/activations/HardSwish : sk/ainet/lang/nn/Module {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+}
+
 public final class sk/ainet/lang/nn/activations/LeakyReLU : sk/ainet/lang/nn/Module {
 	public fun <init> ()V
 	public fun <init> (FLjava/lang/String;)V
@@ -3101,10 +3119,49 @@ public final class sk/ainet/lang/nn/activations/LeakyReLU : sk/ainet/lang/nn/Mod
 	public final fun getNegativeSlope ()F
 }
 
+public final class sk/ainet/lang/nn/activations/Mish : sk/ainet/lang/nn/Module {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/activations/PReLU : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
+	public fun <init> ()V
+	public fun <init> (IFLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lkotlin/reflect/KClass;)V
+	public synthetic fun <init> (IFLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lkotlin/reflect/KClass;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public final fun getInit ()F
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public final fun getNumParameters ()I
+	public fun getParams ()Ljava/util/List;
+}
+
 public final class sk/ainet/lang/nn/activations/ReLU : sk/ainet/lang/nn/Module {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/activations/ReLU6 : sk/ainet/lang/nn/Module {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/activations/SELU : sk/ainet/lang/nn/Module {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 }
@@ -3141,6 +3198,16 @@ public final class sk/ainet/lang/nn/activations/Softmax : sk/ainet/lang/nn/Modul
 	public fun <init> (ILjava/lang/String;)V
 	public synthetic fun <init> (ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/activations/Softplus : sk/ainet/lang/nn/Module {
+	public fun <init> ()V
+	public fun <init> (FLjava/lang/String;)V
+	public synthetic fun <init> (FLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public final fun getBeta ()F
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 }
@@ -3286,6 +3353,21 @@ public abstract interface class sk/ainet/lang/nn/dsl/CONV3D : sk/ainet/lang/nn/d
 	public abstract fun setStride (Lkotlin/Triple;)V
 	public abstract fun setTrainable (Z)V
 	public abstract fun stride (I)V
+}
+
+public final class sk/ainet/lang/nn/dsl/ComposedActivationsDslKt {
+	public static final fun hardSigmoid (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;)V
+	public static synthetic fun hardSigmoid$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;ILjava/lang/Object;)V
+	public static final fun hardSwish (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;)V
+	public static synthetic fun hardSwish$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;ILjava/lang/Object;)V
+	public static final fun mish (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;)V
+	public static synthetic fun mish$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;ILjava/lang/Object;)V
+	public static final fun relu6 (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;)V
+	public static synthetic fun relu6$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;ILjava/lang/Object;)V
+	public static final fun selu (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;)V
+	public static synthetic fun selu$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;ILjava/lang/Object;)V
+	public static final fun softplus (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;FLjava/lang/String;)V
+	public static synthetic fun softplus$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;FLjava/lang/String;ILjava/lang/Object;)V
 }
 
 public final class sk/ainet/lang/nn/dsl/Conv1dImpl : sk/ainet/lang/nn/dsl/CONV1D {
@@ -3949,6 +4031,22 @@ public final class sk/ainet/lang/nn/metrics/F1ScoreKt {
 	public static synthetic fun f1Score$default (Lsk/ainet/lang/nn/metrics/Averaging;IILjava/lang/Object;)Lsk/ainet/lang/nn/metrics/Metric;
 }
 
+public final class sk/ainet/lang/nn/metrics/MeanAbsoluteError : sk/ainet/lang/nn/metrics/Metric {
+	public fun <init> ()V
+	public fun compute ()D
+	public fun getName ()Ljava/lang/String;
+	public fun reset ()V
+	public fun update (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)V
+}
+
+public final class sk/ainet/lang/nn/metrics/MeanSquaredError : sk/ainet/lang/nn/metrics/Metric {
+	public fun <init> ()V
+	public fun compute ()D
+	public fun getName ()Ljava/lang/String;
+	public fun reset ()V
+	public fun update (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)V
+}
+
 public abstract interface class sk/ainet/lang/nn/metrics/Metric {
 	public abstract fun compute ()D
 	public abstract fun getName ()Ljava/lang/String;
@@ -3992,6 +4090,11 @@ public final class sk/ainet/lang/nn/metrics/RecallKt {
 	public static synthetic fun binaryRecall$default (FILjava/lang/Object;)Lsk/ainet/lang/nn/metrics/Metric;
 	public static final fun recall (Lsk/ainet/lang/nn/metrics/Averaging;I)Lsk/ainet/lang/nn/metrics/Metric;
 	public static synthetic fun recall$default (Lsk/ainet/lang/nn/metrics/Averaging;IILjava/lang/Object;)Lsk/ainet/lang/nn/metrics/Metric;
+}
+
+public final class sk/ainet/lang/nn/metrics/RegressionMetricsKt {
+	public static final fun meanAbsoluteError ()Lsk/ainet/lang/nn/metrics/Metric;
+	public static final fun meanSquaredError ()Lsk/ainet/lang/nn/metrics/Metric;
 }
 
 public final class sk/ainet/lang/nn/normalization/BatchNormalization : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
@@ -4431,6 +4534,17 @@ public final class sk/ainet/lang/nn/training/TrainingRunKt {
 	public static final fun stopWhen (Lkotlin/sequences/Sequence;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/sequences/Sequence;
 	public static final fun untilNoImprovement (Lkotlin/sequences/Sequence;IDLkotlin/jvm/functions/Function1;)Lkotlin/sequences/Sequence;
 	public static synthetic fun untilNoImprovement$default (Lkotlin/sequences/Sequence;IDLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
+}
+
+public final class sk/ainet/lang/tensor/ActivationsKt {
+	public static final fun hardSigmoid (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun hardSwish (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun mish (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun prelu (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun relu6 (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun selu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun softplus (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun softplus$default (Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public class sk/ainet/lang/tensor/ArrayCreationBenchmark {
