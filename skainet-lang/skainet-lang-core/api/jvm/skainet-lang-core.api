@@ -4094,6 +4094,22 @@ public final class sk/ainet/lang/nn/metrics/F1ScoreKt {
 	public static synthetic fun f1Score$default (Lsk/ainet/lang/nn/metrics/Averaging;IILjava/lang/Object;)Lsk/ainet/lang/nn/metrics/Metric;
 }
 
+public final class sk/ainet/lang/nn/metrics/MeanAbsoluteError : sk/ainet/lang/nn/metrics/Metric {
+	public fun <init> ()V
+	public fun compute ()D
+	public fun getName ()Ljava/lang/String;
+	public fun reset ()V
+	public fun update (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)V
+}
+
+public final class sk/ainet/lang/nn/metrics/MeanSquaredError : sk/ainet/lang/nn/metrics/Metric {
+	public fun <init> ()V
+	public fun compute ()D
+	public fun getName ()Ljava/lang/String;
+	public fun reset ()V
+	public fun update (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)V
+}
+
 public abstract interface class sk/ainet/lang/nn/metrics/Metric {
 	public abstract fun compute ()D
 	public abstract fun getName ()Ljava/lang/String;
@@ -4137,6 +4153,11 @@ public final class sk/ainet/lang/nn/metrics/RecallKt {
 	public static synthetic fun binaryRecall$default (FILjava/lang/Object;)Lsk/ainet/lang/nn/metrics/Metric;
 	public static final fun recall (Lsk/ainet/lang/nn/metrics/Averaging;I)Lsk/ainet/lang/nn/metrics/Metric;
 	public static synthetic fun recall$default (Lsk/ainet/lang/nn/metrics/Averaging;IILjava/lang/Object;)Lsk/ainet/lang/nn/metrics/Metric;
+}
+
+public final class sk/ainet/lang/nn/metrics/RegressionMetricsKt {
+	public static final fun meanAbsoluteError ()Lsk/ainet/lang/nn/metrics/Metric;
+	public static final fun meanSquaredError ()Lsk/ainet/lang/nn/metrics/Metric;
 }
 
 public final class sk/ainet/lang/nn/normalization/BatchNormalization : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {

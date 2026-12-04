@@ -344,7 +344,7 @@ skainet-ground-truth/pytorch/
 │   ├── TS-003/            # Flatten operations
 │   ├── TS-006/            # Broadcasting
 │   ├── TS-007/            # Advanced slicing
-│   ├── TS-008/            # Classification metrics (metric cases)
+│   ├── TS-008/            # Classification and regression metrics (metric cases)
 │   ├── TS-009/            # Optimizers (optimizer cases)
 │   ├── TS-010/            # Transposed convolution
 │   ├── TS-011/            # Group normalization
