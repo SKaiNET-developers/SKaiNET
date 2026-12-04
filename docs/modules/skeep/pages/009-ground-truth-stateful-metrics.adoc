@@ -297,6 +297,11 @@ now has a third path, built like the metric path.
   (https://github.com/SKaiNET-developers/SKaiNET/issues/1301[#1301]). `MoreOptimizersTest` in
   `commonTest` runs the optimizers on every tested target, without reference values.
 
+* *Clipping (2026-12-04).* `op.clip_grad_norm` and `op.clip_grad_value` are not arguments of
+  the optimizer: the gradient of every step is clipped before the step, and `OptimizerExecutor`
+  wraps the optimizer in `clipGradNorm` or `clipGradValue`
+  (xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010]). `TS-009` has five such cases.
+
 == Acceptance Criteria
 
 All six are met. The right column says what shows it.
