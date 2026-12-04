@@ -97,6 +97,7 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 |===
 | Layer | Package | Status | Missing
 
+| `AvgPool1d` | `sk.ainet.lang.nn` | ✅ | —
 | `AvgPool2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Conv1d` | `sk.ainet.lang.nn` | ✅ | —
 | `Conv2d` | `sk.ainet.lang.nn` | ✅ | —
@@ -104,12 +105,15 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 | `DepthwiseSeparableConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `DilatedConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Flatten` | `sk.ainet.lang.nn` | ✅ | —
+| `GlobalAvgPool2d` | `sk.ainet.lang.nn` | ✅ | —
+| `GlobalMaxPool2d` | `sk.ainet.lang.nn` | ✅ | —
 | `GroupedConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Gru` | `sk.ainet.lang.nn` | ✅ | —
 | `Input` | `sk.ainet.lang.nn` | ✅ | —
 | `LayerScale` | `sk.ainet.lang.nn` | ✅ | —
 | `Linear` | `sk.ainet.lang.nn` | ✅ | —
 | `Lstm` | `sk.ainet.lang.nn` | ✅ | —
+| `MaxPool1d` | `sk.ainet.lang.nn` | ✅ | —
 | `MaxPool2d` | `sk.ainet.lang.nn` | ✅ | —
 | `PrecisionBoundary` | `sk.ainet.lang.nn` | ✅ | —
 | `TransposedConv1d` | `sk.ainet.lang.nn` | ✅ | —
@@ -138,7 +142,7 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 | `LayerNormalization` | `sk.ainet.lang.nn.normalization` | ✅ | —
 | `MLP` | `sk.ainet.lang.nn.topology` | ✅ | —
 
-| *Done* | | *40 / 40* |
+| *Done* | | *44 / 44* |
 |===
 
 == Metrics
