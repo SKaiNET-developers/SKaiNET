@@ -48,7 +48,10 @@ runs:
         sdkmanager="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
         for attempt in 1 2 3 4; do
           echo "Installing NDK $NDK_VERSION, attempt $attempt"
-          if yes | "$sdkmanager" "ndk;$NDK_VERSION" >/dev/null && [ -f "$NDK_DIR/source.properties" ]; then
+          # sdkmanager closes its input when the licences are accepted; `yes` then ends with a
+          # broken pipe, which must not count as a failure under `pipefail`.
+          if { yes 2>/dev/null || true; } | "$sdkmanager" "ndk;$NDK_VERSION" >/dev/null \
+            && [ -f "$NDK_DIR/source.properties" ]; then
             exit 0
           fi
           # A download that broke off can leave a partial directory behind.
