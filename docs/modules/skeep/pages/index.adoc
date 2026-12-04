@@ -146,4 +146,8 @@ Every proposal should include:
 | xref:skeep:009-ground-truth-stateful-metrics.adoc[SKEEP-009]
 | Implemented
 | Ground-truth validation for stateful metrics — a fixture convention for batches and one expected scalar, and a `MetricExecutor` beside `OperationExecutor`
+
+| xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010]
+| Draft
+| The training run as a sequence of reports — epochs and steps as lazy sequences, stopping and history as operators, no callback interface; gradient clipping as an optimizer
 |===

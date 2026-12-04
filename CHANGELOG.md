@@ -43,6 +43,18 @@
 
 ### Added
 
+- **A training run is a sequence of reports (SKEEP-010).** `run.steps(ctx, data)` gives a lazy
+  `Sequence<StepReport>` and `run.epochs(ctx, train, validation, metrics)` a `Sequence<EpochReport>`, in
+  `sk.ainet.lang.nn.training`. Nothing is trained until the sequence is pulled. The epoch limit is `take`, the
+  history is `toList()`, and two operators are new: `stopWhen(reason) { }` and `untilNoImprovement(patience) { }`
+  (early stopping). The operator that ends a run writes its reason on the last report (`stoppedBy`). Epochs are an
+  aggregation of steps, so a condition on a step can end a run inside an epoch; that epoch is reported as not
+  complete. There is no callback interface. `evaluate(model, ctx, data, loss, metrics)` runs a model over a data
+  set in the evaluation phase. Java: `TrainingLoop.fit(...)` returns the history as a list. `trainStep`,
+  `TrainingRunner.step` and `TrainingRunner.train` are unchanged.
+- **Gradient clipping: `optimizer.clipGradNorm(maxNorm)` and `optimizer.clipGradValue(limit)`**, optimizers that
+  wrap another one and clip the gradients before its step, by the rules of `torch.nn.utils`. The ground-truth
+  suite `TS-009` holds both.
 - **Four more optimizers: RMSProp, AdaGrad, AdaDelta and Adamax.** `RmsPropOptimizer`, `AdaGradOptimizer`,
   `AdaDeltaOptimizer` and `AdamaxOptimizer` in `sk.ainet.lang.nn.optim`, with the factories `rmsprop()`,
   `adagrad()`, `adadelta()` and `adamax()` and their Java counterparts on `sk.ainet.java.Optimizers`. They
