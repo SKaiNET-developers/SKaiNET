@@ -61,8 +61,8 @@
 - **Every reference value comes from `skainet-ground-truth`; the repository holds no reference script.**
   `scripts/reference/` is removed. Its five generators are suites there: `TS-010` transposed convolution and
   `TS-011` group normalization (PyTorch), `TS-012` Silero VAD (ONNX Runtime), and `TS-101` GGUF dequantization in
-  the new `llamacpp` module (llama.cpp, with the C harness). The check of the attention backward derivation is in
-  `pytorch/derivations` of that repository.
+  the new `llamacpp` module (llama.cpp, with the C harness). The check of the attention backward derivation is
+  part of suite `TS-013` there, which also stores the gradients as fixtures.
 
   The tests of other modules still run on every target: `skainet-test-groundtruth` exports a suite as a Kotlin
   object (`exportGroundTruthFixtures`), and writes `GgufIqTables.kt` and the two dequantization fixtures of

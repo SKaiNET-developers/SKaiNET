@@ -4,8 +4,8 @@
 This page derives the adjoint that `scaledDotProductAttentionBackward`
 (`DefaultExecutionTape.kt`) implements, and states how each option of
 `TensorOps.scaledDotProductAttention` enters it. The formulas are checked against
-PyTorch autograd by `sdpa_backward_check.py` (in `pytorch/derivations` of
-https://github.com/SKaiNET-developers/skainet-ground-truth[skainet-ground-truth]); the Kotlin implementation is
+PyTorch autograd by suite `TS-013` of
+https://github.com/SKaiNET-developers/skainet-ground-truth[skainet-ground-truth], every time its fixtures are generated; the Kotlin implementation is
 checked by `SdpaBackwardTest`.
 
 == Forward
@@ -123,10 +123,11 @@ uniform weights, consistent with the forward.
 
 == Numerical check
 
-`pytorch/derivations/sdpa_backward_check.py` of skainet-ground-truth evaluates the formulas in float64 and compares them
+Suite `TS-013` of skainet-ground-truth (`attention_case.py`) evaluates the formulas in float64 and compares them
 with `torch.autograd.grad` of stem:[\sum (O \odot W)] for a random stem:[W]. Where PyTorch has the
 same option, the forward is also compared with
-`torch.nn.functional.scaled_dot_product_attention`. Output with PyTorch 2.4.1:
+`torch.nn.functional.scaled_dot_product_attention`. The suite fails when a difference exceeds
+`1e-12`. The differences, as recorded with PyTorch 2.4.1:
 
 ----
 plain                                        max |hand - autograd| = 0.0e+00   forward vs torch 2.2e-16
