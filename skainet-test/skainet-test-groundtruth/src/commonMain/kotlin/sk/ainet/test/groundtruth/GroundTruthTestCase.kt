@@ -103,7 +103,9 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
         beta = float("beta"),
         countIncludePad = flag("count_include_pad") ?: flag("countIncludePad"),
         keepDims = flag("keep_dims") ?: flag("keepDims"),
-        reduction = rawOpParams["reduction"] as? String
+        reduction = rawOpParams["reduction"] as? String,
+        pad = ints("pad"),
+        crop = ints("crop")
     )
 }
 
@@ -219,5 +221,11 @@ public data class OperationParams(
     val keepDims: Boolean? = null,
 
     /** Loss: `mean`, `sum` or `none` */
-    val reduction: String? = null
+    val reduction: String? = null,
+
+    /** Zero padding of a feature map: `[left, right, top, bottom]` */
+    val pad: List<Int>? = null,
+
+    /** Cropping of a feature map: `[left, right, top, bottom]` */
+    val crop: List<Int>? = null
 )

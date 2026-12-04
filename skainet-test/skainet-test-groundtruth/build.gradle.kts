@@ -169,6 +169,7 @@ val groundTruthFixtureExports = listOf(
     "TS-014|${backendCpuCommonTest.resolve("sk/ainet/lang/nn/activations/ActivationsGroundTruth.kt")}|sk.ainet.lang.nn.activations|ActivationsGroundTruth",
     "TS-015|${backendCpuCommonTest.resolve("sk/ainet/lang/nn/PoolingGroundTruth.kt")}|sk.ainet.lang.nn|PoolingGroundTruth",
     "TS-016|${backendCpuCommonTest.resolve("sk/ainet/lang/nn/loss/RegressionLossesGroundTruth.kt")}|sk.ainet.lang.nn.loss|RegressionLossesGroundTruth",
+    "TS-017|${backendCpuCommonTest.resolve("sk/ainet/lang/nn/PadCropGroundTruth.kt")}|sk.ainet.lang.nn|PadCropGroundTruth",
     // JVM only, like the test that reads it: the model file is not available on other targets.
     "TS-012|${rootProject.projectDir.resolve("skainet-io/skainet-io-onnx/src/jvmTest/kotlin/sk/ainet/io/onnx/SileroVadGroundTruth.kt")}|sk.ainet.io.onnx|SileroVadGroundTruth",
 )

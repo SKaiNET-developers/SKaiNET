@@ -260,6 +260,18 @@ class GroundTruthIntegrationTest {
         }
     }
 
+    // =========================================================================
+    // TS-017: Zero padding and cropping of a feature map, forward and backward
+    // =========================================================================
+
+    @Test
+    fun `TS-017 - validate zero padding and cropping and their gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-017", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        assertEquals(setOf("zero_pad2d", "crop2d"), results.map { it.testCase.operationName }.toSet())
+        assertTrue(results.all { it.gradientComparisons != null }, "every case has gradients")
+    }
+
     /** Validates every case of an operation suite and fails on the first that does not match. */
     private fun validateOperationSuite(
         testSuite: String,

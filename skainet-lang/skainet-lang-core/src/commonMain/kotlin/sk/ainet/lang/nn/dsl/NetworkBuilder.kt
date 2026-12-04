@@ -7,6 +7,8 @@ import sk.ainet.lang.nn.GlobalAvgPool2d
 import sk.ainet.lang.nn.GlobalMaxPool2d
 import sk.ainet.lang.nn.MaxPool1d
 import sk.ainet.lang.nn.Conv1d
+import sk.ainet.lang.nn.Cropping2d
+import sk.ainet.lang.nn.ZeroPadding2d
 import sk.ainet.lang.nn.Conv2d
 import sk.ainet.lang.nn.Conv3d
 import sk.ainet.lang.nn.Flatten
@@ -460,6 +462,36 @@ public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
         countIncludePad: Boolean = true,
         id: String = ""
     )
+
+    /**
+     * Adds a border of zeros to the two spatial dimensions of `[N, C, H, W]`.
+     *
+     * @param left zeros added to the left
+     * @param right zeros added to the right
+     * @param top zeros added to the top
+     * @param bottom zeros added to the bottom
+     * @param id Optional identifier for the layer
+     */
+    public fun zeroPadding2d(left: Int, right: Int, top: Int, bottom: Int, id: String = "")
+
+    /** Adds a border of [padding] zeros on every side. */
+    public fun zeroPadding2d(padding: Int, id: String = ""): Unit =
+        zeroPadding2d(padding, padding, padding, padding, id)
+
+    /**
+     * Removes rows and columns from the border of `[N, C, H, W]`.
+     *
+     * @param left columns removed from the left
+     * @param right columns removed from the right
+     * @param top rows removed from the top
+     * @param bottom rows removed from the bottom
+     * @param id Optional identifier for the layer
+     */
+    public fun cropping2d(left: Int, right: Int, top: Int, bottom: Int, id: String = "")
+
+    /** Removes [cropping] rows and columns from every side. */
+    public fun cropping2d(cropping: Int, id: String = ""): Unit =
+        cropping2d(cropping, cropping, cropping, cropping, id)
 
     // LLM / Transformer layers (embedding, rmsNorm, multiHeadAttention, swiGluFFN,
     // residual, xielu) have been moved to skainet-transformers llm-core module.
@@ -1172,6 +1204,16 @@ internal fun pool2dNextShape(
 }
 
 /**
+ * Per-sample shape after padding (positive amounts) or cropping (negative amounts) of height
+ * and width. Returns `null` when the input shape is unknown or not rank-3 `(C, H, W)`.
+ */
+internal fun resized2dNextShape(currentShape: IntArray?, height: Int, width: Int): IntArray? {
+    val shape = currentShape ?: return null
+    if (shape.size != 3) return null
+    return intArrayOf(shape[0], shape[1] + height, shape[2] + width)
+}
+
+/**
  * Per-sample shape after global pooling: `(C)`, or `(C, 1, 1)` when the dimensions are kept.
  * Returns `null` when the input shape is unknown or not rank-3 `(C, H, W)`.
  */
@@ -1673,6 +1715,16 @@ public class StageImpl<T : DType, V>(
         currentShape = pool2dNextShape(currentShape, kernelSize, stride, padding)
     }
 
+    override fun zeroPadding2d(left: Int, right: Int, top: Int, bottom: Int, id: String) {
+        modules += ZeroPadding2d(left, right, top, bottom, getDefaultName(id, "ZeroPadding2d", modules.size))
+        currentShape = resized2dNextShape(currentShape, top + bottom, left + right)
+    }
+
+    override fun cropping2d(left: Int, right: Int, top: Int, bottom: Int, id: String) {
+        modules += Cropping2d(left, right, top, bottom, getDefaultName(id, "Cropping2d", modules.size))
+        currentShape = resized2dNextShape(currentShape, -(top + bottom), -(left + right))
+    }
+
     override fun globalAvgPool2d(keepDims: Boolean, id: String) {
         modules += GlobalAvgPool2d(keepDims, getDefaultName(id, "GlobalAvgPool2d", modules.size))
         currentShape = globalPool2dNextShape(currentShape, keepDims)
@@ -2113,6 +2165,16 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             name = getDefaultName(id, "AvgPool2d", modules.size)
         )
         currentShape = pool2dNextShape(currentShape, kernelSize, stride, padding)
+    }
+
+    override fun zeroPadding2d(left: Int, right: Int, top: Int, bottom: Int, id: String) {
+        modules += ZeroPadding2d(left, right, top, bottom, getDefaultName(id, "ZeroPadding2d", modules.size))
+        currentShape = resized2dNextShape(currentShape, top + bottom, left + right)
+    }
+
+    override fun cropping2d(left: Int, right: Int, top: Int, bottom: Int, id: String) {
+        modules += Cropping2d(left, right, top, bottom, getDefaultName(id, "Cropping2d", modules.size))
+        currentShape = resized2dNextShape(currentShape, -(top + bottom), -(left + right))
     }
 
     override fun globalAvgPool2d(keepDims: Boolean, id: String) {
