@@ -54,6 +54,47 @@
 
 ### Added
 
+- **Four more optimizers: RMSProp, AdaGrad, AdaDelta and Adamax.** `RmsPropOptimizer`, `AdaGradOptimizer`,
+  `AdaDeltaOptimizer` and `AdamaxOptimizer` in `sk.ainet.lang.nn.optim`, with the factories `rmsprop()`,
+  `adagrad()`, `adadelta()` and `adamax()` and their Java counterparts on `sk.ainet.java.Optimizers`. They
+  implement `Optimizer` like SGD and Adam, have a mutable `lr` for schedules, take L2 weight decay, and each has
+  `reset()`. The update rules and defaults are those of `torch.optim`, and the ground-truth suite `TS-009` holds
+  them to it (see *Optimizer cases* below). New how-to page
+  *Choose an optimizer*; its examples are compiled and run by `skainet-docs-samples` (`OptimizerChoice.kt`).
+
+- **Optimizer cases in the ground-truth harness.** `skainet-test-groundtruth` can check an optimizer against
+  `torch.optim`: a fixture named `optimizer.<name>` holds a value, one gradient per step and the value after every
+  step, and `OptimizerExecutor` (`GroundTruthValidator.validateOptimizer`) runs it on the SKaiNET optimizer. The
+  suite `TS-009` of `skainet-ground-truth` has 24 cases for SGD, Adam, AdamW, RMSProp, AdaGrad, AdaDelta and
+  Adamax; SGD and Adam had unit tests only before. The Ground Truth Validation workflow now also runs when
+  `sk.ainet.lang.nn.optim` changes.
+
+- **The ground-truth harness checks gradients.** A fixture can store the gradients of its inputs (`grad_input_<i>`)
+  and the seed of the backward pass (`grad_result`). `GroundTruthValidator.validate(testCase, validateGradients =
+  true)` records the operation, starts the backward pass from the seed and compares what arrives at each input; it
+  needs a validator created with a `TrainingExecutionContext`. Until now this option reported every gradient as
+  failed. The harness also runs `scaled_dot_product_attention` cases, and suite `TS-013` of `skainet-ground-truth`
+  (14 cases over every option of the forward) is validated forward and backward against PyTorch autograd.
+
+- **Every reference value comes from `skainet-ground-truth`; the repository holds no reference script.**
+  `scripts/reference/` is removed. Its five generators are suites there: `TS-010` transposed convolution and
+  `TS-011` group normalization (PyTorch), `TS-012` Silero VAD (ONNX Runtime), and `TS-101` GGUF dequantization in
+  the new `llamacpp` module (llama.cpp, with the C harness). The check of the attention backward derivation is
+  part of suite `TS-013` there, which also stores the gradients as fixtures.
+
+  The tests of other modules still run on every target: `skainet-test-groundtruth` exports a suite as a Kotlin
+  object (`exportGroundTruthFixtures`), and writes `GgufIqTables.kt` and the two dequantization fixtures of
+  `skainet-io-gguf` from `TS-101` (`exportDequantReference`, which replaces
+  `:skainet-io:skainet-io-gguf:generateDequantReference`). `checkGroundTruthFixtures` and `checkDequantReference`
+  fail when a committed file is not the export of its suite; the Ground Truth Validation workflow runs both. The
+  dequantization reference is unchanged bit for bit. `ConvTranspose2dTorchReference` and `GroupNormTorchReference`
+  are replaced by `ConvTranspose2dGroundTruth` and `GroupNormGroundTruth`, and the Silero golden text file by
+  `SileroVadGroundTruth`.
+
+  The harness runs `conv_transpose2d` and `group_norm` cases. `group_norm` runs the `GroupNormalization` layer, so
+  `OperationExecutor` and `GroundTruthValidator` take an optional `ExecutionContext`
+  (`GroundTruthValidator(context)`), and `OperationParams` has `outputPadding`, `numGroups` and `eps`.
+
 - **The loading helpers take the architecture library's cost model.** `ResolvedGguf.resolve`, `AndroidGguf.plan`,
   `AndroidGguf.fits` and `AndroidGguf.profiledPlan` open the file themselves, so they take a factory,
   `runtime = { reader -> ... }`, that builds the `RuntimeCostModel` from the open header. The default plans weights

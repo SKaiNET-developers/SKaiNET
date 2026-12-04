@@ -148,6 +148,110 @@ kotlin {
 
         jvmTest.dependencies {
             implementation(libs.junit)
+            // The gradient check needs a context whose tape computes gradients.
+            implementation(project(":skainet-compile:skainet-compile-dag"))
         }
     }
+}
+
+// =============================================================================
+// Kotlin fixtures for the targets that cannot read a GGUF file
+// =============================================================================
+
+// The harness above reads the fixtures on the JVM, and only where they were generated. A test
+// of another module, on any target, gets the cases of its suite as a Kotlin object:
+// "<suite>|<file>|<package>|<object>".
+// The suite in skainet-ground-truth stays the one source; the files below are exported from it.
+val backendCpuCommonTest = rootProject.projectDir.resolve("skainet-backends/skainet-backend-cpu/src/commonTest/kotlin")
+val groundTruthFixtureExports = listOf(
+    "TS-010|${backendCpuCommonTest.resolve("sk/ainet/exec/ops/ConvTranspose2dGroundTruth.kt")}|sk.ainet.exec.ops|ConvTranspose2dGroundTruth",
+    "TS-011|${backendCpuCommonTest.resolve("sk/ainet/lang/nn/normalization/GroupNormGroundTruth.kt")}|sk.ainet.lang.nn.normalization|GroupNormGroundTruth",
+    // JVM only, like the test that reads it: the model file is not available on other targets.
+    "TS-012|${rootProject.projectDir.resolve("skainet-io/skainet-io-onnx/src/jvmTest/kotlin/sk/ainet/io/onnx/SileroVadGroundTruth.kt")}|sk.ainet.io.onnx|SileroVadGroundTruth",
+)
+
+fun JavaExec.groundTruthFixtures(mode: String) {
+    group = "ground truth"
+    val jvmMain = kotlin.jvm().compilations.getByName("main")
+    classpath = files(jvmMain.output.allOutputs, jvmMain.runtimeDependencyFiles)
+    mainClass.set("sk.ainet.test.groundtruth.GroundTruthFixtureExporter")
+    args(listOf(mode, groundTruthResultsDir.absolutePath) + groundTruthFixtureExports)
+}
+
+/**
+ * Write the Kotlin fixtures from the generated GGUF files. Run after generateGroundTruth
+ * when a suite listed above changed, and commit the result.
+ */
+tasks.register<JavaExec>("exportGroundTruthFixtures") {
+    description = "Export ground truth suites as Kotlin fixtures for the tests of other modules"
+    groundTruthFixtures("export")
+}
+
+/**
+ * Fail when a committed Kotlin fixture is not the export of its suite. Numbers are compared
+ * with a tolerance, because the reference rounds differently on another CPU.
+ */
+tasks.register<JavaExec>("checkGroundTruthFixtures") {
+    description = "Check that the exported Kotlin fixtures match their ground truth suites"
+    groundTruthFixtures("check")
+}
+
+// =============================================================================
+// llama.cpp dequantization reference of skainet-io-gguf
+// =============================================================================
+
+// The `llamacpp` module of skainet-ground-truth, next to its `pytorch` module: suite TS-101
+// builds a C harness against llama.cpp's own ggml-quants.c. Override with
+// -PdequantReferenceSourceDir=/path/to/llamacpp.
+val dequantReferenceProjectDir = (findProperty("dequantReferenceSourceDir") as String?)
+    ?.let(::File)
+    ?: groundTruthProjectDir.parentFile.resolve("llamacpp")
+val dequantReferenceResultsDir = dequantReferenceProjectDir.resolve("results")
+val dequantReferenceDockerImage = "skainet-ground-truth-llamacpp"
+
+tasks.register<Exec>("buildDequantReferenceDocker") {
+    group = "ground truth"
+    description = "Build the Docker image for the llama.cpp dequantization reference"
+    workingDir = dequantReferenceProjectDir
+    commandLine("docker", "build", "-t", dequantReferenceDockerImage, ".")
+}
+
+tasks.register<Exec>("generateDequantFixtures") {
+    group = "ground truth"
+    description = "Generate the llama.cpp dequantization fixtures (suite TS-101) in Docker"
+    workingDir = dequantReferenceProjectDir
+    commandLine(
+        "docker", "run", "--rm",
+        "-v", "${dequantReferenceProjectDir.resolve("src")}:/app/src",
+        "-v", "${dequantReferenceResultsDir}:/app/results",
+        dequantReferenceDockerImage
+    )
+}
+
+fun JavaExec.dequantReference(mode: String) {
+    group = "ground truth"
+    val jvmMain = kotlin.jvm().compilations.getByName("main")
+    classpath = files(jvmMain.output.allOutputs, jvmMain.runtimeDependencyFiles)
+    mainClass.set("sk.ainet.test.groundtruth.DequantReferenceExporter")
+    args(
+        mode,
+        dequantReferenceResultsDir.absolutePath,
+        rootProject.projectDir.resolve("skainet-io/skainet-io-gguf/src").absolutePath,
+    )
+}
+
+/**
+ * Write GgufIqTables.kt (commonMain) and the two dequantization fixtures (commonTest) of
+ * skainet-io-gguf from the generated fixtures. Run after generateDequantFixtures when the
+ * suite or its llama.cpp commit changed, and commit the result.
+ */
+tasks.register<JavaExec>("exportDequantReference") {
+    description = "Export the llama.cpp dequantization reference as Kotlin into skainet-io-gguf"
+    dequantReference("export")
+}
+
+/** Fail when the Kotlin files of skainet-io-gguf are not the export of the suite. Exact. */
+tasks.register<JavaExec>("checkDequantReference") {
+    description = "Check that the dequantization reference in skainet-io-gguf matches its suite"
+    dequantReference("check")
 }

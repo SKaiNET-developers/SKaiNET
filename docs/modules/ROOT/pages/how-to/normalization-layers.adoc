@@ -71,8 +71,10 @@ Two settings of `numGroups` are known layers in their own right:
 The layer follows `torch.nn.GroupNorm`: the variance is the biased one (divided by the number
 of elements in the group), `eps` is added to the variance before the square root, and gamma
 and beta have one value per channel. `GroupNormalizationTest` compares the output with
-PyTorch reference values for 1, 2, 3 and 6 groups; the script that produced them is
-`scripts/reference/groupnorm_reference.py`.
+PyTorch reference values for 1, 2, 3 and 6 groups, a layer without gamma and beta, another
+`eps` and an input of rank 3. The values are ground truth suite `TS-011` of
+https://github.com/SKaiNET-developers/skainet-ground-truth[skainet-ground-truth], which also
+asserts the biased variance against a hand computation.
 
 == References
 

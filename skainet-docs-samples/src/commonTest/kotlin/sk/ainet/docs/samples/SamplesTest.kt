@@ -55,6 +55,20 @@ class SamplesTest {
     }
 
     @Test
+    fun every_optimizer_of_the_choice_page_lowers_the_loss() {
+        for (name in OptimizerChoice.optimizers.keys) {
+            val r = OptimizerChoice.run(name)
+            assertTrue(r.lastLoss < r.firstLoss, "$name: loss should decrease: ${r.firstLoss} -> ${r.lastLoss}")
+        }
+    }
+
+    @Test
+    fun a_schedule_moves_the_optimizers_learning_rate() {
+        val (first, peak, last) = OptimizerChoice.scheduledLearningRates()
+        assertTrue(first < peak && last < peak, "warm-up then decay: $first, $peak, $last")
+    }
+
+    @Test
     fun training_demo_learns_and_classifies() {
         val r = TrainingDemo.run()
         assertTrue(r.lastLoss < r.firstLoss, "loss should decrease: ${r.firstLoss} -> ${r.lastLoss}")

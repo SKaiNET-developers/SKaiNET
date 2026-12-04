@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class GroundTruthIntegrationTest {
 
     private val context = DirectCpuExecutionContext()
-    private val validator = GroundTruthValidator(context.ops, context.tensorDataFactory)
+    private val validator = GroundTruthValidator(context)
 
     // =========================================================================
     // TS-001: Convolution Operations
@@ -142,6 +142,108 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
+    // TS-009: Optimizers (optimizer cases)
+    // =========================================================================
+
+    @Test
+    fun `TS-009 - validate optimizers against torch optim`() {
+        assumeTestSuiteAvailable("TS-009")
+
+        val testCases = GroundTruthLoader.loadTestSuite(GroundTruthConfig.resultsDir, "TS-009")
+        println("Found ${testCases.size} test cases in TS-009")
+        assertTrue(testCases.isNotEmpty(), "TS-009 holds no fixtures")
+
+        // The value after every step, for every case.
+        val results = testCases.map { validator.validateOptimizer(it, context) }
+        results.forEach { println("  ${it.toReport()}") }
+
+        // Every optimizer of the library has at least one case.
+        assertEquals(
+            setOf("sgd", "adam", "adamw", "rmsprop", "adagrad", "adadelta", "adamax"),
+            results.map { it.case.optimizerName }.toSet(),
+            "optimizers with a case",
+        )
+
+        val failures = results.filter { !it.success }.map { it.toReport() }
+        assertTrue(failures.isEmpty(), "Failed optimizer cases:\n${failures.joinToString("\n")}")
+    }
+
+    // =========================================================================
+    // TS-010: Transposed convolution, TS-011: Group normalization
+    // =========================================================================
+
+    @Test
+    fun `TS-010 - validate conv_transpose2d against PyTorch`() {
+        val results = validateOperationSuite("TS-010")
+
+        // The grid of the suite: every stride, output padding, dilation and group count, with
+        // and without bias. A suite that lost one of them would still pass case by case.
+        val params = results.map { it.params }
+        assertEquals(setOf(1 to 1, 2 to 2, 2 to 1), params.map { it.stride ?: (1 to 1) }.toSet(), "strides")
+        assertEquals(setOf(0 to 0, 1 to 1, 1 to 0), params.map { it.outputPadding ?: (0 to 0) }.toSet(), "output paddings")
+        assertEquals(setOf(1 to 1, 2 to 2), params.map { it.dilation ?: (1 to 1) }.toSet(), "dilations")
+        assertEquals(setOf(1, 2), params.map { it.groups ?: 1 }.toSet(), "groups")
+        assertEquals(setOf(2, 3), results.map { it.testCase.inputs.size }.toSet(), "with and without bias")
+    }
+
+    @Test
+    fun `TS-011 - validate group_norm against PyTorch`() {
+        val results = validateOperationSuite("TS-011")
+
+        assertEquals(setOf(1, 2, 3, 6), results.map { it.params.numGroups }.toSet(), "group counts")
+        assertEquals(setOf(1, 3), results.map { it.testCase.inputs.size }.toSet(), "with and without weight and bias")
+        assertTrue(results.any { it.params.eps != null }, "a case with its own eps")
+    }
+
+    // =========================================================================
+    // TS-013: Attention, forward and backward
+    // =========================================================================
+
+    @Test
+    fun `TS-013 - validate attention and its gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-013", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        // Every case stores the gradients of query, key and value, and they were all compared.
+        for (result in results) {
+            val compared = result.gradientComparisons?.keys.orEmpty()
+            assertTrue(compared.containsAll(listOf("input_0", "input_1", "input_2")), "${result.testCase.sourcePath}: $compared")
+        }
+
+        // Every option of the forward is in the suite. A suite that lost one would still pass.
+        val params = results.map { it.params }
+        assertTrue(params.any { it.scale != null }, "a case with its own scale")
+        assertTrue(params.any { it.causal == true }, "a causal case")
+        assertTrue(params.any { it.keyLengths != null }, "a case with key lengths")
+        assertTrue(params.any { (it.window ?: 0) > 0 }, "a case with a window")
+        assertTrue(params.any { (it.rightContext ?: 0) > 0 }, "a case with right context")
+        assertTrue(results.any { "input_3" in it.testCase.inputs }, "a case with a dense mask")
+        assertTrue(
+            results.any { it.testCase.inputs.getValue("input_0").shape[1] != it.testCase.inputs.getValue("input_1").shape[1] },
+            "a grouped-query case"
+        )
+    }
+
+    /** Validates every case of an operation suite and fails on the first that does not match. */
+    private fun validateOperationSuite(
+        testSuite: String,
+        validator: GroundTruthValidator = this.validator,
+        validateGradients: Boolean = false,
+    ): List<GroundTruthValidator.ValidationResult> {
+        assumeTestSuiteAvailable(testSuite)
+
+        val testCases = GroundTruthLoader.loadTestSuite(GroundTruthConfig.resultsDir, testSuite)
+        println("Found ${testCases.size} test cases in $testSuite")
+        assertTrue(testCases.isNotEmpty(), "$testSuite holds no fixtures")
+
+        val results = validator.validateAll(testCases, validateGradients = validateGradients)
+        println(GroundTruthValidator.summaryReport(results))
+
+        val failed = results.filter { !it.success }
+        assertTrue(failed.isEmpty(), "Failed tests:\n${failed.joinToString("\n") { it.toReport() }}")
+        return results
+    }
+
+    // =========================================================================
     // Validate All Available Test Suites
     // =========================================================================
 
@@ -161,8 +263,12 @@ class GroundTruthIntegrationTest {
                 continue
             }
 
-            // Metric cases (SKEEP-009) have their own executor and their own test (TS-008).
+            // Metric cases (SKEEP-009) and optimizer cases have their own executors and their
+            // own tests (TS-008, TS-009).
                 .filterNot { it.operationName.startsWith(METRIC_CASE_PREFIX) }
+                .filterNot { it.operationName.startsWith(OPTIMIZER_CASE_PREFIX) }
+                // A model case (TS-012) needs the model file; skainet-io-onnx tests it.
+                .filterNot { it.operationName.startsWith("onnx.") }
 
             println("  Found ${testCases.size} test cases")
 

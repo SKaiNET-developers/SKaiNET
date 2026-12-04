@@ -64,17 +64,42 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
 
     fun float(name: String): Float? = (rawOpParams[name] as? Number)?.toFloat()
 
+    // An option is written as 0 or 1.
+    fun flag(name: String): Boolean? = (rawOpParams[name] as? Number)?.let { it.toInt() != 0 }
+
+    fun ints(name: String): List<Int>? = when (val v = rawOpParams[name]) {
+        is Number -> listOf(v.toInt())
+        is List<*> -> v.map { (it as Number).toInt() }
+        else -> null
+    }
+
+    // A float32 in the file was written from a Python literal: `1e-5` arrives as `1e-5f`.
+    // Its shortest decimal form is that literal again (see CaseParams.double).
+    fun double(name: String): Double? = when (val v = rawOpParams[name]) {
+        is Float -> v.toString().toDouble()
+        is Number -> v.toDouble()
+        else -> null
+    }
+
     return OperationParams(
         stride = pair("stride"),
         padding = pair("padding"),
         dilation = pair("dilation"),
+        outputPadding = pair("output_padding") ?: pair("outputPadding"),
         groups = int("groups"),
+        numGroups = int("num_groups") ?: int("numGroups"),
+        eps = double("eps"),
         kernelSize = pair("kernel_size") ?: pair("kernelSize"),
         dim = int("dim"),
         startDim = int("start_dim") ?: int("startDim"),
         endDim = int("end_dim") ?: int("endDim"),
         negativeSlope = float("negative_slope") ?: float("negativeSlope"),
-        alpha = float("alpha")
+        alpha = float("alpha"),
+        scale = float("scale"),
+        causal = flag("causal"),
+        keyLengths = ints("key_lengths") ?: ints("keyLengths"),
+        window = int("window"),
+        rightContext = int("right_context") ?: int("rightContext")
     )
 }
 
@@ -154,5 +179,29 @@ public data class OperationParams(
     val alpha: Float? = null,
 
     /** GELU form: `false` = exact erf, `true`/null = tanh approximation */
-    val approximate: Boolean? = null
+    val approximate: Boolean? = null,
+
+    /** Output padding for transposed convolution */
+    val outputPadding: Pair<Int, Int>? = null,
+
+    /** Number of groups for group normalization */
+    val numGroups: Int? = null,
+
+    /** Value added to the variance in a normalization */
+    val eps: Double? = null,
+
+    /** Attention: factor on the scores; absent selects `1/sqrt(headDim)` */
+    val scale: Float? = null,
+
+    /** Attention: a query attends to no later key */
+    val causal: Boolean? = null,
+
+    /** Attention: per batch row, the number of keys that are not padding */
+    val keyLengths: List<Int>? = null,
+
+    /** Attention: sliding-window size in keys */
+    val window: Int? = null,
+
+    /** Attention: lookahead of the sliding window in keys */
+    val rightContext: Int? = null
 )
