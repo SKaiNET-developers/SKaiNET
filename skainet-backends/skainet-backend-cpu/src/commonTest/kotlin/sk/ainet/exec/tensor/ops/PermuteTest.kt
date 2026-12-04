@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import sk.ainet.context.DirectCpuExecutionContext
 import sk.ainet.lang.tensor.Shape
@@ -14,14 +15,17 @@ class PermuteTest {
     private fun ctx() = DirectCpuExecutionContext()
 
     @Test
-    fun identityPermuteReturnsSameTensor() {
+    fun identityPermuteSharesTheDataInATensorOfItsOwn() {
         val ctx = ctx()
         val t = ctx.fromFloatArray<FP32, Float>(
             Shape(2, 3, 4), FP32::class,
             FloatArray(24) { it.toFloat() }
         )
         val out = ctx.ops.permute(t, intArrayOf(0, 1, 2))
-        assertSame(t, out, "identity permute should return the input tensor")
+        assertSame(t.data, out.data, "identity permute should not copy the data")
+        // The result is a tensor of its own: a gradient tape tells an operation's result from its
+        // input by the tensor, and a result that is the input gets its gradient twice (#1639).
+        assertNotSame(t, out, "identity permute should return a tensor of its own")
     }
 
     @Test
@@ -98,6 +102,21 @@ class PermuteTest {
         assertContentEquals(viaTranspose.shape.dimensions, viaPermute.shape.dimensions)
         for (i in 0 until 5) for (j in 0 until 3) {
             assertEquals(viaTranspose.data.get(i, j), viaPermute.data.get(i, j))
+        }
+    }
+
+    @Test
+    fun swapLastTwoOnRank5KeepsEveryElement() {
+        // The transpose the attention backward pass does on its weights: [b, h, r, s, t] to [b, h, r, t, s].
+        val ctx = ctx()
+        val dims = intArrayOf(2, 3, 1, 4, 5)
+        val t = ctx.fromFloatArray<FP32, Float>(Shape(*dims), FP32::class, FloatArray(120) { it.toFloat() })
+        val out = ctx.ops.permute(t, intArrayOf(0, 1, 2, 4, 3))
+        assertContentEquals(intArrayOf(2, 3, 1, 5, 4), out.shape.dimensions)
+        val values = out.data.copyToFloatArray()
+        for (b in 0 until 2) for (h in 0 until 3) for (j in 0 until 5) for (i in 0 until 4) {
+            // out(b, h, 0, j, i) == in(b, h, 0, i, j)
+            assertEquals((((b * 3 + h) * 4 + i) * 5 + j).toFloat(), values[((b * 3 + h) * 5 + j) * 4 + i])
         }
     }
 

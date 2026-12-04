@@ -69,6 +69,9 @@ jobs:
         run: |
           ./scripts/install_pts.sh
 
+      - name: Install the pinned Android NDK
+        uses: ./.github/actions/install-ndk
+
       - name: Build publication harness shadow jar
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"

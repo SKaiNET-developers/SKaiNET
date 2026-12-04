@@ -388,7 +388,54 @@ public open class DefaultCpuOpsBase(
             }
             return floatResult(outShape, a.dtype, out, a, b)
         }
-        return null
+        // Any other broadcast (#1639): a `[..., s, 1]` against `[..., s, s]`, a dimension of 1 in
+        // the middle, both operands broadcasting. One pass over the output with a source offset per
+        // operand, kept by an odometer over all dimensions but the last; a dimension an operand
+        // broadcasts over does not move its offset.
+        val rank = outShape.rank
+        val outDims = outShape.dimensions
+        val aStride = broadcastStrides(a.shape.dimensions, outDims)
+        val bStride = broadcastStrides(b.shape.dimensions, outDims)
+        val aStep = aStride[rank - 1]
+        val bStep = bStride[rank - 1]
+        val out = FloatArray(n)
+        val index = IntArray(rank)
+        var aOff = ao
+        var bOff = bo
+        var o = 0
+        while (o < n) {
+            for (i in 0 until outLast) out[o + i] = op(ab[aOff + i * aStep], bb[bOff + i * bStep])
+            o += outLast
+            var d = rank - 2
+            while (d >= 0) {
+                index[d]++
+                aOff += aStride[d]
+                bOff += bStride[d]
+                if (index[d] < outDims[d]) break
+                aOff -= aStride[d] * outDims[d]
+                bOff -= bStride[d] * outDims[d]
+                index[d] = 0
+                d--
+            }
+        }
+        return floatResult(outShape, a.dtype, out, a, b)
+    }
+
+    /**
+     * Row-major strides of an operand of shape [dims] read at the positions of the broadcast shape
+     * [outDims] (aligned at the right): 0 for a dimension the operand lacks or has with size 1.
+     */
+    protected fun broadcastStrides(dims: IntArray, outDims: IntArray): IntArray {
+        val rank = outDims.size
+        val lead = rank - dims.size
+        val strides = IntArray(rank)
+        var step = 1
+        for (i in rank - 1 downTo 0) {
+            val d = if (i >= lead) dims[i - lead] else 1
+            strides[i] = if (d == 1 && outDims[i] != 1) 0 else step
+            step *= d
+        }
+        return strides
     }
 
     // Scalar ops implemented via materializing a full-like tensor and delegating to elementwise ops
@@ -1541,10 +1588,12 @@ public open class DefaultCpuOpsBase(
         val outDims = IntArray(rank) { i -> inDims[axes[i]] }
         val outShape = Shape(outDims)
 
-        // Identity permute — no copy.
+        // Identity permute: no copy of the data, but a tensor of its own. Returning the input itself
+        // made the result and the input one node for a gradient tape, and the backward pass then
+        // added the gradient to it twice (found by TS-020 of skainet-ground-truth, #1639).
         var isIdentity = true
         for (i in 0 until rank) if (axes[i] != i) { isIdentity = false; break }
-        if (isIdentity) return tensor
+        if (isIdentity) return newTensor(tensor.data, tensor.dtype, tensor)
 
         // Row-major strides for input and output. inStrides[k] is the
         // distance in the source buffer between consecutive indices on
@@ -1553,31 +1602,39 @@ public open class DefaultCpuOpsBase(
             s[rank - 1] = 1
             for (i in rank - 2 downTo 0) s[i] = s[i + 1] * inDims[i + 1]
         }
-        val outStrides = IntArray(rank).also { s ->
-            s[rank - 1] = 1
-            for (i in rank - 2 downTo 0) s[i] = s[i + 1] * outDims[i + 1]
-        }
-
-        // Fast path: source is a contiguous FloatArray. Iterate the output
-        // linearly, decompose each flat index to its multi-index, permute
-        // to source coords, recompose to source flat index, copy.
+        // Fast path: source is a contiguous FloatArray.
         val window = heapFloatWindow(tensor.data)
         if (window != null) {
             val srcBuf = window.arr
-            val base = window.off
             val total = outShape.volume
             val out = FloatArray(total)
-            val outIdx = IntArray(rank)
-            for (flatOut in 0 until total) {
-                var rem = flatOut
-                for (i in 0 until rank) {
-                    val s = outStrides[i]
-                    outIdx[i] = rem / s
-                    rem -= outIdx[i] * s
+            if (total > 0) {
+                // The output in order, with the source offset kept by an odometer over all output
+                // axes but the last (#1639). Along the last output axis the source moves by one
+                // fixed stride, so the inner loop is a strided copy, without a division per element.
+                val srcStride = IntArray(rank) { i -> inStrides[axes[i]] }
+                val last = outDims[rank - 1]
+                val lastStride = srcStride[rank - 1]
+                val outIdx = IntArray(rank)
+                var src = window.off
+                var o = 0
+                while (o < total) {
+                    if (lastStride == 1) {
+                        srcBuf.copyInto(out, o, src, src + last)
+                    } else {
+                        for (i in 0 until last) out[o + i] = srcBuf[src + i * lastStride]
+                    }
+                    o += last
+                    var d = rank - 2
+                    while (d >= 0) {
+                        outIdx[d]++
+                        src += srcStride[d]
+                        if (outIdx[d] < outDims[d]) break
+                        src -= srcStride[d] * outDims[d]
+                        outIdx[d] = 0
+                        d--
+                    }
                 }
-                var flatIn = 0
-                for (i in 0 until rank) flatIn += outIdx[i] * inStrides[axes[i]]
-                out[flatOut] = srcBuf[base + flatIn]
             }
             @Suppress("UNCHECKED_CAST")
             val outData = dataFactory.adoptFloatArray<T, Float>(outShape, tensor.dtype, out)

@@ -4,6 +4,17 @@
 
 ### Fixed
 
+- **`permute` and elementwise operations with a general broadcast leave the per-element path (#1639).** On dense
+  FP32, `add`, `subtract`, `multiply` and `divide` took a fast path only for equal shapes, a scalar and a
+  last-dimension bias; any other broadcast (`[..., s, 1]` against `[..., s, s]`, a 1 in the middle, both operands
+  broadcasting) is now one pass over the output. `permute` copies along the last output axis with one fixed source
+  stride, without a division per element. Both are in the common backend. With #1636 this is most of the attention
+  backward pass: one self-attention of a Whisper-tiny encoder layer, forward and backward at batch 32, went from
+  6.8 s to 1.9 s. Held to PyTorch by suites `TS-019` and `TS-020` of skainet-ground-truth.
+- **An identity `permute` no longer doubles its gradient (#1639).** It returned the input tensor itself, so a
+  gradient tape saw the result and the input as one node and added the gradient twice. It now returns a tensor of
+  its own that shares the data. Found by `TS-020`.
+
 - **A matrix product with batch dimensions on both operands has a kernel (#1636).** `matmul` of dense FP32 tensors
   of rank 2 or more, with leading dimensions that are equal or broadcast (`[b, h, 1, s, d] · [b, h, r, d, s]`), ran
   through the per-element loop. It is now the rank-2 product of each pair of trailing matrices: the direct loop on

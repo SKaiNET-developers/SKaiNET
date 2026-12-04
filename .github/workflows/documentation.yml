@@ -48,6 +48,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
             
+      - name: Install the pinned Android NDK
+        uses: ./.github/actions/install-ndk
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
         
