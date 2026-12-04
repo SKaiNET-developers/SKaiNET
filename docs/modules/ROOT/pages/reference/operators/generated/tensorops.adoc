@@ -717,7 +717,7 @@ fun elu(tensor:Tensor, alpha:Float): Tensor
 
 == softmax
 
-[.darc-none]#✖ Generated facts only (no human prose)#
+[.darc-stub]#⚠ Prose present but not DARC-validated#
 
 === Signature
 
@@ -735,9 +735,25 @@ fun softmax(tensor:Tensor, dim:Int): Tensor
 
 `Tensor`
 
+=== Definition
+
+include::partial$ops/tensorops/softmax.adoc[tag=math,optional]
+
+=== Intuition
+
+include::partial$ops/tensorops/softmax.adoc[tag=intuition,optional]
+
+=== Examples
+
+include::partial$ops/tensorops/softmax.adoc[tag=examples,optional]
+
+=== References
+
+include::partial$ops/tensorops/softmax.adoc[tag=references,optional]
+
 == logSoftmax
 
-[.darc-none]#✖ Generated facts only (no human prose)#
+[.darc-stub]#⚠ Prose present but not DARC-validated#
 
 === Signature
 
@@ -754,6 +770,22 @@ fun logSoftmax(tensor:Tensor, dim:Int): Tensor
 === Return Type
 
 `Tensor`
+
+=== Definition
+
+include::partial$ops/tensorops/logsoftmax.adoc[tag=math,optional]
+
+=== Intuition
+
+include::partial$ops/tensorops/logsoftmax.adoc[tag=intuition,optional]
+
+=== Examples
+
+include::partial$ops/tensorops/logsoftmax.adoc[tag=examples,optional]
+
+=== References
+
+include::partial$ops/tensorops/logsoftmax.adoc[tag=references,optional]
 
 == sigmoid
 

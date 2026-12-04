@@ -2997,6 +2997,10 @@ public open class DefaultCpuOpsBase(
         tensor: Tensor<T, V>,
         dim: Int
     ): Tensor<T, V> {
+        // (x_k - max) - log1p(sum of exp(x_j - max) over the entries other than the largest).
+        // The usual x_k - (max + log(sum of all)) returns exactly 0 at the largest entry once the
+        // others no longer change the sum (a margin of about 16.6 in FP32), and the cross-entropy
+        // built on it then has no gradient at the target. See Barron et al. (2026), arXiv:2610.31642.
         val rank = tensor.rank
         require(rank > 0) { "logSoftmax: tensor must have rank > 0" }
         val nd = if (dim < 0) dim + rank else dim
@@ -3009,14 +3013,15 @@ public open class DefaultCpuOpsBase(
                 val out = FloatArray(src.size)
                 for (r in 0 until rows) {
                     val off = r * last
-                    var maxVal = Float.NEGATIVE_INFINITY
-                    for (k in 0 until last) if (src[off + k] > maxVal) maxVal = src[off + k]
-                    var sumExp = 0.0f
+                    var maxAt = 0
+                    for (k in 1 until last) if (src[off + k] > src[off + maxAt]) maxAt = k
+                    val maxVal = src[off + maxAt]
+                    var others = 0.0f
                     for (k in 0 until last) {
-                        sumExp += kotlin.math.exp((src[off + k] - maxVal).toDouble()).toFloat()
+                        if (k != maxAt) others += kotlin.math.exp((src[off + k] - maxVal).toDouble()).toFloat()
                     }
-                    val logSumExp = kotlin.math.ln(sumExp.toDouble()).toFloat() + maxVal
-                    for (k in 0 until last) out[off + k] = src[off + k] - logSumExp
+                    val logOnePlusOthers = kotlin.math.ln1p(others.toDouble()).toFloat()
+                    for (k in 0 until last) out[off + k] = (src[off + k] - maxVal) - logOnePlusOthers
                 }
                 return floatResult(tensor.shape, tensor.dtype, out, tensor)
             }
@@ -3025,22 +3030,24 @@ public open class DefaultCpuOpsBase(
             sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
                 val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { outIdx ->
                     val idx = outIdx.copyOf()
+                    var maxAt = 0
                     var maxVal = Float.NEGATIVE_INFINITY
                     for (k in 0 until tensor.shape[nd]) {
                         idx[nd] = k
                         val x = tensor.data.get(*idx) as Float
-                        if (x > maxVal) maxVal = x
+                        if (x > maxVal) { maxVal = x; maxAt = k }
                     }
-                    var sumExp = 0.0f
+                    var others = 0.0f
                     for (k in 0 until tensor.shape[nd]) {
+                        if (k == maxAt) continue
                         idx[nd] = k
                         val x = tensor.data.get(*idx) as Float
-                        sumExp += kotlin.math.exp((x - maxVal).toDouble()).toFloat()
+                        others += kotlin.math.exp((x - maxVal).toDouble()).toFloat()
                     }
-                    val logSumExp = kotlin.math.ln(sumExp.toDouble()).toFloat() + maxVal
+                    val logOnePlusOthers = kotlin.math.ln1p(others.toDouble()).toFloat()
                     val xOut = tensor.data.get(*outIdx) as Float
                     @Suppress("UNCHECKED_CAST")
-                    (xOut - logSumExp) as V
+                    ((xOut - maxVal) - logOnePlusOthers) as V
                 }
                 return newTensor(outData, tensor.dtype, tensor)
             }

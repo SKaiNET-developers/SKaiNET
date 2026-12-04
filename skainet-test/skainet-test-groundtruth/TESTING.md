@@ -219,7 +219,10 @@ gradients is validated as before. Suites `TS-013` (scaled dot-product attention)
 (activations), `TS-015` (global and 1D pooling) and `TS-016` (the losses MSLE and MAPE) are
 checked this way. A loss case (`msle_loss`, `mape_loss`) has the predictions as `input_0`, the
 targets as `input_1` and `op.reduction`; it needs an execution context, like `group_norm`. `GradientValidationTest` builds cases by hand and needs neither Docker nor generated
-fixtures.
+fixtures. Suite `TS-021` (softmax, log-softmax and cross-entropy where one
+logit dominates) compares values of `1e-8` and smaller, so its test passes a relative tolerance of `1e-4` and an
+absolute one of `1e-30` for the values and for the gradients (`validateAll(..., gradientTolerance = ...)`); a
+`cross_entropy` case has the logits as `input_0`, the class indices as `input_1` and `op.reduction`.
 
 ### 5. Cases that are not one tensor operation
 
@@ -355,7 +358,8 @@ skainet-ground-truth/pytorch/
 │   ├── TS-013/            # Attention, forward and backward (cases with gradients)
 │   ├── TS-015/            # Global and 1D pooling, forward and backward (cases with gradients)
 │   ├── TS-016/            # MSLE and MAPE losses, forward and backward (cases with gradients)
-│   └── TS-018/            # Activations, forward and backward (cases with gradients)
+│   ├── TS-018/            # Activations, forward and backward (cases with gradients)
+│   └── TS-021/            # Softmax and cross-entropy where one logit dominates (cases with gradients)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
     │   ├── TS_001_UC_001.basic_2D_convolution.gguf
