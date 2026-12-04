@@ -266,39 +266,41 @@ class ConvTranspose2dOpsTest {
         assertFlatClose(expected, output, shape, eps = 1e-3f)
     }
 
-    // ========== PyTorch reference cases (#1372) ==========
+    // ========== PyTorch reference cases (#1372), ground truth suite TS-010 ==========
 
     @Test
     fun convTranspose2d_matchesTorch_overTheParameterGrid() {
-        for (case in ConvTranspose2dTorchReference.cases) {
-            val input = tensor(Shape(*case.inputShape), case.input)
-            val weight = tensor(Shape(*case.weightShape), case.weight)
-            val bias = case.bias?.let { tensor(Shape(it.size), it) }
+        for (case in ConvTranspose2dGroundTruth.cases) {
+            val tensors = case.inputs.map { tensor(Shape(*it.shape), it.data) }
 
-            val output = input.ops.convTranspose2d(
-                input, weight, bias,
-                stride = case.stride, padding = case.padding,
-                outputPadding = case.outputPadding, dilation = case.dilation,
-                groups = case.groups,
+            // An argument the case does not set has the default of the reference.
+            val output = tensors[0].ops.convTranspose2d(
+                tensors[0], tensors[1], tensors.getOrNull(2),
+                stride = case.pair("stride") ?: (1 to 1),
+                padding = case.pair("padding") ?: (0 to 0),
+                outputPadding = case.pair("output_padding") ?: (0 to 0),
+                dilation = case.pair("dilation") ?: (1 to 1),
+                groups = case.int("groups") ?: 1,
             )
 
-            assertEquals(Shape(*case.outputShape), output.shape, "${case.name}: shape")
+            assertEquals(Shape(*case.result.shape), output.shape, "${case.name}: shape")
+            val expected = case.result.data
             val got = output.data.copyToFloatArray()
-            for (i in case.output.indices) {
-                assertTrue(abs(case.output[i] - got[i]) <= 1e-5f, "${case.name}[$i]: torch=${case.output[i]} skainet=${got[i]}")
+            for (i in expected.indices) {
+                assertTrue(abs(expected[i] - got[i]) <= 1e-5f, "${case.name}[$i]: torch=${expected[i]} skainet=${got[i]}")
             }
         }
     }
 
     @Test
     fun convTranspose2d_torchReference_coversEveryParameterOfTheGrid() {
-        val cases = ConvTranspose2dTorchReference.cases
-        assertEquals(setOf(1 to 1, 2 to 2, 2 to 1), cases.map { it.stride }.toSet())
-        assertTrue(cases.map { it.padding }.containsAll(listOf(0 to 0, 1 to 1)))
-        assertTrue(cases.map { it.outputPadding }.containsAll(listOf(0 to 0, 1 to 1)))
-        assertEquals(setOf(1 to 1, 2 to 2), cases.map { it.dilation }.toSet())
-        assertEquals(setOf(1, 2), cases.map { it.groups }.toSet())
-        assertTrue(cases.any { it.bias != null } && cases.any { it.bias == null })
+        val cases = ConvTranspose2dGroundTruth.cases
+        assertEquals(setOf(1 to 1, 2 to 2, 2 to 1), cases.map { it.pair("stride") ?: (1 to 1) }.toSet())
+        assertTrue(cases.map { it.pair("padding") ?: (0 to 0) }.containsAll(listOf(0 to 0, 1 to 1)))
+        assertTrue(cases.map { it.pair("output_padding") ?: (0 to 0) }.containsAll(listOf(0 to 0, 1 to 1)))
+        assertEquals(setOf(1 to 1, 2 to 2), cases.map { it.pair("dilation") ?: (1 to 1) }.toSet())
+        assertEquals(setOf(1, 2), cases.map { it.int("groups") ?: 1 }.toSet())
+        assertTrue(cases.any { it.inputs.size == 3 } && cases.any { it.inputs.size == 2 }, "with and without bias")
     }
 
     // ========== Validation ==========

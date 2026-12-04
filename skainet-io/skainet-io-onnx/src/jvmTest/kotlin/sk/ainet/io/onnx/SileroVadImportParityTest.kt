@@ -19,14 +19,13 @@ import kotlin.test.assertTrue
 /**
  * The #1279 gate: the pinned upstream `silero_vad.onnx` (v6.3) imports through
  * [OnnxToComputeGraphImporter] without hand edits — `sr` pinned to 16000 folds the
- * sample-rate `If` — and its speech probabilities match the committed ONNX Runtime golden
- * within 1e-4 over 1050 consecutive frames (three clips) with the `[2, 1, 128]` state
- * carried across calls.
+ * sample-rate `If` — and its speech probabilities match ONNX Runtime within 1e-4 over 1050
+ * consecutive frames (three clips) with the `[2, 1, 128]` state carried across calls.
  *
  * The model is not committed: `./gradlew :skainet-io:skainet-io-onnx:downloadSileroVadFixture`
- * fetches and verifies it; the test skips when it is absent. The golden was recorded by
- * `scripts/reference/silero_vad_golden/generate_silero_vad_golden.py` (onnxruntime is a
- * generation-time dependency only).
+ * fetches and verifies it; the test skips when it is absent. The ONNX Runtime values are
+ * ground truth suite TS-012 of `skainet-ground-truth`, exported as [SileroVadGroundTruth];
+ * the suite's README defines how the audio is generated and fed.
  */
 class SileroVadImportParityTest {
 
@@ -38,33 +37,13 @@ class SileroVadImportParityTest {
     private fun tensor(shape: Shape, data: FloatArray): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, data)
 
-    /** The golden's LCG, bit-identical to the Python generator. */
+    /** The audio generator of the suite, bit for bit (see TS-012/README.md). */
     private class Lcg(seed: Long) {
         private var state = seed and 0x7FFFFFFFL
         fun nextSample(): Float {
             state = (1103515245L * state + 12345L) and 0x7FFFFFFFL
             return (state.toDouble() / 1073741824.0 - 1.0).toFloat()
         }
-    }
-
-    private class Clip(val seed: Long, val probs: FloatArray)
-
-    private fun loadGolden(): Triple<Int, Int, List<Clip>> {
-        val lines = checkNotNull(javaClass.getResourceAsStream("/silero_vad_golden.txt")) {
-            "silero_vad_golden.txt missing from jvmTest resources"
-        }.bufferedReader().readLines()
-        val (sr, frame, context) = lines[0].split(" ").map { it.toInt() }
-        check(sr == 16000) { "golden recorded for sr=$sr" }
-        val clips = mutableListOf<Clip>()
-        var i = 1
-        while (i < lines.size) {
-            val (tag, seed, count) = lines[i].split(" ")
-            check(tag == "clip") { "unexpected golden line: ${lines[i]}" }
-            val probs = FloatArray(count.toInt()) { f -> lines[i + 1 + f].toFloat() }
-            clips += Clip(seed.toLong(), probs)
-            i += 1 + count.toInt()
-        }
-        return Triple(frame, context, clips)
     }
 
     private fun decodeFloats(proto: TensorProto): FloatArray? {
@@ -92,7 +71,10 @@ class SileroVadImportParityTest {
             return
         }
 
-        val (frameLen, contextLen, clips) = loadGolden()
+        val clips = SileroVadGroundTruth.cases
+        check(clips.all { it.operation == "onnx.silero_vad" && it.int("sample_rate") == 16000 }) {
+            "the suite must hold Silero VAD clips recorded at 16 kHz"
+        }
         val model = ModelProto.decodeFromByteArray(fixture.readBytes())
         val graph = OnnxToComputeGraphImporter().import(
             model.toGraphView(),
@@ -121,10 +103,14 @@ class SileroVadImportParityTest {
 
         var worst = 0f
         for (clip in clips) {
-            val rng = Lcg(clip.seed)
+            val seed = clip.int("seed")!!
+            val frameLen = clip.int("frame")!!
+            val contextLen = clip.int("context")!!
+            check(clip.result.data.size == clip.int("frames")) { "${clip.name}: one probability per frame" }
+            val rng = Lcg(seed.toLong())
             var state = tensor(Shape(2, 1, 128), FloatArray(2 * 128))
             var context = FloatArray(contextLen)
-            clip.probs.forEachIndexed { frameIdx, expected ->
+            clip.result.data.forEachIndexed { frameIdx, expected ->
                 val frame = FloatArray(frameLen) { rng.nextSample() }
                 val input = tensor(Shape(1, contextLen + frameLen), context + frame)
                 val results = executor.execute<FP32, Float>(
@@ -135,12 +121,12 @@ class SileroVadImportParityTest {
                 if (diff > worst) worst = diff
                 assertTrue(
                     diff <= 1e-4f,
-                    "clip ${clip.seed} frame $frameIdx: got $prob, ORT $expected (|diff| = $diff)"
+                    "clip $seed frame $frameIdx: got $prob, ORT $expected (|diff| = $diff)"
                 )
                 state = results.getValue(stateNodeId)
                 context = frame.copyOfRange(frameLen - contextLen, frameLen)
             }
         }
-        println("Silero VAD parity: ${clips.sumOf { it.probs.size }} frames, worst |diff| = $worst")
+        println("Silero VAD parity: ${clips.sumOf { it.result.data.size }} frames, worst |diff| = $worst")
     }
 }

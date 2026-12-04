@@ -191,39 +191,61 @@ class GroupNormalizationTest {
         assertAlmostEquals(-1f, output.data[0, 1, 0] as Float)
     }
 
-    // ========== PyTorch reference values (#1380) ==========
+    // ========== PyTorch reference values (#1380), ground truth suite TS-011 ==========
 
-    private fun assertMatchesTorch(groups: Int, affine: Boolean, expected: FloatArray) {
-        val ref = GroupNormTorchReference
-        val shape = Shape(*ref.shape)
+    /** Runs the layer on a case: with a weight and a bias it is affine, with the input alone it is not. */
+    private fun assertMatchesTorch(name: String) {
+        val case = GroupNormGroundTruth.case(name)
+        val input = case.inputs[0]
+        val channels = input.shape[1]
+        val affine = case.inputs.size == 3
         val gn = GroupNormalization<FP32, Float>(
-            numGroups = groups,
-            numChannels = ref.shape[1],
+            numGroups = case.int("num_groups")!!,
+            numChannels = channels,
+            // An eps the case does not set has the default of the reference.
+            eps = case.numbers["eps"] ?: 1e-5,
             affine = affine,
-            name = "gn_torch_$groups",
-            initGamma = if (affine) tensor(Shape(ref.shape[1]), ref.gamma) else null,
-            initBeta = if (affine) tensor(Shape(ref.shape[1]), ref.beta) else null,
+            name = "gn_torch_$name",
+            initGamma = if (affine) tensor(Shape(channels), case.inputs[1].data) else null,
+            initBeta = if (affine) tensor(Shape(channels), case.inputs[2].data) else null,
         )
 
-        val output = gn.forward(tensor(shape, ref.input), ctx)
+        val output = gn.forward(tensor(Shape(*input.shape), input.data), ctx)
 
-        assertFlatClose(expected, output, shape, eps = 1e-5f)
+        assertFlatClose(case.result.data, output, Shape(*case.result.shape), eps = 1e-5f)
     }
 
     @Test
-    fun groupNorm_matchesTorch_singleGroup() = assertMatchesTorch(1, affine = true, GroupNormTorchReference.affineGroups1)
+    fun groupNorm_matchesTorch_singleGroup() = assertMatchesTorch("affine_groups1")
 
     @Test
-    fun groupNorm_matchesTorch_twoGroups() = assertMatchesTorch(2, affine = true, GroupNormTorchReference.affineGroups2)
+    fun groupNorm_matchesTorch_twoGroups() = assertMatchesTorch("affine_groups2")
 
     @Test
-    fun groupNorm_matchesTorch_threeGroups() = assertMatchesTorch(3, affine = true, GroupNormTorchReference.affineGroups3)
+    fun groupNorm_matchesTorch_threeGroups() = assertMatchesTorch("affine_groups3")
 
     @Test
-    fun groupNorm_matchesTorch_groupsEqualChannels() = assertMatchesTorch(6, affine = true, GroupNormTorchReference.affineGroups6)
+    fun groupNorm_matchesTorch_groupsEqualChannels() = assertMatchesTorch("affine_groups6")
 
     @Test
-    fun groupNorm_matchesTorch_withoutAffine() = assertMatchesTorch(3, affine = false, GroupNormTorchReference.plainGroups3)
+    fun groupNorm_matchesTorch_withoutAffine() = assertMatchesTorch("plain_groups3")
+
+    @Test
+    fun groupNorm_matchesTorch_customEps() = assertMatchesTorch("affine_groups2_eps")
+
+    @Test
+    fun groupNorm_matchesTorch_rank3Input() = assertMatchesTorch("affine_groups2_rank3")
+
+    @Test
+    fun groupNorm_torchReference_hasNoCaseWithoutATest() {
+        assertEquals(
+            setOf(
+                "affine_groups1", "affine_groups2", "affine_groups3", "affine_groups6",
+                "plain_groups3", "affine_groups2_eps", "affine_groups2_rank3",
+            ),
+            GroupNormGroundTruth.cases.map { it.name }.toSet(),
+        )
+    }
 
     @Test
     fun groupNorm_constantInput_normalizesToZero() {

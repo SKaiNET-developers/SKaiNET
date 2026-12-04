@@ -27,9 +27,14 @@ import sk.ainet.lang.types.FP32
  */
 public class GroundTruthValidator(
     private val ops: TensorOps,
-    private val dataFactory: TensorDataFactory = DenseTensorDataFactory()
+    private val dataFactory: TensorDataFactory = DenseTensorDataFactory(),
+    /** Needed by the operations that run a layer, see [OperationExecutor]. */
+    private val context: ExecutionContext? = null
 ) {
-    private val executor = OperationExecutor(ops, dataFactory)
+    /** A validator for everything [context] can run, operations that run a layer included. */
+    public constructor(context: ExecutionContext) : this(context.ops, context.tensorDataFactory, context)
+
+    private val executor = OperationExecutor(ops, dataFactory, context)
 
     /**
      * Result of a validation run.

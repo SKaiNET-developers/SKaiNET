@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class GroundTruthIntegrationTest {
 
     private val context = DirectCpuExecutionContext()
-    private val validator = GroundTruthValidator(context.ops, context.tensorDataFactory)
+    private val validator = GroundTruthValidator(context)
 
     // =========================================================================
     // TS-001: Convolution Operations
@@ -150,6 +150,49 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
+    // TS-010: Transposed convolution, TS-011: Group normalization
+    // =========================================================================
+
+    @Test
+    fun `TS-010 - validate conv_transpose2d against PyTorch`() {
+        val results = validateOperationSuite("TS-010")
+
+        // The grid of the suite: every stride, output padding, dilation and group count, with
+        // and without bias. A suite that lost one of them would still pass case by case.
+        val params = results.map { it.params }
+        assertEquals(setOf(1 to 1, 2 to 2, 2 to 1), params.map { it.stride ?: (1 to 1) }.toSet(), "strides")
+        assertEquals(setOf(0 to 0, 1 to 1, 1 to 0), params.map { it.outputPadding ?: (0 to 0) }.toSet(), "output paddings")
+        assertEquals(setOf(1 to 1, 2 to 2), params.map { it.dilation ?: (1 to 1) }.toSet(), "dilations")
+        assertEquals(setOf(1, 2), params.map { it.groups ?: 1 }.toSet(), "groups")
+        assertEquals(setOf(2, 3), results.map { it.testCase.inputs.size }.toSet(), "with and without bias")
+    }
+
+    @Test
+    fun `TS-011 - validate group_norm against PyTorch`() {
+        val results = validateOperationSuite("TS-011")
+
+        assertEquals(setOf(1, 2, 3, 6), results.map { it.params.numGroups }.toSet(), "group counts")
+        assertEquals(setOf(1, 3), results.map { it.testCase.inputs.size }.toSet(), "with and without weight and bias")
+        assertTrue(results.any { it.params.eps != null }, "a case with its own eps")
+    }
+
+    /** Validates every case of an operation suite and fails on the first that does not match. */
+    private fun validateOperationSuite(testSuite: String): List<GroundTruthValidator.ValidationResult> {
+        assumeTestSuiteAvailable(testSuite)
+
+        val testCases = GroundTruthLoader.loadTestSuite(GroundTruthConfig.resultsDir, testSuite)
+        println("Found ${testCases.size} test cases in $testSuite")
+        assertTrue(testCases.isNotEmpty(), "$testSuite holds no fixtures")
+
+        val results = validator.validateAll(testCases)
+        println(GroundTruthValidator.summaryReport(results))
+
+        val failed = results.filter { !it.success }
+        assertTrue(failed.isEmpty(), "Failed tests:\n${failed.joinToString("\n") { it.toReport() }}")
+        return results
+    }
+
+    // =========================================================================
     // Validate All Available Test Suites
     // =========================================================================
 
@@ -173,6 +216,8 @@ class GroundTruthIntegrationTest {
             // own tests (TS-008, TS-009).
                 .filterNot { it.operationName.startsWith(METRIC_CASE_PREFIX) }
                 .filterNot { it.operationName.startsWith(OPTIMIZER_CASE_PREFIX) }
+                // A model case (TS-012) needs the model file; skainet-io-onnx tests it.
+                .filterNot { it.operationName.startsWith("onnx.") }
 
             println("  Found ${testCases.size} test cases")
 

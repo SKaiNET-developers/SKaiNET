@@ -9,6 +9,11 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/metrics/**"
       # Optimizers are validated by the TS-009 optimizer cases.
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/optim/**"
+      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-101).
+      - "skainet-backends/skainet-backend-cpu/src/commonTest/kotlin/**/*GroundTruth.kt"
+      - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
+      - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"
+      - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/dequant/GgufIqTables.kt"
       - ".github/workflows/ground-truth.yml"
   pull_request:
     branches: [ main, develop ]
@@ -18,6 +23,11 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/metrics/**"
       # Optimizers are validated by the TS-009 optimizer cases.
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/optim/**"
+      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-101).
+      - "skainet-backends/skainet-backend-cpu/src/commonTest/kotlin/**/*GroundTruth.kt"
+      - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
+      - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"
+      - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/dequant/GgufIqTables.kt"
       - ".github/workflows/ground-truth.yml"
   # skainet-ground-truth's PyTorch fixtures can change independently of any commit here —
   # a weekly run catches that drift even when nothing in this repo touched the module.
@@ -90,6 +100,33 @@ jobs:
           ./gradlew --no-daemon --stacktrace --no-configuration-cache \
             -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
             :skainet-test:skainet-test-groundtruth:jvmTest -PrequireGroundTruth=true
+
+      # The Kotlin fixtures other modules test against are committed. They must be what the
+      # suites give, or a test would pass against values no reference produced.
+      - name: Check exported Kotlin fixtures
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:checkGroundTruthFixtures
+
+      # The llama.cpp reference of the GGUF dequantizers (suite TS-101, module llamacpp).
+      - name: Build llama.cpp reference Docker image
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:buildDequantReferenceDocker
+
+      - name: Generate llama.cpp dequantization fixtures
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:generateDequantFixtures
+
+      - name: Check dequantization reference
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:checkDequantReference
 
       - name: Upload test reports
         if: always()

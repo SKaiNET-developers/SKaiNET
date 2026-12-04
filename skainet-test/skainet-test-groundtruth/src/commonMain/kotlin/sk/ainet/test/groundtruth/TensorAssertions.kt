@@ -32,7 +32,7 @@ public object ToleranceConfig {
     public fun forOperation(operationName: String): Float {
         return when {
             operationName in listOf("add", "subtract", "multiply", "divide") -> STRICT
-            operationName in listOf("matmul", "conv2d", "conv1d", "conv3d") -> STANDARD
+            operationName in listOf("matmul", "conv2d", "conv1d", "conv3d", "conv_transpose2d", "group_norm") -> STANDARD
             operationName in listOf("relu", "leakyRelu", "flatten", "reshape") -> STRICT
             operationName in listOf("sigmoid", "gelu", "silu", "softmax", "logSoftmax") -> RELAXED
             operationName in listOf("sum", "mean", "variance") -> STANDARD
