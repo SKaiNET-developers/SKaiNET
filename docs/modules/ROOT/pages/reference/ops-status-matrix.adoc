@@ -1,7 +1,7 @@
 = Operator Coverage Matrix
 :description: Cross-backend status for every operator function in SKaiNET.
 
-Generated from `operators.json` version `0.67.0` on 2026-12-03.
+Generated from `operators.json` version `0.67.0` on 2026-12-04.
 
 Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemented(reason = …, issue = …)` (or `@InProgress`) and shows up here as ❌ (or 🚧) linked to its tracking issue; the PR that closes the gap removes the annotation. See xref:contributing/issue-taxonomy.adoc[Issue taxonomy] to pick one up.
 
@@ -97,6 +97,7 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 |===
 | Layer | Package | Status | Missing
 
+| `AvgPool1d` | `sk.ainet.lang.nn` | ✅ | —
 | `AvgPool2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Conv1d` | `sk.ainet.lang.nn` | ✅ | —
 | `Conv2d` | `sk.ainet.lang.nn` | ✅ | —
@@ -104,12 +105,15 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 | `DepthwiseSeparableConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `DilatedConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Flatten` | `sk.ainet.lang.nn` | ✅ | —
+| `GlobalAvgPool2d` | `sk.ainet.lang.nn` | ✅ | —
+| `GlobalMaxPool2d` | `sk.ainet.lang.nn` | ✅ | —
 | `GroupedConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Gru` | `sk.ainet.lang.nn` | ✅ | —
 | `Input` | `sk.ainet.lang.nn` | ✅ | —
 | `LayerScale` | `sk.ainet.lang.nn` | ✅ | —
 | `Linear` | `sk.ainet.lang.nn` | ✅ | —
 | `Lstm` | `sk.ainet.lang.nn` | ✅ | —
+| `MaxPool1d` | `sk.ainet.lang.nn` | ✅ | —
 | `MaxPool2d` | `sk.ainet.lang.nn` | ✅ | —
 | `PrecisionBoundary` | `sk.ainet.lang.nn` | ✅ | —
 | `TransposedConv1d` | `sk.ainet.lang.nn` | ✅ | —
@@ -118,12 +122,19 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 | `ActivationsWrapperModule` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `ELU` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `GELU` | `sk.ainet.lang.nn.activations` | ✅ | —
+| `HardSigmoid` | `sk.ainet.lang.nn.activations` | ✅ | —
+| `HardSwish` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `LeakyReLU` | `sk.ainet.lang.nn.activations` | ✅ | —
+| `Mish` | `sk.ainet.lang.nn.activations` | ✅ | —
+| `PReLU` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `ReLU` | `sk.ainet.lang.nn.activations` | ✅ | —
+| `ReLU6` | `sk.ainet.lang.nn.activations` | ✅ | —
+| `SELU` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `SiLU` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `Sigmoid` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `Snake` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `Softmax` | `sk.ainet.lang.nn.activations` | ✅ | —
+| `Softplus` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `Dropout` | `sk.ainet.lang.nn.layers` | ✅ | —
 | `LossModule` | `sk.ainet.lang.nn.loss` | ✅ | —
 | `BatchNormalization` | `sk.ainet.lang.nn.normalization` | ✅ | —
@@ -131,7 +142,7 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 | `LayerNormalization` | `sk.ainet.lang.nn.normalization` | ✅ | —
 | `MLP` | `sk.ainet.lang.nn.topology` | ✅ | —
 
-| *Done* | | *33 / 33* |
+| *Done* | | *44 / 44* |
 |===
 
 == Metrics
@@ -144,8 +155,10 @@ Every concrete `Metric` implementation. *Validated* has the same meaning as in t
 
 | `Accuracy` | `sk.ainet.lang.nn.metrics` | ✖ | —
 | `F1Score` | `sk.ainet.lang.nn.metrics` | ✅ | Michal Harakal, 2026-11-25
+| `MeanAbsoluteError` | `sk.ainet.lang.nn.metrics` | ✖ | —
+| `MeanSquaredError` | `sk.ainet.lang.nn.metrics` | ✖ | —
 | `Precision` | `sk.ainet.lang.nn.metrics` | ✅ | Michal Harakal, 2026-11-25
 | `Recall` | `sk.ainet.lang.nn.metrics` | ✅ | Michal Harakal, 2026-11-25
 
-| *Done* | | *3 / 4* |
+| *Done* | | *3 / 6* |
 |===

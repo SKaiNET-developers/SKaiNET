@@ -1109,7 +1109,7 @@ internal class DefaultCpuOpsJvm(
     private fun <T : DType, V> chooseMatmul(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? {
         if (!supportsFloatOps(a) || !supportsFloatOps(b)) return null
         if (a.dtype != b.dtype) return null
-        if (a.shape.rank != 2 || b.shape.rank != 2) return null
+        if (a.shape.rank != 2 || b.shape.rank != 2) return chooseBatchedMatmul(a, b)
 
         val aRows = a.shape[0]
         val aCols = a.shape[1]
@@ -1172,6 +1172,33 @@ internal class DefaultCpuOpsJvm(
         // simple-vs-blocked fork is no longer needed.
         denseKernelMatmul(aWin.arr, aWin.off, bWin.arr, bWin.off, outBuffer, m, n, k)
         return floatResult(Shape(m, n), a.dtype, outBuffer)
+    }
+
+    /**
+     * `[..., m, k] · [..., k, n]` where at least one operand carries batch dimensions (#1636), through
+     * [batchedDenseMatmul]: each pair of trailing matrices takes the code a rank-2 product of that size
+     * takes, the direct loop below [SMALL_FP32_MATMUL_WORK] and [fp32MatmulKernel] above it. A single
+     * large matrix (`[1, m, k] · [k, n]`) goes to the rank-2 path itself, which splits it by columns.
+     * Returns null for what [batchedDenseMatmul] does not take.
+     */
+    private fun <T : DType, V> chooseBatchedMatmul(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? {
+        val aDims = a.shape.dimensions
+        val bDims = b.shape.dimensions
+        if (aDims.size < 2 || bDims.size < 2) return null
+        val m = aDims[aDims.size - 2]
+        val k = aDims[aDims.size - 1]
+        val n = bDims[bDims.size - 1]
+        if (bDims[bDims.size - 2] != k) return null
+        if (a.shape.volume == m * k && b.shape.volume == k * n) {
+            val flat = chooseMatmul(reshape(a, Shape(m, k)), reshape(b, Shape(k, n))) ?: return null
+            val batchRank = maxOf(aDims.size, bDims.size) - 2
+            return reshape(flat, Shape(IntArray(batchRank) { 1 } + intArrayOf(m, n)))
+        }
+        if (m.toLong() * n * k <= SMALL_FP32_MATMUL_WORK) return batchedDenseMatmul(a, b, ::denseMatmulLoop)
+        val kernel = fp32MatmulKernel
+        return batchedDenseMatmul(a, b) { aBuf, aOff, bBuf, bOff, out, outOff, rows, cols, inner ->
+            kernel.matmul(aBuf, aOff, inner, bBuf, bOff, cols, out, outOff, cols, rows, cols, inner)
+        }
     }
 
     /**
