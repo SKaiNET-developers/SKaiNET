@@ -91,6 +91,11 @@ public class OperationExecutor(
                 val a = getSingleInput(inputs)
                 ops.transpose(a)
             }
+            "permute" -> {
+                val a = getSingleInput(inputs)
+                val axes = requireNotNull(params.axes) { "permute: the case has no op.dims" }
+                ops.permute(a, axes.toIntArray())
+            }
 
             // Convolution operations
             "conv2d", "basic_2d_convolution", "strided_convolution", "padded_convolution",
@@ -454,6 +459,7 @@ public class OperationParamsBuilder {
     private var scale: Float? = null
     private var causal: Boolean? = null
     private var keyLengths: List<Int>? = null
+    private var axes: List<Int>? = null
     private var window: Int? = null
     private var rightContext: Int? = null
     private var beta: Float? = null
@@ -503,6 +509,12 @@ public class OperationParamsBuilder {
 
     public fun causal(value: Boolean = true): OperationParamsBuilder {
         causal = value
+        return this
+    }
+
+    /** The input axis each output axis of a permute takes. */
+    public fun axes(vararg dims: Int): OperationParamsBuilder {
+        axes = dims.toList()
         return this
     }
 
@@ -585,6 +597,7 @@ public class OperationParamsBuilder {
         keyLengths = keyLengths,
         window = window,
         rightContext = rightContext,
+        axes = axes,
         beta = beta
     )
 }
