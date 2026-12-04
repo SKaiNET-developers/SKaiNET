@@ -205,12 +205,12 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
-    // TS-014: Activations, forward and backward
+    // TS-018: Activations, forward and backward
     // =========================================================================
 
     @Test
-    fun `TS-014 - validate activations and their gradients against PyTorch`() {
-        val results = validateOperationSuite("TS-014", GroundTruthValidator(gradientContext()), validateGradients = true)
+    fun `TS-018 - validate activations and their gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-018", GroundTruthValidator(gradientContext()), validateGradients = true)
 
         val operations = results.map { it.testCase.operationName }.toSet()
         assertEquals(setOf("relu6", "hardsigmoid", "hardswish", "softplus", "mish", "selu", "prelu"), operations)

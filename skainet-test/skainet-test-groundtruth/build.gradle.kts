@@ -166,7 +166,7 @@ val backendCpuCommonTest = rootProject.projectDir.resolve("skainet-backends/skai
 val groundTruthFixtureExports = listOf(
     "TS-010|${backendCpuCommonTest.resolve("sk/ainet/exec/ops/ConvTranspose2dGroundTruth.kt")}|sk.ainet.exec.ops|ConvTranspose2dGroundTruth",
     "TS-011|${backendCpuCommonTest.resolve("sk/ainet/lang/nn/normalization/GroupNormGroundTruth.kt")}|sk.ainet.lang.nn.normalization|GroupNormGroundTruth",
-    "TS-014|${backendCpuCommonTest.resolve("sk/ainet/lang/nn/activations/ActivationsGroundTruth.kt")}|sk.ainet.lang.nn.activations|ActivationsGroundTruth",
+    "TS-018|${backendCpuCommonTest.resolve("sk/ainet/lang/nn/activations/ActivationsGroundTruth.kt")}|sk.ainet.lang.nn.activations|ActivationsGroundTruth",
     // JVM only, like the test that reads it: the model file is not available on other targets.
     "TS-012|${rootProject.projectDir.resolve("skainet-io/skainet-io-onnx/src/jvmTest/kotlin/sk/ainet/io/onnx/SileroVadGroundTruth.kt")}|sk.ainet.io.onnx|SileroVadGroundTruth",
 )
