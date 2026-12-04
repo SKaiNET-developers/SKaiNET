@@ -92,6 +92,9 @@ jobs:
           distribution: 'zulu'
           java-version: 21
 
+      - name: Install the pinned Android NDK
+        uses: ./.github/actions/install-ndk
+
       - name: Build ground truth Docker image
         run: |
           ./gradlew --no-daemon --stacktrace --no-configuration-cache \
