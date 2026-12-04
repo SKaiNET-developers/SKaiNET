@@ -43,6 +43,18 @@
 
 ### Added
 
+- **A training run is a sequence of reports (SKEEP-010).** `run.steps(ctx, data)` gives a lazy
+  `Sequence<StepReport>` and `run.epochs(ctx, train, validation, metrics)` a `Sequence<EpochReport>`, in
+  `sk.ainet.lang.nn.training`. Nothing is trained until the sequence is pulled. The epoch limit is `take`, the
+  history is `toList()`, and two operators are new: `stopWhen(reason) { }` and `untilNoImprovement(patience) { }`
+  (early stopping). The operator that ends a run writes its reason on the last report (`stoppedBy`). Epochs are an
+  aggregation of steps, so a condition on a step can end a run inside an epoch; that epoch is reported as not
+  complete. There is no callback interface. `evaluate(model, ctx, data, loss, metrics)` runs a model over a data
+  set in the evaluation phase. Java: `TrainingLoop.fit(...)` returns the history as a list. `trainStep`,
+  `TrainingRunner.step` and `TrainingRunner.train` are unchanged.
+- **Gradient clipping: `optimizer.clipGradNorm(maxNorm)` and `optimizer.clipGradValue(limit)`**, optimizers that
+  wrap another one and clip the gradients before its step, by the rules of `torch.nn.utils`. The ground-truth
+  suite `TS-009` holds both.
 - **Two regression losses and two regression metrics.** `MSLELoss` (mean squared logarithmic error) and
   `MAPELoss` (mean absolute percentage error, in percent) in `sk.ainet.lang.nn.loss`, with `Losses.msle()` and
   `Losses.mape()` for Java. Both are composed from tensor operations, so the gradient tape records them. They
@@ -63,7 +75,7 @@
   `sk.ainet.lang.tensor`) and a module in `sk.ainet.lang.nn.activations`; all but PReLU also have an entry in the
   network DSL. `PReLU` has a learned slope, one for the whole input or one per channel. They are composed from
   existing operations, so every backend, the gradient tape and the graph export handle them without a new kernel.
-  Values and gradients are held to `torch.nn.functional` by the ground-truth suite `TS-014` (18 cases), and
+  Values and gradients are held to `torch.nn.functional` by the ground-truth suite `TS-018` (18 cases), and
   `ComposedActivationsTest` runs the suite's forward cases on every target. New how-to page *Choose an
   activation*.
 

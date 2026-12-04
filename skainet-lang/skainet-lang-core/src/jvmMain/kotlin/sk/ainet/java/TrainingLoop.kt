@@ -4,7 +4,12 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.loss.Loss
 import sk.ainet.lang.nn.optim.Optimizer
+import sk.ainet.lang.nn.dsl.TrainingRunner
 import sk.ainet.lang.nn.trainStep
+import sk.ainet.lang.nn.training.Batch
+import sk.ainet.lang.nn.training.EpochReport
+import sk.ainet.lang.nn.training.epochs
+import sk.ainet.lang.nn.training.untilNoImprovement
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
 import java.util.concurrent.CompletableFuture
@@ -95,6 +100,49 @@ public class TrainingLoop private constructor(
             }
         }
         return TrainingResult(epochs, lastLoss)
+    }
+
+    /**
+     * Train for at most [epochs] epochs and return one report per epoch.
+     *
+     * @param epochDataProvider returns the (x, y) batches of one epoch; called once per epoch.
+     * @param epochs the epoch limit.
+     * @return the history; the last report's `stoppedBy` is `null` when the limit ended the run.
+     */
+    public fun fit(
+        epochDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>,
+        epochs: Int
+    ): List<EpochReport> = fit(epochDataProvider, null, epochs, 0)
+
+    /**
+     * Train for at most [epochs] epochs, evaluate on the validation data after every epoch, and
+     * end the run early when the validation loss has not improved for [patience] epochs.
+     *
+     * @param epochDataProvider returns the (x, y) batches of one epoch; called once per epoch.
+     * @param validationDataProvider returns the validation batches; called once per epoch.
+     *        `null` for a run without validation, where [patience] watches the training loss.
+     * @param epochs the epoch limit.
+     * @param patience the epochs without improvement that end the run; 0 for no early stopping.
+     * @return the history; the last report's `stoppedBy` says why an early stop ended the run.
+     */
+    @Suppress("UNCHECKED_CAST")
+    public fun fit(
+        epochDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>,
+        validationDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>?,
+        epochs: Int,
+        patience: Int
+    ): List<EpochReport> {
+        require(epochs >= 1) { "epochs must be at least 1, found $epochs" }
+        require(patience >= 0) { "patience must not be negative, found $patience" }
+        fun batches(provider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>) =
+            Iterable { provider.get() as Iterator<Batch<DType, Any?>> }
+
+        var reports = TrainingRunner(model, loss, optimizer)
+            .epochs(ctx, batches(epochDataProvider), validationDataProvider?.let { batches(it) })
+        if (patience > 0) {
+            reports = reports.untilNoImprovement(patience) { it.validation?.loss ?: it.loss }
+        }
+        return reports.take(epochs).toList()
     }
 
     /**
