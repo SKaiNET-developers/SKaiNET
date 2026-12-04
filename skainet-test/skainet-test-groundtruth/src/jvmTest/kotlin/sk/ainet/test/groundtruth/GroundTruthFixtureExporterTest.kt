@@ -83,6 +83,21 @@ class GroundTruthFixtureExporterTest {
     }
 
     @Test
+    fun `the reference's difference between two CPUs is the same fixture`() {
+        // Measured on TS-010: arm64 against the amd64 CI runner.
+        val suite = render(case("TS_010_UC_001.a.gguf", result = -0.026876595f))
+        val file = render(case("TS_010_UC_001.a.gguf", result = -0.026875038f))
+        assertNull(GroundTruthFixtureExporter.difference(suite, file))
+    }
+
+    @Test
+    fun `a value beyond the tolerance of the operation is reported`() {
+        val suite = render(case("TS_010_UC_001.a.gguf", result = 0.1f))
+        val file = render(case("TS_010_UC_001.a.gguf", result = 0.10005f))
+        assertNotNull(GroundTruthFixtureExporter.difference(suite, file))
+    }
+
+    @Test
     fun `another value is reported`() {
         val suite = render(case("TS_010_UC_001.a.gguf", result = 0.1f))
         val file = render(case("TS_010_UC_001.a.gguf", result = 0.2f))
