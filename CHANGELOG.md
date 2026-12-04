@@ -65,14 +65,11 @@
   operations. Values and gradients are held to PyTorch by the ground-truth suite `TS-017`. `NeuralNetworkDsl`
   gains two methods. The graph DSL tutorial now shows how two branches are merged with operations (add,
   concatenate, average, maximum, minimum).
-- **Two regression losses and two regression metrics.** `MSLELoss` (mean squared logarithmic error) and
+- **Two regression losses: MSLE and MAPE.** `MSLELoss` (mean squared logarithmic error) and
   `MAPELoss` (mean absolute percentage error, in percent) in `sk.ainet.lang.nn.loss`, with `Losses.msle()` and
   `Losses.mape()` for Java. Both are composed from tensor operations, so the gradient tape records them. They
   follow the Keras conventions: MSLE counts a value below zero as zero, MAPE divides by `max(|target|, 1e-7)`.
-  `MeanAbsoluteError` and `MeanSquaredError` in `sk.ainet.lang.nn.metrics`, with the factories
-  `meanAbsoluteError()` and `meanSquaredError()`, accumulate over batches like the classification metrics. The
-  losses are held to the reference by ground-truth suite `TS-016` (values and gradients), the metrics to
-  scikit-learn by `TS-008`.
+  They are held to the reference by ground-truth suite `TS-016` (values and gradients).
 - **Global pooling and 1D pooling.** `GlobalAvgPool2d`, `GlobalMaxPool2d`, `MaxPool1d` and `AvgPool1d` in
   `sk.ainet.lang.nn`, the functions `globalAvgPool2d()`, `globalMaxPool2d()`, `maxPool1d()` and `avgPool1d()` on a
   tensor (`sk.ainet.lang.tensor`), and the same four entries in the network DSL. Global pooling gives `[N, C]`
