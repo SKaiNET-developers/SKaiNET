@@ -123,6 +123,8 @@ Loss hub  = Losses.huber(1.0f);                      // Huber / Smooth L1
 Loss hin  = Losses.hinge(1.0f);                      // hinge loss
 Loss shin = Losses.squaredHinge(1.0f);               // squared hinge
 Loss poi  = Losses.poisson();                        // Poisson NLL
+Loss msle = Losses.msle();                           // mean squared logarithmic error
+Loss mape = Losses.mape();                           // mean absolute percentage error, in percent
 ----
 
 '''''

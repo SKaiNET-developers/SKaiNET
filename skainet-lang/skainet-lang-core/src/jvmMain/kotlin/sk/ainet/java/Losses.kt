@@ -63,6 +63,15 @@ public object Losses {
     @JvmOverloads
     public fun squaredHinge(margin: Float = 1.0f): Loss = SquaredHingeLoss(margin)
 
+    /** Mean squared logarithmic error, for targets that are not negative and span orders of magnitude. */
+    @JvmStatic
+    public fun msle(): Loss = MSLELoss()
+
+    /** Mean absolute percentage error, in percent. */
+    @JvmStatic
+    @JvmOverloads
+    public fun mape(epsilon: Float = 1e-7f): Loss = MAPELoss(epsilon)
+
     /** Poisson negative log-likelihood loss for count data. */
     @JvmStatic
     @JvmOverloads

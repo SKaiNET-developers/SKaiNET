@@ -8,6 +8,11 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.hardSigmoid
 import sk.ainet.lang.tensor.hardSwish
+import sk.ainet.lang.nn.loss.CrossEntropyLoss
+import sk.ainet.lang.nn.loss.Loss
+import sk.ainet.lang.nn.loss.MAPELoss
+import sk.ainet.lang.nn.loss.MSLELoss
+import sk.ainet.lang.nn.loss.Reduction
 import sk.ainet.lang.tensor.avgPool1d
 import sk.ainet.lang.tensor.globalAvgPool2d
 import sk.ainet.lang.tensor.globalMaxPool2d
@@ -20,8 +25,6 @@ import sk.ainet.lang.tensor.softplus
 import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.DType
-import sk.ainet.lang.nn.loss.CrossEntropyLoss
-import sk.ainet.lang.nn.loss.Reduction
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
 import kotlin.reflect.KClass
@@ -120,7 +123,10 @@ public class OperationExecutor(
                 executeGroupNorm(inputs, params)
             }
 
-            // Losses
+            // Losses: input_0 holds the predictions, input_1 the targets
+            "msle_loss" -> executeLoss(MSLELoss(), inputs, params)
+            "mape_loss" -> executeLoss(MAPELoss(), inputs, params)
+            // Cross-entropy: input_1 holds the class index of each sample
             "cross_entropy" -> executeCrossEntropy(inputs, params)
 
             // Attention
@@ -316,6 +322,22 @@ public class OperationExecutor(
             dilation = params.dilation ?: (1 to 1),
             groups = params.groups ?: 1
         )
+    }
+
+    /** A loss case: `op.reduction` is required, and a loss needs an execution context. */
+    private fun executeLoss(
+        loss: Loss,
+        inputs: Map<String, Tensor<FP32, Float>>,
+        params: OperationParams,
+    ): Tensor<FP32, Float> {
+        val ctx = requireNotNull(context) { "A loss case needs an execution context: GroundTruthValidator(context)" }
+        val reduction = when (params.reduction) {
+            "mean" -> Reduction.MEAN
+            "sum" -> Reduction.SUM
+            "none" -> Reduction.NONE
+            else -> throw IllegalArgumentException("A loss case needs op.reduction (mean, sum or none), found ${params.reduction}")
+        }
+        return loss.forward(getInput(inputs, "input_0"), getInput(inputs, "input_1"), ctx, reduction)
     }
 
     /**

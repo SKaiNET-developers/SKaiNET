@@ -648,7 +648,11 @@ public final class sk/ainet/java/Losses {
 	public static final fun huber (F)Lsk/ainet/lang/nn/loss/Loss;
 	public static synthetic fun huber$default (FILjava/lang/Object;)Lsk/ainet/lang/nn/loss/Loss;
 	public static final fun mae ()Lsk/ainet/lang/nn/loss/Loss;
+	public static final fun mape ()Lsk/ainet/lang/nn/loss/Loss;
+	public static final fun mape (F)Lsk/ainet/lang/nn/loss/Loss;
+	public static synthetic fun mape$default (FILjava/lang/Object;)Lsk/ainet/lang/nn/loss/Loss;
 	public static final fun mse ()Lsk/ainet/lang/nn/loss/Loss;
+	public static final fun msle ()Lsk/ainet/lang/nn/loss/Loss;
 	public static final fun poisson ()Lsk/ainet/lang/nn/loss/Loss;
 	public static final fun poisson (Z)Lsk/ainet/lang/nn/loss/Loss;
 	public static final fun poisson (ZF)Lsk/ainet/lang/nn/loss/Loss;
@@ -4015,7 +4019,19 @@ public final class sk/ainet/lang/nn/loss/MAELoss : sk/ainet/lang/nn/loss/Loss {
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/nn/loss/Reduction;)Lsk/ainet/lang/tensor/Tensor;
 }
 
+public final class sk/ainet/lang/nn/loss/MAPELoss : sk/ainet/lang/nn/loss/Loss {
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/nn/loss/Reduction;)Lsk/ainet/lang/tensor/Tensor;
+}
+
 public final class sk/ainet/lang/nn/loss/MSELoss : sk/ainet/lang/nn/loss/Loss {
+	public fun <init> ()V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/nn/loss/Reduction;)Lsk/ainet/lang/tensor/Tensor;
+}
+
+public final class sk/ainet/lang/nn/loss/MSLELoss : sk/ainet/lang/nn/loss/Loss {
 	public fun <init> ()V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/nn/loss/Reduction;)Lsk/ainet/lang/tensor/Tensor;
 }

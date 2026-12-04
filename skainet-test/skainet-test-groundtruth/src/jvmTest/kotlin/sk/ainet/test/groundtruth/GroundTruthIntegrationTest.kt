@@ -266,6 +266,23 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
+    // TS-016: Regression losses (MSLE, MAPE), forward and backward
+    // =========================================================================
+
+    @Test
+    fun `TS-016 - validate MSLE and MAPE and their gradients against the reference`() {
+        val results = validateOperationSuite("TS-016", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        assertEquals(setOf("msle_loss", "mape_loss"), results.map { it.testCase.operationName }.toSet())
+        // Only the predictions have a gradient.
+        assertTrue(results.all { it.gradientComparisons?.keys == setOf("input_0") }, "the gradient of the predictions")
+        for (operation in listOf("msle_loss", "mape_loss")) {
+            val reductions = results.filter { it.testCase.operationName == operation }.map { it.params.reduction }.toSet()
+            assertEquals(setOf("mean", "sum", "none"), reductions, "reductions of $operation")
+        }
+    }
+
+    // =========================================================================
     // TS-019: Elementwise operations with general broadcasting (#1639)
     // =========================================================================
 
