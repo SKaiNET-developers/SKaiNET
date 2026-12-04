@@ -99,7 +99,8 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
         causal = flag("causal"),
         keyLengths = ints("key_lengths") ?: ints("keyLengths"),
         window = int("window"),
-        rightContext = int("right_context") ?: int("rightContext")
+        rightContext = int("right_context") ?: int("rightContext"),
+        axes = ints("dims") ?: ints("axes")
     )
 }
 
@@ -203,5 +204,8 @@ public data class OperationParams(
     val window: Int? = null,
 
     /** Attention: lookahead of the sliding window in keys */
-    val rightContext: Int? = null
+    val rightContext: Int? = null,
+
+    /** Permute: the input axis each output axis takes, PyTorch's `dims` (`op.dims`) */
+    val axes: List<Int>? = null
 )

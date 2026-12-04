@@ -226,6 +226,46 @@ class GroundTruthIntegrationTest {
         )
     }
 
+    // =========================================================================
+    // TS-019: Elementwise operations with general broadcasting (#1639)
+    // =========================================================================
+
+    @Test
+    fun `TS-019 - validate general broadcasting and its gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-019", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        for (result in results) {
+            val compared = result.gradientComparisons?.keys.orEmpty()
+            assertTrue(compared.containsAll(listOf("input_0", "input_1")), "${result.testCase.sourcePath}: $compared")
+        }
+
+        // Every operation and both kinds of broadcast are in the suite. A suite that lost one would still pass.
+        val operations = results.map { it.testCase.operationName }.toSet()
+        assertTrue(operations.containsAll(setOf("add", "subtract", "multiply", "divide")), "operations: $operations")
+        fun broadcasts(result: GroundTruthValidator.ValidationResult, input: String): Boolean =
+            result.testCase.inputs.getValue(input).shape.volume < result.testCase.expectedOutput.shape.volume
+        assertTrue(results.any { broadcasts(it, "input_0") && broadcasts(it, "input_1") }, "a case where both operands broadcast")
+        assertTrue(results.any { broadcasts(it, "input_0") != broadcasts(it, "input_1") }, "a case where one operand broadcasts")
+    }
+
+    // =========================================================================
+    // TS-020: Permute (#1639)
+    // =========================================================================
+
+    @Test
+    fun `TS-020 - validate permute and its gradient against PyTorch`() {
+        val results = validateOperationSuite("TS-020", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        for (result in results) {
+            assertTrue("input_0" in result.gradientComparisons?.keys.orEmpty(), "${result.testCase.sourcePath}: no gradient compared")
+            assertTrue(result.params.axes != null, "${result.testCase.sourcePath}: no op.dims")
+        }
+        val axes = results.mapNotNull { it.params.axes }
+        assertTrue(axes.any { it.size == 5 }, "a case with five dimensions")
+        assertTrue(axes.any { it.last() == it.size - 1 && it != it.indices.toList() }, "a case that keeps the last dimension")
+        assertTrue(axes.any { it == it.indices.toList() }, "the identity")
+    }
+
     /** Validates every case of an operation suite and fails on the first that does not match. */
     private fun validateOperationSuite(
         testSuite: String,
