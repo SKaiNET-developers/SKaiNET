@@ -750,6 +750,12 @@ public open class DefaultCpuOpsBase(
             }
         }
 
+        // Dense FP32 operands with batch dimensions (#1636): the rank-2 loop above, once per pair of
+        // trailing matrices, instead of the per-element loop at the end of this function.
+        if (a.dtype == FP32::class && (a.rank > 2 || b.rank > 2)) {
+            KernelProfile.timeFp32 { batchedDenseMatmul(a, b, ::denseMatmulLoop) }?.let { return it }
+        }
+
         // Everything else: the kernel registry first (SKEEP-003 §5.1) — rank is normalised once as
         // views and packed operands are read through decoding get(), so a rank-1 decode step against
         // a packed weight is correct by construction rather than a ClassCastException (#993). The
@@ -811,6 +817,109 @@ public open class DefaultCpuOpsBase(
         }
         val outData = dataFactory.adoptFloatArray<T, Float>(outShape, a.dtype, outArray) as sk.ainet.lang.tensor.data.TensorData<T, V>
         return newTensor(outData, a.dtype, a, b)
+    }
+
+    /**
+     * `out[m, n] += a[m, k] · b[k, n]` on windows of three arrays, `out` zeroed by the caller. Loop
+     * order i-p-j: the inner statement walks `b` and `out` contiguously, and each output accumulates
+     * its products in ascending p.
+     */
+    protected fun denseMatmulLoop(
+        a: FloatArray, aOff: Int, b: FloatArray, bOff: Int, out: FloatArray, outOff: Int, m: Int, n: Int, k: Int,
+    ) {
+        for (i in 0 until m) {
+            val aRow = aOff + i * k
+            val outRow = outOff + i * n
+            for (p in 0 until k) {
+                val av = a[aRow + p]
+                if (av == 0f) continue
+                val bRow = bOff + p * n
+                for (j in 0 until n) out[outRow + j] += av * b[bRow + j]
+            }
+        }
+    }
+
+    /**
+     * `[..., m, k] · [..., k, n]` on dense heap FP32 operands of rank 2 or more (#1636): [multiply]
+     * once per pair of trailing matrices, each call writing one `[m, n]` block of a zeroed output.
+     * The leading dimensions broadcast as PyTorch's `matmul` does (aligned at the right; equal, or 1
+     * on one side), so attention's `[b, h, 1, s, d] · [b, h, r, d, s]` is covered.
+     *
+     * The matrices are independent, so they are what the [schedule] splits, above
+     * [BATCHED_PARALLEL_MIN_WORK]. Each matrix is one [multiply] call whichever task runs it, so a
+     * scheduled run is bit-identical to a sequential one whenever [multiply] is deterministic.
+     * [multiply] must not allocate through a context nor open a region of its own.
+     *
+     * Returns null for anything else (a rank-1 operand, packed or off-heap data, shapes that do not
+     * broadcast, an output beyond one array); the caller then takes the path it took before.
+     */
+    protected fun <T : DType, V> batchedDenseMatmul(
+        a: Tensor<T, V>,
+        b: Tensor<T, V>,
+        multiply: (a: FloatArray, aOff: Int, b: FloatArray, bOff: Int, out: FloatArray, outOff: Int, m: Int, n: Int, k: Int) -> Unit,
+    ): Tensor<T, V>? {
+        val aDims = a.shape.dimensions
+        val bDims = b.shape.dimensions
+        if (aDims.size < 2 || bDims.size < 2) return null
+        val m = aDims[aDims.size - 2]
+        val k = aDims[aDims.size - 1]
+        val n = bDims[bDims.size - 1]
+        if (bDims[bDims.size - 2] != k) return null
+        val aWin = heapFloatWindow(a.data) ?: return null
+        val bWin = heapFloatWindow(b.data) ?: return null
+
+        val batchRank = maxOf(aDims.size, bDims.size) - 2
+        val aLead = aDims.size - 2
+        val bLead = bDims.size - 2
+        val aBatch = IntArray(batchRank) { i -> if (i >= batchRank - aLead) aDims[i - (batchRank - aLead)] else 1 }
+        val bBatch = IntArray(batchRank) { i -> if (i >= batchRank - bLead) bDims[i - (batchRank - bLead)] else 1 }
+        val outBatch = IntArray(batchRank)
+        for (i in 0 until batchRank) {
+            val x = aBatch[i]
+            val y = bBatch[i]
+            if (x != y && x != 1 && y != 1) return null
+            outBatch[i] = maxOf(x, y)
+        }
+        var count = 1L
+        for (d in outBatch) count *= d
+        if (count * m * n > Int.MAX_VALUE) return null
+        val matrices = count.toInt()
+        val outShape = Shape(outBatch + intArrayOf(m, n))
+        val out = FloatArray(matrices * m * n)
+        if (out.isEmpty() || k == 0) return floatResult(outShape, a.dtype, out)
+
+        // Row-major strides of the two batch index spaces; a broadcast dimension contributes 0, so
+        // every output index along it reads the operand's single matrix.
+        val aStride = IntArray(batchRank)
+        val bStride = IntArray(batchRank)
+        var aStep = 1
+        var bStep = 1
+        for (i in batchRank - 1 downTo 0) {
+            aStride[i] = if (aBatch[i] == 1) 0 else aStep
+            bStride[i] = if (bBatch[i] == 1) 0 else bStep
+            aStep *= aBatch[i]
+            bStep *= bBatch[i]
+        }
+        val body = { from: Int, to: Int ->
+            for (index in from until to) {
+                var rest = index
+                var aIndex = 0
+                var bIndex = 0
+                for (i in batchRank - 1 downTo 0) {
+                    val d = rest % outBatch[i]
+                    rest /= outBatch[i]
+                    aIndex += d * aStride[i]
+                    bIndex += d * bStride[i]
+                }
+                multiply(aWin.arr, aWin.off + aIndex * m * k, bWin.arr, bWin.off + bIndex * k * n, out, index * m * n, m, n, k)
+            }
+        }
+        if (matrices > 1 && schedule.parallelism > 1 && count * m * n * k >= BATCHED_PARALLEL_MIN_WORK) {
+            schedule.forRange(matrices, 1, body)
+        } else {
+            body(0, matrices)
+        }
+        return floatResult(outShape, a.dtype, out)
     }
 
     private fun <T : DType, V> matmulGeneric(
@@ -4349,3 +4458,9 @@ internal fun denseRowDotTiled(
         i++
     }
 }
+
+/**
+ * Fewest multiply-adds for which a product of several matrices is split over the schedule; below it
+ * a region costs more than it saves (SKEEP-005).
+ */
+private const val BATCHED_PARALLEL_MIN_WORK: Long = 1L shl 18
