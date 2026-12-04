@@ -132,6 +132,21 @@ class SamplesTest {
     }
 
     @Test
+    fun softmax_and_log_softmax_match_the_documented_values() {
+        val ctx = DirectCpuExecutionContext.create()
+
+        val probabilities = SoftmaxSample.probabilities(ctx).data.copyToFloatArray()
+        val documented = floatArrayOf(0.665f, 0.245f, 0.090f)
+        for (i in documented.indices) {
+            assertTrue(kotlin.math.abs(probabilities[i] - documented[i]) < 5e-4f, "softmax[$i] = ${probabilities[i]}")
+        }
+
+        val dominating = SoftmaxSample.dominating(ctx).data.copyToFloatArray()
+        assertTrue(kotlin.math.abs(dominating[0] + 3.05e-8f) < 1e-10f, "logSoftmax[0] = ${dominating[0]}")
+        assertTrue(kotlin.math.abs(dominating[1] + 18f) < 1e-5f && kotlin.math.abs(dominating[2] + 18f) < 1e-5f)
+    }
+
+    @Test
     fun normalization_group_norm_block_runs_on_a_batch_of_one() {
         val out = NormalizationLayers.forwardOne(FloatArray(3 * 16 * 16) { (it % 17) / 17f })
         assertEquals(listOf(1, 8, 16, 16), out.shape.dimensions.toList())

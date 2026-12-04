@@ -101,7 +101,8 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
         window = int("window"),
         rightContext = int("right_context") ?: int("rightContext"),
         axes = ints("dims") ?: ints("axes"),
-        beta = float("beta")
+        beta = float("beta"),
+        reduction = rawOpParams["reduction"] as? String
     )
 }
 
@@ -211,5 +212,8 @@ public data class OperationParams(
     val axes: List<Int>? = null,
 
     /** Softplus: sharpness of the curve */
-    val beta: Float? = null
+    val beta: Float? = null,
+
+    /** Loss: `mean`, `sum` or `none` */
+    val reduction: String? = null
 )

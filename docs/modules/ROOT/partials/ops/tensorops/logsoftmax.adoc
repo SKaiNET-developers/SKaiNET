@@ -1,0 +1,52 @@
+// tag::math[]
+For logits stem:[z \in \mathbb{R}^{C}] along the dimension `dim`:
+
+[stem]
+++++
+\operatorname{logsoftmax}(z)_k = z_k - \log \sum_{j=1}^{C} e^{z_j}
+++++
+
+SKaiNET evaluates it with the largest logit stem:[z_{\max}] at index stem:[i_{\max}] taken out of the sum:
+
+[stem]
+++++
+\operatorname{logsoftmax}(z)_k = (z_k - z_{\max}) - \operatorname{log1p}\Bigl(\sum_{j \ne i_{\max}} e^{z_j - z_{\max}}\Bigr)
+++++
+
+The two are equal in exact arithmetic. With several equal largest logits, one of them is stem:[i_{\max}] and the others stay in the sum.
+
+The gradient for an upstream gradient stem:[d], with stem:[q = \operatorname{softmax}(z)] and stem:[D = \sum_j d_j], is
+
+[stem]
+++++
+g_k = d_k - q_k D, \qquad \sum_k g_k = 0
+++++
+// end::math[]
+
+// tag::intuition[]
+`logSoftmax` is the logarithm of a probability, so every entry is at most 0, and the entry of a class that takes nearly all the probability is a very small negative number.
+
+That small number is why the second form above is used. The usual form subtracts stem:[z_{\max} + \log(\text{sum of all exponentials})]. The largest logit contributes exactly 1 to that sum, and once the others add less than half a rounding step to it, the sum is exactly 1, its logarithm exactly 0, and the result at the largest entry exactly 0. In FP32 this happens when the margin stem:[m = z_{\max} - \log \sum_{j \ne i_{\max}} e^{z_j}] is above about 16.6. A cross-entropy built on that value has a loss of exactly 0 and no gradient at the target, while the other classes keep theirs; the gradients of a row then no longer sum to zero. Barron et al. (2026) call this _softmax collapse_.
+
+SKaiNET handles it in three places:
+
+* The forward uses `log1p` of the other entries, as above, on every backend and in the StableHLO export.
+* The backward pass computes stem:[g] from the probabilities and then subtracts stem:[q_k \sum_j g_j]. In exact arithmetic that sum is 0 and nothing changes. In floating point the dominating entry receives minus the sum of the other entries, which is its value.
+* `CrossEntropyLoss` is built on `logSoftmax`, so it has both.
+
+xref:explanation/theory/softmax-collapse.adoc[Softmax collapse] has the derivation, the margins for each float type and how the behaviour is checked.
+// end::intuition[]
+
+// tag::examples[]
+A row where one class takes nearly all of the probability:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SoftmaxSample.kt[tag=dominating]
+----
+// end::examples[]
+
+// tag::references[]
+* Barron, J. T., Gnanapragasam, D., Tschannen, M. (2026). _A Fix for Softmax and Cross-Entropy_. https://arxiv.org/abs/2610.31642[arXiv:2610.31642] — names the defect, gives the margin at which it sets in for each float type, and the `log1p` form used here.
+* https://pytorch.org/docs/stable/generated/torch.nn.functional.log_softmax.html[`torch.nn.functional.log_softmax` — PyTorch documentation]: the meaning of `dim`. SKaiNET follows it.
+// end::references[]
