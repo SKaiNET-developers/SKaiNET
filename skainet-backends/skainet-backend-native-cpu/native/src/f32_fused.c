@@ -195,14 +195,25 @@ static inline void skainet_fz_softmax_row(const float* x, float* out, int32_t n,
     const float m = skainet_fz_max(x, n);
     float sum = 0.0f;
     if (log_form) {
-        for (int32_t i = 0; i < n; ++i) sum += skainet_expf(x[i] - m);
-        const float lse = logf(sum) + m;
+        /* (x - m) - log1p(sum of exp(x_j - m), j != argmax). The usual x - (m + log(sum of all))
+         * is exactly 0 at the largest entry once the others no longer change the sum, and the
+         * gradient of cross-entropy at the target is lost (Barron et al. 2026, arXiv:2610.31642). */
+        int32_t at = 0;
+        while (at < n - 1 && x[at] != m) ++at;
+        for (int32_t i = 0; i < n; ++i) if (i != at) sum += skainet_expf(x[i] - m);
+        const float l1p = log1pf(sum);
         int32_t i = 0;
 #ifdef SKAINET_FZ_HAVE_VEC
-        const SKAINET_FZ_VEC vl = SKAINET_FZ_SPLAT(lse);
-        for (; i + 4 <= n; i += 4) SKAINET_FZ_STORE(out + i, SKAINET_FZ_SUB(SKAINET_FZ_LOAD(x + i), vl));
+        const SKAINET_FZ_VEC vm = SKAINET_FZ_SPLAT(m);
+        const SKAINET_FZ_VEC vl = SKAINET_FZ_SPLAT(l1p);
+        for (; i + 4 <= n; i += 4) {
+            SKAINET_FZ_STORE(out + i, SKAINET_FZ_SUB(SKAINET_FZ_SUB(SKAINET_FZ_LOAD(x + i), vm), vl));
+        }
 #endif
-        for (; i < n; ++i) out[i] = x[i] - lse;
+        for (; i < n; ++i) out[i] = (x[i] - m) - l1p;
+        /* This file is built with -ffast-math, which may turn (x - m) - l1p into x - (m + l1p);
+         * that is exactly 0 at the largest entry again. Its value is stored as it is. */
+        out[at] = -l1p;
         return;
     }
     for (int32_t i = 0; i < n; ++i) { const float e = skainet_expf(x[i] - m); out[i] = e; sum += e; }

@@ -30,7 +30,9 @@ include::matmul.adoc[leveloffset=+2]
 
 === Loss Functions
 
-// TODO: Add theory for loss functions
+* xref:explanation/theory/softmax-collapse.adoc[Softmax collapse] — why the usual log-softmax and cross-entropy lose the gradient of a dominating logit, what SKaiNET does about it, and the check against a float64 reference.
+
+// TODO: Add theory for the other loss functions
 // include::losses.adoc[leveloffset=+2]
 
 [#cross-references]

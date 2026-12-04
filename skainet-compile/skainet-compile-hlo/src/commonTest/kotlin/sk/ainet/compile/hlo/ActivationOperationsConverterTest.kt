@@ -234,8 +234,10 @@ class ActivationOperationsConverterTest {
         val graph = createActivationGraphWithParameters("softmax", mapOf("dim" to -1, "log" to true), listOf(2, 3))
         val module = StableHloConverterFactory.createExtended().convert(graph, "test_log_softmax")
 
+        // The log-sum-exp is log(n) + log1p(others / n): the entries at the maximum are counted, the
+        // others summed, so the result is not exactly 0 at a dominating logit (#1646).
         assertTrue(module.content.contains("stablehlo.log "), module.content)
-        assertFalse(module.content.contains("stablehlo.divide"), "log-softmax must not normalize by division")
+        assertTrue(module.content.contains("stablehlo.log_plus_one"), module.content)
     }
 
     @Test

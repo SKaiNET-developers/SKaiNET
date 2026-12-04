@@ -11,6 +11,9 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/optim/**"
       # The attention backward pass is validated by the TS-013 cases with gradients.
       - "skainet-compile/skainet-compile-dag/src/commonMain/kotlin/sk/ainet/lang/graph/DefaultExecutionTape.kt"
+      # Softmax, log-softmax and cross-entropy at large margins are validated by the TS-021 cases.
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/loss/**"
+      - "skainet-backends/skainet-backend-cpu/src/commonMain/kotlin/sk/ainet/exec/tensor/ops/DefaultCpuOps.kt"
       # The composed activations are validated by the TS-018 cases.
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/Activations.kt"
       # Global and 1D pooling are validated by the TS-015 cases.
@@ -31,6 +34,9 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/optim/**"
       # The attention backward pass is validated by the TS-013 cases with gradients.
       - "skainet-compile/skainet-compile-dag/src/commonMain/kotlin/sk/ainet/lang/graph/DefaultExecutionTape.kt"
+      # Softmax, log-softmax and cross-entropy at large margins are validated by the TS-021 cases.
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/loss/**"
+      - "skainet-backends/skainet-backend-cpu/src/commonMain/kotlin/sk/ainet/exec/tensor/ops/DefaultCpuOps.kt"
       # The composed activations are validated by the TS-018 cases.
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/Activations.kt"
       # Global and 1D pooling are validated by the TS-015 cases.

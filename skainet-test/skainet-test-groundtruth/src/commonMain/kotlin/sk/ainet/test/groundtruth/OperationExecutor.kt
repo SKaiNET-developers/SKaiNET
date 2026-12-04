@@ -20,6 +20,8 @@ import sk.ainet.lang.tensor.softplus
 import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.DType
+import sk.ainet.lang.nn.loss.CrossEntropyLoss
+import sk.ainet.lang.nn.loss.Reduction
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
 import kotlin.reflect.KClass
@@ -117,6 +119,9 @@ public class OperationExecutor(
             "group_norm", "groupnorm" -> {
                 executeGroupNorm(inputs, params)
             }
+
+            // Losses
+            "cross_entropy" -> executeCrossEntropy(inputs, params)
 
             // Attention
             "scaled_dot_product_attention", "sdpa" -> {
@@ -311,6 +316,36 @@ public class OperationExecutor(
             dilation = params.dilation ?: (1 to 1),
             groups = params.groups ?: 1
         )
+    }
+
+    /**
+     * `cross_entropy` runs [CrossEntropyLoss] with class indices: `input_0` is the logits
+     * `[N, C]`, `input_1` the class index of each sample, stored as a float like every tensor
+     * of a case. `op.reduction` is `mean`, `sum` or `none`.
+     */
+    private fun executeCrossEntropy(
+        inputs: Map<String, Tensor<FP32, Float>>,
+        params: OperationParams
+    ): Tensor<FP32, Float> {
+        val ctx = requireNotNull(context) {
+            "cross_entropy runs a loss and needs an execution context: create the executor or the validator with one"
+        }
+        val logits = getInput(inputs, "input_0")
+        val classes = getInput(inputs, "input_1")
+        val targets = ctx.fromIntArray<Int32, Int>(
+            classes.shape,
+            Int32::class,
+            IntArray(classes.shape.volume) { classes.data.copyToFloatArray()[it].toInt() },
+        )
+        val reduction = when (params.reduction) {
+            "mean" -> Reduction.MEAN
+            "sum" -> Reduction.SUM
+            "none" -> Reduction.NONE
+            else -> throw IllegalArgumentException(
+                "cross_entropy needs op.reduction (mean, sum or none), found ${params.reduction}"
+            )
+        }
+        return CrossEntropyLoss().forward(logits, targets, ctx, reduction)
     }
 
     /**

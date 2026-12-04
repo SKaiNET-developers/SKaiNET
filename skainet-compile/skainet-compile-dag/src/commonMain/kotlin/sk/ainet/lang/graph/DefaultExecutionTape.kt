@@ -1717,7 +1717,20 @@ public class DefaultGradientTape(
         val sum = upstream.ops.sum(dot, d)
         val expanded = broadcastToInput(sum, output, d)
         val diff = upstream.ops.subtract(upstream, expanded)
-        return output.ops.multiply(output, diff)
+        return zeroSum(output.ops.multiply(output, diff), output, d)
+    }
+
+    /**
+     * The gradient of softmax or log-softmax along [dim] sums to zero. Computed from the
+     * probabilities, the entry at a dominating logit is `q - 1` with `q` rounded to 1, so it
+     * comes out as 0 and the sum is the missing part (softmax collapse: Barron et al. 2026,
+     * arXiv:2610.31642). This gives the sum back, weighted by the probabilities:
+     * `g - q * sum(g)`. In exact arithmetic the sum is 0 and nothing changes; in floating point
+     * the dominating entry gets `-(sum of the other entries)`, which is its value.
+     */
+    private fun <T : DType, V> zeroSum(grad: Tensor<T, V>, probabilities: Tensor<T, V>, dim: Int): Tensor<T, V> {
+        val residual = broadcastToInput(grad.ops.sum(grad, dim), probabilities, dim)
+        return grad.ops.subtract(grad, probabilities.ops.multiply(probabilities, residual))
     }
 
     private fun <T : DType, V> logSoftmaxGrad(upstream: Tensor<T, V>, logOutput: Tensor<T, V>, dim: Int): Tensor<T, V> {
@@ -1726,7 +1739,7 @@ public class DefaultGradientTape(
         val sum = upstream.ops.sum(upstream, d)
         val expanded = broadcastToInput(sum, logOutput, d)
         val scaled = softmaxApprox.ops.multiply(softmaxApprox, expanded)
-        return upstream.ops.subtract(upstream, scaled)
+        return zeroSum(upstream.ops.subtract(upstream, scaled), softmaxApprox, d)
     }
 
     private fun <T : DType, V> reluGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, output: Tensor<T, V>): Tensor<T, V> {

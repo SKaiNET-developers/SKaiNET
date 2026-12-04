@@ -89,6 +89,22 @@ class NativeFusedKernelsTest {
     }
 
     @Test
+    fun log_softmax_kernel_keeps_the_largest_entry_below_zero() {
+        // Softmax collapse (#1646): x - (max + log(sum)) is exactly 0 at a dominating logit.
+        // The kernel returns -log1p(sum of the others). Two rows: one dominating entry, and a tie.
+        val x = floatArrayOf(9f, -9f, -9f, 5f, 5f, -20f)
+        val out = FloatArray(6)
+        NativeFp32SoftmaxKernel.softmaxRows(x, 0, out, 0, 2, 3, log = true)
+        val top = -kotlin.math.ln1p(2 * kotlin.math.exp(-18.0))
+        val tie = -(kotlin.math.ln(2.0) + kotlin.math.ln1p(kotlin.math.exp(-25.0) / 2))
+        val expected = doubleArrayOf(top, -18.0 + top, -18.0 + top, tie, tie, -25.0 + tie)
+        for (i in expected.indices) {
+            assertTrue(abs(expected[i] - out[i]) <= 1e-5 * abs(expected[i]), "[$i]: expected ${expected[i]}, got ${out[i]}")
+        }
+        assertTrue(out[0] < 0f, "the largest entry is below zero, got ${out[0]}")
+    }
+
+    @Test
     fun layer_norm_runs_fused_through_the_module_and_matches_the_decomposition() {
         val ctx = DirectCpuExecutionContext()
         assertTrue(ctx.ops is FusedNormOps, "the JVM ops carry the fused-norm hook")

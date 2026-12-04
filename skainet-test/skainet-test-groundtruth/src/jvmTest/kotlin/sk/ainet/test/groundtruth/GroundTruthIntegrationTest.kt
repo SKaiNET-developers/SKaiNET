@@ -305,11 +305,36 @@ class GroundTruthIntegrationTest {
         assertTrue(axes.any { it == it.indices.toList() }, "the identity")
     }
 
+    // =========================================================================
+    // TS-021: Softmax, log-softmax and cross-entropy where one logit dominates (#1646)
+    // =========================================================================
+
+    @Test
+    fun `TS-021 - validate softmax and cross-entropy at large margins against the float64 reference`() {
+        // The values in question are 1e-8 and smaller, so the usual absolute tolerances do not
+        // see them. The suite states a relative tolerance of 1e-4 and an absolute one of 1e-30.
+        val results = validateOperationSuite(
+            "TS-021",
+            GroundTruthValidator(gradientContext()),
+            validateGradients = true,
+            tolerance = 1e-30f,
+            rtol = 1e-4f,
+            gradientTolerance = 1e-30f,
+        )
+
+        assertEquals(setOf("softmax", "log_softmax", "cross_entropy"), results.map { it.testCase.operationName }.toSet())
+        assertTrue(results.all { "input_0" in it.gradientComparisons?.keys.orEmpty() }, "every case compares a gradient")
+        assertTrue(results.any { it.testCase.sourcePath.orEmpty().contains("paper") }, "the worked example of the paper")
+    }
+
     /** Validates every case of an operation suite and fails on the first that does not match. */
     private fun validateOperationSuite(
         testSuite: String,
         validator: GroundTruthValidator = this.validator,
         validateGradients: Boolean = false,
+        tolerance: Float? = null,
+        rtol: Float = 1e-5f,
+        gradientTolerance: Float = ToleranceConfig.GRADIENT,
     ): List<GroundTruthValidator.ValidationResult> {
         assumeTestSuiteAvailable(testSuite)
 
@@ -317,7 +342,13 @@ class GroundTruthIntegrationTest {
         println("Found ${testCases.size} test cases in $testSuite")
         assertTrue(testCases.isNotEmpty(), "$testSuite holds no fixtures")
 
-        val results = validator.validateAll(testCases, validateGradients = validateGradients)
+        val results = validator.validateAll(
+            testCases,
+            tolerance = tolerance,
+            rtol = rtol,
+            validateGradients = validateGradients,
+            gradientTolerance = gradientTolerance,
+        )
         println(GroundTruthValidator.summaryReport(results))
 
         val failed = results.filter { !it.success }

@@ -106,4 +106,55 @@ class CrossEntropyBackwardTest {
         // Gradient must be non-trivial (not all zeros)
         assertTrue(buf(grad).any { abs(it) > 1e-6f }, "gradient should be non-zero")
     }
+
+    /**
+     * Softmax collapse (#1646; Barron et al. 2026, arXiv:2610.31642). With a margin above about
+     * 16.6 the probability of the target rounds to 1 in FP32, and `q - 1` is exactly 0: the
+     * target had no gradient and the gradients of the row summed to the missing part. The
+     * values against the float64 reference are checked by ground-truth suite TS-021.
+     */
+    @Test
+    fun a_dominating_target_keeps_its_gradient_and_the_row_sums_to_zero() {
+        val c = graphCtx()
+        val preds = c.fromFloatArray<FP32, Float>(Shape(1, 3), FP32::class, floatArrayOf(9f, -9f, -9f)).withRequiresGrad()
+        val targets = c.fromIntArray<Int32, Int>(Shape(1), Int32::class, intArrayOf(0))
+
+        val pair = c.record { CrossEntropyLoss().forward(preds, targets, this, Reduction.MEAN) }
+        (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(preds))
+        val grad = buf(assertNotNull(preds.grad))
+
+        val small = exp(-18.0) / (1 + 2 * exp(-18.0)) // the probability of each other class
+        val expected = doubleArrayOf(-2 * small, small, small)
+        for (i in expected.indices) {
+            assertTrue(abs(grad[i] - expected[i]) <= 1e-5 * abs(expected[i]), "grad[$i]: expected ${expected[i]}, got ${grad[i]}")
+        }
+        assertTrue(grad[0] < 0f, "the target has a gradient, got ${grad[0]}")
+        assertTrue(abs(grad.sum()) <= 1e-5f * grad[1], "the gradients sum to zero, got ${grad.sum()}")
+        // The loss is log1p of the other classes, not exactly 0.
+        val loss = buf(pair.second).single()
+        assertTrue(abs(loss - 2 * exp(-18.0)) <= 1e-5 * 2 * exp(-18.0), "loss: got $loss")
+    }
+
+    @Test
+    fun the_gradient_of_a_dominating_softmax_entry_is_not_lost() {
+        val c = graphCtx()
+        val x = c.fromFloatArray<FP32, Float>(Shape(1, 3), FP32::class, floatArrayOf(9f, -9f, -9f)).withRequiresGrad()
+        val first = c.fromFloatArray<FP32, Float>(Shape(1, 3), FP32::class, floatArrayOf(1f, 0f, 0f))
+
+        // d softmax(x)[0] / dx
+        val pair = c.record {
+            val q = x.ops.softmax(x, 1)
+            val picked = q.ops.multiply(q, first)
+            picked.ops.sum(picked, null)
+        }
+        (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(x))
+        val grad = buf(assertNotNull(x.grad))
+
+        val small = exp(-18.0) / (1 + 2 * exp(-18.0))
+        val top = 1 - 2 * small
+        val expected = doubleArrayOf(top * 2 * small, -top * small, -top * small)
+        for (i in expected.indices) {
+            assertTrue(abs(grad[i] - expected[i]) <= 1e-5 * abs(expected[i]), "grad[$i]: expected ${expected[i]}, got ${grad[i]}")
+        }
+    }
 }

@@ -103,7 +103,8 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
         axes = ints("dims") ?: ints("axes"),
         beta = float("beta"),
         countIncludePad = flag("count_include_pad") ?: flag("countIncludePad"),
-        keepDims = flag("keep_dims") ?: flag("keepDims")
+        keepDims = flag("keep_dims") ?: flag("keepDims"),
+        reduction = rawOpParams["reduction"] as? String
     )
 }
 
@@ -219,5 +220,8 @@ public data class OperationParams(
     val countIncludePad: Boolean? = null,
 
     /** Global pooling: whether the result keeps the pooled dimensions with size 1 */
-    val keepDims: Boolean? = null
+    val keepDims: Boolean? = null,
+
+    /** Loss: `mean`, `sum` or `none` */
+    val reduction: String? = null
 )
