@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A matrix product with batch dimensions on both operands has a kernel (#1636).** `matmul` of dense FP32 tensors
+  of rank 2 or more, with leading dimensions that are equal or broadcast (`[b, h, 1, s, d] · [b, h, r, d, s]`), ran
+  through the per-element loop. It is now the rank-2 product of each pair of trailing matrices: the direct loop on
+  every platform, and on the JVM the registered FP32 kernel for large matrices, split over the schedule by matrix.
+  The backward pass of `scaledDotProductAttention` is five such products: one self-attention of a Whisper-tiny
+  encoder layer (6 heads, 400 frames, head dimension 64) went from 12.1 s to 0.24 s for forward and backward at
+  batch 1, and it runs with `skainet.strict.kernels=true`. Held to PyTorch by suite `TS-014` of
+  skainet-ground-truth.
+
 ### Removed
 
 - **The memory planner's own transformer estimate is removed.** The engine prices weights; what a model allocates

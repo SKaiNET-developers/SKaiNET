@@ -99,6 +99,28 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
+    // TS-014: Matrix product with batch dimensions (#1636)
+    // =========================================================================
+
+    @Test
+    fun `TS-014 - validate matrix products and their gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-014", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        // Every case stores the gradients of both operands, and they were all compared.
+        for (result in results) {
+            val compared = result.gradientComparisons?.keys.orEmpty()
+            assertTrue(compared.containsAll(listOf("input_0", "input_1")), "${result.testCase.sourcePath}: $compared")
+        }
+
+        // The ranks the suite is for. A suite that lost one would still pass.
+        val ranks = results.map { it.testCase.inputs.getValue("input_0").shape.rank to it.testCase.inputs.getValue("input_1").shape.rank }
+        assertTrue(ranks.any { (a, b) -> a > 2 && a == b }, "batch dimensions on both operands")
+        assertTrue(ranks.any { (a, b) -> a > 2 && b == 2 }, "a batch against one matrix")
+        assertTrue(ranks.any { (a, b) -> a > 2 && b > 2 && a != b }, "unequal rank with broadcast")
+        assertTrue(ranks.any { (a, b) -> a == 5 && b == 5 }, "the products of grouped-query attention")
+    }
+
+    // =========================================================================
     // TS-008: Classification metrics (SKEEP-009, metric cases)
     // =========================================================================
 
