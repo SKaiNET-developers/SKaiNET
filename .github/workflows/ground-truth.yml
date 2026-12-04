@@ -11,7 +11,9 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/optim/**"
       # The attention backward pass is validated by the TS-013 cases with gradients.
       - "skainet-compile/skainet-compile-dag/src/commonMain/kotlin/sk/ainet/lang/graph/DefaultExecutionTape.kt"
-      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-101).
+      # The composed activations are validated by the TS-014 cases.
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/Activations.kt"
+      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-014, TS-101).
       - "skainet-backends/skainet-backend-cpu/src/commonTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"
@@ -27,7 +29,9 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/optim/**"
       # The attention backward pass is validated by the TS-013 cases with gradients.
       - "skainet-compile/skainet-compile-dag/src/commonMain/kotlin/sk/ainet/lang/graph/DefaultExecutionTape.kt"
-      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-101).
+      # The composed activations are validated by the TS-014 cases.
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/Activations.kt"
+      # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-014, TS-101).
       - "skainet-backends/skainet-backend-cpu/src/commonTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"

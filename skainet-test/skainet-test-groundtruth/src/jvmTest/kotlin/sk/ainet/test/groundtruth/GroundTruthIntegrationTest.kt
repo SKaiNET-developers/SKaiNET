@@ -204,6 +204,26 @@ class GroundTruthIntegrationTest {
         )
     }
 
+    // =========================================================================
+    // TS-014: Activations, forward and backward
+    // =========================================================================
+
+    @Test
+    fun `TS-014 - validate activations and their gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-014", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        val operations = results.map { it.testCase.operationName }.toSet()
+        assertEquals(setOf("relu6", "hardsigmoid", "hardswish", "softplus", "mish", "selu", "prelu"), operations)
+
+        // Every activation has a case with gradients, and a PReLU case has the gradient of its slope.
+        val withGradients = results.filter { it.gradientComparisons != null }
+        assertEquals(operations, withGradients.map { it.testCase.operationName }.toSet(), "activations with gradients")
+        for (result in withGradients.filter { it.testCase.operationName == "prelu" }) {
+            assertEquals(setOf("input_0", "input_1"), result.gradientComparisons!!.keys, result.testCase.sourcePath)
+        }
+        assertTrue(results.any { it.params.beta != null }, "a softplus case with its own beta")
+    }
+
     /** Validates every case of an operation suite and fails on the first that does not match. */
     private fun validateOperationSuite(
         testSuite: String,
