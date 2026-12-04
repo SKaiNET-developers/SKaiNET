@@ -6,6 +6,8 @@ import sk.ainet.lang.nn.optim.adadelta
 import sk.ainet.lang.nn.optim.adagrad
 import sk.ainet.lang.nn.optim.adam
 import sk.ainet.lang.nn.optim.adamax
+import sk.ainet.lang.nn.optim.clipGradNorm
+import sk.ainet.lang.nn.optim.clipGradValue
 import sk.ainet.lang.nn.optim.rmsprop
 import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.topology.ModuleParameter
@@ -110,7 +112,8 @@ public fun GroundTruthTestCase.toOptimizerCase(): GroundTruthOptimizerCase? {
  * step's gradient and calls `step()`.
  *
  * `op.*` holds the arguments of the reference's constructor under their `torch.optim` names
- * (`betas` as `beta1` and `beta2`). An argument the fixture does not write has the reference's
+ * (`betas` as `beta1` and `beta2`). `op.clip_grad_norm` and `op.clip_grad_value` are not arguments
+ * of the optimizer: they wrap it in [clipGradNorm] and [clipGradValue]. An argument the fixture does not write has the reference's
  * default, which is stated here and does not depend on the default of the SKaiNET factory. An
  * optimizer name or a parameter that is not known fails the case with a message that names it.
  */
@@ -167,7 +170,10 @@ public class OptimizerExecutor(private val ctx: ExecutionContext) {
             ?: throw IllegalArgumentException(
                 "Unknown optimizer '${case.optimizerName}'. Known: ${factories.keys.sorted()}"
             )
-        val optimizer = factory(params)
+        var optimizer = factory(params)
+        // Not arguments of the optimizer: the gradient of every step is clipped before the step.
+        params.double("clip_grad_norm")?.let { optimizer = optimizer.clipGradNorm(it) }
+        params.double("clip_grad_value")?.let { optimizer = optimizer.clipGradValue(it) }
         params.requireAllUsed()
         return optimizer
     }

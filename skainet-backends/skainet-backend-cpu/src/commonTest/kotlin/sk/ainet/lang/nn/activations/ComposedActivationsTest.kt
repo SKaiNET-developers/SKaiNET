@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 
 /**
  * ReLU6, hard sigmoid, hard swish, softplus, Mish, SELU and PReLU against PyTorch: every case
- * of ground truth suite TS-014 ([ActivationsGroundTruth]), through the tensor function, the
+ * of ground truth suite TS-018 ([ActivationsGroundTruth]), through the tensor function, the
  * module and the network DSL. The gradients of the suite are checked by the ground-truth
  * harness, on the JVM.
  */
@@ -68,7 +68,7 @@ class ComposedActivationsTest {
             "mish" -> x.mish()
             "selu" -> x.selu()
             "prelu" -> x.prelu(tensor(case.inputs[1]))
-            else -> error("TS-014 has a case for '${case.operation}', which this test does not know")
+            else -> error("TS-018 has a case for '${case.operation}', which this test does not know")
         }
 
     private fun module(case: ActivationsGroundTruth.Case): Module<FP32, Float> = when (case.operation) {
@@ -79,7 +79,7 @@ class ComposedActivationsTest {
         "mish" -> Mish()
         "selu" -> SELU()
         "prelu" -> tensor(case.inputs[1]).let { PReLU(numParameters = it.shape.volume, initWeight = it) }
-        else -> error("TS-014 has a case for '${case.operation}', which this test does not know")
+        else -> error("TS-018 has a case for '${case.operation}', which this test does not know")
     }
 
     @Test

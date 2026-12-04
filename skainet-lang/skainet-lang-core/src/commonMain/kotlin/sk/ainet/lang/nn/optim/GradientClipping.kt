@@ -1,0 +1,86 @@
+package sk.ainet.lang.nn.optim
+
+import sk.ainet.lang.nn.topology.ModuleParameter
+import sk.ainet.lang.nn.topology.Parameter
+import kotlin.math.sqrt
+
+/**
+ * This optimizer with the gradients clipped by their global norm before every step.
+ *
+ * The norm is taken over all parameters registered through the returned optimizer, as one
+ * vector. When it is larger than [maxNorm], every gradient is multiplied by
+ * `maxNorm / (norm + 1e-6)`, so the direction of the update is kept and its length is bounded.
+ * This is the rule of `torch.nn.utils.clip_grad_norm_`.
+ *
+ * Clipping is part of the step, not a reaction to it, so it is an optimizer and composes like
+ * one: `adam(lr = 1e-3).clipGradNorm(1.0)`. Register the parameters on the returned optimizer.
+ */
+public fun Optimizer.clipGradNorm(maxNorm: Double): Optimizer {
+    require(maxNorm > 0.0) { "maxNorm must be positive, found $maxNorm" }
+    return ClippingOptimizer(this) { gradients ->
+        var squares = 0.0
+        for (gradient in gradients) {
+            val ops = gradient.ops
+            squares += scalarOf(ops.sum(ops.multiply(gradient, gradient)))
+        }
+        val factor = maxNorm / (sqrt(squares) + NORM_EPSILON)
+        if (factor < 1.0) gradients.map { it.ops.mulScalar(it, factor) } else null
+    }
+}
+
+/**
+ * This optimizer with every element of every gradient clipped to `[-limit, limit]` before
+ * every step. This is the rule of `torch.nn.utils.clip_grad_value_`. Unlike [clipGradNorm] it
+ * can change the direction of the update.
+ */
+public fun Optimizer.clipGradValue(limit: Double): Optimizer {
+    require(limit > 0.0) { "limit must be positive, found $limit" }
+    val bound = limit.toFloat()
+    return ClippingOptimizer(this) { gradients -> gradients.map { it.ops.clamp(it, -bound, bound) } }
+}
+
+private const val NORM_EPSILON = 1e-6
+
+private fun scalarOf(tensor: AnyTensor): Double =
+    (tensor.data.get(*IntArray(tensor.shape.rank)) as Number).toDouble()
+
+/**
+ * Delegates to [inner] and replaces the gradients just before [step]. [clip] gets the gradients
+ * of the trainable parameters that have one and returns the new gradients in the same order,
+ * or `null` to leave them as they are.
+ */
+private class ClippingOptimizer(
+    private val inner: Optimizer,
+    private val clip: (List<AnyTensor>) -> List<AnyTensor>?,
+) : Optimizer {
+
+    private val parameters: MutableList<ModuleParameter<*, *>> = mutableListOf()
+
+    override fun addParameter(param: Parameter, applyWeightDecay: Boolean) {
+        addParameter(param.moduleParameter, applyWeightDecay)
+    }
+
+    override fun addParameter(param: ModuleParameter<*, *>, applyWeightDecay: Boolean) {
+        parameters += param
+        inner.addParameter(param, applyWeightDecay)
+    }
+
+    override fun zeroGrad() {
+        inner.zeroGrad()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun step() {
+        val values = parameters
+            .filter { it.requiresGrad && it.value.grad != null }
+            .map { it.value as AnyTensor }
+        val clipped = clip(values.map { it.grad!! })
+        if (clipped != null) {
+            values.forEachIndexed { index, value ->
+                value.zeroGrad()
+                value.accumulateGrad(clipped[index])
+            }
+        }
+        inner.step()
+    }
+}

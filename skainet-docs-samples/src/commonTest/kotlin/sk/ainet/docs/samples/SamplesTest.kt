@@ -84,6 +84,25 @@ class SamplesTest {
     }
 
     @Test
+    fun a_training_run_reports_every_epoch_and_says_why_it_ended() {
+        val history = TrainingRunSample.fit()
+        assertTrue(history.size <= 300)
+        assertTrue(history.last().loss < history.first().loss, "the loss falls")
+        assertTrue(history.all { it.complete && it.validation != null })
+        assertTrue(history.dropLast(1).all { it.stoppedBy == null })
+        if (history.size < 300) assertTrue(history.last().stoppedBy != null)
+    }
+
+    @Test
+    fun a_training_run_can_end_inside_an_epoch() {
+        val (steps, epochs) = TrainingRunSample.stopInsideAnEpoch()
+        assertEquals(10, steps.size)
+        assertEquals(listOf(true, true, false), epochs.map { it.complete })
+        assertEquals("the step budget is used up", epochs.last().stoppedBy)
+        assertEquals(null, epochs.last().validation)
+    }
+
+    @Test
     fun training_demo_learns_and_classifies() {
         val r = TrainingDemo.run()
         assertTrue(r.lastLoss < r.firstLoss, "loss should decrease: ${r.firstLoss} -> ${r.lastLoss}")

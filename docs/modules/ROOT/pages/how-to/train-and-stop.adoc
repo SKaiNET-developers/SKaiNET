@@ -1,0 +1,108 @@
+= Train a model and decide when to stop
+:description: A training run in SKaiNET is a lazy sequence of reports. Logging, an epoch limit, early stopping, a stop for a reason of your own and the history are ordinary operators on that sequence; gradient clipping is an optimizer.
+
+A training run is a *lazy sequence of reports*. `run.epochs(...)` gives one `EpochReport` per
+epoch and `run.steps(...)` one `StepReport` per step. Nothing is trained until the sequence is
+pulled, and what you do with a report is an operator on the sequence. There is no callback
+interface to implement and no flag for the loop to poll (xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010]).
+
+The snippets on this page are compiled and executed in CI from `skainet-docs-samples`
+(`TrainingRunSample.kt`).
+
+== The run
+
+A run is the model, the loss and the optimizer, as before:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/TrainingRunSample.kt[tag=run]
+----
+
+== Epochs, validation, early stopping, history
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/TrainingRunSample.kt[tag=epochs]
+----
+
+[cols="2,3",options="header"]
+|===
+| You want | You write
+
+| A limit of 50 epochs
+| `.take(50)`
+
+| A log line, a checkpoint, a learning-rate change after every epoch
+| `.onEach { ... }`
+
+| Early stopping
+| `.untilNoImprovement(patience = 5) { it.validation!!.loss!! }`. Lower is better; for an accuracy pass its negative.
+
+| A stop for a reason of your own
+| `.stopWhen("the reason") { condition }`
+
+| The history
+| `.toList()`
+
+| The reason the run ended for
+| `history.last().stoppedBy`. It is `null` when the sequence simply ended, for example at the `take` limit.
+
+| Evaluation without training
+| `run.evaluate(ctx, data, metrics)` or `evaluate(model, ctx, data, loss, metrics)`
+|===
+
+== Stopping a run before its end
+
+A report is handed out only after its step or its epoch is complete: the optimizer has updated
+the parameters and the context has released the step. So wherever the run ends, the model is in
+a consistent state, and the code after the terminal operator is the place to save it, log the
+reason or report to the user.
+
+Three cases:
+
+* *A condition on the numbers*, such as a loss that is not finite or a time budget: `stopWhen`.
+* *A request from outside*, such as a user who cancels: a flag another thread sets, read in
+  `stopWhen("cancelled") { cancelled.get() }`. The run ends after the step or epoch in progress.
+* *An error in a step*: the exception leaves the sequence as it would leave a loop. The step
+  stops its recording on the way out, so the context can be used again.
+
+`epochs` can react only when an epoch has ended. To end a run inside an epoch, put the condition
+on the steps and make the epochs from them:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/TrainingRunSample.kt[tag=steps]
+----
+
+The epoch that was cut short is reported with `complete = false`, has no validation, and carries
+the reason.
+
+== Gradient clipping
+
+Clipping changes the gradient before the update, so it is part of the step and not a reaction to
+it. It is an optimizer that wraps another one:
+
+[cols="1,3",options="header"]
+|===
+| Factory | What it does
+
+| `optimizer.clipGradNorm(maxNorm)`
+| Takes the norm of all gradients as one vector. When it is larger than `maxNorm`, every gradient is scaled by the same factor, so the direction of the update is kept.
+
+| `optimizer.clipGradValue(limit)`
+| Clips every element of every gradient to `[-limit, limit]`. The direction of the update can change.
+|===
+
+Register the parameters on the optimizer that `clipGradNorm` or `clipGradValue` returns. Both
+rules are those of `torch.nn.utils` and are held to it by the ground-truth suite `TS-009`.
+
+== What to know
+
+* The sequence has no end of its own. Bound it with `take`, `stopWhen` or `untilNoImprovement`
+  before a terminal operator such as `toList()`.
+* The sequence can be consumed once, because consuming it trains the model. A second pass fails.
+* An operator with a memory, such as `untilNoImprovement`, belongs to one run.
+* The training data is iterated once per epoch. Shuffle in its `iterator()` if every epoch
+  should see another order.
+* From Java, `TrainingLoop.fit(...)` runs the same sequence and returns the history as a list
+  (xref:how-to/java-model-training.adoc[Train a model from Java]).
