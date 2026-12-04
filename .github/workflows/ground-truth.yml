@@ -9,6 +9,8 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/metrics/**"
       # Optimizers are validated by the TS-009 optimizer cases.
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/optim/**"
+      # The attention backward pass is validated by the TS-013 cases with gradients.
+      - "skainet-compile/skainet-compile-dag/src/commonMain/kotlin/sk/ainet/lang/graph/DefaultExecutionTape.kt"
       # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-101).
       - "skainet-backends/skainet-backend-cpu/src/commonTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
@@ -23,6 +25,8 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/metrics/**"
       # Optimizers are validated by the TS-009 optimizer cases.
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/nn/optim/**"
+      # The attention backward pass is validated by the TS-013 cases with gradients.
+      - "skainet-compile/skainet-compile-dag/src/commonMain/kotlin/sk/ainet/lang/graph/DefaultExecutionTape.kt"
       # Kotlin fixtures exported from a suite (TS-010, TS-011, TS-012, TS-101).
       - "skainet-backends/skainet-backend-cpu/src/commonTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"

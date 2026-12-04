@@ -10,6 +10,7 @@ import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int32
 import kotlin.reflect.KClass
 
 /**
@@ -99,6 +100,11 @@ public class OperationExecutor(
             // Normalization
             "group_norm", "groupnorm" -> {
                 executeGroupNorm(inputs, params)
+            }
+
+            // Attention
+            "scaled_dot_product_attention", "sdpa" -> {
+                executeAttention(inputs, params)
             }
 
             // Pooling operations
@@ -298,6 +304,44 @@ public class OperationExecutor(
         return layer.forward(input, ctx)
     }
 
+    /**
+     * `scaled_dot_product_attention` takes query, key and value as `input_0 … input_2` and an
+     * additive dense mask as an optional `input_3`. The mask rules are parameters: `op.causal`,
+     * `op.key_lengths` (one length per batch row), `op.window` and `op.right_context`. Without
+     * `op.scale` the scores are scaled by `1/sqrt(headDim)`, as in the reference.
+     */
+    private fun executeAttention(
+        inputs: Map<String, Tensor<FP32, Float>>,
+        params: OperationParams
+    ): Tensor<FP32, Float> {
+        val query = getInput(inputs, "query", "input_0")
+        val key = getInput(inputs, "key", "input_1")
+        val value = getInput(inputs, "value", "input_2")
+        val mask = getInputOrNull(inputs, "mask", "input_3")
+
+        val keyLengths = params.keyLengths?.let { lengths ->
+            val batch = query.shape.dimensions[0]
+            require(lengths.size == batch) {
+                "scaled_dot_product_attention: op.key_lengths has ${lengths.size} value(s), the batch has $batch"
+            }
+            val data = dataFactory.fromIntArray<Int32, Int>(Shape(batch), Int32::class, lengths.toIntArray())
+            @Suppress("UNCHECKED_CAST")
+            SimpleTensor(data, ops, Int32::class) as Tensor<DType, *>
+        }
+
+        return ops.scaledDotProductAttention(
+            query = query,
+            key = key,
+            value = value,
+            mask = mask,
+            scale = params.scale ?: 0f,
+            causal = params.causal ?: false,
+            keyLengths = keyLengths,
+            window = params.window ?: 0,
+            rightContext = params.rightContext ?: 0
+        )
+    }
+
     private fun normalizeOperationName(name: String): String {
         return name.lowercase()
             .replace(" ", "_")
@@ -390,6 +434,11 @@ public class OperationParamsBuilder {
     private var outputPadding: Pair<Int, Int>? = null
     private var numGroups: Int? = null
     private var eps: Double? = null
+    private var scale: Float? = null
+    private var causal: Boolean? = null
+    private var keyLengths: List<Int>? = null
+    private var window: Int? = null
+    private var rightContext: Int? = null
 
     public fun stride(h: Int, w: Int): OperationParamsBuilder {
         stride = h to w
@@ -426,6 +475,28 @@ public class OperationParamsBuilder {
 
     public fun eps(value: Double): OperationParamsBuilder {
         eps = value
+        return this
+    }
+
+    public fun scale(value: Float): OperationParamsBuilder {
+        scale = value
+        return this
+    }
+
+    public fun causal(value: Boolean = true): OperationParamsBuilder {
+        causal = value
+        return this
+    }
+
+    public fun keyLengths(vararg lengths: Int): OperationParamsBuilder {
+        keyLengths = lengths.toList()
+        return this
+    }
+
+    /** A sliding window of [size] keys, with [rightContext] keys of lookahead. */
+    public fun window(size: Int, rightContext: Int = 0): OperationParamsBuilder {
+        window = size
+        this.rightContext = rightContext
         return this
     }
 
@@ -485,7 +556,12 @@ public class OperationParamsBuilder {
         approximate = approximate,
         outputPadding = outputPadding,
         numGroups = numGroups,
-        eps = eps
+        eps = eps,
+        scale = scale,
+        causal = causal,
+        keyLengths = keyLengths,
+        window = window,
+        rightContext = rightContext
     )
 }
 

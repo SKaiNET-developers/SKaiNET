@@ -202,6 +202,23 @@ flowchart TB
     CHECK_VALUES --> REPORT
 ```
 
+#### Gradients
+
+A case can store gradients (`grad_result` and `grad_input_<i>`, see "Gradients" in
+`skainet-ground-truth`'s `CONTRACT.md`). They belong to the loss `sum(result * grad_result)`.
+`validate(testCase, validateGradients = true)` checks the backward pass of such a case:
+
+1. the operation is recorded on the inputs; an input with a stored gradient requires one;
+2. the backward pass starts from `grad_result`;
+3. what arrives at each input is compared with `grad_input_<i>`, with the tolerance `GRADIENT`.
+
+This needs a validator created with a `TrainingExecutionContext` whose tape computes gradients,
+for example a `DefaultGraphExecutionContext` of `skainet-compile-dag` with a
+`DefaultGradientTape` (see `gradientContext()` in `GradientValidationTest`). A case without
+gradients is validated as before. Suite `TS-013` (scaled dot-product attention) is checked this
+way. `GradientValidationTest` builds cases by hand and needs neither Docker nor generated
+fixtures.
+
 ### 5. Cases that are not one tensor operation
 
 A fixture whose `general.name` has a prefix is not run by `OperationExecutor`. It has its own
@@ -329,7 +346,8 @@ skainet-ground-truth/pytorch/
 │   ├── TS-009/            # Optimizers (optimizer cases)
 │   ├── TS-010/            # Transposed convolution
 │   ├── TS-011/            # Group normalization
-│   └── TS-012/            # Silero VAD against ONNX Runtime (model cases)
+│   ├── TS-012/            # Silero VAD against ONNX Runtime (model cases)
+│   └── TS-013/            # Attention, forward and backward (cases with gradients)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
     │   ├── TS_001_UC_001.basic_2D_convolution.gguf

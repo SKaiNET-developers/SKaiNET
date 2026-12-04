@@ -58,6 +58,13 @@
   Adamax; SGD and Adam had unit tests only before. The Ground Truth Validation workflow now also runs when
   `sk.ainet.lang.nn.optim` changes.
 
+- **The ground-truth harness checks gradients.** A fixture can store the gradients of its inputs (`grad_input_<i>`)
+  and the seed of the backward pass (`grad_result`). `GroundTruthValidator.validate(testCase, validateGradients =
+  true)` records the operation, starts the backward pass from the seed and compares what arrives at each input; it
+  needs a validator created with a `TrainingExecutionContext`. Until now this option reported every gradient as
+  failed. The harness also runs `scaled_dot_product_attention` cases, and suite `TS-013` of `skainet-ground-truth`
+  (14 cases over every option of the forward) is validated forward and backward against PyTorch autograd.
+
 - **Every reference value comes from `skainet-ground-truth`; the repository holds no reference script.**
   `scripts/reference/` is removed. Its five generators are suites there: `TS-010` transposed convolution and
   `TS-011` group normalization (PyTorch), `TS-012` Silero VAD (ONNX Runtime), and `TS-101` GGUF dequantization in

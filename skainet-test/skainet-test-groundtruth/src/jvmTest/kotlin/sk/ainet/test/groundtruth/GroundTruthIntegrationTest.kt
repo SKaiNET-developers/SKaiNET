@@ -176,15 +176,47 @@ class GroundTruthIntegrationTest {
         assertTrue(results.any { it.params.eps != null }, "a case with its own eps")
     }
 
+    // =========================================================================
+    // TS-013: Attention, forward and backward
+    // =========================================================================
+
+    @Test
+    fun `TS-013 - validate attention and its gradients against PyTorch`() {
+        val results = validateOperationSuite("TS-013", GroundTruthValidator(gradientContext()), validateGradients = true)
+
+        // Every case stores the gradients of query, key and value, and they were all compared.
+        for (result in results) {
+            val compared = result.gradientComparisons?.keys.orEmpty()
+            assertTrue(compared.containsAll(listOf("input_0", "input_1", "input_2")), "${result.testCase.sourcePath}: $compared")
+        }
+
+        // Every option of the forward is in the suite. A suite that lost one would still pass.
+        val params = results.map { it.params }
+        assertTrue(params.any { it.scale != null }, "a case with its own scale")
+        assertTrue(params.any { it.causal == true }, "a causal case")
+        assertTrue(params.any { it.keyLengths != null }, "a case with key lengths")
+        assertTrue(params.any { (it.window ?: 0) > 0 }, "a case with a window")
+        assertTrue(params.any { (it.rightContext ?: 0) > 0 }, "a case with right context")
+        assertTrue(results.any { "input_3" in it.testCase.inputs }, "a case with a dense mask")
+        assertTrue(
+            results.any { it.testCase.inputs.getValue("input_0").shape[1] != it.testCase.inputs.getValue("input_1").shape[1] },
+            "a grouped-query case"
+        )
+    }
+
     /** Validates every case of an operation suite and fails on the first that does not match. */
-    private fun validateOperationSuite(testSuite: String): List<GroundTruthValidator.ValidationResult> {
+    private fun validateOperationSuite(
+        testSuite: String,
+        validator: GroundTruthValidator = this.validator,
+        validateGradients: Boolean = false,
+    ): List<GroundTruthValidator.ValidationResult> {
         assumeTestSuiteAvailable(testSuite)
 
         val testCases = GroundTruthLoader.loadTestSuite(GroundTruthConfig.resultsDir, testSuite)
         println("Found ${testCases.size} test cases in $testSuite")
         assertTrue(testCases.isNotEmpty(), "$testSuite holds no fixtures")
 
-        val results = validator.validateAll(testCases)
+        val results = validator.validateAll(testCases, validateGradients = validateGradients)
         println(GroundTruthValidator.summaryReport(results))
 
         val failed = results.filter { !it.success }
