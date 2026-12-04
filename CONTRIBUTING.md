@@ -23,6 +23,16 @@ maintainer six months from now would want to know *why* the change is shaped
 the way it is, it's DARC. Typos, obvious one-line fixes, dependency bumps and
 test-only changes need neither.
 
+**Assess means ground truth.** If the feature has a reference implementation to
+agree with (an operator, layer, activation, loss, metric, optimizer, gradient or
+format decoder), plan its cases as a suite in
+[skainet-ground-truth](https://github.com/SKaiNET-developers/skainet-ground-truth)
+during Assess, and let the harness in `skainet-test/skainet-test-groundtruth`
+compare SKaiNET with the fixtures, forward and backward. This repository holds no
+reference scripts, and an expected value is not computed by hand from the rule.
+See [TESTING.md](skainet-test/skainet-test-groundtruth/TESTING.md) and the
+"Assess with the ground-truth pipeline" section of the DARC page.
+
 Full text: [Getting started as a contributor](https://skainet-developers.github.io/SKaiNET/skainet/contributing/getting-started.html)
 and [DARC: advanced contribution workflow](https://skainet-developers.github.io/SKaiNET/skainet/contributing/darc-workflow.html)
 (sources under `docs/modules/ROOT/pages/contributing/`).
