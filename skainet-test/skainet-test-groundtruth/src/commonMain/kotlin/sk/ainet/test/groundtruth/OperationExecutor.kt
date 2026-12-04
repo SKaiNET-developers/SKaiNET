@@ -8,6 +8,10 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.hardSigmoid
 import sk.ainet.lang.tensor.hardSwish
+import sk.ainet.lang.tensor.avgPool1d
+import sk.ainet.lang.tensor.globalAvgPool2d
+import sk.ainet.lang.tensor.globalMaxPool2d
+import sk.ainet.lang.tensor.maxPool1d
 import sk.ainet.lang.tensor.mish
 import sk.ainet.lang.tensor.prelu
 import sk.ainet.lang.tensor.relu6
@@ -131,6 +135,23 @@ public class OperationExecutor(
                     kernelSize = params.kernelSize ?: (2 to 2),
                     stride = params.stride ?: params.kernelSize ?: (2 to 2),
                     padding = params.padding ?: (0 to 0)
+                )
+            }
+
+            "global_avg_pool2d" -> getSingleInput(inputs).globalAvgPool2d(params.keepDims ?: false)
+            "global_max_pool2d" -> getSingleInput(inputs).globalMaxPool2d(params.keepDims ?: false)
+            // A fixture writes a 1D kernel, stride or padding as one number, which is read as a pair.
+            "max_pool1d" -> {
+                val kernel = requireNotNull(params.kernelSize) { "max_pool1d needs op.kernel_size" }.first
+                getSingleInput(inputs).maxPool1d(kernel, params.stride?.first ?: kernel, params.padding?.first ?: 0)
+            }
+            "avg_pool1d" -> {
+                val kernel = requireNotNull(params.kernelSize) { "avg_pool1d needs op.kernel_size" }.first
+                getSingleInput(inputs).avgPool1d(
+                    kernel,
+                    params.stride?.first ?: kernel,
+                    params.padding?.first ?: 0,
+                    params.countIncludePad ?: true,
                 )
             }
 
