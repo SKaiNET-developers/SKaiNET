@@ -213,6 +213,29 @@ System.out.printf("Trained %d epochs, final loss: %.4f%n",
 
 Each call to the supplier should return a fresh iterator over the training batches for that epoch. This allows reshuffling between epochs.
 
+==== A history, validation and early stopping with `.fit()`
+
+`fit()` returns one `EpochReport` per epoch. With validation data it evaluates after every epoch,
+and with a `patience` above 0 it ends the run when the validation loss has not improved for that
+many epochs:
+
+[source,java]
+----
+import sk.ainet.lang.nn.training.EpochReport;
+
+List<EpochReport> history = loop.fit(
+    () -> trainBatches.iterator(),
+    () -> validationBatches.iterator(),
+    50,   // epoch limit
+    3     // patience; 0 for no early stopping
+);
+EpochReport last = history.get(history.size() - 1);
+System.out.println(last.getEpoch() + " epochs, ended by: " + last.getStoppedBy());
+----
+
+`getStoppedBy()` is `null` when the epoch limit ended the run. In Kotlin the same run is a
+sequence with operators; see xref:how-to/train-and-stop.adoc[Train a model and decide when to stop].
+
 ==== Async Training with `.trainAsync()`
 
 `trainAsync()` runs the training loop on a virtual thread and returns a `CompletableFuture++<++TrainingResult++>++`:

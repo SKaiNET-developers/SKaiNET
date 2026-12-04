@@ -798,6 +798,8 @@ public final class sk/ainet/java/TrainingLoop {
 	public static final field Companion Lsk/ainet/java/TrainingLoop$Companion;
 	public synthetic fun <init> (Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/nn/loss/Loss;Lsk/ainet/lang/nn/optim/Optimizer;Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public static final fun builder ()Lsk/ainet/java/TrainingLoop$Builder;
+	public final fun fit (Ljava/util/function/Supplier;I)Ljava/util/List;
+	public final fun fit (Ljava/util/function/Supplier;Ljava/util/function/Supplier;II)Ljava/util/List;
 	public final fun model ()Lsk/ainet/lang/nn/Module;
 	public final fun step (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)F
 	public final fun train (Ljava/util/function/Supplier;I)Lsk/ainet/java/TrainingResult;
@@ -4344,6 +4346,11 @@ public final class sk/ainet/lang/nn/optim/AdamaxOptimizer : sk/ainet/lang/nn/opt
 	public fun zeroGrad ()V
 }
 
+public final class sk/ainet/lang/nn/optim/GradientClippingKt {
+	public static final fun clipGradNorm (Lsk/ainet/lang/nn/optim/Optimizer;D)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun clipGradValue (Lsk/ainet/lang/nn/optim/Optimizer;D)Lsk/ainet/lang/nn/optim/Optimizer;
+}
+
 public abstract interface class sk/ainet/lang/nn/optim/LrSchedule {
 	public abstract fun lrAt (I)D
 }
@@ -4575,6 +4582,87 @@ public final class sk/ainet/lang/nn/topology/TraversalKt {
 	public static final fun findById (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;)Lsk/ainet/lang/nn/topology/ModuleNode;
 	public static final fun findByPath (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;)Lsk/ainet/lang/nn/topology/ModuleNode;
 	public static final fun walkDepthFirst (Lsk/ainet/lang/nn/topology/ModuleNode;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class sk/ainet/lang/nn/training/EpochReport : sk/ainet/lang/nn/training/TrainingReport {
+	public fun <init> (IIDLsk/ainet/lang/nn/training/Evaluation;ZLjava/lang/String;)V
+	public synthetic fun <init> (IIDLsk/ainet/lang/nn/training/Evaluation;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()D
+	public final fun component4 ()Lsk/ainet/lang/nn/training/Evaluation;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (IIDLsk/ainet/lang/nn/training/Evaluation;ZLjava/lang/String;)Lsk/ainet/lang/nn/training/EpochReport;
+	public static synthetic fun copy$default (Lsk/ainet/lang/nn/training/EpochReport;IIDLsk/ainet/lang/nn/training/Evaluation;ZLjava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/nn/training/EpochReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getComplete ()Z
+	public final fun getEpoch ()I
+	public final fun getLoss ()D
+	public final fun getSteps ()I
+	public fun getStoppedBy ()Ljava/lang/String;
+	public final fun getValidation ()Lsk/ainet/lang/nn/training/Evaluation;
+	public fun hashCode ()I
+	public synthetic fun stopped (Ljava/lang/String;)Ljava/lang/Object;
+	public fun stopped (Ljava/lang/String;)Lsk/ainet/lang/nn/training/EpochReport;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/training/Evaluation {
+	public fun <init> (Ljava/lang/Double;Ljava/util/Map;I)V
+	public final fun component1 ()Ljava/lang/Double;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/Double;Ljava/util/Map;I)Lsk/ainet/lang/nn/training/Evaluation;
+	public static synthetic fun copy$default (Lsk/ainet/lang/nn/training/Evaluation;Ljava/lang/Double;Ljava/util/Map;IILjava/lang/Object;)Lsk/ainet/lang/nn/training/Evaluation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBatches ()I
+	public final fun getLoss ()Ljava/lang/Double;
+	public final fun getMetrics ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/training/StepReport : sk/ainet/lang/nn/training/TrainingReport {
+	public fun <init> (IIDZLjava/lang/String;)V
+	public synthetic fun <init> (IIDZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()D
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (IIDZLjava/lang/String;)Lsk/ainet/lang/nn/training/StepReport;
+	public static synthetic fun copy$default (Lsk/ainet/lang/nn/training/StepReport;IIDZLjava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/nn/training/StepReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndsEpoch ()Z
+	public final fun getEpoch ()I
+	public final fun getLoss ()D
+	public final fun getStep ()I
+	public fun getStoppedBy ()Ljava/lang/String;
+	public fun hashCode ()I
+	public synthetic fun stopped (Ljava/lang/String;)Ljava/lang/Object;
+	public fun stopped (Ljava/lang/String;)Lsk/ainet/lang/nn/training/StepReport;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class sk/ainet/lang/nn/training/TrainingReport {
+	public abstract fun getStoppedBy ()Ljava/lang/String;
+	public abstract fun stopped (Ljava/lang/String;)Ljava/lang/Object;
+}
+
+public final class sk/ainet/lang/nn/training/TrainingRunKt {
+	public static final fun epochs (Lkotlin/sequences/Sequence;Lkotlin/jvm/functions/Function0;)Lkotlin/sequences/Sequence;
+	public static final fun epochs (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Ljava/lang/Iterable;Ljava/util/List;)Lkotlin/sequences/Sequence;
+	public static synthetic fun epochs$default (Lkotlin/sequences/Sequence;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
+	public static synthetic fun epochs$default (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Ljava/lang/Iterable;Ljava/util/List;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
+	public static final fun evaluate (Lsk/ainet/lang/nn/Module;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Lsk/ainet/lang/nn/loss/Loss;Ljava/util/List;)Lsk/ainet/lang/nn/training/Evaluation;
+	public static final fun evaluate (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Ljava/util/List;)Lsk/ainet/lang/nn/training/Evaluation;
+	public static synthetic fun evaluate$default (Lsk/ainet/lang/nn/Module;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Lsk/ainet/lang/nn/loss/Loss;Ljava/util/List;ILjava/lang/Object;)Lsk/ainet/lang/nn/training/Evaluation;
+	public static synthetic fun evaluate$default (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Ljava/util/List;ILjava/lang/Object;)Lsk/ainet/lang/nn/training/Evaluation;
+	public static final fun steps (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;)Lkotlin/sequences/Sequence;
+	public static final fun stopWhen (Lkotlin/sequences/Sequence;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlin/sequences/Sequence;
+	public static final fun untilNoImprovement (Lkotlin/sequences/Sequence;IDLkotlin/jvm/functions/Function1;)Lkotlin/sequences/Sequence;
+	public static synthetic fun untilNoImprovement$default (Lkotlin/sequences/Sequence;IDLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/sequences/Sequence;
 }
 
 public final class sk/ainet/lang/tensor/ActivationsKt {

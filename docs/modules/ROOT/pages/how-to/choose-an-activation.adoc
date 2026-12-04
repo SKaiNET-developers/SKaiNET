@@ -65,7 +65,7 @@ operations that exist already (`clamp`, `exp`, `log`, `tanh`, `elu`, `relu`). Th
 kernel of their own: every backend, the gradient tape and the graph export handle them as the
 operations they are made of.
 
-Their values and gradients are held to PyTorch (`torch.nn.functional`) by suite `TS-014` of
+Their values and gradients are held to PyTorch (`torch.nn.functional`) by suite `TS-018` of
 skainet-ground-truth: at the points where a formula changes, on random values, and for the
 gradient of the PReLU slope.
 
