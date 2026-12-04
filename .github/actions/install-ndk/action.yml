@@ -1,0 +1,59 @@
+name: Install the pinned Android NDK
+description: >-
+  Puts the NDK version of gradle/libs.versions.toml (`android-ndk`) into the Android SDK of the
+  runner before Gradle runs, from the cache or with sdkmanager and retries.
+
+# Why this exists: configuring the project graph reaches skainet-backend-jni-cpu, whose Android
+# plugin needs the pinned NDK. If it is absent, AGP downloads it in the middle of configuration,
+# with no retry, and one dropped connection ("Premature EOF") fails the job. Every job that runs
+# Gradle on a Linux runner calls this action after the checkout.
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve the NDK version and directory
+      id: ndk
+      shell: bash
+      run: |
+        version="$(grep -E '^android-ndk[[:space:]]*=' gradle/libs.versions.toml | sed -E 's/.*"([^"]+)".*/\1/')"
+        if [ -z "$version" ]; then
+          echo "::error::no android-ndk version in gradle/libs.versions.toml"
+          exit 1
+        fi
+        sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
+        echo "dir=$sdk/ndk/$version" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the NDK from the cache
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.ndk.outputs.dir }}
+        key: android-ndk-${{ runner.os }}-${{ runner.arch }}-${{ steps.ndk.outputs.version }}
+
+    - name: Install the NDK with sdkmanager
+      shell: bash
+      env:
+        NDK_VERSION: ${{ steps.ndk.outputs.version }}
+        NDK_DIR: ${{ steps.ndk.outputs.dir }}
+        SDK_DIR: ${{ steps.ndk.outputs.sdk }}
+      run: |
+        # source.properties is what AGP reads; a directory without it is not an installed NDK.
+        if [ -f "$NDK_DIR/source.properties" ]; then
+          echo "NDK $NDK_VERSION is present in $NDK_DIR"
+          exit 0
+        fi
+        # sdkmanager is not on PATH on the plain ubuntu runner; use the copy of the SDK.
+        sdkmanager="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+        for attempt in 1 2 3 4; do
+          echo "Installing NDK $NDK_VERSION, attempt $attempt"
+          if yes | "$sdkmanager" "ndk;$NDK_VERSION" >/dev/null && [ -f "$NDK_DIR/source.properties" ]; then
+            exit 0
+          fi
+          # A download that broke off can leave a partial directory behind.
+          rm -rf "$NDK_DIR"
+          sleep $((attempt * 15))
+        done
+        echo "::error::NDK $NDK_VERSION could not be installed after 4 attempts"
+        exit 1
