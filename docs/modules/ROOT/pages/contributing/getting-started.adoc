@@ -135,8 +135,10 @@ target — or, for ops needing a hand-written kernel, the kernel itself.
 
 | *4 · Ground-truth / CI*
 | `skill:kotlin-core` + Docker
-| A wired ground-truth test case, or a scoped proposal when the op
-doesn't fit the harness's shape.
+| A suite in skainet-ground-truth and its wiring into the harness, or a
+scoped proposal when the op doesn't fit the harness's shape. The cases
+are planned in Assess, see
+xref:contributing/darc-workflow.adoc#assess-with-ground-truth[Assess with the ground-truth pipeline].
 | S–M
 
 | *5 · Docs / DARC*
