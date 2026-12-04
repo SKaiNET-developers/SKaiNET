@@ -1,10 +1,12 @@
 package sk.ainet.test.groundtruth
 
 import sk.ainet.context.ExecutionContext
+import sk.ainet.context.TrainingExecutionContext
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.ops.TensorOps
+import sk.ainet.lang.tensor.withRequiresGrad
 import sk.ainet.lang.types.FP32
 
 /**
@@ -28,7 +30,10 @@ import sk.ainet.lang.types.FP32
 public class GroundTruthValidator(
     private val ops: TensorOps,
     private val dataFactory: TensorDataFactory = DenseTensorDataFactory(),
-    /** Needed by the operations that run a layer, see [OperationExecutor]. */
+    /**
+     * Needed by the operations that run a layer, see [OperationExecutor], and by the gradient
+     * check, which needs a [TrainingExecutionContext] whose tape computes gradients.
+     */
     private val context: ExecutionContext? = null
 ) {
     /** A validator for everything [context] can run, operations that run a layer included. */
@@ -117,14 +122,20 @@ public class GroundTruthValidator(
      *   not an empty [OperationParams]; pass an explicit value to override.
      * @param tolerance Absolute tolerance for comparison (auto-selected if null)
      * @param rtol Relative tolerance for comparison
-     * @param validateGradients Whether to also validate gradient computation
+     * @param validateGradients Whether to also check the backward pass of a case that stores
+     *   gradients (`grad_*`): the operation is recorded, the backward pass starts from
+     *   `grad_result`, and what arrives at each input is compared with `grad_input_<i>`. Needs a
+     *   validator created with a [TrainingExecutionContext]. A case without gradients is not
+     *   affected.
+     * @param gradientTolerance Absolute tolerance for the gradients
      */
     public fun validate(
         testCase: GroundTruthTestCase,
         params: OperationParams = testCase.resolvedParams(),
         tolerance: Float? = null,
         rtol: Float = 1e-5f,
-        validateGradients: Boolean = false
+        validateGradients: Boolean = false,
+        gradientTolerance: Float = ToleranceConfig.GRADIENT
     ): ValidationResult {
         val atol = tolerance ?: ToleranceConfig.forOperation(testCase.operationName)
 
@@ -150,7 +161,7 @@ public class GroundTruthValidator(
 
             // Optionally validate gradients
             val gradientComparisons = if (validateGradients && testCase.expectedGradients != null) {
-                validateGradientsInternal(testCase, actualOutput, atol, rtol)
+                validateGradientsInternal(testCase, params, gradientTolerance, rtol)
             } else {
                 null
             }
@@ -234,10 +245,11 @@ public class GroundTruthValidator(
         testCases: List<GroundTruthTestCase>,
         paramsProvider: (GroundTruthTestCase) -> OperationParams = { it.resolvedParams() },
         tolerance: Float? = null,
-        rtol: Float = 1e-5f
+        rtol: Float = 1e-5f,
+        validateGradients: Boolean = false
     ): List<ValidationResult> {
         return testCases.map { testCase ->
-            validate(testCase, paramsProvider(testCase), tolerance, rtol)
+            validate(testCase, paramsProvider(testCase), tolerance, rtol, validateGradients)
         }
     }
 
@@ -256,37 +268,64 @@ public class GroundTruthValidator(
         }
     }
 
+    /**
+     * The backward pass of [testCase] against its stored gradients, for the loss
+     * `sum(result * grad_result)`. Returns one comparison per `grad_input_<i>`.
+     */
     private fun validateGradientsInternal(
         testCase: GroundTruthTestCase,
-        actualOutput: Tensor<FP32, Float>,
+        params: OperationParams,
         atol: Float,
         rtol: Float
     ): Map<String, ComparisonResult> {
-        // Gradient validation would require backward pass execution
-        // This is a placeholder for when gradient computation is implemented
-        val results = mutableMapOf<String, ComparisonResult>()
-
-        testCase.expectedGradients?.forEach { (inputName, expectedGrad) ->
-            // TODO: Implement actual gradient computation via tape
-            results[inputName] = ComparisonResult(
-                success = false,
-                maxAbsDiff = Float.MAX_VALUE,
-                maxRelDiff = Float.MAX_VALUE,
-                mismatchCount = expectedGrad.size,
-                totalElements = expectedGrad.size,
-                firstMismatchIndex = null,
-                firstMismatchExpected = null,
-                firstMismatchActual = null,
-                shapesMatch = true,
-                expectedShape = expectedGrad.shape,
-                actualShape = expectedGrad.shape
+        val expected = requireNotNull(testCase.expectedGradients)
+        val training = context as? TrainingExecutionContext
+            ?: throw IllegalArgumentException(
+                "Gradients need a validator created with a TrainingExecutionContext, found " +
+                    (context?.let { it::class.simpleName } ?: "no context")
             )
+
+        val seed = requireNotNull(expected[RESULT_GRADIENT]) {
+            "The case stores gradients but no grad_result to start the backward pass from"
+        }
+        val inputGradients = expected - RESULT_GRADIENT
+        val unknown = inputGradients.keys - testCase.inputs.keys
+        require(unknown.isEmpty()) { "Gradients of tensors that are not inputs: ${unknown.sorted()}" }
+
+        // An input without a stored gradient took no part in differentiation.
+        val inputs = testCase.inputs.mapValues { (name, tensor) ->
+            executor.createTensor(tensor).withRequiresGrad(name in inputGradients)
+        }
+        val sources = inputGradients.keys.map { inputs.getValue(it) }
+
+        training.startRecording()
+        val loss = try {
+            val output = executor.executeOperation(testCase.operationName, inputs, params)
+            require(output.shape == seed.shape) {
+                "grad_result has shape ${seed.shape}, the result has ${output.shape}"
+            }
+            ops.sum(ops.multiply(output, executor.createTensor(seed)))
+        } finally {
+            training.stopRecording()
         }
 
-        return results
+        try {
+            training.backward(listOf(loss), sources)
+            return inputGradients.mapValues { (name, expectedGradient) ->
+                val actual = requireNotNull(inputs.getValue(name).grad) {
+                    "The backward pass left no gradient at $name"
+                }
+                TensorAssertions.compare(expectedGradient, actual, atol, rtol)
+            }
+        } finally {
+            training.endStep()
+        }
     }
 
     public companion object {
+        /** Key of `grad_result` in [GroundTruthTestCase.expectedGradients]. */
+        private const val RESULT_GRADIENT: String = "result"
+
         /**
          * Create a validator summary report for multiple results.
          */

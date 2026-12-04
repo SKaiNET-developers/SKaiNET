@@ -148,6 +148,8 @@ kotlin {
 
         jvmTest.dependencies {
             implementation(libs.junit)
+            // The gradient check needs a context whose tape computes gradients.
+            implementation(project(":skainet-compile:skainet-compile-dag"))
         }
     }
 }
