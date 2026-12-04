@@ -69,6 +69,21 @@ class SamplesTest {
     }
 
     @Test
+    fun a_classifier_with_global_pooling_takes_images_of_any_size() {
+        val ctx = DirectCpuExecutionContext.create()
+        val model = PoolingSample.classifier(ctx)
+        for (size in listOf(32, 20)) {
+            val images = ctx.fromFloatArray<sk.ainet.lang.types.FP32, Float>(
+                sk.ainet.lang.tensor.Shape(2, 3, size, size), sk.ainet.lang.types.FP32::class, FloatArray(2 * 3 * size * size) { 0.01f * (it % 7) }
+            )
+            assertEquals(listOf(2, 10), model.forward(images, ctx).shape.dimensions.toList())
+        }
+        val (perChannel, halved) = PoolingSample.functions(ctx)
+        assertEquals(listOf(2, 4), perChannel.dimensions.toList())
+        assertEquals(listOf(2, 4, 4), halved.dimensions.toList())
+    }
+
+    @Test
     fun a_training_run_reports_every_epoch_and_says_why_it_ended() {
         val history = TrainingRunSample.fit()
         assertTrue(history.size <= 300)

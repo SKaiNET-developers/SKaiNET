@@ -2537,6 +2537,18 @@ public final class sk/ainet/lang/memory/trace/TraceSinkKt {
 	public static synthetic fun phase$default (Lsk/ainet/lang/memory/trace/TraceSink;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class sk/ainet/lang/nn/AvgPool1d : sk/ainet/lang/nn/Module {
+	public fun <init> (IIIZLjava/lang/String;)V
+	public synthetic fun <init> (IIIZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public final fun getCountIncludePad ()Z
+	public final fun getKernelSize ()I
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public final fun getPadding ()I
+	public final fun getStride ()I
+}
+
 public final class sk/ainet/lang/nn/AvgPool2d : sk/ainet/lang/nn/Module {
 	public fun <init> (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;)V
 	public synthetic fun <init> (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2777,6 +2789,26 @@ public final class sk/ainet/lang/nn/Functional$Companion {
 	public final fun of (Ljava/util/List;Lkotlin/jvm/functions/Function2;)Lsk/ainet/lang/nn/Functional;
 }
 
+public final class sk/ainet/lang/nn/GlobalAvgPool2d : sk/ainet/lang/nn/Module {
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public final fun getKeepDims ()Z
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/GlobalMaxPool2d : sk/ainet/lang/nn/Module {
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public final fun getKeepDims ()Z
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+}
+
 public final class sk/ainet/lang/nn/GroupedConv2d : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
 	public fun <init> (IILkotlin/Pair;ILkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)V
 	public synthetic fun <init> (IILkotlin/Pair;ILkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2890,6 +2922,17 @@ public final class sk/ainet/lang/nn/LstmState {
 	public fun <init> (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)V
 	public final fun getC ()Lsk/ainet/lang/tensor/Tensor;
 	public final fun getH ()Lsk/ainet/lang/tensor/Tensor;
+}
+
+public final class sk/ainet/lang/nn/MaxPool1d : sk/ainet/lang/nn/Module {
+	public fun <init> (IIILjava/lang/String;)V
+	public synthetic fun <init> (IIILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public final fun getKernelSize ()I
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public final fun getPadding ()I
+	public final fun getStride ()I
 }
 
 public final class sk/ainet/lang/nn/MaxPool2d : sk/ainet/lang/nn/Module {
@@ -3564,6 +3607,8 @@ public abstract interface class sk/ainet/lang/nn/dsl/NetworkDslItem {
 public abstract interface class sk/ainet/lang/nn/dsl/NeuralNetworkDsl : sk/ainet/lang/nn/dsl/NetworkDslItem {
 	public abstract fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun activation$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public abstract fun avgPool1d (IIIZLjava/lang/String;)V
+	public static synthetic fun avgPool1d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIIZLjava/lang/String;ILjava/lang/Object;)V
 	public abstract fun avgPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;)V
 	public static synthetic fun avgPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;ILjava/lang/Object;)V
 	public abstract fun batchNorm (IDDZLjava/lang/String;)V
@@ -3584,6 +3629,10 @@ public abstract interface class sk/ainet/lang/nn/dsl/NeuralNetworkDsl : sk/ainet
 	public static synthetic fun dense$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public abstract fun flatten (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun flatten$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public abstract fun globalAvgPool2d (ZLjava/lang/String;)V
+	public static synthetic fun globalAvgPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ZLjava/lang/String;ILjava/lang/Object;)V
+	public abstract fun globalMaxPool2d (ZLjava/lang/String;)V
+	public static synthetic fun globalMaxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ZLjava/lang/String;ILjava/lang/Object;)V
 	public abstract fun groupNorm (IIDZLjava/lang/String;)V
 	public static synthetic fun groupNorm$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIDZLjava/lang/String;ILjava/lang/Object;)V
 	public abstract fun gru (ILjava/lang/String;Lkotlin/jvm/functions/Function1;)V
@@ -3594,6 +3643,8 @@ public abstract interface class sk/ainet/lang/nn/dsl/NeuralNetworkDsl : sk/ainet
 	public static synthetic fun input$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;[ILjava/lang/String;ZILjava/lang/Object;)V
 	public abstract fun layerNorm ([IDZLjava/lang/String;)V
 	public static synthetic fun layerNorm$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;[IDZLjava/lang/String;ILjava/lang/Object;)V
+	public abstract fun maxPool1d (IIILjava/lang/String;)V
+	public static synthetic fun maxPool1d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIILjava/lang/String;ILjava/lang/Object;)V
 	public abstract fun maxPool2d (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun maxPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;)V
 	public static synthetic fun maxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
@@ -3611,6 +3662,7 @@ public abstract interface class sk/ainet/lang/nn/dsl/NeuralNetworkDsl : sk/ainet
 
 public final class sk/ainet/lang/nn/dsl/NeuralNetworkDsl$DefaultImpls {
 	public static synthetic fun activation$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun avgPool1d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIIZLjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun avgPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun batchNorm$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IDDZLjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun conv1d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIIIIIZLjava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
@@ -3621,12 +3673,15 @@ public final class sk/ainet/lang/nn/dsl/NeuralNetworkDsl$DefaultImpls {
 	public static synthetic fun dense$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ILsk/ainet/lang/types/DType;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun dense$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun flatten$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun globalAvgPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ZLjava/lang/String;ILjava/lang/Object;)V
+	public static synthetic fun globalMaxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ZLjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun groupNorm$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIDZLjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun gru$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ILjava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static fun input (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;[ILjava/lang/String;Z)V
 	public static synthetic fun input$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ILjava/lang/String;ZILjava/lang/Object;)V
 	public static synthetic fun input$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;[ILjava/lang/String;ZILjava/lang/Object;)V
 	public static synthetic fun layerNorm$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;[IDZLjava/lang/String;ILjava/lang/Object;)V
+	public static synthetic fun maxPool1d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIILjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun maxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun maxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun softmax$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ILjava/lang/String;ILjava/lang/Object;)V
@@ -3637,6 +3692,7 @@ public final class sk/ainet/lang/nn/dsl/NeuralNetworkDsl$DefaultImpls {
 public final class sk/ainet/lang/nn/dsl/NeuralNetworkDslImpl : sk/ainet/lang/nn/dsl/NeuralNetworkDsl {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;)V
 	public fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun avgPool1d (IIIZLjava/lang/String;)V
 	public fun avgPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;)V
 	public fun batchNorm (IDDZLjava/lang/String;)V
 	public fun conv1d (IIIIIIZLjava/lang/String;Lkotlin/jvm/functions/Function1;)V
@@ -3653,11 +3709,14 @@ public final class sk/ainet/lang/nn/dsl/NeuralNetworkDslImpl : sk/ainet/lang/nn/
 	public final fun getKClass ()Lkotlin/reflect/KClass;
 	public final fun getLastDimension ()I
 	public final fun getModules ()Ljava/util/List;
+	public fun globalAvgPool2d (ZLjava/lang/String;)V
+	public fun globalMaxPool2d (ZLjava/lang/String;)V
 	public fun groupNorm (IIDZLjava/lang/String;)V
 	public fun gru (ILjava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun input (ILjava/lang/String;Z)V
 	public fun input ([ILjava/lang/String;Z)V
 	public fun layerNorm ([IDZLjava/lang/String;)V
+	public fun maxPool1d (IIILjava/lang/String;)V
 	public fun maxPool2d (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun maxPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;)V
 	public fun sequential (Lkotlin/jvm/functions/Function1;)V
@@ -3677,6 +3736,7 @@ public abstract interface class sk/ainet/lang/nn/dsl/PrecisionResolver {
 public final class sk/ainet/lang/nn/dsl/StageImpl : sk/ainet/lang/nn/dsl/NeuralNetworkDsl {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;Ljava/lang/String;Lkotlin/reflect/KClass;)V
 	public fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun avgPool1d (IIIZLjava/lang/String;)V
 	public fun avgPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;)V
 	public fun batchNorm (IDDZLjava/lang/String;)V
 	public fun conv1d (IIIIIIZLjava/lang/String;Lkotlin/jvm/functions/Function1;)V
@@ -3694,11 +3754,14 @@ public final class sk/ainet/lang/nn/dsl/StageImpl : sk/ainet/lang/nn/dsl/NeuralN
 	public final fun getKClass ()Lkotlin/reflect/KClass;
 	public final fun getLastDimension ()I
 	public final fun getModules ()Ljava/util/List;
+	public fun globalAvgPool2d (ZLjava/lang/String;)V
+	public fun globalMaxPool2d (ZLjava/lang/String;)V
 	public fun groupNorm (IIDZLjava/lang/String;)V
 	public fun gru (ILjava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun input (ILjava/lang/String;Z)V
 	public fun input ([ILjava/lang/String;Z)V
 	public fun layerNorm ([IDZLjava/lang/String;)V
+	public fun maxPool1d (IIILjava/lang/String;)V
 	public fun maxPool2d (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun maxPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;)V
 	public fun sequential (Lkotlin/jvm/functions/Function1;)V
@@ -4635,6 +4698,17 @@ public final class sk/ainet/lang/tensor/IndexTensorKt {
 
 public final class sk/ainet/lang/tensor/NonIntegralIndexException : java/lang/IllegalArgumentException {
 	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class sk/ainet/lang/tensor/PoolingKt {
+	public static final fun avgPool1d (Lsk/ainet/lang/tensor/Tensor;IIIZ)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun avgPool1d$default (Lsk/ainet/lang/tensor/Tensor;IIIZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun globalAvgPool2d (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun globalAvgPool2d$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun globalMaxPool2d (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun globalMaxPool2d$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun maxPool1d (Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun maxPool1d$default (Lsk/ainet/lang/tensor/Tensor;IIIILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/lang/tensor/PprintKt {

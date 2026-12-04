@@ -90,6 +90,13 @@
 - **Gradient clipping: `optimizer.clipGradNorm(maxNorm)` and `optimizer.clipGradValue(limit)`**, optimizers that
   wrap another one and clip the gradients before its step, by the rules of `torch.nn.utils`. The ground-truth
   suite `TS-009` holds both.
+- **Global pooling and 1D pooling.** `GlobalAvgPool2d`, `GlobalMaxPool2d`, `MaxPool1d` and `AvgPool1d` in
+  `sk.ainet.lang.nn`, the functions `globalAvgPool2d()`, `globalMaxPool2d()`, `maxPool1d()` and `avgPool1d()` on a
+  tensor (`sk.ainet.lang.tensor`), and the same four entries in the network DSL. Global pooling gives `[N, C]`
+  (`keepDims = true` gives `[N, C, 1, 1]`), and a `dense` layer that follows infers its input size. They are
+  composed from `maxPool2d` and `avgPool2d`, so there is no new kernel and `TensorOps` does not change. Values and
+  gradients are held to PyTorch by the ground-truth suite `TS-015`. `NeuralNetworkDsl` gains four methods, which
+  an implementation of that interface outside this repository has to add.
 - **Seven more activations: ReLU6, hard sigmoid, hard swish, softplus, Mish, SELU and PReLU.** Each is a function
   on a tensor (`relu6()`, `hardSigmoid()`, `hardSwish()`, `softplus(beta)`, `mish()`, `selu()`, `prelu(slope)` in
   `sk.ainet.lang.tensor`) and a module in `sk.ainet.lang.nn.activations`; all but PReLU also have an entry in the
