@@ -4,7 +4,7 @@
 Status: Draft +
 Audience: SKaiNET maintainers and contributors; users who train models; users who come from Keras or KotlinDL +
 Created: 2026-12-04 +
-Tracking issue: to be opened +
+Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1643[#1643] +
 Origin: the work to fill the gap KotlinDL left. KotlinDL users expect `fit` with callbacks, early stopping, a history and `evaluate`. SKaiNET has `trainStep` and `TrainingRunner.train`, which reports nothing.
 
 == Summary
