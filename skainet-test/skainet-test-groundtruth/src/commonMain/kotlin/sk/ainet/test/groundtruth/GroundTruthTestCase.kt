@@ -99,7 +99,8 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
         causal = flag("causal"),
         keyLengths = ints("key_lengths") ?: ints("keyLengths"),
         window = int("window"),
-        rightContext = int("right_context") ?: int("rightContext")
+        rightContext = int("right_context") ?: int("rightContext"),
+        beta = float("beta")
     )
 }
 
@@ -203,5 +204,8 @@ public data class OperationParams(
     val window: Int? = null,
 
     /** Attention: lookahead of the sliding window in keys */
-    val rightContext: Int? = null
+    val rightContext: Int? = null,
+
+    /** Softplus: sharpness of the curve */
+    val beta: Float? = null
 )

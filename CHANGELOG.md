@@ -70,6 +70,15 @@
 - **Gradient clipping: `optimizer.clipGradNorm(maxNorm)` and `optimizer.clipGradValue(limit)`**, optimizers that
   wrap another one and clip the gradients before its step, by the rules of `torch.nn.utils`. The ground-truth
   suite `TS-009` holds both.
+- **Seven more activations: ReLU6, hard sigmoid, hard swish, softplus, Mish, SELU and PReLU.** Each is a function
+  on a tensor (`relu6()`, `hardSigmoid()`, `hardSwish()`, `softplus(beta)`, `mish()`, `selu()`, `prelu(slope)` in
+  `sk.ainet.lang.tensor`) and a module in `sk.ainet.lang.nn.activations`; all but PReLU also have an entry in the
+  network DSL. `PReLU` has a learned slope, one for the whole input or one per channel. They are composed from
+  existing operations, so every backend, the gradient tape and the graph export handle them without a new kernel.
+  Values and gradients are held to `torch.nn.functional` by the ground-truth suite `TS-018` (18 cases), and
+  `ComposedActivationsTest` runs the suite's forward cases on every target. New how-to page *Choose an
+  activation*.
+
 - **Four more optimizers: RMSProp, AdaGrad, AdaDelta and Adamax.** `RmsPropOptimizer`, `AdaGradOptimizer`,
   `AdaDeltaOptimizer` and `AdamaxOptimizer` in `sk.ainet.lang.nn.optim`, with the factories `rmsprop()`,
   `adagrad()`, `adadelta()` and `adamax()` and their Java counterparts on `sk.ainet.java.Optimizers`. They
