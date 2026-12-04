@@ -29,8 +29,13 @@ public data class FixtureExport(
  */
 public object GroundTruthFixtureExporter {
 
-    /** Two exports of the same suite may differ by rounding of the reference on another CPU. */
-    private const val ATOL = 1e-6f
+    /**
+     * Two exports of the same suite may differ by rounding of the reference on another CPU: the
+     * reference library picks its kernels by CPU, and a transposed convolution differed by 1.6e-6
+     * between an arm64 machine and the amd64 CI runner. The bound is the tolerance the harness
+     * holds a convolution to ([ToleranceConfig.STANDARD]).
+     */
+    private const val ATOL = ToleranceConfig.STANDARD
     private const val RTOL = 1e-5f
 
     private const val EXPORT_TASK = ":skainet-test:skainet-test-groundtruth:exportGroundTruthFixtures"
