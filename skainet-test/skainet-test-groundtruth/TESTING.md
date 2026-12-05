@@ -222,7 +222,10 @@ targets as `input_1` and `op.reduction`; it needs an execution context, like `gr
 fixtures. Suite `TS-021` (softmax, log-softmax and cross-entropy where one
 logit dominates) compares values of `1e-8` and smaller, so its test passes a relative tolerance of `1e-4` and an
 absolute one of `1e-30` for the values and for the gradients (`validateAll(..., gradientTolerance = ...)`); a
-`cross_entropy` case has the logits as `input_0`, the class indices as `input_1` and `op.reduction`.
+`cross_entropy` case has the logits as `input_0`, the class indices as `input_1` and `op.reduction`. Suite `TS-022`
+(distillation from teacher logits) has the student logits as `input_0`, the teacher logits as `input_1`,
+`op.temperature` and `op.reduction`; its test compares each gradient with a relative `1e-4` plus `1e-6` of the
+largest entry of that case, so a case with equal logits has to give exactly zero.
 
 ### 5. Cases that are not one tensor operation
 
@@ -359,7 +362,8 @@ skainet-ground-truth/pytorch/
 │   ├── TS-015/            # Global and 1D pooling, forward and backward (cases with gradients)
 │   ├── TS-016/            # MSLE and MAPE losses, forward and backward (cases with gradients)
 │   ├── TS-018/            # Activations, forward and backward (cases with gradients)
-│   └── TS-021/            # Softmax and cross-entropy where one logit dominates (cases with gradients)
+│   ├── TS-021/            # Softmax and cross-entropy where one logit dominates (cases with gradients)
+│   └── TS-022/            # Distillation from teacher logits (cases with gradients)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
     │   ├── TS_001_UC_001.basic_2D_convolution.gguf

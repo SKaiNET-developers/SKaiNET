@@ -104,7 +104,8 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
         beta = float("beta"),
         countIncludePad = flag("count_include_pad") ?: flag("countIncludePad"),
         keepDims = flag("keep_dims") ?: flag("keepDims"),
-        reduction = rawOpParams["reduction"] as? String
+        reduction = rawOpParams["reduction"] as? String,
+        temperature = float("temperature")
     )
 }
 
@@ -223,5 +224,8 @@ public data class OperationParams(
     val keepDims: Boolean? = null,
 
     /** Loss: `mean`, `sum` or `none` */
-    val reduction: String? = null
+    val reduction: String? = null,
+
+    /** Distillation: the temperature both sets of logits are divided by */
+    val temperature: Float? = null
 )

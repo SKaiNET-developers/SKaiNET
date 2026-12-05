@@ -1035,6 +1035,17 @@ public class DefaultGradientTape(
         return listOf(ops.multiply(upstream, expX))
     }
 
+    override fun log1pBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        // d(log1p(x))/dx = 1 / (1 + x)
+        val ops = upstream.ops
+        return listOf(ops.divide(upstream, ops.addScalar(inputs[0], 1f)))
+    }
+
+    override fun stopGradientBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        // The result is a constant for the backward pass: nothing goes back to the input.
+        return listOf(null)
+    }
+
     override fun erfBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(erf(x))/dx = (2 / √π) · exp(−x²)
         val x = inputs[0]
@@ -1514,6 +1525,8 @@ public class DefaultGradientTape(
             "split" to ::splitBackward,
             "exp" to ::expBackward,
             "expm1" to ::expm1Backward,
+            "log1p" to ::log1pBackward,
+            "stopGradient" to ::stopGradientBackward,
             "erf" to ::erfBackward,
             "sin" to ::sinBackward,
             "cos" to ::cosBackward,

@@ -170,6 +170,8 @@ public class ComputeGraphExecutor(
             "tanh" -> listOf(ops.tanh(inputs[0]))
             "exp" -> listOf(ops.exp(inputs[0]))
             "expm1" -> listOf(ops.expm1(inputs[0]))
+            "log1p" -> listOf(ops.log1p(inputs[0]))
+            "stopGradient" -> listOf(ops.stopGradient(inputs[0]))
             "sqrt" -> listOf(ops.sqrt(inputs[0]))
             "leakyRelu", "leaky_relu" -> {
                 val negativeSlope = (params["negativeSlope"] as? Number)?.toFloat() ?: 0.01f

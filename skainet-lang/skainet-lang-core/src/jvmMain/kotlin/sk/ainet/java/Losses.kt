@@ -72,6 +72,11 @@ public object Losses {
     @JvmOverloads
     public fun mape(epsilon: Float = 1e-7f): Loss = MAPELoss(epsilon)
 
+    /** Knowledge distillation from teacher logits: `T² · KL(softmax(teacher / T) ‖ softmax(student / T))`. */
+    @JvmStatic
+    @JvmOverloads
+    public fun distillation(temperature: Float = 1f, dim: Int = -1): Loss = DistillationLoss(temperature, dim)
+
     /** Poisson negative log-likelihood loss for count data. */
     @JvmStatic
     @JvmOverloads

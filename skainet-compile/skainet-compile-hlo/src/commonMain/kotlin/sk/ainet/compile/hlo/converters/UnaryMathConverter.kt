@@ -46,7 +46,11 @@ public class UnaryMathConverter : StableHloOperationConverter {
         "log10" to "2.302585092994046",
     )
 
-    override val supportedOperations: Set<String> = opMap.keys + logBaseDivisors.keys
+    // The forward of stopGradient is the identity; that it carries no gradient is a property of the
+    // backward pass, which is exported as its own operations. Trace names are matched in lower case.
+    private val identityOperations: Set<String> = setOf("stopgradient")
+
+    override val supportedOperations: Set<String> = opMap.keys + logBaseDivisors.keys + identityOperations + "stopGradient"
 
     override fun convert(
         node: GraphNode,
@@ -54,6 +58,20 @@ public class UnaryMathConverter : StableHloOperationConverter {
         context: ConversionContext
     ): ConversionResult {
         val name = node.operation.name.lowercase()
+        if (name in identityOperations) {
+            if (operands.size != 1) {
+                return ConversionResult.Failure(
+                    "$name operation requires exactly 1 operand, got ${operands.size}",
+                    "Unsupported $name arity for node ${node.id}"
+                )
+            }
+            val type = node.outputs.firstOrNull()?.let { context.getTypeMapper().mapTensorType(it) } ?: "tensor<?xf32>"
+            // A conversion to the same type: a valid identity for static and dynamic shapes.
+            val result = context.nextTempValue()
+            val operation = "$result = stablehlo.convert ${operands[0]} : ($type) -> $type"
+            context.emitOperation(operation)
+            return ConversionResult.Success(outputValueName = result, emittedOperations = listOf(operation))
+        }
         val logDivisor = logBaseDivisors[name]
         val hloOp = opMap[name] ?: if (logDivisor != null) "stablehlo.log" else return ConversionResult.Unsupported(
             node.operation.name,
