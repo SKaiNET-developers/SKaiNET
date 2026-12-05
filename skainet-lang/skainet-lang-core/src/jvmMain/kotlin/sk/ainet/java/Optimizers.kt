@@ -88,6 +88,28 @@ public object Optimizers {
     ): Optimizer = RmsPropOptimizer(lr, alpha, epsilon, momentum, weightDecay)
 
     /**
+     * Creates a LaProp optimizer: Adam with the gradient divided by the root of its second moment
+     * before the momentum is taken (Ziyin, Wang and Ueda, 2020).
+     *
+     * @param lr Learning rate (default: 4e-4)
+     * @param beta1 Decay of the momentum (default: 0.9)
+     * @param beta2 Decay of the running average of squared gradients (default: 0.999)
+     * @param epsilon Numerical stability constant (default: 1e-15)
+     * @param weightDecay Weight decay coefficient (default: 0.0)
+     * @param decoupledWeightDecay Apply the decay to the weights (true, default) or add it to the gradient
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun laprop(
+        lr: Double = 4e-4,
+        beta1: Double = 0.9,
+        beta2: Double = 0.999,
+        epsilon: Double = 1e-15,
+        weightDecay: Double = 0.0,
+        decoupledWeightDecay: Boolean = true
+    ): Optimizer = LaPropOptimizer(lr, beta1, beta2, epsilon, weightDecay, decoupledWeightDecay)
+
+    /**
      * Creates an AdaGrad optimizer.
      *
      * @param lr Learning rate (default: 0.01)

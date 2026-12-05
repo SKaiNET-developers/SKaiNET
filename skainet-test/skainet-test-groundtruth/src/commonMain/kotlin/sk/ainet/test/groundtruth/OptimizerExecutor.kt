@@ -8,6 +8,7 @@ import sk.ainet.lang.nn.optim.adam
 import sk.ainet.lang.nn.optim.adamax
 import sk.ainet.lang.nn.optim.clipGradNorm
 import sk.ainet.lang.nn.optim.clipGradValue
+import sk.ainet.lang.nn.optim.laprop
 import sk.ainet.lang.nn.optim.rmsprop
 import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.topology.ModuleParameter
@@ -244,6 +245,17 @@ public class OptimizerExecutor(private val ctx: ExecutionContext) {
                 rho = p.double("rho") ?: 0.9,
                 epsilon = p.double("eps") ?: 1e-6,
                 weightDecay = p.double("weight_decay") ?: 0.0,
+            )
+        },
+        // Not in torch.optim: Algorithm 1 of the LaProp paper, see TS-009/laprop_reference.py.
+        "laprop" to { p ->
+            laprop(
+                lr = p.lr(),
+                beta1 = p.double("beta1") ?: 0.9,
+                beta2 = p.double("beta2") ?: 0.999,
+                epsilon = p.double("eps") ?: 1e-15,
+                weightDecay = p.double("weight_decay") ?: 0.0,
+                decoupledWeightDecay = p.flag("decoupled_weight_decay") ?: true,
             )
         },
         "adamax" to { p ->

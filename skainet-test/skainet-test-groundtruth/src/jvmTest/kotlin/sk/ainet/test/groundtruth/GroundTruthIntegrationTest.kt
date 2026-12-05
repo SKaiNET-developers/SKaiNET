@@ -166,7 +166,7 @@ class GroundTruthIntegrationTest {
 
         // Every optimizer of the library has at least one case.
         assertEquals(
-            setOf("sgd", "adam", "adamw", "rmsprop", "adagrad", "adadelta", "adamax"),
+            setOf("sgd", "adam", "adamw", "rmsprop", "adagrad", "adadelta", "adamax", "laprop"),
             results.map { it.case.optimizerName }.toSet(),
             "optimizers with a case",
         )

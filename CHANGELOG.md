@@ -74,6 +74,13 @@
 
 ### Added
 
+- **LaProp optimizer.** `LaPropOptimizer` and the factory `laprop()` in `sk.ainet.lang.nn.optim`, and
+  `Optimizers.laprop()` for Java: Adam with the gradient divided by the root of its second moment before the
+  momentum is taken (Ziyin, Wang and Ueda 2020, https://arxiv.org/abs/2002.04839, Algorithm 1). The defaults are
+  those of the paper (`lr = 4e-4`, `beta1 = 0.9`, `beta2 = 0.999`, `epsilon = 1e-15`). Weight decay is decoupled
+  by default; `decoupledWeightDecay = false` adds it to the gradient. `torch.optim` has no LaProp, so the
+  ground-truth suite `TS-009` holds it to the algorithm of the paper, which the suite checks against the form of
+  the authors' code.
 - **`DistillationLoss`: knowledge distillation from teacher logits (#1646).** `forward(studentLogits,
   teacherLogits)` gives `T² · KL(softmax(teacher / T) ‖ softmax(student / T))`, with the gradient `T · (q - p)`
   computed from the difference of the logits. It is exactly zero when student and teacher are equal, where the
