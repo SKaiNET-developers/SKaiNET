@@ -88,6 +88,19 @@ class ElementwiseCoverageConverterTest {
     }
 
     @Test
+    fun stopGradient_is_an_identity_and_log1p_is_log_plus_one() {
+        // The forward of stopGradient is the identity; a conversion to the same type is a valid
+        // identity for static and dynamic shapes.
+        val stop = convert("stopGradient", emptyMap())
+        assertTrue(stop.contains("stablehlo.convert %arg0 : (tensor<2x3xf32>) -> tensor<2x3xf32>"), stop)
+        assertClean(stop)
+
+        val log1p = convert("log1p", emptyMap())
+        assertTrue(log1p.contains("stablehlo.log_plus_one %arg0 : tensor<2x3xf32>"), log1p)
+        assertClean(log1p)
+    }
+
+    @Test
     fun logSoftmax_node_uses_the_log_path_of_softmax() {
         // A traced logSoftmax node has `dim` only: no `log = true`.
         val content = convert("logSoftmax", mapOf("dim" to -1))

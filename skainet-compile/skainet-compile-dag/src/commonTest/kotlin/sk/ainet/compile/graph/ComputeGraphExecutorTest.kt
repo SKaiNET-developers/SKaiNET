@@ -266,6 +266,8 @@ private class TestTensorOps : TensorOps {
     override fun <T : DType, V> indexSelect(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> = input
     override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> expm1(tensor: Tensor<T, V>): Tensor<T, V> = tensor
+    override fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V> = tensor
+    override fun <T : DType, V> stopGradient(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> sin(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> cos(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> convTranspose1d(input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?, stride: Int, padding: Int, outputPadding: Int, dilation: Int, groups: Int): Tensor<T, V> = input

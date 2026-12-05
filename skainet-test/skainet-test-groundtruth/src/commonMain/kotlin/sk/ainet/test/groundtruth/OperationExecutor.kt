@@ -9,6 +9,7 @@ import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.hardSigmoid
 import sk.ainet.lang.tensor.hardSwish
 import sk.ainet.lang.nn.loss.CrossEntropyLoss
+import sk.ainet.lang.nn.loss.DistillationLoss
 import sk.ainet.lang.nn.loss.Loss
 import sk.ainet.lang.nn.loss.MAPELoss
 import sk.ainet.lang.nn.loss.MSLELoss
@@ -137,6 +138,8 @@ public class OperationExecutor(
             // Losses: input_0 holds the predictions, input_1 the targets
             "msle_loss" -> executeLoss(MSLELoss(), inputs, params)
             "mape_loss" -> executeLoss(MAPELoss(), inputs, params)
+            // Distillation: input_0 holds the student logits, input_1 the teacher logits
+            "distillation" -> executeLoss(DistillationLoss(params.temperature ?: 1f), inputs, params)
             // Cross-entropy: input_1 holds the class index of each sample
             "cross_entropy" -> executeCrossEntropy(inputs, params)
 

@@ -1,11 +1,12 @@
-= Softmax collapse: softmax and cross-entropy when one logit dominates
+= Softmax collapse and cancellation: softmax and cross-entropy at their numerical limits
 :description: Why the usual formulas for log-softmax, softmax and cross-entropy lose the gradient of a dominating logit in floating point, the three places where SKaiNET avoids it, and how the behaviour is checked against a float64 reference.
 
 Barron, Gnanapragasam and Tschannen (2026) <<barron2026>> showed that the standard way of
 computing softmax, log-softmax and cross-entropy has a numerical defect in the gradient, which
 they call _softmax collapse_. SKaiNET had it until issue
 https://github.com/SKaiNET-developers/SKaiNET/issues/1646[#1646]. This page states the defect,
-what SKaiNET does about it, and how that is checked.
+what SKaiNET does about it, and how that is checked. A second defect of the same paper, for
+distillation, is covered at the end.
 
 == The defect
 
@@ -148,16 +149,81 @@ two gradients, and `NativeFusedKernelsTest` the native kernel. The exported Stab
 `logSoftmax` was compiled and run with IREE on a row with a margin of 17 and a row with two equal
 largest logits; it agrees with the exact values to a relative error of `2e-8`.
 
+== The second defect: softmax cancellation
+
+<<barron2026>> describe a second defect, for targets that are probabilities, as in knowledge
+distillation. With stem:[p = \operatorname{softmax}(z_T)] from a teacher and
+stem:[q = \operatorname{softmax}(z_S)] from a student, the gradient of the cross-entropy is
+stem:[q - p]. When the student is close to the teacher, that is the difference of two nearly equal
+numbers: the result is the rounding error of the two, and it is not zero when the logits are equal.
+
+A loss that receives stem:[p] cannot avoid this. Given stem:[p] as float32 numbers, stem:[q - p] is
+only known to the rounding of stem:[p], and `CrossEntropyLoss` with probabilities as targets is
+within about one rounding step of it. The information that is missing is the teacher's logits.
+
+`DistillationLoss` therefore takes both sets of logits. With a temperature stem:[T],
+stem:[p = \operatorname{softmax}(z_T / T)], stem:[q = \operatorname{softmax}(z_S / T)] and
+stem:[\delta = (z_S - z_T) / T], it uses the forms of <<barron2026>>:
+
+[stem]
+++++
+d_k = \delta_k - \sum_i p_i \delta_i, \qquad
+\operatorname{KL}(p \,\|\, q) = \operatorname{log1p}\Bigl(\sum_i p_i \operatorname{expm1}(d_i)\Bigr), \qquad
+s_k = d_k - \operatorname{KL} = \log\frac{q_k}{p_k}
+++++
+
+[stem]
+++++
+u_k = p_k \operatorname{expm1}(s_k), \qquad q_k - p_k = u_k - q_k \sum_i u_i
+++++
+
+Every quantity is computed from stem:[\delta], which is small where the result is small. For
+stem:[\delta = 0] every step is exactly 0. Where stem:[|s_k| \ge 1] the plain difference
+stem:[q_k - p_k] is accurate and is used. The last step makes the gradient sum to zero.
+
+The value of the loss is stem:[T^2 \operatorname{KL}(p \,\|\, q)] and its gradient with respect to
+the student logits is stem:[T (q - p)]; the factor stem:[T^2] is the convention of <<hinton2015>>.
+
+The tape cannot derive this gradient: differentiating the forms above brings the cancellation
+back. The loss sets it with `stopGradient`, as stem:[\operatorname{sg}(v) + (\ell - \operatorname{sg}(\ell))]
+with stem:[\ell = \sum_k \operatorname{sg}(g_k)\, z_{S,k}]: the bracket is exactly 0, and its gradient is
+stem:[g]. `stopGradient` and `log1p` are tensor operations of their own, so the loss runs on every
+backend and exports with a traced graph.
+
+The worked example of <<barron2026>>, stem:[z_T = (2, 1, 0)] and
+stem:[z_S = z_T + (-10^{-7}, 10^{-7}, 0)], in FP32:
+
+[cols="3,4",options="header"]
+|===
+| | Gradient
+| `CrossEntropyLoss` with stem:[p] as target | `[-5.465e-8, 4.653e-8, 8.121e-9]`
+| `DistillationLoss` | `[-4.596e-8, 4.144e-8, 4.513e-9]`
+| Reference (50-digit arithmetic) | `[-4.596e-8, 4.144e-8, 4.513e-9]`
+|===
+
+With equal logits the first row is `[-1.487e-8, 9.43e-9, 5.44e-9]` and `DistillationLoss` gives
+exactly `[0, 0, 0]`.
+
+Suite `TS-022` holds 14 cases: the worked example, equal logits, a student within `1e-6` to
+`1e-2` of the teacher, a confident teacher, temperatures 1, 2 and 4, each reduction, and a student
+far from the teacher. Its reference is the form above in float64, asserted against 50-digit
+arithmetic. A gradient is compared with a relative tolerance of `1e-4` plus `1e-6` of the largest
+entry of that case, so a case with equal logits demands exactly zero. `DistillationLossTest` holds
+the properties on every target. The two operations were compiled and run with IREE in FP32, FP16
+and BF16; the loss as a whole was not.
+
+The value of the loss for a student within about `1e-4` of the teacher is below `1e-9` and is
+rounding noise around zero (never negative). The gradient is not affected.
+
 == Limits
 
 * Margins above about 88 in FP32: stem:[e^{-m}] leaves the float range, and the gradient at the
   target is 0 because no float is closer to its value.
-* Cross-entropy with probabilities as targets (distillation) has a second defect, which
-  <<barron2026>> call _softmax cancellation_: the gradient stem:[q - p] is the difference of two
-  nearly equal numbers and is not zero when the two sets of logits are equal. It is not addressed
-  yet; issue https://github.com/SKaiNET-developers/SKaiNET/issues/1646[#1646] tracks it.
+* `CrossEntropyLoss` with probabilities as targets is unchanged. Use `DistillationLoss` when the
+  targets come from the logits of another model.
 
 [bibliography]
 == References
 
-* [[[barron2026]]] Barron, J. T., Gnanapragasam, D., Tschannen, M. (2026). _A Fix for Softmax and Cross-Entropy_. https://arxiv.org/abs/2610.31642[arXiv:2610.31642] — the defect, the margins per float type, the `log1p` form of log-softmax, and the worked example used above.
+* [[[barron2026]]] Barron, J. T., Gnanapragasam, D., Tschannen, M. (2026). _A Fix for Softmax and Cross-Entropy_. https://arxiv.org/abs/2610.31642[arXiv:2610.31642] — the defect, the margins per float type, the `log1p` form of log-softmax, the forms for distillation from logits, and the two worked examples used above.
+* [[[hinton2015]]] Hinton, G., Vinyals, O., Dean, J. (2015). _Distilling the Knowledge in a Neural Network_. https://arxiv.org/abs/1503.02531[arXiv:1503.02531] — distillation with a temperature, and the factor stem:[T^2].

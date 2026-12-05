@@ -4164,6 +4164,25 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, tensor.dtype, tensor)
     }
 
+    @TensorOp()
+    override fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V> {
+        floatUnaryFast(tensor) { x -> kotlin.math.ln1p(x.toDouble()).toFloat() }?.let { return it }
+        val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->
+            val x = tensor.data.get(*idx) as Float
+            @Suppress("UNCHECKED_CAST")
+            kotlin.math.ln1p(x.toDouble()).toFloat() as V
+        }
+        return newTensor(outData, tensor.dtype, tensor)
+    }
+
+    /** The same values in a new tensor; the backward pass gives it no gradient. */
+    @TensorOp()
+    override fun <T : DType, V> stopGradient(tensor: Tensor<T, V>): Tensor<T, V> {
+        floatUnaryFast(tensor) { x -> x }?.let { return it }
+        val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx -> tensor.data.get(*idx) }
+        return newTensor(outData, tensor.dtype, tensor)
+    }
+
     override fun <T : DType, V> sin(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.sin(x) }?.let { return it }
         val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->

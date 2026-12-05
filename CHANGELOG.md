@@ -74,6 +74,17 @@
 
 ### Added
 
+- **`DistillationLoss`: knowledge distillation from teacher logits (#1646).** `forward(studentLogits,
+  teacherLogits)` gives `T² · KL(softmax(teacher / T) ‖ softmax(student / T))`, with the gradient `T · (q - p)`
+  computed from the difference of the logits. It is exactly zero when student and teacher are equal, where the
+  difference of two probabilities is rounding noise (softmax cancellation: Barron et al. 2026,
+  https://arxiv.org/abs/2610.31642). `Losses.distillation()` for Java. Held to a float64 reference by the
+  ground-truth suite `TS-022`. `CrossEntropyLoss` with probabilities as targets is unchanged.
+- **Two tensor operations: `log1p` and `stopGradient`.** `log1p(x)` is `log(1 + x)` for an argument far below 1.
+  `stopGradient(x)` has the value of `x` and no gradient, which is how a loss sets a gradient of its own. Both are
+  on `TensorOps` (an implementation of that interface outside this repository has to add them), with a backward
+  rule, the tensor extensions `log1p()` and `stopGradient()`, and a StableHLO export (`stablehlo.log_plus_one`;
+  an identity).
 - **Two regression metrics: `MeanAbsoluteError` and `MeanSquaredError`** in `sk.ainet.lang.nn.metrics`, with the
   factories `meanAbsoluteError()` and `meanSquaredError()`. They accumulate over batches like the classification
   metrics, so `evaluate` and `run.epochs` report them. Held to scikit-learn by the ground-truth suite `TS-008`,

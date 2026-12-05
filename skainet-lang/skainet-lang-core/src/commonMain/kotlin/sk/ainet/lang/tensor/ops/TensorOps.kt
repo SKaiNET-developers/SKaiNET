@@ -410,6 +410,22 @@ public interface TensorOps {
     @ActivationDsl
     public fun <T : DType, V> expm1(tensor: Tensor<T, V>): Tensor<T, V>
 
+    /** Element-wise log(1 + x), numerically stable for small x: the inverse of [expm1]. */
+    @Diff
+    @ActivationDsl
+    public fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V>
+
+    /**
+     * The value of [tensor], treated as a constant by the backward pass: no gradient reaches
+     * [tensor] through the result. The forward value is unchanged.
+     *
+     * It is the building block of a custom gradient. A function whose value is `v` and whose
+     * gradient with respect to `x` should be `g` is written as
+     * `stopGradient(v - sum(g * x)) + sum(stopGradient(g) * x)`.
+     */
+    @Diff
+    public fun <T : DType, V> stopGradient(tensor: Tensor<T, V>): Tensor<T, V>
+
     /** Element-wise Gauss error function `erf(x) = 2/√π · ∫₀ˣ e^(−t²) dt`, odd, saturating at ±1. */
     @Diff
     @ActivationDsl

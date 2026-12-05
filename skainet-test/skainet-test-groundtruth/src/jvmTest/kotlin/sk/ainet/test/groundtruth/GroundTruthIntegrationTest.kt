@@ -356,6 +356,43 @@ class GroundTruthIntegrationTest {
         assertTrue(results.any { it.testCase.sourcePath.orEmpty().contains("paper") }, "the worked example of the paper")
     }
 
+    // =========================================================================
+    // TS-022: Distillation from teacher logits (softmax cancellation, #1646)
+    // =========================================================================
+
+    @Test
+    fun `TS-022 - validate distillation and its gradient against the float64 reference`() {
+        assumeTestSuiteAvailable("TS-022")
+        val testCases = GroundTruthLoader.loadTestSuite(GroundTruthConfig.resultsDir, "TS-022")
+        assertTrue(testCases.isNotEmpty(), "TS-022 holds no fixtures")
+        val validator = GroundTruthValidator(gradientContext())
+
+        val results = testCases.map { testCase ->
+            // The tolerance of the suite: relative 1e-4, and an absolute part of 1e-6 of the largest
+            // entry of the expected gradient. Where student and teacher are equal that largest entry
+            // is 0, so the gradient has to be exactly 0. The value of a divergence near 0 is
+            // rounding noise below 1e-6.
+            val expected = requireNotNull(testCase.expectedGradients?.get("input_0")) { "${testCase.sourcePath}: no gradient" }
+            val largest = expected.data.maxOf { kotlin.math.abs(it) }
+            validator.validate(
+                testCase,
+                tolerance = 1e-6f,
+                rtol = 1e-4f,
+                validateGradients = true,
+                gradientTolerance = 1e-6f * largest,
+            )
+        }
+        println(GroundTruthValidator.summaryReport(results))
+        val failed = results.filter { !it.success }
+        assertTrue(failed.isEmpty(), "Failed tests:\n${failed.joinToString("\n") { it.toReport() }}")
+
+        assertEquals(setOf("distillation"), results.map { it.testCase.operationName }.toSet())
+        assertEquals(setOf(1f, 2f, 4f), results.mapNotNull { it.params.temperature }.toSet(), "temperatures")
+        assertEquals(setOf("mean", "sum", "none"), results.mapNotNull { it.params.reduction }.toSet(), "reductions")
+        val exactlyZero = results.filter { r -> r.testCase.expectedGradients!!.getValue("input_0").data.all { it == 0f } }
+        assertTrue(exactlyZero.isNotEmpty(), "a case with equal logits, whose gradient is exactly zero")
+    }
+
     /** Validates every case of an operation suite and fails on the first that does not match. */
     private fun validateOperationSuite(
         testSuite: String,

@@ -58,6 +58,8 @@ class ElementwiseCoverageIreeDumpTest {
         return listOf(
             one("elu", signed) { ops, x -> ops.elu(x, alpha = 0.5f) },
             one("leakyRelu", signed) { ops, x -> ops.leakyRelu(x, negativeSlope = 0.25f) },
+            one("log1p", positive) { ops, x -> ops.log1p(x) },
+            one("stopGradient", signed) { ops, x -> ops.stopGradient(x) },
             one("logSoftmax", signed) { ops, x -> ops.logSoftmax(x, dim = 1) },
             one("logSoftmax_dim0", signed) { ops, x -> ops.logSoftmax(x, dim = 0) },
             one("log2", positive) { ops, x -> ops.log2(x) },
