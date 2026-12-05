@@ -14,6 +14,7 @@ import sk.ainet.lang.nn.optim.adadelta
 import sk.ainet.lang.nn.optim.adagrad
 import sk.ainet.lang.nn.optim.adam
 import sk.ainet.lang.nn.optim.adamax
+import sk.ainet.lang.nn.optim.laprop
 import sk.ainet.lang.nn.optim.rmsprop
 import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.tensor.Shape
@@ -44,6 +45,7 @@ object OptimizerChoice {
         "adagrad" to { adagrad(lr = 0.1) },
         "adadelta" to { adadelta() },          // no learning rate to tune
         "adamax" to { adamax(lr = 0.01) },
+        "laprop" to { laprop(lr = 0.01) },
     )
     // end::choices[]
 

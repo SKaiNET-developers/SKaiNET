@@ -243,7 +243,8 @@ An optimizer case gives the gradients, so it tests the update rule alone: no mod
 no autograd take part. `op.*` holds the arguments of the `torch.optim` constructor; an argument
 the fixture does not write has PyTorch's default, which `OptimizerExecutor` states itself. Both
 executors fail a case that names something they do not know (a metric, an optimizer or an
-`op.*` key).
+`op.*` key). `optimizer.laprop` is the one optimizer without a counterpart in `torch.optim`: its
+reference is Algorithm 1 of the LaProp paper, written in the suite (`TS-009/laprop_reference.py`).
 
 `MetricExecutorTest` and `OptimizerExecutorTest` build cases by hand and need neither Docker nor
 generated fixtures.

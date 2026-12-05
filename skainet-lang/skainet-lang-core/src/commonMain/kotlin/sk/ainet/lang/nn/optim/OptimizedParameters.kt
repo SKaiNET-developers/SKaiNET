@@ -37,10 +37,19 @@ internal class OptimizedParameters<S>(private val newState: () -> S) {
      * value, its gradient (with `weightDecay × value` added when the parameter takes weight decay)
      * and its state, and returns the new value.
      */
-    @Suppress("UNCHECKED_CAST")
     inline fun update(
         weightDecay: Double,
         rule: (ops: TensorOps, value: AnyTensor, grad: AnyTensor, state: S) -> AnyTensor,
+    ): Unit = updateEach(weightDecay) { ops, value, grad, state, _ -> rule(ops, value, grad, state) }
+
+    /**
+     * [update] for a rule that applies a weight decay of its own, for example a decoupled one:
+     * [rule] also gets whether the parameter takes weight decay.
+     */
+    @Suppress("UNCHECKED_CAST")
+    inline fun updateEach(
+        weightDecay: Double,
+        rule: (ops: TensorOps, value: AnyTensor, grad: AnyTensor, state: S, takesWeightDecay: Boolean) -> AnyTensor,
     ) {
         for (e in entries) {
             val p = e.param
@@ -54,7 +63,7 @@ internal class OptimizedParameters<S>(private val newState: () -> S) {
             } else {
                 rawGrad
             }
-            (p as ModuleParameter<DType, Any?>).value = rule(ops, value, grad, e.state)
+            (p as ModuleParameter<DType, Any?>).value = rule(ops, value, grad, e.state, e.applyWeightDecay)
         }
     }
 }

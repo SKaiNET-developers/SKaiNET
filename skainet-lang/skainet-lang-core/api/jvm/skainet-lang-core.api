@@ -705,6 +705,14 @@ public final class sk/ainet/java/Optimizers {
 	public static final fun adamw (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun adamw (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static synthetic fun adamw$default (DDDDDILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun laprop ()Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun laprop (D)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun laprop (DD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun laprop (DDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun laprop (DDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun laprop (DDDDD)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static final fun laprop (DDDDDZ)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun laprop$default (DDDDDZILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun rmsprop ()Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun rmsprop (D)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun rmsprop (DD)Lsk/ainet/lang/nn/optim/Optimizer;
@@ -4363,6 +4371,29 @@ public final class sk/ainet/lang/nn/optim/AdamaxOptimizer : sk/ainet/lang/nn/opt
 public final class sk/ainet/lang/nn/optim/GradientClippingKt {
 	public static final fun clipGradNorm (Lsk/ainet/lang/nn/optim/Optimizer;D)Lsk/ainet/lang/nn/optim/Optimizer;
 	public static final fun clipGradValue (Lsk/ainet/lang/nn/optim/Optimizer;D)Lsk/ainet/lang/nn/optim/Optimizer;
+}
+
+public final class sk/ainet/lang/nn/optim/LaPropKt {
+	public static final fun laprop (DDDDDZ)Lsk/ainet/lang/nn/optim/Optimizer;
+	public static synthetic fun laprop$default (DDDDDZILjava/lang/Object;)Lsk/ainet/lang/nn/optim/Optimizer;
+}
+
+public final class sk/ainet/lang/nn/optim/LaPropOptimizer : sk/ainet/lang/nn/optim/Optimizer {
+	public fun <init> ()V
+	public fun <init> (D)V
+	public fun <init> (DD)V
+	public fun <init> (DDD)V
+	public fun <init> (DDDD)V
+	public fun <init> (DDDDD)V
+	public fun <init> (DDDDDZ)V
+	public synthetic fun <init> (DDDDDZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/ModuleParameter;Z)V
+	public fun addParameter (Lsk/ainet/lang/nn/topology/Parameter;Z)V
+	public final fun getLr ()D
+	public final fun reset ()V
+	public final fun setLr (D)V
+	public fun step ()V
+	public fun zeroGrad ()V
 }
 
 public abstract interface class sk/ainet/lang/nn/optim/LrSchedule {

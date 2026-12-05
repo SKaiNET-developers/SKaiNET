@@ -1,7 +1,7 @@
 = Choose an optimizer
-:description: The six optimizers of sk.ainet.lang.nn.optim — SGD, Adam, RMSProp, AdaGrad, AdaDelta and Adamax — what each one does to a gradient, and when to pick it.
+:description: The seven optimizers of sk.ainet.lang.nn.optim — SGD, Adam, RMSProp, AdaGrad, AdaDelta, Adamax and LaProp — what each one does to a gradient, and when to pick it.
 
-An optimizer turns the gradients of a training step into new parameter values. All six in
+An optimizer turns the gradients of a training step into new parameter values. All seven in
 `sk.ainet.lang.nn.optim` implement `Optimizer`, so they are interchangeable in the `training { }`
 DSL and in the Java `TrainingLoop`.
 
@@ -35,6 +35,10 @@ The snippets on this page are compiled and executed in CI from `skainet-docs-sam
 | `adamax(lr, beta1, beta2, epsilon, weightDecay)`
 | Adam with the running maximum of the gradient's magnitude in place of the average of squares.
 | Adam is unstable because single large gradients dominate its second moment.
+
+| `laprop(lr, beta1, beta2, epsilon, weightDecay, decoupledWeightDecay)`
+| Divides the gradient by the root of a running average of its square first, and takes the running average of the result. Adam does the two in the other order.
+| Adam diverges or stalls for the `beta1` and `beta2` you want, or a recipe was published with LaProp. Weight decay is decoupled by default, as in `adamw`.
 |===
 
 == Use one
@@ -105,3 +109,6 @@ include::example$kotlin/sk/ainet/docs/samples/OptimizerChoice.kt[tag=schedule]
 * https://arxiv.org/abs/1212.5701[Zeiler, _ADADELTA: An Adaptive Learning Rate Method_, 2012].
 * https://arxiv.org/abs/1412.6980[Kingma and Ba, _Adam: A Method for Stochastic Optimization_, 2014],
   section 7 (Adamax).
+* https://arxiv.org/abs/2002.04839[Ziyin, Wang and Ueda, _LaProp: Separating Momentum and Adaptivity in
+  Adam_, 2020] (LaProp). `LaPropOptimizer` is Algorithm 1 of the paper; its KDoc says where that
+  differs from the authors' code.
