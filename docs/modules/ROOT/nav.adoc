@@ -20,6 +20,7 @@
 ** xref:how-to/normalization-layers.adoc[Choose a normalization layer]
 ** xref:how-to/choose-an-activation.adoc[Choose an activation]
 ** xref:how-to/pooling-layers.adoc[Choose a pooling layer]
+** xref:how-to/pad-and-crop.adoc[Pad and crop a feature map]
 ** xref:how-to/choose-an-optimizer.adoc[Choose an optimizer]
 ** xref:how-to/train-and-stop.adoc[Train a model and decide when to stop]
 ** xref:how-to/io-readers.adoc[Load models (GGUF, SafeTensors, ONNX)]

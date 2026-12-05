@@ -39,7 +39,7 @@ public object ToleranceConfig {
             operationName in listOf("sigmoid", "gelu", "silu", "softmax", "logSoftmax",
                 "softplus", "mish", "selu") -> RELAXED
             operationName in listOf("msle_loss", "mape_loss") -> STANDARD
-            operationName in listOf("global_max_pool2d", "max_pool1d") -> STRICT
+            operationName in listOf("global_max_pool2d", "max_pool1d", "zero_pad2d", "crop2d") -> STRICT
             operationName in listOf("global_avg_pool2d", "avg_pool1d") -> STANDARD
             operationName in listOf("sum", "mean", "variance") -> STANDARD
             operationName.contains("grad") -> GRADIENT

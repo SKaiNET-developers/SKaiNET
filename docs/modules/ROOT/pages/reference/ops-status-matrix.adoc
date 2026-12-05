@@ -104,6 +104,7 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 | `Conv1d` | `sk.ainet.lang.nn` | ✅ | —
 | `Conv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Conv3d` | `sk.ainet.lang.nn` | ✅ | —
+| `Cropping2d` | `sk.ainet.lang.nn` | ✅ | —
 | `DepthwiseSeparableConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `DilatedConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Flatten` | `sk.ainet.lang.nn` | ✅ | —
@@ -121,6 +122,7 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 | `TransposedConv1d` | `sk.ainet.lang.nn` | ✅ | —
 | `TransposedConv2d` | `sk.ainet.lang.nn` | ✅ | —
 | `Upsample2d` | `sk.ainet.lang.nn` | ✅ | —
+| `ZeroPadding2d` | `sk.ainet.lang.nn` | ✅ | —
 | `ActivationsWrapperModule` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `ELU` | `sk.ainet.lang.nn.activations` | ✅ | —
 | `GELU` | `sk.ainet.lang.nn.activations` | ✅ | —
@@ -144,7 +146,7 @@ Every concrete `sk.ainet.lang.nn` `Module` subclass. ❌ means the layer's `forw
 | `LayerNormalization` | `sk.ainet.lang.nn.normalization` | ✅ | —
 | `MLP` | `sk.ainet.lang.nn.topology` | ✅ | —
 
-| *Done* | | *44 / 44* |
+| *Done* | | *46 / 46* |
 |===
 
 == Metrics
