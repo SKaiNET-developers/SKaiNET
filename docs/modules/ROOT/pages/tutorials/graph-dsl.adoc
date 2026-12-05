@@ -96,3 +96,23 @@ val program = dag {
     output(c2, head) // Multi-scale outputs
 }
 ----
+
+
+=== Merging branches
+
+Two branches are merged with operations; there is no merge layer.
+
+[cols="1,3",options="header"]
+|===
+| Merge | Expression
+
+| Add | `add(a, b)`
+| Concatenate along the channels | `concat(listOf(a, b), dim = 1)`
+| Average | `divScalar(add(a, b), 2f)`
+| Element-wise maximum | `divScalar(add(add(a, b), abs(subtract(a, b))), 2f)`
+| Element-wise minimum | `divScalar(subtract(add(a, b), abs(subtract(a, b))), 2f)`
+|===
+
+Maximum and minimum are compositions, `(a + b ± |a − b|) / 2`, because `TensorOps` has no
+element-wise maximum of two tensors. The result is the larger (or smaller) value up to rounding
+of the sum, and it overflows where `a + b` does.

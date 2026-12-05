@@ -14,6 +14,7 @@ import sk.ainet.lang.nn.loss.MAPELoss
 import sk.ainet.lang.nn.loss.MSLELoss
 import sk.ainet.lang.nn.loss.Reduction
 import sk.ainet.lang.tensor.avgPool1d
+import sk.ainet.lang.tensor.crop2d
 import sk.ainet.lang.tensor.globalAvgPool2d
 import sk.ainet.lang.tensor.globalMaxPool2d
 import sk.ainet.lang.tensor.maxPool1d
@@ -121,6 +122,16 @@ public class OperationExecutor(
             // Normalization
             "group_norm", "groupnorm" -> {
                 executeGroupNorm(inputs, params)
+            }
+
+            // Padding and cropping of a feature map: [left, right, top, bottom]
+            "zero_pad2d" -> {
+                val (left, right, top, bottom) = fourSides(params.pad, "zero_pad2d", "op.pad")
+                ops.pad2d(getSingleInput(inputs), left, right, top, bottom)
+            }
+            "crop2d" -> {
+                val (left, right, top, bottom) = fourSides(params.crop, "crop2d", "op.crop")
+                getSingleInput(inputs).crop2d(left, right, top, bottom)
             }
 
             // Losses: input_0 holds the predictions, input_1 the targets
@@ -322,6 +333,11 @@ public class OperationExecutor(
             dilation = params.dilation ?: (1 to 1),
             groups = params.groups ?: 1
         )
+    }
+
+    private fun fourSides(values: List<Int>?, operation: String, key: String): List<Int> {
+        require(values != null && values.size == 4) { "$operation needs $key = [left, right, top, bottom], found $values" }
+        return values
     }
 
     /** A loss case: `op.reduction` is required, and a loss needs an execution context. */

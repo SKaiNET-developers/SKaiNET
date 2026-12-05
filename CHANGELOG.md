@@ -90,6 +90,12 @@
 - **Gradient clipping: `optimizer.clipGradNorm(maxNorm)` and `optimizer.clipGradValue(limit)`**, optimizers that
   wrap another one and clip the gradients before its step, by the rules of `torch.nn.utils`. The ground-truth
   suite `TS-009` holds both.
+- **Zero padding and cropping of a feature map.** `ZeroPadding2d` and `Cropping2d` in `sk.ainet.lang.nn`, the
+  function `crop2d(left, right, top, bottom)` on a tensor beside the existing `pad2d`, and the DSL entries
+  `zeroPadding2d` and `cropping2d`, each also with one amount for every side. Cropping is two `narrow`
+  operations. Values and gradients are held to PyTorch by the ground-truth suite `TS-017`. `NeuralNetworkDsl`
+  gains two methods. The graph DSL tutorial now shows how two branches are merged with operations (add,
+  concatenate, average, maximum, minimum).
 - **Two regression losses: MSLE and MAPE.** `MSLELoss` (mean squared logarithmic error) and
   `MAPELoss` (mean absolute percentage error, in percent) in `sk.ainet.lang.nn.loss`, with `Losses.msle()` and
   `Losses.mape()` for Java. Both are composed from tensor operations, so the gradient tape records them. They
