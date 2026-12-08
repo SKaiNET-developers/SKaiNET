@@ -1,0 +1,65 @@
+= Share an index file with Rust turbovec
+:description: Build a vector index in Kotlin and search it from Rust, or the other way round: skainet-index-turbovec reads and writes the file format of the Rust library turbovec, version 8.
+
+`skainet-index-turbovec` is a port of the Rust library
+https://github.com/RyanCodrai/turbovec[turbovec], version 1.1.2, and uses its file format. An
+index built by one library is loaded by the other. Typical uses:
+
+* Build the index in a Kotlin application or a Gradle build, serve it from a Rust service.
+* Build it with Rust on a server, where encoding is two to three times faster on one thread and uses all cores, and ship the file
+  to an Android or browser application that searches it with this module.
+
+== Kotlin writes, Rust reads
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/VectorIndexFiles.kt[tag=write]
+----
+
+[source,rust]
+----
+use turbovec::IdMapIndex;
+
+let index = IdMapIndex::load("documents.tv")?;
+let found = index.try_search(&query, 10)?;   // found.ids, found.scores
+----
+
+Use the same class on both sides: a file written by `IdMapIndex` is loaded by `IdMapIndex`,
+one written by `TurboQuantIndex` by `TurboQuantIndex`. The other combination is refused.
+
+== Rust writes, Kotlin reads
+
+[source,rust]
+----
+use turbovec::IdMapIndex;
+
+let mut index = IdMapIndex::new(768, 4)?;
+index.add_with_ids(&vectors, &ids)?;
+index.write("documents.tv")?;
+----
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/VectorIndexFiles.kt[tag=read]
+----
+
+Files that the Rust library updated in place with `sync` load as well. This module itself
+writes whole snapshots only.
+
+== What to expect
+
+[cols="1,3",options="header"]
+|===
+| Aspect | Behaviour
+| Stored codes | Bit-identical. For the same input vectors, both libraries write the same bytes.
+| Search results | The same vectors in the same order in the tests of this module. Scores agree to about five digits, not to the last bit: the Rust library rounds differently on different CPUs.
+| Ids | Rust ids are unsigned 64-bit, Kotlin ids are `Long`. An id above `Long.MAX_VALUE` appears as a negative number in Kotlin. No id is lost.
+| Large 2-bit and 4-bit indexes | From 32768 vectors on, on CPUs with AVX-512 VNNI or ARM dot-product, the Rust library writes a second arrangement of the codes. This module reads it and never writes it, so the two libraries can write different bytes for the same index. Each loads the other's file.
+| Versions | Format version 8 only. Files of earlier turbovec versions are refused with `IndexFormatException`; convert them with the Rust library first.
+|===
+
+One difference in the scores is larger than rounding. On CPUs with AVX-512 VNNI or ARM
+dot-product, the Rust library scores 4-bit indexes with a different quantization of the query.
+There its scores, and sometimes the order of close results, differ from this module's.
+
+Details of the format: xref:reference/vector-index.adoc#file-format[file format].

@@ -1,0 +1,119 @@
+= Vector search: getting started
+:description: Store a thousand embedding vectors in 4 bits per coordinate with TurboQuantIndex, find the nearest ones to a query, give them your own ids, and save the index as bytes.
+
+You will store a thousand embedding vectors in a compressed index, ask it which stored vectors
+are closest to a query, attach your own document ids, and save the index and load it again.
+
+A _vector index_ answers one question: of the vectors I stored, which are most similar to this
+one? It is the search step of retrieval-augmented generation, semantic search and
+deduplication. `TurboQuantIndex` keeps each coordinate in 2, 3 or 4 bits instead of 32. A saved
+index is up to 8 to 16 times smaller than the float vectors, a loaded one 4 to 8 times, and a
+search still compares the query with every stored vector.
+
+Every snippet below is compiled and run in CI from `skainet-docs-samples`
+(`VectorIndexSample.kt`), and the results stated on this page are asserted by its test.
+
+== Prerequisites
+
+* The module `sk.ainet.core:skainet-index-turbovec`. It brings `skainet-lang-core` with it and
+  needs no backend.
++
+[source,kotlin]
+----
+dependencies {
+    implementation(platform("sk.ainet:skainet-bom:<version>"))
+    implementation("sk.ainet.core:skainet-index-turbovec")
+}
+----
+* Any SKaiNET target: JVM, Android, Kotlin/Native, JS or Wasm. The code on this page is common
+  Kotlin.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=imports]
+----
+
+== Step 1: get some vectors
+
+In an application the vectors come from an embedding model. This page uses random ones, so it
+needs no model. All vectors have length 1: the index scores by inner product, and for vectors
+of length 1 the inner product is the cosine similarity.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=data]
+----
+
+Vectors travel as one `FloatArray`, row after row: `COUNT * DIM` values for `COUNT` vectors.
+
+== Step 2: build the index
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=build]
+----
+
+The two constructor arguments fix the shape of the index:
+
+* `dim` is the number of coordinates of a vector. It must be a multiple of 8.
+* `bitWidth` is the number of bits kept per coordinate: 2, 3 or 4. More bits give better
+  results and a larger index.
+
+`add` can be called again later; new rows continue the numbering.
+
+== Step 3: search
+
+Take a query that is close to stored row 123 (that row with a little noise) and ask for the
+five best matches:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=search]
+----
+
+The first line printed is row 123 with a score of about 0.99. The four others are unrelated
+rows with scores below 0.6. A score approximates the inner product of the query and the stored
+vector, so with vectors of length 1 it reads as a cosine similarity.
+
+Several queries go into one call, one after the other in the same buffer:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=batch]
+----
+
+== Step 4: use your own ids
+
+A position is not a good name for a document: removing a vector moves another one into its
+place. `IdMapIndex` is the same index with an id of your choice on every vector.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=ids]
+----
+
+The search for the same query now answers `document 10123`. An id stays valid until you remove
+its vector, whatever else is added or removed.
+
+== Step 5: save and load
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=bytes]
+----
+
+The loaded index gives the same ids and the same scores, bit for bit. The module has no file
+API, so that it works on every target: you write the bytes with whatever your platform offers.
+
+== What you built
+
+A search over a thousand vectors in a few lines, in 68 bytes of memory per vector instead of
+256. The same code runs unchanged on a hundred thousand vectors.
+
+== Next steps
+
+* xref:how-to/vector-index.adoc[Search embeddings with a vector index]: choose the bit width,
+  calibrate, filter, remove, files, speed.
+* xref:how-to/vector-index-with-rust.adoc[Share an index file with Rust turbovec].
+* xref:explanation/quantized-vector-index.adoc[How the quantized vector index works].
+* xref:reference/vector-index.adoc[Vector index reference]: limits, errors, sizes, file format.
