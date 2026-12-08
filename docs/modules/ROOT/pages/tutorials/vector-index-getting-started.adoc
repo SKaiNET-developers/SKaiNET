@@ -15,13 +15,13 @@ Every snippet below is compiled and run in CI from `skainet-docs-samples`
 
 == Prerequisites
 
-* The module `sk.ainet.core:skainet-index-turbovec`. It brings `skainet-lang-core` with it and
+* The module `sk.ainet.core:skainet-index-turbovec`, from SKaiNET 0.68.0 on. It brings `skainet-lang-core` with it and
   needs no backend.
 +
-[source,kotlin]
+[source,kotlin,subs="attributes+"]
 ----
 dependencies {
-    implementation(platform("sk.ainet:skainet-bom:<version>"))
+    implementation(platform("sk.ainet:skainet-bom:{skainet_version}"))
     implementation("sk.ainet.core:skainet-index-turbovec")
 }
 ----
