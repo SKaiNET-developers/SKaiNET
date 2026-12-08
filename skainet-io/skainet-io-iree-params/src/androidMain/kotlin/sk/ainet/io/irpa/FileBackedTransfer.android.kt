@@ -16,11 +16,6 @@ import java.nio.channels.FileChannel
  * source-set template.
  */
 internal actual fun writeFileRangeBytes(sink: Sink, handle: ConstantSource.FileRange) {
-    require(handle.sizeInBytes <= Int.MAX_VALUE.toLong()) {
-        "FileBacked region of ${handle.sizeInBytes} bytes exceeds Int.MAX_VALUE; " +
-            "multi-window mmap is not yet implemented (see issue #523 PR E follow-up). " +
-            "path=${handle.path} offset=${handle.fileOffset}"
-    }
     require(handle.sizeInBytes >= 0) {
         "FileBacked size must be non-negative, got ${handle.sizeInBytes}"
     }
@@ -28,18 +23,23 @@ internal actual fun writeFileRangeBytes(sink: Sink, handle: ConstantSource.FileR
 
     RandomAccessFile(handle.path, "r").use { raf ->
         raf.channel.use { channel ->
-            val mapped = channel.map(
-                FileChannel.MapMode.READ_ONLY,
-                handle.fileOffset,
-                handle.sizeInBytes
-            )
             val chunk = ByteArray(64 * 1024)
-            var remaining = handle.sizeInBytes.toInt()
+            var position = handle.fileOffset
+            var remaining = handle.sizeInBytes
             while (remaining > 0) {
-                val step = if (remaining >= chunk.size) chunk.size else remaining
-                mapped.get(chunk, 0, step)
-                sink.write(chunk, startIndex = 0, endIndex = step)
-                remaining -= step
+                // Each FileChannel.map call is capped at Int.MAX_VALUE bytes,
+                // so a range above 2 GiB is read as a sequence of windows.
+                val windowBytes = minOf(remaining, Int.MAX_VALUE.toLong())
+                val mapped = channel.map(FileChannel.MapMode.READ_ONLY, position, windowBytes)
+                var inWindow = windowBytes.toInt()
+                while (inWindow > 0) {
+                    val step = if (inWindow >= chunk.size) chunk.size else inWindow
+                    mapped.get(chunk, 0, step)
+                    sink.write(chunk, startIndex = 0, endIndex = step)
+                    inWindow -= step
+                }
+                position += windowBytes
+                remaining -= windowBytes
             }
         }
     }
