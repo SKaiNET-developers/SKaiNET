@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-08
+
+Headline: **more of the training toolbox, and a vector index.** A training run is a lazy sequence of reports, with
+early stopping and gradient clipping as operators on it. Five optimizers (RMSProp, AdaGrad, AdaDelta, Adamax,
+LaProp), seven activations, global and 1D pooling, zero padding and cropping, two regression losses, two regression
+metrics and `DistillationLoss` are new. The new module `skainet-index-turbovec` is a quantized vector index: a port
+of the Rust library turbovec that stores embeddings in 2 to 4 bits per coordinate and reads and writes its file
+format. Softmax collapse is fixed in `logSoftmax` and cross-entropy, and the backward pass of attention is many
+times faster. **This release has breaking changes**: the memory planner's own transformer estimate and its
+`kv`/`forward` fields are removed without a deprecation release, a plan without a cost model is now weights and
+heap headroom for every format, and `logSoftmax` at a dominating entry returns a number around `-1e-8` where it
+returned `0`. The entries below give the migration.
+
 ### Fixed
 
 - **Softmax collapse: cross-entropy keeps the gradient of a dominating target (#1646).** With a margin above
