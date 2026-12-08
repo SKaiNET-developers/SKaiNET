@@ -1,0 +1,143 @@
+= How the quantized vector index works
+:description: What TurboQuantIndex does to a vector and to a query, why a few bits per coordinate are enough to rank by similarity, why the module is a bit-exact port of the Rust library turbovec, and what it does not do.
+
+This page is the _why_ and _how_ behind `skainet-index-turbovec`. For using it, see
+xref:tutorials/vector-index-getting-started.adoc[the tutorial] and
+xref:how-to/vector-index.adoc[the how-to guide].
+
+== What it is
+
+A vector index stores many embedding vectors and answers "which stored vectors are most
+similar to this one". `TurboQuantIndex` is the simplest kind that still saves memory:
+
+* It keeps every vector, compressed to 2, 3 or 4 bits per coordinate.
+* A search compares the query with every stored vector. There is no graph and no clustering,
+  so nothing has to be trained or tuned, and no vector can be missed because the search did not
+  visit it.
+* The answer is approximate only because the stored vectors are approximate.
+
+That fits collections up to a few hundred thousand vectors, which covers most on-device and
+single-application retrieval. Beyond that, an exhaustive search becomes slow and a different
+kind of index is the right tool.
+
+The module is a Kotlin port of the Rust library
+https://github.com/RyanCodrai/turbovec[turbovec], version 1.1.2. The method is TurboQuant, from the paper
+https://arxiv.org/abs/2504.19874[TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate].
+
+== Storing a vector
+
+[cols="1,3",options="header"]
+|===
+| Step | What happens
+| Normalize | The vector is scaled to length 1. Its direction is what gets stored.
+| Rotate | A fixed, seeded rotation is applied: random sign flips, a permutation, and two rounds of a block Walsh-Hadamard transform. Every index of the same `dim` uses the same rotation.
+| Quantize | Each coordinate is replaced by the number of the codebook interval it falls into: 4, 8 or 16 intervals for 2, 3 or 4 bits.
+| Scale | One float per vector records how much the quantized vector's length differs from the original's, so that scores are not biased.
+| Pack | The codes are stored as bit planes: all first bits of a vector's coordinates, then all second bits, and so on.
+|===
+
+The rotation is the idea that makes this work. Coordinates of an embedding are unevenly
+distributed: some carry most of the signal, some almost none. After a random rotation every
+coordinate of a unit vector follows the same known distribution, a Beta distribution that
+depends only on `dim`. One codebook, computed once from that distribution, is then the best
+codebook for every coordinate of every vector. The codebook is found with the Lloyd-Max
+algorithm, which places the intervals so that the squared error is smallest.
+
+A rotation does not change lengths or angles, so the inner product of two rotated vectors is
+the inner product of the originals.
+
+=== Calibration
+
+The reasoning above assumes the stored vectors point in directions that look random after the
+rotation. Embeddings of a real model occupy only a part of the space, and some rotated
+coordinates end up with an offset or a narrower spread. `calibrate` measures a sample and
+stores a shift and a scale per coordinate; both encoding and search apply them. The effect is
+largest at 2 bits, where the intervals are widest.
+
+== Searching
+
+. The query is rotated with the same rotation. It is not normalized, so a score keeps the
+  query's length.
+. For the query, lookup tables are built: for every 4 bits of a stored code, 16 entries with
+  the partial inner product, quantized to `0..127`.
+. A stored vector's score is the sum of its table entries, an integer, turned back into a
+  float and multiplied by the vector's scale.
+. The best `k` are kept, ordered by score, then by lower position.
+
+The query stays in full precision and only the stored side is quantized. This is why a few
+bits are enough: the error of one side does not multiply with an error of the other.
+
+No float is multiplied per stored coordinate. The work per vector is a table lookup and an
+integer addition for every 4 bits, which is what makes an exhaustive search affordable.
+
+=== Scan kernels
+
+The integer sum is computed by a _scan kernel_:
+
+[cols="1,3",options="header"]
+|===
+| Kernel | Where it runs
+| Scalar | Every target. One lookup per code byte.
+| Vector API | JVM, when started with `--add-modules jdk.incubator.vector` on a CPU with 256-bit vectors. It scores 32 vectors at a time with a byte shuffle.
+|===
+
+Both produce the same integer, and one shared function turns it into the score, so results do
+not depend on the kernel. A kernel also decides how the code bytes are arranged in memory, and
+the index keeps them that way. This is the reason a loaded index holds the codes twice: the
+bit planes of the file format, and the kernel's arrangement.
+
+The kernel is chosen inside the module, not through the kernel registry of the CPU backend.
+The index depends on `skainet-lang-core` only, and no engine module depends on the index.
+
+== Why a bit-exact port
+
+The Rust library treats its encoder as a format: the rotation output, the codebook and the
+packed codes are pinned by constants in its tests. The port matches those constants on every
+SKaiNET target. Three things follow:
+
+* *Correctness has an oracle.* Each stage is checked against values that the reference
+  produced, not against expectations written for the port.
+* *Files are interchangeable.* An index built by one library is loaded by the other
+  (xref:how-to/vector-index-with-rust.adoc[Share an index file with Rust turbovec]).
+* *Results do not depend on the platform.* The same vectors give the same codes on JVM,
+  Native, JS and Wasm, and a search gives the same scores on all of them.
+
+The price is a rule for the code. The encode path uses exactly the operations and the order of
+the reference, without fused multiply-add, and rounds every intermediate value to 32 bits.
+That last point matters on Kotlin/JS, where a `Float` is a 64-bit number. This is also why the
+module works on flat arrays inside and unpacks tensors at the API: generic tensor operations
+do not promise an order of float operations.
+
+Search is held to a tolerance, not to the bit. The reference computes the float part of a
+score differently on different CPUs, so its own scores vary in the last digits.
+xref:reference/vector-index.adoc#parity[What is checked against the reference].
+
+== How it relates to the TurboQuant codec
+
+SKaiNET has a second piece of TurboQuant code:
+xref:explanation/perf/turboquant-kv-compression.adoc[the vector compression codec] in
+`skainet-lang-core`, used for KV-cache compression. The two share the idea of rotating before
+quantizing and nothing else:
+
+[cols="1,2,2",options="header"]
+|===
+| | Codec (`TurboQuantCodec`) | Index (`TurboQuantIndex`)
+| Purpose | Compress a vector and restore it | Rank stored vectors against a query
+| Rotation | One Hadamard round, a seed per vector | Two rounds, one seed for all vectors
+| Quantizer | Uniform, scaled by the largest value | Lloyd-Max codebook of the rotated distribution
+| Can restore the vector | Yes | No
+| Can search | No | Yes
+|===
+
+== What it does not do
+
+* *No sub-linear search.* Every search reads every vector.
+* *No batching and no threads inside.* A call with many queries scores them one after the
+  other on one thread. The Rust library does both and is several times faster on batches.
+* *No fast kernel outside the JVM.* Android, Native, JS and Wasm run the scalar kernel.
+* *No incremental file writes.* `toBytes` writes the whole index.
+* *No re-calibration.* An index that holds vectors cannot be calibrated.
+* *No original vectors.* The index cannot return what was stored. Keep the float vectors
+  elsewhere if you want to rank candidates again exactly.
+* *One pinned version.* The port follows turbovec 1.1.2. A later format version of the
+  reference is not read until the port is updated.

@@ -14,6 +14,7 @@
 ** xref:tutorials/android-classifier-getting-started.adoc[Train a classifier on Android]
 ** xref:tutorials/ternary-getting-started.adoc[Ternary networks: getting started]
 ** xref:tutorials/low-bit-weights-getting-started.adoc[Weights at 1.7 bits: one view for every format]
+** xref:tutorials/vector-index-getting-started.adoc[Vector search: getting started]
 * How-to guides
 ** xref:how-to/build-tensors.adoc[Build tensors with the data DSL]
 ** xref:how-to/tensor-ops.adoc[Apply tensor operations]
@@ -27,6 +28,8 @@
 ** xref:how-to/java-model-training.adoc[Train a model from Java]
 ** xref:how-to/plan-model-memory.adoc[Plan a model's memory before loading]
 ** xref:how-to/custom-encoding.adoc[Define your own low-bit encoding]
+** xref:how-to/vector-index.adoc[Search embeddings with a vector index]
+** xref:how-to/vector-index-with-rust.adoc[Share an index file with Rust turbovec]
 ** xref:how-to/metrics-and-perf-testing.adoc[Metrics and performance testing]
 ** xref:how-to/arduino-c-codegen.adoc[Generate C for Arduino]
 ** xref:how-to/minerva-export.adoc[Export secure MCU bundles with Minerva]
@@ -39,6 +42,7 @@
 ** xref:reference/kernel-support-matrix.adoc[Kernel × platform support]
 ** xref:reference/benchmark-baseline.adoc[Benchmark baseline]
 ** xref:reference/gguf-iq-block-layouts.adoc[GGUF block layouts: IQ and MXFP4]
+** xref:reference/vector-index.adoc[Vector index]
 ** xref:reference/api.adoc[API reference (Dokka)]
 * Explanation
 ** xref:explanation/skainet-for-ai.adoc[SKaiNET for AI/ML]
@@ -55,6 +59,7 @@
 ** xref:explanation/quantization-process.adoc[The quantization process]
 ** xref:explanation/gguf-handling.adoc[How SKaiNET handles GGUF]
 ** xref:explanation/mixed-precision.adoc[Mixed precision]
+** xref:explanation/quantized-vector-index.adoc[How the quantized vector index works]
 ** xref:explanation/theory/index.adoc[Mathematical theory]
 *** xref:explanation/theory/matmul.adoc[Matrix multiplication]
 *** xref:explanation/theory/attention-backward.adoc[Attention backward pass]

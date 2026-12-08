@@ -74,6 +74,20 @@
 
 ### Added
 
+- **`skainet-index-turbovec`: a quantized vector index (#1658).** New module with `TurboQuantIndex`: it stores
+  vectors in 2, 3 or 4 bits per coordinate and finds the stored vectors with the largest inner product with a query.
+  A port of the Rust library turbovec 1.1.2: the stored codes are bit-identical to the reference on JVM, Native, JS
+  and Wasm, and search returns the same indices with scores within `1e-5`. `calibrate`, `add` and `search` take a
+  `FloatArray` or a `Tensor<FP32, Float>` of shape `[rows, dim]`. `search` takes an optional mask, and `swapRemove`
+  removes a vector by position. `IdMapIndex` wraps the index with caller-chosen 64-bit ids: `add(vectors, ids)`,
+  `remove(id)`, and `search` with an optional allowlist of ids. `toBytes` and `fromBytes` on both classes save and
+  load an index in the turbovec file format, version 8: the Rust library loads these bytes, and files it wrote load
+  here. On a JVM started with `--add-modules jdk.incubator.vector`, on a CPU with 256-bit vectors, the search uses a
+  Vector API kernel (one query against 100 000 vectors of 768 dimensions at 4 bits: 7.6 ms; scalar: 40 ms); results
+  are identical with and without it. No file or stream API yet. Depends on `skainet-lang-core` only. Benchmarks:
+  `TurboQuantIndexBench` in `jvm-cpu-jmh`. Documentation: the tutorial "Vector search: getting started", two how-to
+  guides, an explanation page and a reference page, with samples run in CI.
+
 - **LaProp optimizer.** `LaPropOptimizer` and the factory `laprop()` in `sk.ainet.lang.nn.optim`, and
   `Optimizers.laprop()` for Java: Adam with the gradient divided by the root of its second moment before the
   momentum is taken (Ziyin, Wang and Ueda 2020, https://arxiv.org/abs/2002.04839, Algorithm 1). The defaults are

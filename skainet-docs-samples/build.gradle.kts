@@ -32,6 +32,7 @@ kotlin {
                 implementation(project(":skainet-compile:skainet-compile-dag"))
                 implementation(project(":skainet-data:skainet-data-api"))
                 implementation(project(":skainet-data:skainet-data-simple"))
+                implementation(project(":skainet-index:skainet-index-turbovec"))
             }
         }
         jvmMain {
