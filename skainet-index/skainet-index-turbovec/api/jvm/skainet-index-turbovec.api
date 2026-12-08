@@ -1,0 +1,74 @@
+public final class sk/ainet/index/turbovec/IdMapIndex {
+	public static final field Companion Lsk/ainet/index/turbovec/IdMapIndex$Companion;
+	public fun <init> (II)V
+	public synthetic fun <init> (Lsk/ainet/index/turbovec/TurboQuantIndex;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun add (Lsk/ainet/lang/tensor/Tensor;[J)V
+	public final fun add ([F[J)V
+	public final fun calibrate (Lsk/ainet/lang/tensor/Tensor;)V
+	public final fun calibrate ([F)V
+	public final fun contains (J)Z
+	public final fun getBitWidth ()I
+	public final fun getDim ()I
+	public final fun getSize ()I
+	public final fun ids ()[J
+	public final fun isCalibrated ()Z
+	public final fun remove (J)Z
+	public final fun search (Lsk/ainet/lang/tensor/Tensor;I[J)Lsk/ainet/index/turbovec/IdSearchResult;
+	public final fun search ([FI[J)Lsk/ainet/index/turbovec/IdSearchResult;
+	public static synthetic fun search$default (Lsk/ainet/index/turbovec/IdMapIndex;Lsk/ainet/lang/tensor/Tensor;I[JILjava/lang/Object;)Lsk/ainet/index/turbovec/IdSearchResult;
+	public static synthetic fun search$default (Lsk/ainet/index/turbovec/IdMapIndex;[FI[JILjava/lang/Object;)Lsk/ainet/index/turbovec/IdSearchResult;
+	public final fun toBytes ()[B
+}
+
+public final class sk/ainet/index/turbovec/IdMapIndex$Companion {
+	public final fun fromBytes ([B)Lsk/ainet/index/turbovec/IdMapIndex;
+}
+
+public final class sk/ainet/index/turbovec/IdSearchResult {
+	public final fun getIds ()[J
+	public final fun getK ()I
+	public final fun getQueryCount ()I
+	public final fun getScores ()[F
+	public final fun id (II)J
+	public final fun score (II)F
+	public final fun scoresTensor (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+}
+
+public final class sk/ainet/index/turbovec/IndexFormatException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class sk/ainet/index/turbovec/SearchResult {
+	public final fun getIndices ()[I
+	public final fun getK ()I
+	public final fun getQueryCount ()I
+	public final fun getScores ()[F
+	public final fun index (II)I
+	public final fun indicesTensor (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public final fun score (II)F
+	public final fun scoresTensor (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+}
+
+public final class sk/ainet/index/turbovec/TurboQuantIndex {
+	public static final field Companion Lsk/ainet/index/turbovec/TurboQuantIndex$Companion;
+	public fun <init> (II)V
+	public final fun add (Lsk/ainet/lang/tensor/Tensor;)V
+	public final fun add ([F)V
+	public final fun calibrate (Lsk/ainet/lang/tensor/Tensor;)V
+	public final fun calibrate ([F)V
+	public final fun getBitWidth ()I
+	public final fun getDim ()I
+	public final fun getSize ()I
+	public final fun isCalibrated ()Z
+	public final fun search (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/index/turbovec/SearchResult;
+	public final fun search (Lsk/ainet/lang/tensor/Tensor;I[Z)Lsk/ainet/index/turbovec/SearchResult;
+	public final fun search ([FI)Lsk/ainet/index/turbovec/SearchResult;
+	public final fun search ([FI[Z)Lsk/ainet/index/turbovec/SearchResult;
+	public final fun swapRemove (I)I
+	public final fun toBytes ()[B
+}
+
+public final class sk/ainet/index/turbovec/TurboQuantIndex$Companion {
+	public final fun fromBytes ([B)Lsk/ainet/index/turbovec/TurboQuantIndex;
+}
+
