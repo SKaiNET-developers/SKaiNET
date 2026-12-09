@@ -5,6 +5,7 @@ import sk.ainet.lang.tensor.logSoftmax
 import sk.ainet.lang.tensor.mean
 import sk.ainet.lang.tensor.sum
 import sk.ainet.lang.tensor.times
+import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
@@ -57,25 +58,38 @@ public class CrossEntropyLoss @kotlin.jvm.JvmOverloads constructor(
 
         val logProbs = preds.logSoftmax(classDim)
 
-        // Build a one-hot selector for the target classes as a constant tensor,
-        // then compute the NLL with differentiable ops: -sum_c(oneHot * logProbs).
-        // Reading the class indices host-side to construct the (non-differentiable)
-        // one-hot is fine; the gradient path stays intact because the multiply and
-        // sum are recorded through the predictions' ops — unlike the previous
-        // host-side result construction, which detached the tape.
-        val oneHotData = ctx.tensorDataFactory.init<T, V>(preds.shape, preds.dtype) { idx ->
-            val sampleIdx = removeClassIndex(idx, classDim)
-            val cls = targets.data.get(*sampleIdx) as Int
+        // The loss of a sample is minus the log-probability of its target class, picked with
+        // differentiable ops: the log-probabilities as one column [volume, 1], gathered at the
+        // row-major position of each sample's target entry. Picking, not multiplying by a one-hot:
+        // a class with a logit of -inf has a log-probability of -inf, and 0 * -inf would make the
+        // loss and every gradient of the row NaN. The class indices are read host-side (they are
+        // discrete); the gradient reaches the predictions through gather's scatter-add.
+        val dims = preds.shape.dimensions
+        val sampleShape = Shape(IntArray(dims.size - 1) { if (it < classDim) dims[it] else dims[it + 1] })
+        val positions = IntArray(sampleShape.volume)
+        val full = IntArray(dims.size)
+        for (s in positions.indices) {
+            var rest = s
+            for (d in dims.size - 1 downTo 0) {
+                if (d == classDim) continue
+                full[d] = rest % dims[d]
+                rest /= dims[d]
+            }
+            val cls = targets.data.get(*removeClassIndex(full, classDim)) as Int
             require(cls in 0 until classCount) {
                 "CrossEntropyLoss target index $cls out of range [0, $classCount)"
             }
-            @Suppress("UNCHECKED_CAST")
-            (if (idx[classDim] == cls) 1f else 0f) as V
+            full[classDim] = cls
+            var flat = 0
+            for (d in dims.indices) flat = flat * dims[d] + full[d]
+            positions[s] = flat
         }
-        val oneHot = ctx.fromData(oneHotData, preds.dtype)
-        val weighted = logProbs.ops.multiply(logProbs, oneHot)
-        val perSample = weighted.ops.sum(weighted, classDim)
-        return perSample.ops.mulScalar(perSample, -1.0)
+        val ops = logProbs.ops
+        val column = ops.reshape(logProbs, Shape(preds.shape.volume, 1))
+        @Suppress("UNCHECKED_CAST")
+        val indices = ctx.fromIntArray<Int32, Int>(Shape(positions.size), Int32::class, positions) as Tensor<DType, *>
+        val picked = ops.reshape(ops.gather(column, indices, 0), sampleShape)
+        return ops.mulScalar(picked, -1.0)
     }
 
     private fun <T : DType, V> computeSoftTargetLoss(

@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Cross-entropy with a masked class (a logit of `-inf`).** `CrossEntropyLoss` with class indices returned NaN
+  for the loss and for every gradient of the row. Two causes: the loss multiplied the log-probabilities by a one-hot,
+  and `0 * -inf` is NaN; and the gradient tape made its zero tensors as `x * 0`, which is NaN where `x` is infinite.
+  The loss now picks the target's log-probability with `gather`, and the tape clamps before it multiplies by zero.
+  A masked class gets a gradient of exactly 0, and a masked target gives a loss of `+inf`, as in PyTorch. Soft
+  targets are unchanged: a probability of 0 on a masked class still gives NaN, as `-(p * log_softmax)` does in
+  PyTorch.
+
 ## [0.68.0] - 2026-12-08
 
 Headline: **more of the training toolbox, and a vector index.** A training run is a lazy sequence of reports, with
