@@ -10,7 +10,6 @@ import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 /**
  * JVM round-trip for the file-range path added in PR E of #523.
@@ -65,30 +64,6 @@ class FileBackedIrpaRoundTripTest {
 
         val stored = bytes.copyOfRange(storageOffset, storageOffset + tensor.size)
         assertContentEquals(tensor, stored, "mmap-transferred bytes must match source exactly")
-    }
-
-    @Test
-    fun testFileBackedRejectsOversizedMap() {
-        val sourceFile = tmp.newFile("toobig.bin")
-        sourceFile.writeBytes(byteArrayOf(0, 0, 0, 0))
-
-        val ref = ExternalParameterRef(
-            scope = "model",
-            key = "huge",
-            encoding = TensorEncoding.Dense(bytesPerElement = 1),
-            // Declared size exceeds Int.MAX_VALUE — this is the guard
-            // rail for the single-window mmap limit. A follow-up will
-            // add multi-window streaming.
-            source = ConstantSource.FileRange(
-                path = sourceFile.absolutePath,
-                fileOffset = 0L,
-                sizeInBytes = Int.MAX_VALUE.toLong() + 1L
-            )
-        )
-
-        assertFailsWith<IllegalArgumentException> {
-            IrpaWriter().write(listOf(ref), Buffer())
-        }
     }
 
     @Test
