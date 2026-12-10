@@ -76,6 +76,27 @@ class DynamicShapeHloExportTest {
     }
 
     @Test
+    fun log_softmax_over_a_dynamic_dim_counts_the_maxima_without_a_dynamic_splat() {
+        // The mask of the maxima becomes 1.0 / 0.0 by a select; its constants must be broadcast at
+        // run time, not written as splats sized to the dynamic shape.
+        val t = TensorSpec("x", listOf(2, TypeMapper.DYNAMIC_DIM), "BF16")
+        val g = DefaultComputeGraph()
+        val nx = GraphNode("x", InputOperation<DType, Any>(), emptyList(), listOf(t))
+        val ns = GraphNode("ls", op("logSoftmax", mapOf("dim" to 1)), listOf(t),
+            listOf(TensorSpec("ls_out", listOf(2, TypeMapper.DYNAMIC_DIM), "BF16")))
+        g.addNode(nx); g.addNode(ns)
+        g.addEdge(GraphEdge("e0", nx, ns, 0, 0, t))
+
+        val mlir = StableHloConverterFactory.createBasic().convert(g, "dyn_log_softmax").content
+        assertTrue(mlir.contains("tensor<2x?xbf16>"), "the class dim must render as `?`:\n$mlir")
+        assertTrue(mlir.contains(Regex("""stablehlo\.select %v\d+, %v\d+, %v\d+ : tensor<2x\?xi1>, tensor<2x\?xbf16>""")), mlir)
+        assertFalse(
+            mlir.contains(Regex("""stablehlo\.constant dense<[^>\[]*> : tensor<[^>]*\?[^>]*>""")),
+            "must not emit a dynamic-shape splat constant:\n$mlir",
+        )
+    }
+
+    @Test
     fun identity_reshape_on_dynamic_tensor_is_elided() {
         // The decode cache-as-output-sink trick: reshape(x, x.shape) with x carrying a dynamic dim.
         val t = TensorSpec("x", listOf(1, 8, TypeMapper.DYNAMIC_DIM, 40), "FP32")
