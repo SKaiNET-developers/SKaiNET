@@ -244,7 +244,20 @@ public class ActivationOperationsConverter : StableHloOperationConverter {
                 val logSumExpBroadcast = context.nextTempValue()
                 add("$sumInit = stablehlo.constant dense<0.0> : tensor<$elementType>")
                 add("$isMax = stablehlo.compare EQ, ${operands[0]}, $maxBroadcast : ($outputType, $outputType) -> $maskType")
-                add("$isMaxFloat = stablehlo.convert $isMax : ($maskType) -> $outputType")
+                // The mask as 1.0 / 0.0 by a select, not a convert: iree-compile 3.11 lowers a convert
+                // of i1 to bf16 on x86_64 to a call of __truncsfbf2, which its linker cannot resolve.
+                val one = context.nextTempValue()
+                val zero = context.nextTempValue()
+                if (dyn) {
+                    val oneScalar = context.nextTempValue()
+                    add("$oneScalar = stablehlo.constant dense<1.0> : tensor<$elementType>")
+                    add("$one = stablehlo.dynamic_broadcast_in_dim $oneScalar, $shapeOperand, dims = [] : (tensor<$elementType>, $shapeType) -> $outputType")
+                    add("$zero = stablehlo.dynamic_broadcast_in_dim $sumInit, $shapeOperand, dims = [] : (tensor<$elementType>, $shapeType) -> $outputType")
+                } else {
+                    add("$one = stablehlo.constant dense<1.0> : $outputType")
+                    add("$zero = stablehlo.constant dense<0.0> : $outputType")
+                }
+                add("$isMaxFloat = stablehlo.select $isMax, $one, $zero : $maskType, $outputType")
                 // exp(0) is exactly 1, so this is exactly 0 at a maximum and exp(x - max) elsewhere.
                 add("$others = stablehlo.subtract $expValue, $isMaxFloat : $outputType")
                 add(

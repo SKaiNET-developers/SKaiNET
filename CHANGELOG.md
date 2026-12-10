@@ -11,6 +11,11 @@
   A masked class gets a gradient of exactly 0, and a masked target gives a loss of `+inf`, as in PyTorch. Soft
   targets are unchanged: a probability of 0 on a masked class still gives NaN, as `-(p * log_softmax)` does in
   PyTorch.
+- **bf16 log-softmax through IREE on x86_64.** The StableHLO export of log-softmax counts the entries at the maximum
+  with a mask, and turned the mask into numbers with `stablehlo.convert` from `i1`. For bf16 on x86_64, iree-compile
+  3.11 lowers that convert to a call of `__truncsfbf2`, which its linker cannot resolve, so the module did not
+  compile. The export now uses `stablehlo.select` of 1 and 0, as the comparison operations already do. The values
+  are the same in every bit.
 
 ## [0.68.0] - 2026-12-08
 
