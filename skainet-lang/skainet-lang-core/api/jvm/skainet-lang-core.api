@@ -3967,7 +3967,12 @@ public abstract interface class sk/ainet/lang/nn/hooks/ForwardHooks {
 }
 
 public final class sk/ainet/lang/nn/hooks/HooksSupportKt {
+	public static final fun replacedOutput (Lsk/ainet/lang/nn/hooks/InterveningForwardHooks;Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 	public static final fun withForwardHooks (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
+public abstract interface class sk/ainet/lang/nn/hooks/InterveningForwardHooks : sk/ainet/lang/nn/hooks/ForwardHooks {
+	public abstract fun replaceOutput (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class sk/ainet/lang/nn/hooks/TapeRecorder : sk/ainet/lang/nn/hooks/ForwardHooks {
