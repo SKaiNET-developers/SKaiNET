@@ -3961,9 +3961,31 @@ public final class sk/ainet/lang/nn/dsl/WeightsScopeImpl : sk/ainet/lang/nn/dsl/
 	public fun zeros ()Lsk/ainet/lang/tensor/Tensor;
 }
 
+public final class sk/ainet/lang/nn/hooks/ForwardCall {
+	public fun <init> (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;Lsk/ainet/lang/tensor/Tensor;)V
+	public final fun getInput ()Ljava/lang/Object;
+	public final fun getModule ()Lsk/ainet/lang/nn/topology/ModuleNode;
+	public final fun getOutput ()Lsk/ainet/lang/tensor/Tensor;
+	public final fun getPath ()Ljava/lang/String;
+}
+
 public abstract interface class sk/ainet/lang/nn/hooks/ForwardHooks {
 	public abstract fun onForwardBegin (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;)V
 	public abstract fun onForwardEnd (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;Ljava/lang/Object;)V
+}
+
+public abstract interface class sk/ainet/lang/nn/hooks/ForwardHooksBuilder {
+	public abstract fun observe (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun observe (Lkotlin/text/Regex;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun replace (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun replace (Lkotlin/text/Regex;Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface annotation class sk/ainet/lang/nn/hooks/ForwardHooksDsl : java/lang/annotation/Annotation {
+}
+
+public final class sk/ainet/lang/nn/hooks/ForwardHooksDslKt {
+	public static final fun buildForwardHooks (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/hooks/InterveningForwardHooks;
 }
 
 public final class sk/ainet/lang/nn/hooks/HooksSupportKt {

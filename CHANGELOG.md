@@ -13,6 +13,11 @@
   before, and a context without hooks still pays nothing. `withForwardHooks` is inline, so a module outside this
   repository that calls it directly applies replacements only once it is compiled against this version; modules that
   go through `Module.forward` do so at once.
+- **`forwardHooks<T, V> { ... }`** (`skainet-lang-core`): a dtype-typed DSL over these hooks, in the style of the
+  network DSL. `observe(path) { call -> ... }` and `replace(path) { call -> tensor }` name modules by their path
+  (bound with `bindPaths`, else the module's name), exactly or with a `Regex` that must match the whole path, and
+  `call.output` is a `Tensor<T, V>`. `replace` rules run in the order written, each seeing the result of the one
+  before; `observe` rules see the final output. Outputs that are not tensors of dtype `T` are not seen by any rule.
 
 ### Fixed
 
