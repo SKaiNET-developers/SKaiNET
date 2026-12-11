@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Forward hooks that intervene** (`skainet-lang-core`): `InterveningForwardHooks` extends `ForwardHooks` with
+  `replaceOutput(module, input, output)`. What it returns is passed on in place of the module's own output, so
+  activation patching, ablation and steering need no change to the model: the hooks belong to the execution context,
+  and the same model runs unpatched in any other context. The order for one module is `onForwardBegin`, the forward
+  pass, `replaceOutput`, `onForwardEnd`, and `onForwardEnd` gets the replacement. A replacement of a tensor must be a
+  tensor of the same shape, or the forward pass fails at that module with its name. Plain `ForwardHooks` behave as
+  before, and a context without hooks still pays nothing. `withForwardHooks` is inline, so a module outside this
+  repository that calls it directly applies replacements only once it is compiled against this version; modules that
+  go through `Module.forward` do so at once.
+- **`forwardHooks<T, V> { ... }`** (`skainet-lang-core`): a dtype-typed DSL over these hooks, in the style of the
+  network DSL. `observe(path) { call -> ... }` and `replace(path) { call -> tensor }` name modules by their path
+  (bound with `bindPaths`, else the module's name), exactly or with a `Regex` that must match the whole path, and
+  `call.output` is a `Tensor<T, V>`. `replace` rules run in the order written, each seeing the result of the one
+  before; `observe` rules see the final output. Outputs that are not tensors of dtype `T` are not seen by any rule.
+
 ### Fixed
 
 - **Cross-entropy with a masked class (a logit of `-inf`).** `CrossEntropyLoss` with class indices returned NaN
