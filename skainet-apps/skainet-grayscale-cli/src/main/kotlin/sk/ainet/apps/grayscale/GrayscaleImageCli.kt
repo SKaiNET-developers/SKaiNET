@@ -1,8 +1,9 @@
 package sk.ainet.apps.grayscale
 
 import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.lang.nn.dsl.sequential
-import sk.ainet.lang.tensor.Shape
+import sk.ainet.io.image.argbToPlatformImage
+import sk.ainet.io.image.platformImageToArgb
+import sk.ainet.lang.model.compute.Rgb2GrayScale
 import sk.ainet.lang.types.FP32
 import java.awt.image.BufferedImage
 import java.io.IOException
@@ -10,7 +11,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
-import kotlin.math.roundToInt
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.system.exitProcess
 
 private const val USAGE = """Usage: skainet-grayscale-cli INPUT OUTPUT.png
@@ -32,7 +33,7 @@ internal fun runCli(args: Array<String>): Int {
         val source = ImageIO.read(input.toFile()) ?: throw IOException("Cannot decode $input")
         val gray = grayscale(source)
         // Encode next to the destination so a failed write leaves no partial output.
-        val temp = Files.createTempFile(output.parent, ".grayscale-", ".png")
+        val temp = temporaryOutput(output.parent)
         try {
             if (!ImageIO.write(gray, "png", temp.toFile())) throw IOException("No PNG writer available")
             Files.move(temp, output)
@@ -69,37 +70,25 @@ private fun paths(args: Array<String>): Pair<Path, Path> {
     return Path.of(options.getValue("input")) to Path.of(options.getValue("output")).toAbsolutePath()
 }
 
+private fun temporaryOutput(directory: Path): Path {
+    // Request ordinary file permissions at creation so the process umask applies.
+    if (Files.getFileStore(directory).supportsFileAttributeView("posix")) {
+        val mode = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-rw-rw-"))
+        return Files.createTempFile(directory, ".grayscale-", ".png", mode)
+    }
+    return Files.createTempFile(directory, ".grayscale-", ".png")
+}
+
 private fun grayscale(source: BufferedImage): BufferedImage {
     val context = DirectCpuExecutionContext.create()
-    val model = sequential<FP32, Float>(context) {
-        conv2d(outChannels = 1, kernelSize = 1 to 1, bias = false) {
-            inChannels = 3
-            trainable = false
-            weights { fromArray(floatArrayOf(0.2989f, 0.5870f, 0.1140f)) }
-        }
-    }
-
-    // A 1×1 kernel needs no neighboring rows. Pack each row as NCHW.
-    val width = source.width
-    val output = BufferedImage(width, source.height, BufferedImage.TYPE_BYTE_GRAY)
-    val pixels = IntArray(width)
-    val channels = FloatArray(3 * width)
-    val shape = Shape(1, 3, 1, width)
+    val model = Rgb2GrayScale().create(context)
+    // A 1×1 filter has no neighboring rows. Bound tensor memory even for large photos.
+    val output = BufferedImage(source.width, source.height, BufferedImage.TYPE_BYTE_GRAY)
     for (y in 0 until source.height) {
-        source.getRGB(0, y, width, 1, pixels, 0, width)
-        for ((x, pixel) in pixels.withIndex()) {
-            channels[x] = ((pixel ushr 16) and 255).toFloat()
-            channels[width + x] = ((pixel ushr 8) and 255).toFloat()
-            channels[2 * width + x] = (pixel and 255).toFloat()
-        }
-        val row = context.fromFloatArray<FP32, Float>(shape, FP32::class, channels)
-        val gray = model.forward(row, context).data.copyToFloatArray()
-        for (x in pixels.indices) {
-            // Composite over white before rounding to the final byte.
-            val alpha = pixels[x] ushr 24
-            val sample = gray[x] * (alpha / 255f) + (255 - alpha)
-            output.raster.setSample(x, y, 0, sample.roundToInt().coerceIn(0, 255))
-        }
+        val row = source.getSubimage(0, y, source.width, 1)
+        val input = platformImageToArgb(row, context, FP32::class)
+        val gray = argbToPlatformImage(model.forward(input, context), context)
+        output.raster.setRect(0, y, gray.raster)
     }
     return output
 }
