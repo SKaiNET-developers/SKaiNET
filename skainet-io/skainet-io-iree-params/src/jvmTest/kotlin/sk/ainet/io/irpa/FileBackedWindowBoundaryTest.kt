@@ -3,7 +3,8 @@ package sk.ainet.io.irpa
 import java.io.RandomAccessFile
 import kotlin.test.assertEquals
 import kotlinx.io.Buffer
-import kotlinx.io.Sink
+import kotlinx.io.RawSink
+import kotlinx.io.buffered
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -36,35 +37,48 @@ class FileBackedWindowBoundaryTest {
         }
 
         val sink = BoundaryCheckingSink(markerStart, marker)
+        val buffered = sink.buffered()
         writeFileRangeBytes(
-            sink,
+            buffered,
             ConstantSource.FileRange(file.absolutePath, fileOffset = 0L, sizeInBytes = size)
         )
+        buffered.flush()
         assertEquals(size, sink.position, "every declared byte is written")
     }
 
     /**
      * Checks the streamed bytes without buffering them: all bytes are zero
-     * except the marker. Delegates the rest of [Sink] to an unused [Buffer].
+     * except the marker. A [RawSink], because `kotlinx.io.Sink` is sealed.
      */
     private class BoundaryCheckingSink(
         private val markerStart: Long,
         private val marker: ByteArray,
-    ) : Sink by Buffer() {
+    ) : RawSink {
         var position: Long = 0L
             private set
 
-        override fun write(source: ByteArray, startIndex: Int, endIndex: Int) {
-            for (i in startIndex until endIndex) {
-                val p = position + (i - startIndex)
-                val offsetInMarker = p - markerStart
-                val expected: Byte =
-                    if (offsetInMarker in 0 until marker.size) marker[offsetInMarker.toInt()] else 0
-                check(source[i] == expected) {
-                    "byte at $p: expected $expected, got ${source[i]}"
+        private val scratch = ByteArray(64 * 1024)
+
+        override fun write(source: Buffer, byteCount: Long) {
+            var left = byteCount
+            while (left > 0) {
+                val n = source.readAtMostTo(scratch, 0, minOf(left, scratch.size.toLong()).toInt())
+                check(n > 0) { "source exhausted with $left bytes left" }
+                for (i in 0 until n) {
+                    val p = position + i
+                    val offsetInMarker = p - markerStart
+                    val expected: Byte =
+                        if (offsetInMarker in 0 until marker.size) marker[offsetInMarker.toInt()] else 0
+                    check(scratch[i] == expected) {
+                        "byte at $p: expected $expected, got ${scratch[i]}"
+                    }
                 }
+                position += n
+                left -= n
             }
-            position += endIndex - startIndex
         }
+
+        override fun flush() {}
+        override fun close() {}
     }
 }
