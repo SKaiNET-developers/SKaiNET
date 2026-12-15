@@ -21,6 +21,11 @@
 
 ### Fixed
 
+- **IRPA: a file range above 2 GiB is written (#1422).** `IrpaWriter` on JVM and Android refused a
+  `ConstantSource.FileRange` larger than `Int.MAX_VALUE` bytes, because it mapped the whole range with one
+  `FileChannel.map` call. The range is now mapped as a sequence of windows of at most `Int.MAX_VALUE` bytes and
+  streamed in order, so the bytes in the archive are the same as in the source file. Native and wasm are unchanged:
+  they have no file-range path yet.
 - **Cross-entropy with a masked class (a logit of `-inf`).** `CrossEntropyLoss` with class indices returned NaN
   for the loss and for every gradient of the row. Two causes: the loss multiplied the log-probabilities by a one-hot,
   and `0 * -inf` is NaN; and the gradient tape made its zero tensors as `x * 0`, which is NaN where `x` is infinite.
