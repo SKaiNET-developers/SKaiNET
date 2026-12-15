@@ -1,0 +1,94 @@
+= 256 shades of grey: your first convolution
+:description: Build a fixed RGB filter in Kotlin, predict a pixel by hand and check the six grayscale values.
+
+How can a convolution change a picture when it looks at just one pixel at a time?
+Build a tiny color image and turn it into grayscale.
+You will need the Kotlin project from xref:tutorials/kotlin-getting-started.adoc[Kotlin getting started].
+Create a new Kotlin file called `RgbToGray.kt` and paste the following blocks
+in order. The whole image fits in the code.
+
+== Make a picture from six pixels
+
+Each pixel has a red, green and blue value, in that order.
+Each color is called a _channel_. Find the blue value of the bottom-right pixel.
+
+[cols="1,2,2,2",options="header"]
+|===
+|Row |Column 0 |Column 1 |Column 2
+|0 |Red (255, 0, 0) |Green (0, 255, 0) |Blue (0, 0, 255)
+|1 |White (255, 255, 255) |Black (0, 0, 0) |Mixed (40, 100, *220*)
+|===
+
+Start with the imports.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/RgbToGray.kt[tag=imports]
+----
+
+SKaiNET stores the numbers in a _tensor_, an array with a shape.
+Here the shape is one image, three channels, two rows and three columns.
+Read all the red values from left to right, top to bottom. Repeat for green
+and blue. Look for *220* at the end of the blue line.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/RgbToGray.kt[tag=image]
+----
+
+Leave the object open. The next block belongs inside it.
+
+== Predict a shade of grey
+
+Take the bottom-right pixel. Multiply each channel by its _weight_, then
+add the products. This gives a single brightness value.
+
+....
+Red    40 × 0.2989 ──┐
+Green 100 × 0.5870 ──┼── Sum → 95.736 → 96
+Blue  220 × 0.1140 ──┘
+....
+
+Which of the pure red, green and blue pixels will give the brightest grey?
+Make a prediction before running the model.
+
+== Mix the channels
+
+Add a single convolution layer. Its 1×1 window covers one position,
+so it can see all three colors there without touching any neighboring pixels.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/RgbToGray.kt[tag=layer]
+----
+
+The layer reads three channels and writes one. Turning off the bias keeps the
+sum free of any extra offset. We supply the weights and freeze them, so
+there is nothing to train.
+
+== Run and check the result
+
+Finish the object and add the main function. The forward pass applies the
+same calculation at every position. Round the results and group them back
+into rows of three.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/RgbToGray.kt[tag=run]
+----
+
+Run the main function. Check the two printed rows.
+
+....
+[76, 150, 29]
+[255, 0, 96]
+....
+
+The bottom-right pixel is *96*, just as predicted. Green gives the brightest
+grey among the primary colors because it has the largest weight.
+The output shape is (1, 1, 2, 3). The picture kept its height and width
+while the three colors became one shade of grey.
+
+Next, follow the same idea into the
+https://github.com/SKaiNET-developers/SKaiNET/tree/develop/skainet-apps/skainet-grayscale-cli[grayscale CLI]
+to convert a photo.

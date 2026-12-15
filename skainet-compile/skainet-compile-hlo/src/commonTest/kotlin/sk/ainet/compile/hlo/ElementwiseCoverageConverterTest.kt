@@ -114,6 +114,18 @@ class ElementwiseCoverageConverterTest {
     }
 
     @Test
+    fun logSoftmax_counts_the_maxima_with_a_select_not_a_convert_of_i1() {
+        // iree-compile 3.11 lowers a convert of i1 to bf16 on x86_64 to a call of __truncsfbf2,
+        // which its linker cannot resolve; a select of two constants compiles on every target.
+        for (dtype in listOf("FP32", "FP16", "BF16")) {
+            val content = convert("logSoftmax", mapOf("dim" to 1), dtype = dtype)
+            assertTrue(Regex("""stablehlo\.select %v\d+, %v\d+, %v\d+ : tensor<2x3xi1>""").containsMatchIn(content), "$dtype:\n$content")
+            assertFalse(Regex("""stablehlo\.convert %v\d+ : \(tensor<2x3xi1>\)""").containsMatchIn(content), "$dtype:\n$content")
+            assertClean(content)
+        }
+    }
+
+    @Test
     fun log2_and_log10_divide_the_natural_log_by_ln_of_the_base() {
         val log2 = convert("log2", emptyMap())
         assertTrue(log2.contains("stablehlo.log %arg0 : tensor<2x3xf32>"), log2)

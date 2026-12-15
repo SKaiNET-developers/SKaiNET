@@ -2,6 +2,51 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Forward hooks that intervene** (`skainet-lang-core`): `InterveningForwardHooks` extends `ForwardHooks` with
+  `replaceOutput(module, input, output)`. What it returns is passed on in place of the module's own output, so
+  activation patching, ablation and steering need no change to the model: the hooks belong to the execution context,
+  and the same model runs unpatched in any other context. The order for one module is `onForwardBegin`, the forward
+  pass, `replaceOutput`, `onForwardEnd`, and `onForwardEnd` gets the replacement. A replacement of a tensor must be a
+  tensor of the same shape, or the forward pass fails at that module with its name. Plain `ForwardHooks` behave as
+  before, and a context without hooks still pays nothing. `withForwardHooks` is inline, so a module outside this
+  repository that calls it directly applies replacements only once it is compiled against this version; modules that
+  go through `Module.forward` do so at once.
+- **`forwardHooks<T, V> { ... }`** (`skainet-lang-core`): a dtype-typed DSL over these hooks, in the style of the
+  network DSL. `observe(path) { call -> ... }` and `replace(path) { call -> tensor }` name modules by their path
+  (bound with `bindPaths`, else the module's name), exactly or with a `Regex` that must match the whole path, and
+  `call.output` is a `Tensor<T, V>`. `replace` rules run in the order written, each seeing the result of the one
+  before; `observe` rules see the final output. Outputs that are not tensors of dtype `T` are not seen by any rule.
+
+### Fixed
+
+- **Cross-entropy with a masked class (a logit of `-inf`).** `CrossEntropyLoss` with class indices returned NaN
+  for the loss and for every gradient of the row. Two causes: the loss multiplied the log-probabilities by a one-hot,
+  and `0 * -inf` is NaN; and the gradient tape made its zero tensors as `x * 0`, which is NaN where `x` is infinite.
+  The loss now picks the target's log-probability with `gather`, and the tape clamps before it multiplies by zero.
+  A masked class gets a gradient of exactly 0, and a masked target gives a loss of `+inf`, as in PyTorch. Soft
+  targets are unchanged: a probability of 0 on a masked class still gives NaN, as `-(p * log_softmax)` does in
+  PyTorch.
+- **bf16 log-softmax through IREE on x86_64.** The StableHLO export of log-softmax counts the entries at the maximum
+  with a mask, and turned the mask into numbers with `stablehlo.convert` from `i1`. For bf16 on x86_64, iree-compile
+  3.11 lowers that convert to a call of `__truncsfbf2`, which its linker cannot resolve, so the module did not
+  compile. The export now uses `stablehlo.select` of 1 and 0, as the comparison operations already do. The values
+  are the same in every bit.
+
+## [0.68.0] - 2026-12-08
+
+Headline: **more of the training toolbox, and a vector index.** A training run is a lazy sequence of reports, with
+early stopping and gradient clipping as operators on it. Five optimizers (RMSProp, AdaGrad, AdaDelta, Adamax,
+LaProp), seven activations, global and 1D pooling, zero padding and cropping, two regression losses, two regression
+metrics and `DistillationLoss` are new. The new module `skainet-index-turbovec` is a quantized vector index: a port
+of the Rust library turbovec that stores embeddings in 2 to 4 bits per coordinate and reads and writes its file
+format. Softmax collapse is fixed in `logSoftmax` and cross-entropy, and the backward pass of attention is many
+times faster. **This release has breaking changes**: the memory planner's own transformer estimate and its
+`kv`/`forward` fields are removed without a deprecation release, a plan without a cost model is now weights and
+heap headroom for every format, and `logSoftmax` at a dominating entry returns a number around `-1e-8` where it
+returned `0`. The entries below give the migration.
+
 ### Fixed
 
 - **Softmax collapse: cross-entropy keeps the gradient of a dominating target (#1646).** With a margin above

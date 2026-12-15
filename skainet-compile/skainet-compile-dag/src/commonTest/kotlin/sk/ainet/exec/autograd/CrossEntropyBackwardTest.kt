@@ -157,4 +157,62 @@ class CrossEntropyBackwardTest {
             assertTrue(abs(grad[i] - expected[i]) <= 1e-5 * abs(expected[i]), "grad[$i]: expected ${expected[i]}, got ${grad[i]}")
         }
     }
+
+    /**
+     * A class with a logit of -inf (a masked class) has probability 0 and log-probability -inf.
+     * The loss used to multiply the log-probabilities by a one-hot, and 0 * -inf made the loss
+     * and every gradient of the row NaN. Picking the target's entry gives what the class does not
+     * exist would give, with a gradient of exactly 0 for the masked class.
+     */
+    @Test
+    fun a_masked_class_leaves_loss_and_gradient_finite() {
+        val c = graphCtx()
+        val inf = Float.NEGATIVE_INFINITY
+        val predsFlat = floatArrayOf(1f, inf, 3f, 2f, 0f, inf) // [2,3]
+        val preds = c.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, predsFlat).withRequiresGrad()
+        val targets = c.fromIntArray<Int32, Int>(Shape(2), Int32::class, intArrayOf(2, 0))
+
+        val pair = c.record { CrossEntropyLoss().forward(preds, targets, this, Reduction.MEAN) }
+        (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(preds))
+        val grad = buf(assertNotNull(preds.grad))
+
+        // The same rows without the masked class.
+        val first = softmaxRow(floatArrayOf(1f, 3f))
+        val second = softmaxRow(floatArrayOf(2f, 0f))
+        val loss = buf(pair.second).single()
+        val expectedLoss = (-kotlin.math.ln(first[1].toDouble()) - kotlin.math.ln(second[0].toDouble())) / 2
+        assertTrue(abs(loss - expectedLoss) < 1e-5, "loss: expected $expectedLoss, got $loss")
+        val expected = floatArrayOf(first[0] / 2, 0f, (first[1] - 1f) / 2, (second[0] - 1f) / 2, second[1] / 2, 0f)
+        for (i in expected.indices) {
+            assertTrue(abs(grad[i] - expected[i]) < 1e-5f, "grad[$i]: expected ${expected[i]}, got ${grad[i]}")
+        }
+    }
+
+    /** A target whose logit is -inf has probability 0: the loss is +inf, as in PyTorch, not NaN. */
+    @Test
+    fun a_masked_target_gives_an_infinite_loss() {
+        val c = graphCtx()
+        val preds = c.fromFloatArray<FP32, Float>(Shape(1, 3), FP32::class, floatArrayOf(1f, Float.NEGATIVE_INFINITY, 0f))
+        val targets = c.fromIntArray<Int32, Int>(Shape(1), Int32::class, intArrayOf(1))
+        val loss = buf(CrossEntropyLoss().forward(preds, targets, c, Reduction.NONE)).single()
+        assertTrue(loss == Float.POSITIVE_INFINITY, "loss: expected +inf, got $loss")
+    }
+
+    /** The target's entry is found by its row-major position, whatever the class dimension. */
+    @Test
+    fun the_class_dimension_need_not_be_last() {
+        val c = graphCtx()
+        // [3 classes, 2 samples]: column s holds the logits of sample s.
+        val preds = c.fromFloatArray<FP32, Float>(Shape(3, 2), FP32::class, floatArrayOf(1f, 2f, 2f, 0f, 3f, 1f)).withRequiresGrad()
+        val targets = c.fromIntArray<Int32, Int>(Shape(2), Int32::class, intArrayOf(2, 0))
+
+        val pair = c.record { CrossEntropyLoss(dim = 0).forward(preds, targets, this, Reduction.NONE) }
+        val losses = buf(pair.second)
+        val first = softmaxRow(floatArrayOf(1f, 2f, 3f))
+        val second = softmaxRow(floatArrayOf(2f, 0f, 1f))
+        val expected = floatArrayOf(-kotlin.math.ln(first[2]), -kotlin.math.ln(second[0]))
+        for (i in expected.indices) {
+            assertTrue(abs(losses[i] - expected[i]) < 1e-5f, "loss[$i]: expected ${expected[i]}, got ${losses[i]}")
+        }
+    }
 }
