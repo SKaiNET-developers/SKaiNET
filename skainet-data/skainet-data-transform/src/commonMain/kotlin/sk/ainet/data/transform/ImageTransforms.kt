@@ -361,7 +361,8 @@ public class ImageToTensor(
 ) : Transform<PlatformBitmapImage, Tensor<FP16, Float>> {
 
     override fun apply(input: PlatformBitmapImage): Tensor<FP16, Float> {
-        return platformImageToArgb(input, ctx)
+        // Preserve the transform's original RGB-only semantics for transparent pixels.
+        return platformImageToArgb(input, ctx, FP16::class, background = null)
     }
 
     override fun getOutputShape(inputShape: Shape): Shape {

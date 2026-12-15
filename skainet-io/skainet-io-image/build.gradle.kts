@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.vanniktech.mavenPublish)
+    alias(libs.plugins.binary.compatibility.validator)
     id("sk.ainet.dokka")
 }
 
@@ -53,6 +54,11 @@ kotlin {
                 implementation(libs.kotlinx.io.core)
                 implementation(libs.kotlinx.coroutines)
             }
+        }
+
+        // These targets all store pixels in Kotlin byte arrays.
+        matching { it.name in setOf("iosMain", "linuxX64Main", "linuxArm64Main", "jsMain", "wasmJsMain") }.configureEach {
+            kotlin.srcDir("src/packedMain/kotlin")
         }
 
         val commonTest by getting {

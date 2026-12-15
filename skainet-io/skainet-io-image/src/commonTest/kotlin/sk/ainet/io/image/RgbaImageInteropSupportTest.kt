@@ -8,6 +8,7 @@ package sk.ainet.io.image
 import sk.ainet.context.DefaultDataExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP16
+import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -27,7 +28,7 @@ class RgbaImageInteropSupportTest {
                     40, 50, 60, 0xFF.toByte()
                 )
             ),
-            ctx
+            ctx, FP16::class, 0xFFFFFF
         )
 
         assertEquals(Shape(1, 3, 1, 2), tensor.shape)
@@ -97,5 +98,23 @@ class RgbaImageInteropSupportTest {
         )
 
         assertContentEquals(byteArrayOf(10, 20, 30, 40, 50, 60), rgb)
+    }
+
+    @Test
+    fun blendsBeforeRoundingAndHandlesPremultipliedInput() {
+        val straight = PackedRgbaImage(1, 1, byteArrayOf(1, 0, -1, -128))
+        val tensor = packedRgbaToTensor(straight, ctx, FP32::class, 0)
+        assertEquals(128f / 255, tensor.data[0, 0, 0, 0], 0.00001f)
+        val premultiplied = PackedRgbaImage(1, 1, byteArrayOf(-128, 0, 0, -128))
+        val white = packedRgbaToTensor(premultiplied, ctx, FP32::class, 0xffffff, premultiplied = true)
+        assertContentEquals(floatArrayOf(255f, 127f, 127f), white.data.copyToFloatArray())
+    }
+
+    @Test
+    fun grayBytesRoundAndClamp() {
+        val gray = ctx.fromFloatArray<FP32, Float>(
+            Shape(1, 1, 2, 2), FP32::class, floatArrayOf(-1f, 95.49f, 95.5f, 300f)
+        )
+        assertContentEquals(byteArrayOf(0, 95, 96, -1), tensorToGray8(gray))
     }
 }
