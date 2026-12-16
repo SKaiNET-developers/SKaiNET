@@ -32,6 +32,10 @@ internal class OptimizedParameters<S>(private val newState: () -> S) {
         entries.forEach { it.state = newState() }
     }
 
+    /** Every parameter with its state as named slots, for [StatefulOptimizer]. */
+    fun slots(slotsOf: (S) -> List<StateSlot>): List<ParameterSlots> =
+        entries.map { ParameterSlots(it.param, slotsOf(it.state)) }
+
     /**
      * Applies [rule] to every trainable parameter that has a gradient. [rule] gets the parameter's
      * value, its gradient (with `weightDecay × value` added when the parameter takes weight decay)

@@ -2,6 +2,7 @@ package sk.ainet.lang.nn.optim
 
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
+import sk.ainet.lang.tensor.TensorId
 import kotlin.math.pow
 
 /**
@@ -45,7 +46,7 @@ public class LaPropOptimizer @kotlin.jvm.JvmOverloads constructor(
     private val epsilon: Double = 1e-15,
     private val weightDecay: Double = 0.0,
     private val decoupledWeightDecay: Boolean = true,
-) : Optimizer {
+) : StatefulOptimizer {
 
     init {
         require(beta1 >= 0.0 && beta1 < 1.0) { "LaProp needs 0 <= beta1 < 1, got $beta1" }
@@ -92,6 +93,22 @@ public class LaPropOptimizer @kotlin.jvm.JvmOverloads constructor(
     public fun reset() {
         step = 0
         params.resetState()
+    }
+
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("laprop", mapOf(LEARNING_RATE to lr, STEP_COUNT to step.toDouble()), slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId) {
+        restoreOptimizerState(state, "laprop", setOf(LEARNING_RATE, STEP_COUNT), slots(), idOf)
+        lr = state.values.getValue(LEARNING_RATE)
+        step = state.values.getValue(STEP_COUNT).toInt()
+    }
+
+    private fun slots(): List<ParameterSlots> = params.slots { state ->
+        listOf(
+            StateSlot("n", { state.n }, { state.n = it }),
+            StateSlot("m", { state.m }, { state.m = it }),
+        )
     }
 }
 
