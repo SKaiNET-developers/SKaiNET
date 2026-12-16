@@ -1,0 +1,52 @@
+= Container images in CI
+:description: Where the container images that SKaiNET's CI uses come from, how they are pinned, and how to add or update one.
+
+Docker Hub limits downloads and has refused the login of CI runners, which made pull requests fail that had
+nothing wrong with them. CI therefore pulls its images from other registries, always by digest:
+
+[cols="2,3",options="header"]
+|===
+| Registry | Used for
+
+| `public.ecr.aws/docker/library/`
+| Docker Official Images, such as `node` and `python`
+
+| `mirror.gcr.io/`
+| Other public Docker Hub images, such as `moby/buildkit`. It is a cache, so an image can disappear from it.
+|===
+
+The list is in `ci/images.lock.yaml`. The _Validate CI images_ workflow fails when a Dockerfile or a workflow
+uses an image that is not in it.
+
+== We don't republish images
+
+Don't copy third-party images into a registry of ours. Docker's terms allow redistributing Docker Hub images only
+when they are bundled with other software, and the images contain GPL software, which puts duties on whoever
+distributes it.
+
+== Add or update an image
+
+. Find the digest. It is the same in every registry:
++
+[source,bash]
+----
+docker buildx imagetools inspect public.ecr.aws/docker/library/node:22-alpine
+----
+. Put it into `ci/images.lock.yaml`, with a comment that says where it is used.
+. Use the same reference, `<repository>@sha256:<digest>`, in the Dockerfile or workflow.
+. Run the check: `.github/scripts/check_ci_images.py`
+
+`python` is used in https://github.com/SKaiNET-developers/skainet-ground-truth[skainet-ground-truth], which needs
+a pull request of its own.
+
+== If a registry fails
+
+The digest identifies the image, not the registry. Replace the registry in front of it, for example
+`public.ecr.aws/docker/library/node` with `mirror.gcr.io/library/node`, in the lock file and where the image
+is used.
+
+== Actions that bring their own image
+
+The check cannot see an image that a third-party action pulls by itself. `docker/setup-buildx-action` is told
+which image to use. The REUSE check runs the Python package and not `fsfe/reuse-action`, because that action
+always pulls from Docker Hub.

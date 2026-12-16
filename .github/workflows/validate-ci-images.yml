@@ -1,0 +1,45 @@
+name: Validate CI images
+
+# Every container image used here has to be in ci/images.lock.yaml: pinned by digest, not from Docker Hub (#1680).
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - "ci/images.lock.yaml"
+      - "**/Dockerfile*"
+      - "**/*.dockerfile"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - ".github/scripts/*check_ci_images.py"
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - "ci/images.lock.yaml"
+      - "**/Dockerfile*"
+      - "**/*.dockerfile"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - ".github/scripts/*check_ci_images.py"
+
+permissions: {}
+
+jobs:
+  validate-ci-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test the script
+        run: python3 -m unittest discover -s .github/scripts -p 'test_check_ci_images.py'
+
+      - name: Check the lock file and the references
+        run: .github/scripts/check_ci_images.py
