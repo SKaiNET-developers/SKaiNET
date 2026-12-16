@@ -1,0 +1,175 @@
+= Search embeddings with a vector index
+:description: Task recipes for TurboQuantIndex and IdMapIndex: choose a bit width, calibrate, search with a filter, keep stable ids, remove and replace vectors, save to a file, pass tensors, and get the fast kernel on the JVM.
+
+Recipes for the quantized vector index of `skainet-index-turbovec`. If you have not used it
+yet, start with xref:tutorials/vector-index-getting-started.adoc[Vector search: getting started].
+
+The Kotlin snippets are compiled and run in CI from `skainet-docs-samples`
+(`VectorIndexSample.kt`, `VectorIndexFiles.kt`).
+
+== Choose between the two classes
+
+[cols="1,3",options="header"]
+|===
+| Class | Use it when
+| `TurboQuantIndex` | You never remove vectors, and a row number is a good enough name for one.
+| `IdMapIndex` | Vectors belong to documents, rows of a database or anything else with an id of its own, or vectors are removed and replaced.
+|===
+
+`IdMapIndex` costs one map entry per vector on top of the stored codes. Everything below
+applies to both unless it says otherwise.
+
+== Get cosine similarity
+
+The score approximates the inner product of the query and the stored vector. The index
+normalizes stored vectors itself, but not the query. So:
+
+* For a ranking by cosine similarity you need nothing: the query's length scales all scores of
+  that query alike and does not change their order.
+* For scores that _are_ cosine similarities, pass queries of length 1.
+
+== Choose the bit width
+
+More bits per coordinate give a better ranking and a larger index.
+
+[cols="1,1,1,2",options="header"]
+|===
+| `bitWidth` | Bytes per vector in memory, `dim` 768 | Bytes per vector in a saved index, `dim` 768 | Recall@10 in the sample
+| 2 | 388 | 196 | 0.65
+| 3 | 676 | 388 | 0.81
+| 4 | 772 | 388 | 0.90
+|===
+
+The float vectors take 3072 bytes each at that dimension. A loaded index holds the codes
+twice, once in the form of the file format and once in the form the search reads, which is why
+memory is about twice the file. At 3 bits a saved index is as large as at 4 bits, so 3 bits
+only pays off in memory. xref:reference/vector-index.adoc#sizes[Sizes for other shapes].
+
+_Recall@10_ is the share of the true ten best that the index returns. The sample figures are
+for 1000 random vectors of 64 dimensions, which is close to the worst case: random vectors
+have no structure, and a low dimension gives the codes little room. Embeddings of real text at
+768 dimensions and more do better. Measure on your own data:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=recall]
+----
+
+If recall is too low at 4 bits, fetch more candidates than you need (`k` of 50 for a top 10)
+and rank those again with the float vectors.
+
+== Calibrate for your data
+
+The codebook assumes coordinates distributed as those of a random direction. Embedding models
+do not always produce that. `calibrate` measures a sample of your data and corrects each
+coordinate; it helps most at 2 bits.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=calibrate]
+----
+
+* Call it once, before the first `add`. An index that holds vectors cannot be calibrated.
+* Draw the sample at random. A sorted or clustered sample gives a bad fit.
+* The calibration is saved with the index.
+
+== Search a part of the index
+
+With `TurboQuantIndex`, pass a mask with one entry per stored vector:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=mask]
+----
+
+With `IdMapIndex`, pass the ids that may be returned:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=allowlist]
+----
+
+An allowlist must not be empty, and every id in it must be in the index; otherwise the call
+throws `IllegalArgumentException`. The result holds at most as many entries as there are
+candidates, so check `result.k`.
+
+== Remove or replace a vector
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=remove]
+----
+
+Removal takes the same time for any index size: the last stored vector moves into the freed
+place. That is why positions are not stable and ids are. `TurboQuantIndex.swapRemove(index)`
+does the same by position and returns the position the moved vector came from.
+
+There is no update in place. Replace is remove, then add.
+
+== Save to a file and load it
+
+On the JVM:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/VectorIndexFiles.kt[tag=write]
+
+include::example$kotlin-jvm/sk/ainet/docs/samples/VectorIndexFiles.kt[tag=read]
+----
+
+`fromBytes` checks sizes and checksums and throws `IndexFormatException` for an image that is
+cut short or changed. On other targets, write the `ByteArray` with the platform's own file or
+storage API.
+
+Two limits to plan for:
+
+* An image is one `ByteArray`, so about 2 GB at most.
+* An image has a fixed part that does not depend on the number of vectors: 0.84 MB at `dim`
+  768 and 4 bits, 0.43 MB at 2 bits. An index of a few hundred vectors is therefore larger on
+  disk than the float vectors. It compresses well, because that part is mostly zeros.
+
+The format is that of the Rust library turbovec:
+xref:how-to/vector-index-with-rust.adoc[Share an index file with Rust turbovec].
+
+== Pass tensors
+
+`calibrate`, `add` and `search` also take a `Tensor<FP32, Float>` of shape `[rows, dim]`.
+Results are arrays, and become tensors on request:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/VectorIndexSample.kt[tag=tensors]
+----
+
+The index copies the values out of an input tensor. It keeps no reference to it and needs no
+execution context of its own.
+
+== Make search fast on the JVM
+
+Start the JVM with the Vector API module:
+
+[source,bash]
+----
+java --add-modules jdk.incubator.vector -jar app.jar
+----
+
+On a CPU with 256-bit vectors (AVX2) the search is then about five times faster. The results
+are the same with and without it. Without the flag the index works and prints nothing, so
+check your launch script if a search is slower than expected:
+xref:reference/vector-index.adoc#speed[measured times].
+
+The system property `-Dskainet.index.vector.enabled=false` turns the fast kernel off.
+
+Two more things decide the time of a search:
+
+* A search reads every stored vector. Time grows in proportion to the number of vectors, to
+  `dim` and to `bitWidth`.
+* A call with 100 queries costs 100 single searches, on one thread. To use several cores, run
+  searches from several threads. That is safe as long as no thread changes the index.
+
+== Use the index from several threads
+
+Searches do not share mutable state, so any number of threads may search one index at the
+same time. `add`, `remove`, `swapRemove` and `calibrate` must not run while another thread
+uses the index. Guard them with a lock of your own, or build a new index and swap the
+reference.

@@ -1,0 +1,180 @@
+= Vector index reference
+:description: Reference for skainet-index-turbovec: the public classes, argument limits and errors, sizes in memory and on disk, the file format, what is checked against the Rust reference, and measured speed.
+
+The module `sk.ainet.core:skainet-index-turbovec`, package `sk.ainet.index.turbovec`. It depends
+on `skainet-lang-core` only. Targets: JVM, Android, iOS, macOS, Linux, Android Native, JS,
+wasmJs, wasmWasi. Signatures with their documentation are in the
+xref:reference/api.adoc[API reference]; this page collects what spans several of them.
+
+== Classes
+
+[cols="1,3",options="header"]
+|===
+| Class | Members
+| `TurboQuantIndex(dim, bitWidth)` | `size`, `isCalibrated`, `calibrate(sample)`, `add(vectors)`, `search(queries, k)`, `search(queries, k, mask)`, `swapRemove(index)`, `toBytes()`, `TurboQuantIndex.fromBytes(bytes)`
+| `SearchResult` | `queryCount`, `k`, `scores`, `indices`, `score(query, rank)`, `index(query, rank)`, `scoresTensor(context)`, `indicesTensor(context)`
+| `IdMapIndex(dim, bitWidth)` | `size`, `isCalibrated`, `calibrate(sample)`, `add(vectors, ids)`, `remove(id)`, `contains(id)`, `ids()`, `search(queries, k, allowlist = null)`, `toBytes()`, `IdMapIndex.fromBytes(bytes)`
+| `IdSearchResult` | `queryCount`, `k`, `scores`, `ids`, `score(query, rank)`, `id(query, rank)`, `scoresTensor(context)`
+| `IndexFormatException` | Thrown by `fromBytes`. A subclass of `IllegalArgumentException`.
+|===
+
+`calibrate`, `add` and `search` each exist for a `FloatArray` (row-major, a whole number of
+rows) and for a `Tensor<FP32, Float>` of shape `[rows, dim]`.
+
+Result arrays are row-major `[queryCount, k]`, best first. Equal scores are ordered by lower
+position in the index.
+
+== Limits
+
+[cols="1,3",options="header"]
+|===
+| Item | Limit
+| `dim` | A positive multiple of 8, at most 16384
+| `bitWidth` | 2, 3 or 4
+| Input values | Finite, magnitude below `1e16`
+| A vector with a norm of `1e-10` or less | Stored; scores 0 against every query
+| Calibration sample | At least 2 rows; about 1000 random rows are enough
+| Positions | `Int`. The codes of an index must fit one array
+| Ids | Any `Long`, negative values included; distinct within an index
+| `k` | Not negative. A result holds `min(k, candidates)` entries per query
+| An image | One `ByteArray`, about 2 GB
+|===
+
+== Errors
+
+[cols="2,3",options="header"]
+|===
+| Thrown | When
+| `IllegalArgumentException` | `dim` or `bitWidth` out of range; a buffer that is not a whole number of rows; a tensor of another shape; a value that is not finite or too large; a negative `k`; a mask of the wrong length; an id count that differs from the row count; an id that is already stored or occurs twice in one call; an empty allowlist or one with an unknown id
+| `IllegalStateException` | `calibrate` on an index that holds vectors
+| `IndexFormatException` | `fromBytes` with bytes that are not a valid image of that class: wrong magic or version, cut short, a checksum that does not match, values out of range, an id twice, an image of the other class
+|===
+
+A call that throws leaves the index unchanged.
+
+[#sizes]
+== Sizes
+
+Bytes per stored vector:
+
+[cols="1,2,2",options="header"]
+|===
+| `bitWidth` | In memory | In an image
+| 2 | `dim / 2 + 4` | `dim / 4 + 4`
+| 3 | `7 * dim / 8 + 4` | `dim / 2 + 4`
+| 4 | `dim + 4` | `dim / 2 + 4`
+|===
+
+`IdMapIndex` adds 8 bytes per vector in an image, and in memory 8 bytes plus one hash map
+entry with boxed key and value.
+
+An image also has a fixed part, the same for any number of vectors. Measured for an empty
+`TurboQuantIndex` (an `IdMapIndex` adds 16880 bytes):
+
+[cols="1,1,1,1",options="header"]
+|===
+| `dim` | `bitWidth` 2 | `bitWidth` 3 | `bitWidth` 4
+| 64 | 62 820 | 96 612 | 96 676
+| 768 | 434 180 | 839 332 | 839 396
+|===
+
+At 4 bits, `dim` 256 gives 299 236 bytes and `dim` 1536 gives 1 649 636.
+
+[#file-format]
+== File format
+
+The format of turbovec 1.1.2, container version 8. All numbers are little-endian.
+
+[cols="1,4",options="header"]
+|===
+| Part | Content
+| Superblock | Magic `TV8\0`, revision 1, bit width, kind (0 `TurboQuantIndex`, 1 `IdMapIndex`), unit layout, `dim`, a nonce, the header capacity (1024), the codebook, the calibration (none, or `dim` shifts and `dim` scales), a checksum
+| Two header slots | Each of a fixed size. A commit of generation `g` is in slot `g % 2`: generation, vector count `n`, the last `n % 32` vectors, pending vector writes, the list of units the commit wrote with a checksum over them, a checksum
+| Units | One per complete block of 32 vectors: the codes, 32 scales, and for an id map 32 ids
+|===
+
+Checksums are CRC-32C. From 4096 bytes on, a checksum is the CRC of the CRCs of three thirds
+of the buffer.
+
+[cols="1,3",options="header"]
+|===
+| Operation | Behaviour
+| `toBytes` | A snapshot: generation 0 in slot 0, an empty slot 1, nonce 0, unit layout 0. The bytes the reference's `write` and `to_bytes` produce, except where the reference chooses unit layout 1 (see below)
+| `fromBytes` | Reads every valid version-8 image, including files the reference updated with `sync`: it takes the newest header whose units check out, applies its pending writes, and falls back to the other header if the newest commit is incomplete. The fallback is silent
+| Unit layout 1 ("planes") | Written by the reference for a 2-bit or 4-bit index of 32768 or more vectors on CPUs with AVX-512 VNNI or ARM dot-product. Read here, never written
+| Checks on load | Sizes, checksums, that the embedded codebook equals the computed one, that scales and calibration values are in range, that ids are distinct
+| Not supported | Format versions before 8; the image of a reference index created without a dimension
+|===
+
+[#parity]
+== What is checked against the reference
+
+The reference is turbovec 1.1.2, upstream commit `c3b043b`. Each row has tests in the module's
+`commonTest`, run on JVM, Linux native, JS, wasmJs and wasmWasi.
+
+[cols="1,2,2",options="header"]
+|===
+| Stage | Equal to the reference | Checked against
+| Random stream | Every word of ChaCha8 as `rand_chacha` 0.3.1 produces it | A published ChaCha8 keystream and values printed from the Rust crate
+| Rotation | Raw bits of every output float | `GOLDEN_DIM8/24/64` in `tests/rotation_determinism.rs`, `GOLDEN_DIM128` in `src/rotation.rs`
+| Codebook | Boundaries and centroids | The six hashes in `tests/codebook_determinism.rs`; 42 `(dim, bitWidth)` cells in all
+| Encode | Packed codes and scales | The eight hashes in `tests/encode_fingerprint.rs`
+| Search | The same positions; scores within `1e-5 * max(1, \|score\|)` | Results printed from the Rust library on the same data (x86_64 with AVX2)
+| File | Every byte of a snapshot with unit layout 0 | The `file` column of `tests/encode_fingerprint.rs`; lengths and hashes printed from the Rust crate; two files written by the crate's `sync`
+|===
+
+Codebook equality is measured, not proven: the reference computes it in 64-bit floats with
+library functions that can differ between platforms in the last bit. A `(dim, bitWidth)` pair
+outside the tested cells can differ; `fromBytes` detects that, because it compares the
+codebook in the image with its own.
+
+On CPUs with AVX-512 VNNI or ARM dot-product the reference scores 4-bit indexes with a
+different quantization of the query. Its scores there differ from this module's by more than
+the tolerance above.
+
+[#speed]
+== Speed
+
+Measured on one laptop: Intel i7-9750H (6 cores, AVX2, no AVX-512), Linux x86_64, JDK 21.0.13,
+turbovec 1.1.2 as a release build. Data: uniform coordinates, a calibration from 2000 vectors,
+100 queries, `k = 10`. Kotlin numbers are JMH averages (`TurboQuantIndexBench` and
+`TurboQuantIndexAddBench` in `skainet-backends/benchmarks/jvm-cpu-jmh`); Rust numbers are
+medians of a timing loop around the same calls.
+
+Search, milliseconds per query:
+
+[cols="2,1,1,1,1,1",options="header"]
+|===
+| dim x bits x vectors | Kotlin JVM, Vector API | Kotlin JVM, scalar | Rust, 1 thread, one query per call | Rust, 1 thread, 100 queries per call | Rust, 12 threads, 100 queries per call
+| 768 x 4 x 100000 | 7.6 | 39.6 | 6.5 | 1.75 | 0.35
+| 768 x 2 x 100000 | 4.0 | 17.6 | 3.3 | 0.87 | 0.19
+| 1536 x 4 x 20000 | 3.2 | 20.3 | 2.6 | 0.77 | 0.17
+| 128 x 3 x 100000 | 1.3 | 6.1 | 1.1 | 0.31 | 0.07
+|===
+
+Encode (`add`), vectors per second:
+
+[cols="2,1,1,1",options="header"]
+|===
+| dim x bits | Kotlin JVM | Rust, 1 thread | Rust, 12 threads
+| 768 x 4 | 58 000 | 158 000 | 477 000
+| 768 x 2 | 79 000 | 183 000 | 591 000
+| 1536 x 4 | 28 000 | 81 000 | 245 000
+| 128 x 3 | 392 000 | 1 049 000 | 3 198 000
+|===
+
+* One query on the JVM with the Vector API kernel takes about 1.2 times as long as one query in
+  the reference on one thread.
+* The scalar kernel is about 5 times slower than the Vector API kernel on the JVM. Android,
+  Native, JS and Wasm run the scalar kernel. Kotlin/Native was measured once, on the same
+  laptop: 0.71 ms per query for 5000 vectors of 256 dimensions at 4 bits, against 0.12 ms for
+  the reference.
+* The reference scores many queries in one pass and uses all cores. This module does neither.
+
+== JVM system property
+
+[cols="1,3",options="header"]
+|===
+| Property | Effect
+| `skainet.index.vector.enabled=false` | Use the scalar kernel even when the Vector API kernel is available
+|===

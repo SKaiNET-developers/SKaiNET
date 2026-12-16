@@ -2,6 +2,56 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Forward hooks that intervene** (`skainet-lang-core`): `InterveningForwardHooks` extends `ForwardHooks` with
+  `replaceOutput(module, input, output)`. What it returns is passed on in place of the module's own output, so
+  activation patching, ablation and steering need no change to the model: the hooks belong to the execution context,
+  and the same model runs unpatched in any other context. The order for one module is `onForwardBegin`, the forward
+  pass, `replaceOutput`, `onForwardEnd`, and `onForwardEnd` gets the replacement. A replacement of a tensor must be a
+  tensor of the same shape, or the forward pass fails at that module with its name. Plain `ForwardHooks` behave as
+  before, and a context without hooks still pays nothing. `withForwardHooks` is inline, so a module outside this
+  repository that calls it directly applies replacements only once it is compiled against this version; modules that
+  go through `Module.forward` do so at once.
+- **`forwardHooks<T, V> { ... }`** (`skainet-lang-core`): a dtype-typed DSL over these hooks, in the style of the
+  network DSL. `observe(path) { call -> ... }` and `replace(path) { call -> tensor }` name modules by their path
+  (bound with `bindPaths`, else the module's name), exactly or with a `Regex` that must match the whole path, and
+  `call.output` is a `Tensor<T, V>`. `replace` rules run in the order written, each seeing the result of the one
+  before; `observe` rules see the final output. Outputs that are not tensors of dtype `T` are not seen by any rule.
+
+### Fixed
+
+- **IRPA: a file range above 2 GiB is written (#1422).** `IrpaWriter` on JVM and Android refused a
+  `ConstantSource.FileRange` larger than `Int.MAX_VALUE` bytes, because it mapped the whole range with one
+  `FileChannel.map` call. The range is now mapped as a sequence of windows of at most `Int.MAX_VALUE` bytes and
+  streamed in order, so the bytes in the archive are the same as in the source file. Native and wasm are unchanged:
+  they have no file-range path yet.
+- **Cross-entropy with a masked class (a logit of `-inf`).** `CrossEntropyLoss` with class indices returned NaN
+  for the loss and for every gradient of the row. Two causes: the loss multiplied the log-probabilities by a one-hot,
+  and `0 * -inf` is NaN; and the gradient tape made its zero tensors as `x * 0`, which is NaN where `x` is infinite.
+  The loss now picks the target's log-probability with `gather`, and the tape clamps before it multiplies by zero.
+  A masked class gets a gradient of exactly 0, and a masked target gives a loss of `+inf`, as in PyTorch. Soft
+  targets are unchanged: a probability of 0 on a masked class still gives NaN, as `-(p * log_softmax)` does in
+  PyTorch.
+- **bf16 log-softmax through IREE on x86_64.** The StableHLO export of log-softmax counts the entries at the maximum
+  with a mask, and turned the mask into numbers with `stablehlo.convert` from `i1`. For bf16 on x86_64, iree-compile
+  3.11 lowers that convert to a call of `__truncsfbf2`, which its linker cannot resolve, so the module did not
+  compile. The export now uses `stablehlo.select` of 1 and 0, as the comparison operations already do. The values
+  are the same in every bit.
+
+## [0.68.0] - 2026-12-08
+
+Headline: **more of the training toolbox, and a vector index.** A training run is a lazy sequence of reports, with
+early stopping and gradient clipping as operators on it. Five optimizers (RMSProp, AdaGrad, AdaDelta, Adamax,
+LaProp), seven activations, global and 1D pooling, zero padding and cropping, two regression losses, two regression
+metrics and `DistillationLoss` are new. The new module `skainet-index-turbovec` is a quantized vector index: a port
+of the Rust library turbovec that stores embeddings in 2 to 4 bits per coordinate and reads and writes its file
+format. Softmax collapse is fixed in `logSoftmax` and cross-entropy, and the backward pass of attention is many
+times faster. **This release has breaking changes**: the memory planner's own transformer estimate and its
+`kv`/`forward` fields are removed without a deprecation release, a plan without a cost model is now weights and
+heap headroom for every format, and `logSoftmax` at a dominating entry returns a number around `-1e-8` where it
+returned `0`. The entries below give the migration.
+
 ### Fixed
 
 - **Softmax collapse: cross-entropy keeps the gradient of a dominating target (#1646).** With a margin above
@@ -73,6 +123,20 @@
   and reads no other architecture key. The plan header no longer prints "N layers".
 
 ### Added
+
+- **`skainet-index-turbovec`: a quantized vector index (#1658).** New module with `TurboQuantIndex`: it stores
+  vectors in 2, 3 or 4 bits per coordinate and finds the stored vectors with the largest inner product with a query.
+  A port of the Rust library turbovec 1.1.2: the stored codes are bit-identical to the reference on JVM, Native, JS
+  and Wasm, and search returns the same indices with scores within `1e-5`. `calibrate`, `add` and `search` take a
+  `FloatArray` or a `Tensor<FP32, Float>` of shape `[rows, dim]`. `search` takes an optional mask, and `swapRemove`
+  removes a vector by position. `IdMapIndex` wraps the index with caller-chosen 64-bit ids: `add(vectors, ids)`,
+  `remove(id)`, and `search` with an optional allowlist of ids. `toBytes` and `fromBytes` on both classes save and
+  load an index in the turbovec file format, version 8: the Rust library loads these bytes, and files it wrote load
+  here. On a JVM started with `--add-modules jdk.incubator.vector`, on a CPU with 256-bit vectors, the search uses a
+  Vector API kernel (one query against 100 000 vectors of 768 dimensions at 4 bits: 7.6 ms; scalar: 40 ms); results
+  are identical with and without it. No file or stream API yet. Depends on `skainet-lang-core` only. Benchmarks:
+  `TurboQuantIndexBench` in `jvm-cpu-jmh`. Documentation: the tutorial "Vector search: getting started", two how-to
+  guides, an explanation page and a reference page, with samples run in CI.
 
 - **LaProp optimizer.** `LaPropOptimizer` and the factory `laprop()` in `sk.ainet.lang.nn.optim`, and
   `Optimizers.laprop()` for Java: Adam with the gradient divided by the root of its second moment before the

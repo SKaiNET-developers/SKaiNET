@@ -68,6 +68,9 @@ include("skainet-io:skainet-io-onnx")
 // ====== models
 include("skainet-models:skainet-model-identity")
 
+// ====== INDEX (vector index, #1658)
+include("skainet-index:skainet-index-turbovec")
+
 // ====== FRONT ENDS (SKEEP-006)
 include("skainet-frontend:skainet-frontend-core")
 include("skainet-frontend:skainet-frontend-text")

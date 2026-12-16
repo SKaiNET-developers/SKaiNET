@@ -52,7 +52,7 @@ Add the core dependencies (Gradle Kotlin DSL):
 ```kotlin
 dependencies {
     // Recommended: import the umbrella BOM and drop versions on the engine modules.
-    implementation(platform("sk.ainet:skainet-bom:0.67.0"))
+    implementation(platform("sk.ainet:skainet-bom:0.68.0"))
 
     implementation("sk.ainet.core:skainet-lang-core")
     implementation("sk.ainet.core:skainet-backend-cpu")
@@ -245,6 +245,7 @@ Runnable examples:
 - **ComputeGraphExecutor**: Optimized engine with fusion passes and trace-to-DAG bridging.
 - **SDPA & Gather**: High-performance Scaled Dot-Product Attention and indexing operations.
 - **TurboQuant**: A runtime vector compression codec (`TurboQuantCodec`: rotation, 3/4/8-bit quantization, bit-packing). SKaiNET-transformers builds its compressed KV cache on it.
+- **Vector index**: `TurboQuantIndex` in `skainet-index-turbovec` stores embeddings in 2 to 4 bits per coordinate and searches them by inner product; file-compatible with the Rust library turbovec.
 
 ### Neural Network DSL
 
@@ -315,26 +316,31 @@ val withoutLabel = dataPipeline<RawDataset>()
 
 ---
 
-## What's New in 0.67.0
+## What's New in 0.68.0
 
-The engine is neutral about model architecture: KV caches and model families now live in SKaiNET-transformers, and
-the memory planner takes a model's run-time costs as input. This release has breaking changes; the changelog gives
-the migration for each.
+More of the training toolbox, a vector index, and a fix for softmax collapse. This release has breaking changes in
+the memory planner; the changelog gives the migration.
 
-- **No KV cache in the engine** — `KvCacheStore`, its TurboQuant and windowed variants, the `@KvCache` annotations
-  and `TurboQuantPresets` are removed. Use `PositionalKVCache`, `TurboQuantKVCache` and `TurboQuantKvPreset` of
-  SKaiNET-transformers. The TurboQuant codec and the attention op stay.
-- **No built-in model families** — `ModelFamilyRegistry.builtIn`, the Llama, Qwen, Gemma and BERT descriptors and
-  `TransformerNameMaps` are removed. Registries default to empty and name maps are passed by the caller; with
-  SKaiNET-transformers pass `TransformersFamilies.registry`.
-- **The planner takes a model's other costs as input** — `PlanInput.runtime` carries a `RuntimeCostModel` whose
-  lines replace the engine's own KV and forward estimate; a safetensors or ONNX plan is no longer limited to
-  weights. The engine's estimate still works and will be removed in a later release.
-- **`fakeQuantize`** — activation quantization onto the int8 absmax grid as a graph op: CPU kernel,
-  straight-through backward rule, Java facade and a StableHLO lowering.
-- **Ternary `Linear` quantizes its input on every backend** — results on JVM and Android change by up to one int8
-  step per input value, and the quantization is part of the traced graph and of the exported module.
-- **Also** — security updates of the npm pins and the docs image, and a publish dry run that reads no secret.
+- **A training run is a sequence** — `run.steps(...)` and `run.epochs(...)` give lazy sequences of reports. The
+  epoch limit is `take`, early stopping is `untilNoImprovement(patience) { }`, and there is no callback interface.
+  `clipGradNorm` and `clipGradValue` wrap any optimizer.
+- **More layers, losses and optimizers** — RMSProp, AdaGrad, AdaDelta, Adamax and LaProp; ReLU6, hard sigmoid,
+  hard swish, softplus, Mish, SELU and PReLU; global and 1D pooling; `ZeroPadding2d` and `Cropping2d`; MSLE and
+  MAPE losses; MAE and MSE metrics; `DistillationLoss`, `log1p` and `stopGradient`.
+- **A quantized vector index** — the new module `skainet-index-turbovec`, a port of the Rust library turbovec:
+  embeddings in 2 to 4 bits per coordinate, search by inner product, your own ids, and files that the Rust library
+  reads and writes. Start with the tutorial
+  [Vector search: getting started](https://skainet-developers.github.io/SKaiNET/skainet/tutorials/vector-index-getting-started.html).
+- **Softmax collapse is fixed** — `logSoftmax` and cross-entropy keep the gradient of a target whose logit
+  dominates. `logSoftmax` returns a number around `-1e-8` there, where it returned `0`.
+- **Attention trains faster** — a matrix product with batch dimensions on both operands has a kernel, and
+  `permute` and general broadcasts leave the per-element path: one self-attention of a Whisper-tiny encoder layer,
+  forward and backward at batch 1, went from 12.1 s to 0.24 s.
+- **The planner prices weights only** — its own transformer estimate, `ModelGeometry`, `KvCacheMode` and the
+  `kv`/`forward` fields are removed. What a model allocates besides its weights comes from the architecture
+  library as a `RuntimeCostModel`.
+- **Also** — every reference value of the ground-truth harness comes from `skainet-ground-truth`, and the harness
+  checks gradients and optimizers.
 
 See [CHANGELOG.md](CHANGELOG.md) for full release notes, including every prior release.
 
@@ -360,11 +366,11 @@ We love contributions! Whether it's a new operator, documentation, or a bug fix:
 
 Browse the full codebase documentation on [DeepWiki](https://deepwiki.com/SKaiNET-developers/SKaiNET).
 
-### Contributors (0.67.0)
+### Contributors (0.68.0)
 
-- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — the removal of the KV cache family and
-  the model families from the engine, the planner's cost-model input, `fakeQuantize` and the ternary `Linear`
-  change, and the release
+- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — the training run as a sequence, the new
+  optimizers, activations, pooling, padding, losses and metrics, the softmax collapse fix, the attention backward
+  kernels, the planner cleanup, the vector index, and the release
 
 ---
 
@@ -379,7 +385,7 @@ from it). Ready-to-paste BibTeX:
   author       = {Harakal, Michal and {SKaiNET-developers contributors}},
   title        = {{SKaiNET}: A {Kotlin} Multiplatform {AI} Framework},
   year         = {2026},
-  note         = {Version 0.67.0. MIT License},
+  note         = {Version 0.68.0. MIT License},
   howpublished = {\url{https://github.com/SKaiNET-developers/SKaiNET}}
 }
 ```

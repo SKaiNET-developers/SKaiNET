@@ -1661,8 +1661,10 @@ public class DefaultGradientTape(
         return tensor.ops.addScalar(zeros, 1.0)
     }
 
+    // Clamped first: 0 * ±inf is NaN, so a tensor holding an infinity (a masked logit, its
+    // log-probability of -inf) would give NaN "zeros" and a NaN gradient for the whole row.
     private fun <T : DType, V> zerosLike(tensor: Tensor<T, V>): Tensor<T, V> =
-        tensor.ops.mulScalar(tensor, 0.0)
+        tensor.ops.mulScalar(tensor.ops.clamp(tensor, -Float.MAX_VALUE, Float.MAX_VALUE), 0.0)
 
     private fun <T : DType, V> matchShape(grad: Tensor<T, V>, target: Tensor<T, V>): Tensor<T, V> {
         if (grad.shape == target.shape) return grad

@@ -19,17 +19,13 @@ import java.nio.channels.FileChannel
  * overhead does not dominate.
  *
  * FileChannel.map cannot return a region larger than `Int.MAX_VALUE`
- * (≈ 2 GiB) in a single call, so oversized handles are rejected with
- * a diagnostic rather than silently truncated. Splitting into
- * multiple windows is doable but out of scope for PR E; filed as
- * a follow-up once a real model hits the limit.
+ * (≈ 2 GiB) in a single call, so the range is mapped as a sequence of
+ * windows of at most [MAX_WINDOW_BYTES] each, read in order. Window
+ * boundaries are not aligned to anything in the file: the bytes are
+ * copied exactly as laid out, so a read that straddles a boundary is
+ * simply the tail of one window followed by the head of the next.
  */
 internal actual fun writeFileRangeBytes(sink: Sink, handle: ConstantSource.FileRange) {
-    require(handle.sizeInBytes <= Int.MAX_VALUE.toLong()) {
-        "FileBacked region of ${handle.sizeInBytes} bytes exceeds Int.MAX_VALUE; " +
-            "multi-window mmap is not yet implemented (see issue #523 PR E follow-up). " +
-            "path=${handle.path} offset=${handle.fileOffset}"
-    }
     require(handle.sizeInBytes >= 0) {
         "FileBacked size must be non-negative, got ${handle.sizeInBytes}"
     }
@@ -37,21 +33,27 @@ internal actual fun writeFileRangeBytes(sink: Sink, handle: ConstantSource.FileR
 
     RandomAccessFile(handle.path, "r").use { raf ->
         raf.channel.use { channel ->
-            val mapped = channel.map(
-                FileChannel.MapMode.READ_ONLY,
-                handle.fileOffset,
-                handle.sizeInBytes
-            )
             val chunk = ByteArray(CHUNK_SIZE)
-            var remaining = handle.sizeInBytes.toInt()
+            var position = handle.fileOffset
+            var remaining = handle.sizeInBytes
             while (remaining > 0) {
-                val step = if (remaining >= CHUNK_SIZE) CHUNK_SIZE else remaining
-                mapped.get(chunk, 0, step)
-                sink.write(chunk, startIndex = 0, endIndex = step)
-                remaining -= step
+                val windowBytes = minOf(remaining, MAX_WINDOW_BYTES)
+                val mapped = channel.map(FileChannel.MapMode.READ_ONLY, position, windowBytes)
+                var inWindow = windowBytes.toInt()
+                while (inWindow > 0) {
+                    val step = if (inWindow >= CHUNK_SIZE) CHUNK_SIZE else inWindow
+                    mapped.get(chunk, 0, step)
+                    sink.write(chunk, startIndex = 0, endIndex = step)
+                    inWindow -= step
+                }
+                position += windowBytes
+                remaining -= windowBytes
             }
         }
     }
 }
 
 private const val CHUNK_SIZE: Int = 64 * 1024
+
+/** Largest region a single `FileChannel.map` call may return. */
+private const val MAX_WINDOW_BYTES: Long = Int.MAX_VALUE.toLong()
