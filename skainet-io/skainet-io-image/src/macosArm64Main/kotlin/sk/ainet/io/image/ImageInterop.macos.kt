@@ -5,92 +5,48 @@ package sk.ainet.io.image
 import kotlinx.cinterop.*
 import platform.AppKit.NSImage
 import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.kCFAllocatorDefault
 import platform.CoreGraphics.*
-import platform.CoreGraphics.CGImageAlphaInfo
 import platform.CoreGraphics.CGColorRenderingIntent
-import platform.CoreGraphics.CGSize
+import platform.CoreGraphics.CGImageAlphaInfo
 import platform.CoreGraphics.CGSizeMake
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.data
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.dsl.tensor
+import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
+import kotlin.reflect.KClass
 
 public actual typealias PlatformBitmapImage = NSImage
 
 public actual fun platformImageToArgb(image: PlatformBitmapImage, ctx: ExecutionContext): Tensor<FP16, Float> =
-    data<FP16, Float>(ctx) {
-        // Draw into RGBA8 buffer and read back as RGB
-        val (w, h) = platformImageSize(image)
-        val rgba = drawImageIntoRgbaBuffer(image, w, h)
+    platformImageToArgb(image, ctx, FP16::class)
 
-        // Convert interleaved RGB bytes to CHW floats
-        val rgbChw = FloatArray(w * h * 3)
-        var p = 0
-        for (y in 0 until h) {
-            for (x in 0 until w) {
-                val hw = y * w + x
-                val r = rgba[p].toUByte().toInt(); p++
-                val g = rgba[p].toUByte().toInt(); p++
-                val b = rgba[p].toUByte().toInt(); p++
-                p++ // skip alpha
-                rgbChw[hw] = r.toFloat()
-                rgbChw[1 * h * w + hw] = g.toFloat()
-                rgbChw[2 * h * w + hw] = b.toFloat()
-            }
-        }
+public actual fun <T : DType> platformImageToArgb(
+    image: PlatformBitmapImage,
+    ctx: ExecutionContext,
+    dtype: KClass<T>,
+    background: Int?
+): Tensor<T, Float> {
+    val (w, h) = platformImageSize(image)
+    val packed = PackedRgbaImage(w, h, drawImageIntoRgbaBuffer(image, w, h))
+    return packedRgbaToTensor(packed, ctx, dtype, background, premultiplied = true)
+}
 
-        tensor<FP16, Float> {
-            shape(1, 3, h, w) {
-                fromArray(rgbChw)
-            }
-        }
+public actual fun <T : DType> argbToPlatformImage(
+    image: Tensor<T, Float>,
+    ctx: ExecutionContext
+): PlatformBitmapImage {
+    val gray = image.imageChannels() == 1
+    val width = image.shape[3]
+    val height = image.shape[2]
+    val bytes = if (gray) tensorToGray8(image) else tensorToPackedRgba(image).rgba
+    val cgImage = createCgImage(bytes, width, height, gray)
+    return try {
+        NSImage(cGImage = cgImage, size = CGSizeMake(width.toDouble(), height.toDouble()))
+    } finally {
+        CGImageRelease(cgImage)
     }
-
-public actual fun argbToPlatformImage(image: Tensor<FP16, Float>, ctx: ExecutionContext): PlatformBitmapImage {
-    val shape = image.data.shape
-    val channels = shape[1]
-    val height = shape[2]
-    val width = shape[3]
-
-    // Prepare RGBA bytes
-    val bytes = ByteArray(width * height * 4)
-    var o = 0
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            when (channels) {
-                1 -> {
-                    val v = image.data[0, 0, y, x].toInt().coerceIn(0, 255).toByte()
-                    bytes[o++] = v // R
-                    bytes[o++] = v // G
-                    bytes[o++] = v // B
-                    bytes[o++] = (-1).toByte() // A = 255
-                }
-                3 -> {
-                    val r = image.data[0, 0, y, x].toInt().coerceIn(0, 255).toByte()
-                    val g = image.data[0, 1, y, x].toInt().coerceIn(0, 255).toByte()
-                    val b = image.data[0, 2, y, x].toInt().coerceIn(0, 255).toByte()
-                    bytes[o++] = r
-                    bytes[o++] = g
-                    bytes[o++] = b
-                    bytes[o++] = (-1).toByte() // A = 255
-                }
-                else -> {
-                    val v = image.data[0, 0, y, x].toInt().coerceIn(0, 255).toByte()
-                    bytes[o++] = v
-                    bytes[o++] = v
-                    bytes[o++] = v
-                    bytes[o++] = (-1).toByte()
-                }
-            }
-        }
-    }
-
-    // Create CGImage from RGBA bytes and wrap into NSImage
-    val cgImage = createCgImageFromRgba(bytes, width, height)
-    val size: CValue<CGSize> = CGSizeMake(width.toDouble(), height.toDouble())
-    return NSImage(cGImage = cgImage, size = size)
 }
 
 public actual fun platformImageToRgbByteArray(image: PlatformBitmapImage): ByteArray {
@@ -128,6 +84,7 @@ private fun drawImageIntoRgbaBuffer(image: NSImage, width: Int, height: Int): By
 
     val colorSpace = CGColorSpaceCreateDeviceRGB()
         ?: error("Failed to create RGB color space")
+    defer { CGColorSpaceRelease(colorSpace) }
     val bytesPerRow = width * 4
     val bitmapInfo: UInt = CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value
 
@@ -143,18 +100,20 @@ private fun drawImageIntoRgbaBuffer(image: NSImage, width: Int, height: Int): By
             bitmapInfo
         ) ?: error("Failed to create bitmap context")
 
-        // Flip the context vertically to match typical top-left origin drawing
-        val rect = CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble())
-        // Draw without additional transforms; NSImage/CGImage coordinates are bottom-left origin.
-        CGContextDrawImage(ctx, rect, cg)
+        try {
+            CGContextDrawImage(ctx, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), cg)
+        } finally {
+            CGContextRelease(ctx)
+        }
     }
     buffer
 }
 
-private fun createCgImageFromRgba(bytes: ByteArray, width: Int, height: Int): CGImageRef = memScoped {
-    val colorSpace = CGColorSpaceCreateDeviceRGB()
+private fun createCgImage(bytes: ByteArray, width: Int, height: Int, gray: Boolean): CGImageRef = memScoped {
+    val colorSpace = (if (gray) CGColorSpaceCreateDeviceGray() else CGColorSpaceCreateDeviceRGB())
         ?: error("Failed to create RGB color space")
-    val bytesPerRow = width * 4
+    defer { CGColorSpaceRelease(colorSpace) }
+    val bytesPerRow = width * (if (gray) 1 else 4)
 
     val provider = bytes.usePinned { pinned ->
         val cfData = CFDataCreate(
@@ -162,17 +121,19 @@ private fun createCgImageFromRgba(bytes: ByteArray, width: Int, height: Int): CG
             pinned.addressOf(0).reinterpret(),
             bytes.size.convert()
         ) ?: error("Failed to create CFData")
+        defer { CFRelease(cfData) }
         CGDataProviderCreateWithCFData(cfData)
             ?: error("Failed to create CGDataProvider")
     }
 
-    val bitmapInfo: UInt = CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value
+    defer { CGDataProviderRelease(provider) }
+    val bitmapInfo: UInt = if (gray) 0u else CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value
 
     CGImageCreate(
         width.convert(),
         height.convert(),
         8.convert(),
-        32.convert(),
+        (if (gray) 8 else 32).convert(),
         bytesPerRow.convert(),
         colorSpace,
         bitmapInfo,

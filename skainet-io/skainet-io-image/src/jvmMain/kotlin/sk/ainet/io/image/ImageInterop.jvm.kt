@@ -1,84 +1,50 @@
 package sk.ainet.io.image
 
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.data
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.dsl.tensor
+import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
-import java.awt.Color
 import java.awt.image.BufferedImage
+import kotlin.reflect.KClass
 
 public actual typealias PlatformBitmapImage = BufferedImage
 
-public actual fun platformImageToArgb(
+public actual fun platformImageToArgb(image: PlatformBitmapImage, ctx: ExecutionContext): Tensor<FP16, Float> =
+    platformImageToArgb(image, ctx, FP16::class)
+
+public actual fun <T : DType> platformImageToArgb(
     image: PlatformBitmapImage,
-    ctx: ExecutionContext
-): Tensor<FP16, Float> {
-    val width = image.width
-    val height = image.height
-
-    val argb = IntArray(width * height)
-    image.getRGB(0, 0, width, height, argb, 0, width)
-
-    val rgbChw = FloatArray(width * height * 3)
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            val px = argb[y * width + x]
-            val r = (px shr 16) and 0xFF
-            val g = (px shr 8) and 0xFF
-            val b = px and 0xFF
-            val hw = y * width + x
-            rgbChw[hw] = r.toFloat()
-            rgbChw[1 * height * width + hw] = g.toFloat()
-            rgbChw[2 * height * width + hw] = b.toFloat()
+    ctx: ExecutionContext,
+    dtype: KClass<T>,
+    background: Int?
+): Tensor<T, Float> {
+    if (image.type == BufferedImage.TYPE_BYTE_GRAY) {
+        // Preserve the actual gray samples on a round trip, without sRGB gamma conversion.
+        val samples = image.raster.getDataElements(0, 0, image.width, image.height, null) as ByteArray
+        return rgbTensor(image.width, image.height, ctx, dtype, background) {
+            (255 shl 24) or ((samples[it].toInt() and 255) * 0x010101)
         }
     }
-
-    return data<FP16, Float>(ctx) {
-        tensor<FP16, Float> {
-            shape(1, 3, height, width) {
-                fromArray(rgbChw)
-            }
-        }
-    }
+    val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+    return rgbTensor(image.width, image.height, ctx, dtype, background) { pixels[it] }
 }
 
-public actual fun argbToPlatformImage(
-    image: Tensor<FP16, Float>,
+public actual fun <T : DType> argbToPlatformImage(
+    image: Tensor<T, Float>,
     ctx: ExecutionContext
 ): PlatformBitmapImage {
-    val shape = image.data.shape
-    val channels = shape[1]
-    val height = shape[2]
-    val width = shape[3]
-
-    val pixels = IntArray(width * height)
-    var i = 0
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            val argb = when (channels) {
-                1 -> {
-                    val v = image.data[0, 0, y, x].toInt().coerceIn(0, 255)
-                    (0xFF shl 24) or (v shl 16) or (v shl 8) or v
-                }
-                3 -> {
-                    val r = image.data[0, 0, y, x].toInt().coerceIn(0, 255)
-                    val g = image.data[0, 1, y, x].toInt().coerceIn(0, 255)
-                    val b = image.data[0, 2, y, x].toInt().coerceIn(0, 255)
-                    (0xFF shl 24) or (r shl 16) or (g shl 8) or b
-                }
-                else -> {
-                    val v = image.data[0, 0, y, x].toInt().coerceIn(0, 255)
-                    (0xFF shl 24) or (v shl 16) or (v shl 8) or v
-                }
-            }
-            pixels[i++] = argb
+    val channels = image.imageChannels()
+    val height = image.shape[2]
+    val width = image.shape[3]
+    if (channels == 1) {
+        // setRGB would apply a color-space conversion to these already-gray samples.
+        return BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY).apply {
+            raster.setDataElements(0, 0, width, height, tensorToGray8(image))
         }
     }
-
-    val out = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
-    out.setRGB(0, 0, width, height, pixels, 0, width)
-    return out
+    return BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB).apply {
+        setRGB(0, 0, width, height, image.opaquePixels(), 0, width)
+    }
 }
 
 public actual fun platformImageToRgbByteArray(image: PlatformBitmapImage): ByteArray {

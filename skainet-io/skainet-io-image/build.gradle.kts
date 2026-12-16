@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.vanniktech.mavenPublish)
+    alias(libs.plugins.binary.compatibility.validator)
     id("sk.ainet.dokka")
 }
 
@@ -46,6 +47,10 @@ kotlin {
         browser()
     }
 
+    // Keep the default groups (iosMain, linuxMain, ...) despite the manual
+    // dependsOn edges for packedMain below.
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
         val commonMain by getting {
             dependencies {
@@ -53,6 +58,14 @@ kotlin {
                 implementation(libs.kotlinx.io.core)
                 implementation(libs.kotlinx.coroutines)
             }
+        }
+
+        // These targets all store pixels in Kotlin byte arrays. A real intermediate
+        // source set, not a shared srcDir: Dokka rejects files that belong to more
+        // than one source set (dokka#3701).
+        val packedMain by creating { dependsOn(commonMain) }
+        listOf(iosMain, linuxMain, jsMain, wasmJsMain).forEach { sourceSet ->
+            sourceSet { dependsOn(packedMain) }
         }
 
         val commonTest by getting {

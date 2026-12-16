@@ -31,8 +31,10 @@ HLO export options have been removed.
 ## How it works
 
 The [six-pixel tutorial](../../docs/modules/ROOT/pages/tutorials/grayscale-getting-started.adoc)
-shows the same 1×1 convolution. The CLI packs each row into red, green and blue
-channels and applies the fixed weights 0.2989, 0.5870 and 0.1140 without bias.
+shows the same 1×1 convolution. The image helpers composite over white before the
+`Rgb2GrayScale` model runs and round its output to the nearest byte.
+Blending before filtering can shift a value near a rounding boundary by one
+gray level compared with blending after filtering.
 It processes one row at a time because no neighboring pixels contribute.
 ImageIO still holds the decoded image and output in memory.
 

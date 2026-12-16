@@ -57,6 +57,26 @@ class GrayscaleImageCliTest {
     }
 
     @Test
+    fun compositesBeforeApplyingTheModel() = withFiles { input, output ->
+        // With coefficients summing to 0.9999, compositing after inference would give 129.
+        val image = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(0, 0, Color(10, 0, 0, 128).rgb)
+        assertTrue(ImageIO.write(image, "png", input))
+        assertEquals(0, runCli(arrayOf(input.path, output.path)))
+        assertEquals(128, ImageIO.read(output).raster.getSample(0, 0, 0))
+    }
+
+    @Test
+    fun outputHonorsProcessUmask() = withFiles { input, output ->
+        if (Files.getFileStore(input.parentFile.toPath()).supportsFileAttributeView("posix")) {
+            val ordinary = Files.createFile(input.parentFile.toPath().resolve("ordinary"))
+            assertTrue(ImageIO.write(BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), "png", input))
+            assertEquals(0, runCli(arrayOf(input.path, output.path)))
+            assertEquals(Files.getPosixFilePermissions(ordinary), Files.getPosixFilePermissions(output.toPath()))
+        }
+    }
+
+    @Test
     fun rejectsInvalidArgumentsAndUnreadableImages() = withFiles { input, output ->
         assertEquals(0, runCli(arrayOf("--help")))
         assertEquals(2, runCli(emptyArray()))

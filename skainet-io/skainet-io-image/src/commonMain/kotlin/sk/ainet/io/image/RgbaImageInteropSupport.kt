@@ -1,10 +1,11 @@
 package sk.ainet.io.image
 
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.data
+import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.dsl.tensor
-import sk.ainet.lang.types.FP16
+import sk.ainet.lang.types.DType
+import kotlin.math.roundToInt
+import kotlin.reflect.KClass
 
 internal data class PackedRgbaImage(
     val width: Int,
@@ -20,65 +21,79 @@ internal data class PackedRgbaImage(
     }
 }
 
-internal fun packedRgbaToTensor(image: PackedRgbaImage, ctx: ExecutionContext): Tensor<FP16, Float> =
-    data<FP16, Float>(ctx) {
-        val rgbChw = FloatArray(image.width * image.height * 3)
-        var p = 0
-        for (y in 0 until image.height) {
-            for (x in 0 until image.width) {
-                val hw = y * image.width + x
-                rgbChw[hw] = image.rgba[p].toUByte().toInt().toFloat()
-                rgbChw[image.height * image.width + hw] = image.rgba[p + 1].toUByte().toInt().toFloat()
-                rgbChw[2 * image.height * image.width + hw] = image.rgba[p + 2].toUByte().toInt().toFloat()
-                p += 4
-            }
-        }
-
-        tensor<FP16, Float> {
-            shape(1, 3, image.height, image.width) {
-                fromArray(rgbChw)
+internal inline fun <T : DType> rgbTensor(
+    width: Int, height: Int, ctx: ExecutionContext, dtype: KClass<T>, background: Int?,
+    premultiplied: Boolean = false,
+    pixel: (Int) -> Int
+): Tensor<T, Float> {
+    val size = width * height
+    val values = FloatArray(size * 3)
+    for (i in 0 until size) {
+        val argb = pixel(i)
+        val alpha = argb ushr 24
+        for (c in 0..2) {
+            val shift = 16 - 8 * c
+            val color = (argb ushr shift) and 255
+            val bg = ((background ?: 0) ushr shift) and 255
+            values[c * size + i] = when {
+                alpha == 255 -> color.toFloat()
+                background == null && premultiplied && alpha > 0 -> (color * 255f / alpha).coerceAtMost(255f)
+                background == null -> color.toFloat()
+                premultiplied -> color + bg * (255 - alpha) / 255f
+                else -> (color * alpha + bg * (255 - alpha)) / 255f
             }
         }
     }
+    return ctx.fromFloatArray(Shape(1, 3, height, width), dtype, values)
+}
 
-internal fun tensorToPackedRgba(image: Tensor<FP16, Float>): PackedRgbaImage {
-    val shape = image.data.shape
-    val channels = shape[1]
-    val height = shape[2]
+internal fun <T : DType> packedRgbaToTensor(
+    image: PackedRgbaImage, ctx: ExecutionContext, dtype: KClass<T>, background: Int?,
+    premultiplied: Boolean = false
+): Tensor<T, Float> = rgbTensor(image.width, image.height, ctx, dtype, background, premultiplied) { i ->
+    val offset = i * 4
+    val alpha = image.rgba[offset + 3].toInt() and 255
+    var argb = alpha shl 24
+    for (c in 0..2) {
+        val color = image.rgba[offset + c].toInt() and 255
+        argb = argb or (color shl (16 - 8 * c))
+    }
+    argb
+}
+
+internal fun Tensor<*, Float>.imageChannels(): Int {
+    val dims = shape.dimensions
+    require(dims.size == 4 && dims[0] == 1 && (dims[1] == 1 || dims[1] == 3) && dims[2] > 0 && dims[3] > 0) {
+        "Expected an image of shape (1, 1 or 3, height, width), got $shape"
+    }
+    return dims[1]
+}
+
+internal fun Float.pixelByte(): Int = coerceIn(0f, 255f).roundToInt()
+
+internal fun Tensor<*, Float>.opaquePixels(): IntArray {
+    val channels = imageChannels()
     val width = shape[3]
-    val rgba = ByteArray(width * height * 4)
-
-    var p = 0
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            when (channels) {
-                1 -> {
-                    val v = image.data[0, 0, y, x].toInt().coerceIn(0, 255).toByte()
-                    rgba[p++] = v
-                    rgba[p++] = v
-                    rgba[p++] = v
-                    rgba[p++] = 0xFF.toByte()
-                }
-
-                3 -> {
-                    rgba[p++] = image.data[0, 0, y, x].toInt().coerceIn(0, 255).toByte()
-                    rgba[p++] = image.data[0, 1, y, x].toInt().coerceIn(0, 255).toByte()
-                    rgba[p++] = image.data[0, 2, y, x].toInt().coerceIn(0, 255).toByte()
-                    rgba[p++] = 0xFF.toByte()
-                }
-
-                else -> {
-                    val v = image.data[0, 0, y, x].toInt().coerceIn(0, 255).toByte()
-                    rgba[p++] = v
-                    rgba[p++] = v
-                    rgba[p++] = v
-                    rgba[p++] = 0xFF.toByte()
-                }
-            }
-        }
+    return IntArray(width * shape[2]) { i ->
+        val y = i / width
+        val x = i % width
+        val r = data[0, 0, y, x].pixelByte()
+        val g = if (channels == 1) r else data[0, 1, y, x].pixelByte()
+        val b = if (channels == 1) r else data[0, 2, y, x].pixelByte()
+        (255 shl 24) or (r shl 16) or (g shl 8) or b
     }
+}
 
-    return PackedRgbaImage(width, height, rgba)
+internal fun tensorToPackedRgba(image: Tensor<*, Float>): PackedRgbaImage {
+    val pixels = image.opaquePixels()
+    val bytes = ByteArray(pixels.size * 4)
+    for ((i, pixel) in pixels.withIndex()) {
+        bytes[i * 4] = (pixel ushr 16).toByte()
+        bytes[i * 4 + 1] = (pixel ushr 8).toByte()
+        bytes[i * 4 + 2] = pixel.toByte()
+        bytes[i * 4 + 3] = -1
+    }
+    return PackedRgbaImage(image.shape[3], image.shape[2], bytes)
 }
 
 internal fun rgbByteArrayFromPackedRgba(image: PackedRgbaImage): ByteArray {
