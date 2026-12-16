@@ -64,12 +64,21 @@ public class RmsPropOptimizer @kotlin.jvm.JvmOverloads constructor(
     /** Forgets the running averages and momentum buffers. */
     public fun reset(): Unit = params.resetState()
 
-    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
-        exportOptimizerState("rmsprop", mapOf(LEARNING_RATE to lr), slots(), idOf)
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "alpha" to alpha,
+            "epsilon" to epsilon,
+            "momentum" to momentum,
+            "weightDecay" to weightDecay,
+        )
 
-    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId) {
-        restoreOptimizerState(state, "rmsprop", setOf(LEARNING_RATE), slots(), idOf)
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("rmsprop", mapOf(LEARNING_RATE to lr), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "rmsprop", setOf(LEARNING_RATE), settings, slots(), idOf)
         lr = state.values.getValue(LEARNING_RATE)
+        return changed
     }
 
     private fun slots(): List<ParameterSlots> = params.slots { state ->

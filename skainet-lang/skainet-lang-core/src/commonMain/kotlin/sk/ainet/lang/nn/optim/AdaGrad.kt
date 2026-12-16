@@ -67,13 +67,22 @@ public class AdaGradOptimizer @kotlin.jvm.JvmOverloads constructor(
         params.resetState()
     }
 
-    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
-        exportOptimizerState("adagrad", mapOf(LEARNING_RATE to lr, STEP_COUNT to step.toDouble()), slots(), idOf)
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "lrDecay" to lrDecay,
+            "initialAccumulatorValue" to initialAccumulatorValue,
+            "epsilon" to epsilon,
+            "weightDecay" to weightDecay,
+        )
 
-    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId) {
-        restoreOptimizerState(state, "adagrad", setOf(LEARNING_RATE, STEP_COUNT), slots(), idOf)
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("adagrad", mapOf(LEARNING_RATE to lr, STEP_COUNT to step.toDouble()), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "adagrad", setOf(LEARNING_RATE, STEP_COUNT), settings, slots(), idOf)
         lr = state.values.getValue(LEARNING_RATE)
         step = state.values.getValue(STEP_COUNT).toInt()
+        return changed
     }
 
     private fun slots(): List<ParameterSlots> = params.slots { state ->

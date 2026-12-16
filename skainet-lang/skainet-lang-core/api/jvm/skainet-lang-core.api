@@ -4322,7 +4322,7 @@ public final class sk/ainet/lang/nn/optim/AdaDeltaOptimizer : sk/ainet/lang/nn/o
 	public fun exportState (Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/optim/OptimizerState;
 	public final fun getLr ()D
 	public final fun reset ()V
-	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)V
+	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
 	public fun step ()V
 	public fun zeroGrad ()V
@@ -4346,7 +4346,7 @@ public final class sk/ainet/lang/nn/optim/AdaGradOptimizer : sk/ainet/lang/nn/op
 	public fun exportState (Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/optim/OptimizerState;
 	public final fun getLr ()D
 	public final fun reset ()V
-	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)V
+	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
 	public fun step ()V
 	public fun zeroGrad ()V
@@ -4374,7 +4374,7 @@ public final class sk/ainet/lang/nn/optim/AdamOptimizer : sk/ainet/lang/nn/optim
 	public fun exportState (Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/optim/OptimizerState;
 	public final fun getLr ()D
 	public final fun reset ()V
-	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)V
+	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
 	public fun step ()V
 	public fun zeroGrad ()V
@@ -4398,10 +4398,25 @@ public final class sk/ainet/lang/nn/optim/AdamaxOptimizer : sk/ainet/lang/nn/opt
 	public fun exportState (Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/optim/OptimizerState;
 	public final fun getLr ()D
 	public final fun reset ()V
-	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)V
+	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
 	public fun step ()V
 	public fun zeroGrad ()V
+}
+
+public final class sk/ainet/lang/nn/optim/ChangedSetting {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Double;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;)Lsk/ainet/lang/nn/optim/ChangedSetting;
+	public static synthetic fun copy$default (Lsk/ainet/lang/nn/optim/ChangedSetting;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;ILjava/lang/Object;)Lsk/ainet/lang/nn/optim/ChangedSetting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrent ()Ljava/lang/Double;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSaved ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class sk/ainet/lang/nn/optim/GradientClippingKt {
@@ -4428,7 +4443,7 @@ public final class sk/ainet/lang/nn/optim/LaPropOptimizer : sk/ainet/lang/nn/opt
 	public fun exportState (Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/optim/OptimizerState;
 	public final fun getLr ()D
 	public final fun reset ()V
-	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)V
+	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
 	public fun step ()V
 	public fun zeroGrad ()V
@@ -4458,7 +4473,9 @@ public final class sk/ainet/lang/nn/optim/Optimizer$DefaultImpls {
 }
 
 public final class sk/ainet/lang/nn/optim/OptimizerState {
-	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getSettings ()Ljava/util/Map;
 	public final fun getSlots ()Ljava/util/Map;
 	public final fun getType ()Ljava/lang/String;
 	public final fun getValues ()Ljava/util/Map;
@@ -4482,7 +4499,7 @@ public final class sk/ainet/lang/nn/optim/RmsPropOptimizer : sk/ainet/lang/nn/op
 	public fun exportState (Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/optim/OptimizerState;
 	public final fun getLr ()D
 	public final fun reset ()V
-	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)V
+	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
 	public fun step ()V
 	public fun zeroGrad ()V
@@ -4502,7 +4519,7 @@ public final class sk/ainet/lang/nn/optim/SgdOptimizer : sk/ainet/lang/nn/optim/
 	public fun addParameter (Lsk/ainet/lang/nn/topology/Parameter;Z)V
 	public fun exportState (Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/optim/OptimizerState;
 	public final fun getLr ()D
-	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)V
+	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
 	public fun step ()V
 	public fun zeroGrad ()V
@@ -4510,7 +4527,7 @@ public final class sk/ainet/lang/nn/optim/SgdOptimizer : sk/ainet/lang/nn/optim/
 
 public abstract interface class sk/ainet/lang/nn/optim/StatefulOptimizer : sk/ainet/lang/nn/optim/Optimizer {
 	public abstract fun exportState (Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/nn/optim/OptimizerState;
-	public abstract fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 }
 
 public final class sk/ainet/lang/nn/reflection/ModelSummaryKt {

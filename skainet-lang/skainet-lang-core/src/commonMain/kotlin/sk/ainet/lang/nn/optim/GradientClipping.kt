@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  */
 public fun Optimizer.clipGradNorm(maxNorm: Double): Optimizer {
     require(maxNorm > 0.0) { "maxNorm must be positive, found $maxNorm" }
-    return clipping(this) { gradients ->
+    return clipping(this, "clipGradNorm", maxNorm) { gradients ->
         var squares = 0.0
         for (gradient in gradients) {
             val ops = gradient.ops
@@ -37,7 +37,7 @@ public fun Optimizer.clipGradNorm(maxNorm: Double): Optimizer {
 public fun Optimizer.clipGradValue(limit: Double): Optimizer {
     require(limit > 0.0) { "limit must be positive, found $limit" }
     val bound = limit.toFloat()
-    return clipping(this) { gradients -> gradients.map { it.ops.clamp(it, -bound, bound) } }
+    return clipping(this, "clipGradValue", limit) { gradients -> gradients.map { it.ops.clamp(it, -bound, bound) } }
 }
 
 private const val NORM_EPSILON = 1e-6
@@ -46,18 +46,36 @@ private fun scalarOf(tensor: AnyTensor): Double =
     (tensor.data.get(*IntArray(tensor.shape.rank)) as Number).toDouble()
 
 /** Clipping keeps nothing between steps, so the result has state to save exactly when [inner] has. */
-private fun clipping(inner: Optimizer, clip: (List<AnyTensor>) -> List<AnyTensor>?): Optimizer =
-    if (inner is StatefulOptimizer) StatefulClippingOptimizer(inner, clip) else ClippingOptimizer(inner, clip)
+private fun clipping(
+    inner: Optimizer,
+    setting: String,
+    bound: Double,
+    clip: (List<AnyTensor>) -> List<AnyTensor>?,
+): Optimizer =
+    if (inner is StatefulOptimizer) {
+        StatefulClippingOptimizer(inner, setting, bound, clip)
+    } else {
+        ClippingOptimizer(inner, clip)
+    }
+
+/** Adds its [bound] to the settings of [inner], under the name [setting]. */
 
 private class StatefulClippingOptimizer(
     private val inner: StatefulOptimizer,
+    private val setting: String,
+    private val bound: Double,
     clip: (List<AnyTensor>) -> List<AnyTensor>?,
 ) : ClippingOptimizer(inner, clip), StatefulOptimizer {
 
-    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState = inner.exportState(idOf)
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        inner.exportState(idOf).withSettings { it + (setting to bound) }
 
-    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): Unit =
-        inner.restoreState(state, idOf)
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> =
+        inner.restoreState(state.withSettings { it - setting }, idOf) +
+            changedSettings(state.settings.filterKeys { it == setting }, mapOf(setting to bound))
+
+    private fun OptimizerState.withSettings(change: (Map<String, Double>) -> Map<String, Double>): OptimizerState =
+        OptimizerState(type, values, slots, change(settings))
 }
 
 /**

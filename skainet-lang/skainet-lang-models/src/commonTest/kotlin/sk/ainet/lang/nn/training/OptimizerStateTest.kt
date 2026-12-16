@@ -9,6 +9,7 @@ import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.optim.AdamOptimizer
+import sk.ainet.lang.nn.optim.ChangedSetting
 import sk.ainet.lang.nn.optim.Optimizer
 import sk.ainet.lang.nn.optim.OptimizerState
 import sk.ainet.lang.nn.optim.StatefulOptimizer
@@ -28,6 +29,7 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.operators.bind
+import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -122,7 +124,7 @@ class OptimizerStateTest {
 
         val resumed = TwoWeights(first, second, trainFirst)
         val restored = register(resumed, create())
-        restored.restoreState(state, idOf)
+        assertEquals(emptyList(), restored.restoreState(state, idOf), "$name: no setting differs")
         train(resumed, restored, 5)
 
         assertFalse(first.contentEquals(uninterrupted.weights().first) && trainFirst, "$name: the run must change the weights")
@@ -206,6 +208,40 @@ class OptimizerStateTest {
         val after = optimizer.exportState(idOf)
         assertEquals(before.values, after.values)
         assertEquals(before.slots, after.slots)
+    }
+
+    @Test
+    fun tensors_of_another_dtype_are_refused() {
+        val half = ctx.full<FP16, Float>(Shape(2, 2), FP16::class, 0f)
+        val state = OptimizerState(
+            type = "adam",
+            values = mapOf("lr" to 0.05, "step" to 1.0),
+            slots = mapOf(TensorId(listOf("model"), "first") to mapOf("m" to half, "v" to half)),
+        )
+        val message = assertFailsWith<IllegalArgumentException> {
+            register(newModel(), adam(0.05)).restoreState(state, idOf)
+        }.message.orEmpty()
+        assertTrue("'m' of model.first has dtype FP16, the parameter has FP32" in message, message)
+    }
+
+    @Test
+    fun changed_settings_are_reported_and_the_code_decides() {
+        val saved = register(newModel(), sgd(0.01, momentum = 0.9).clipGradNorm(0.5)).exportState(idOf)
+        assertEquals(mapOf("momentum" to 0.9, "weightDecay" to 0.0, "clipGradNorm" to 0.5), saved.settings)
+
+        val target = register(newModel(), sgd(0.02, weightDecay = 0.1).clipGradNorm(1.0))
+        assertEquals(
+            listOf(
+                ChangedSetting("momentum", 0.9, 0.0),
+                ChangedSetting("weightDecay", 0.0, 0.1),
+                ChangedSetting("clipGradNorm", 0.5, 1.0),
+            ),
+            target.restoreState(saved, idOf),
+        )
+        assertEquals(mapOf("momentum" to 0.0, "weightDecay" to 0.1, "clipGradNorm" to 1.0), target.exportState(idOf).settings)
+
+        val unclipped = register(newModel(), sgd(0.01, momentum = 0.9))
+        assertEquals(listOf(ChangedSetting("clipGradNorm", 0.5, null)), unclipped.restoreState(saved, idOf))
     }
 
     @Test

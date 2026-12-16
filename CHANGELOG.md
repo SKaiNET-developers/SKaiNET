@@ -22,7 +22,8 @@
   `Optimizer` with `exportState(idOf)` and `restoreState(state, idOf)`. All optimizers implement it, and so does
   `clipGradNorm` or `clipGradValue` of one. An `OptimizerState` holds the learning rate, the step count and the
   running averages, so a new optimizer continues a run with the same arithmetic. A state that does not fit is refused
-  with every problem in one message, and the optimizer stays as it was. `Optimizer` itself is unchanged.
+  with every problem in one message, and the optimizer stays as it was. Settings such as `beta1` come from the code;
+  `restoreState` returns the ones that differ from the saved run. `Optimizer` itself is unchanged.
 - **Layer buffers** (`skainet-lang-core`, SKEEP-011, #1674): `ModuleBuffers` gives access to tensors that belong to a
   layer but are not trained. `BatchNormalization` has `running_mean` and `running_var`.
 

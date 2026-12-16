@@ -80,12 +80,19 @@ public class SgdOptimizer @kotlin.jvm.JvmOverloads constructor(
         }
     }
 
-    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
-        exportOptimizerState("sgd", mapOf(LEARNING_RATE to lr), slots(), idOf)
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "momentum" to momentum,
+            "weightDecay" to weightDecay,
+        )
 
-    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId) {
-        restoreOptimizerState(state, "sgd", setOf(LEARNING_RATE), slots(), idOf)
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("sgd", mapOf(LEARNING_RATE to lr), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "sgd", setOf(LEARNING_RATE), settings, slots(), idOf)
         lr = state.values.getValue(LEARNING_RATE)
+        return changed
     }
 
     @Suppress("UNCHECKED_CAST")

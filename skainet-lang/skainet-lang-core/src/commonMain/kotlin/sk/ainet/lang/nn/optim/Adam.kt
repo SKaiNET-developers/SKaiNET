@@ -193,13 +193,24 @@ public class AdamOptimizer @kotlin.jvm.JvmOverloads constructor(
         }
     }
 
-    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
-        exportOptimizerState("adam", mapOf(LEARNING_RATE to lr, STEP_COUNT to step.toDouble()), slots(), idOf)
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "beta1" to beta1,
+            "beta2" to beta2,
+            "epsilon" to epsilon,
+            "weightDecay" to weightDecay,
+            "decoupledWeightDecay" to flag(decoupledWeightDecay),
+            "amsgrad" to flag(amsgrad),
+        )
 
-    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId) {
-        restoreOptimizerState(state, "adam", setOf(LEARNING_RATE, STEP_COUNT), slots(), idOf)
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("adam", mapOf(LEARNING_RATE to lr, STEP_COUNT to step.toDouble()), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "adam", setOf(LEARNING_RATE, STEP_COUNT), settings, slots(), idOf)
         lr = state.values.getValue(LEARNING_RATE)
         step = state.values.getValue(STEP_COUNT).toInt()
+        return changed
     }
 
     @Suppress("UNCHECKED_CAST")
