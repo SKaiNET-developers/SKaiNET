@@ -28,10 +28,9 @@ public abstract class DualModule<InT : DType, OutT : DType, V> : ModuleNode {
     override var path: String? = null
     override val children: List<ModuleNode> get() = modules
 
-    @Suppress("UNCHECKED_CAST")
     override val params: List<ModuleParameter<*, *>>
         get() = when (this) {
-            is ModuleParameters<*, *> -> (this as ModuleParameters<Any?, Any?>).params as List<ModuleParameter<*, *>>
+            is ModuleParameters<*, *> -> (this as ModuleParameters<*, *>).params
             else -> emptyList()
         }
 }
