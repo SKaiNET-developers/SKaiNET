@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-jacksonDatabind = "2.23.0"
+jacksonDatabind = "2.23.1"
 jsonSchemaValidator = "3.0.9"
 jsonSchemaValidatorVersion = "0.5.5"
 junit = "4.13.2"
