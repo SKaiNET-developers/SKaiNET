@@ -47,6 +47,10 @@ kotlin {
         browser()
     }
 
+    // Keep the default groups (iosMain, linuxMain, ...) despite the manual
+    // dependsOn edges for packedMain below.
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
         val commonMain by getting {
             dependencies {
@@ -56,9 +60,12 @@ kotlin {
             }
         }
 
-        // These targets all store pixels in Kotlin byte arrays.
-        matching { it.name in setOf("iosMain", "linuxX64Main", "linuxArm64Main", "jsMain", "wasmJsMain") }.configureEach {
-            kotlin.srcDir("src/packedMain/kotlin")
+        // These targets all store pixels in Kotlin byte arrays. A real intermediate
+        // source set, not a shared srcDir: Dokka rejects files that belong to more
+        // than one source set (dokka#3701).
+        val packedMain by creating { dependsOn(commonMain) }
+        listOf(iosMain, linuxMain, jsMain, wasmJsMain).forEach { sourceSet ->
+            sourceSet { dependsOn(packedMain) }
         }
 
         val commonTest by getting {
