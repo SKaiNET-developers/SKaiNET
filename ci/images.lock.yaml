@@ -1,0 +1,17 @@
+# The container images that CI pulls, and where from (#1680). None comes from Docker Hub, and none is republished
+# by us: both registries below offer these images themselves. `original` only says what the image is.
+#
+# .github/scripts/check_ci_images.py reads the `image:` lines. How to add or update an image:
+# docs/modules/ROOT/pages/contributing/ci-images.adoc
+images:
+  # docs/.docker/Dockerfile
+  - original: docker.io/library/node:22-alpine
+    image: public.ecr.aws/docker/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+
+  # The builder that docker/setup-buildx-action starts in docs.yml
+  - original: docker.io/moby/buildkit:v0.35.2
+    image: mirror.gcr.io/moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+
+  # pytorch/Dockerfile and llamacpp/Dockerfile in SKaiNET-developers/skainet-ground-truth
+  - original: docker.io/library/python:3.12.1-slim
+    image: public.ecr.aws/docker/library/python@sha256:a64ac5be6928c6a94f00b16e09cdf3ba3edd44452d10ffa4516a58004873573e
