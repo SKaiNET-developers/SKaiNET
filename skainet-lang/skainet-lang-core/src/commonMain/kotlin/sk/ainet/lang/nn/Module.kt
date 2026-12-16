@@ -31,10 +31,9 @@ public abstract class Module<T : DType, V> : ModuleNode {
     override var path: String? = null
     override val children: List<ModuleNode>
         get() = modules.map { it as ModuleNode }
-    @Suppress("UNCHECKED_CAST")
     override val params: List<ModuleParameter<*, *>>
         get() = when (this) {
-            is ModuleParameters<*, *> -> (this as ModuleParameters<Any?, Any?>).params as List<ModuleParameter<*, *>>
+            is ModuleParameters<*, *> -> (this as ModuleParameters<*, *>).params
             else -> emptyList()
         }
 
