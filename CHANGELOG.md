@@ -21,6 +21,9 @@
 
 ### Fixed
 
+- **Batch normalization of images after more than one training batch.** The running variance was updated with a factor
+  of shape (C), which broadcast its (1,C,1,1) to (1,C,1,C), so the next evaluation failed in a reshape. The factor now
+  has the shape of the variance.
 - **IRPA: a file range above 2 GiB is written (#1422).** `IrpaWriter` on JVM and Android refused a
   `ConstantSource.FileRange` larger than `Int.MAX_VALUE` bytes, because it mapped the whole range with one
   `FileChannel.map` call. The range is now mapped as a sequence of windows of at most `Int.MAX_VALUE` bytes and

@@ -146,7 +146,8 @@ public class BatchNormalization<T : DType, V>(
             val oneMinus = fullLike(rm, 1.0 - momentum)
             val mom = fullLike(rm, momentum)
             runningMean = rm * oneMinus + batchMean * mom
-            runningVar = rv * oneMinus + batchVar * mom
+            // The variance has the broadcast shape of the batch, (1,C,1,1) for images, and not the mean's (C).
+            runningVar = rv * fullLike(rv, 1.0 - momentum) + batchVar * fullLike(rv, momentum)
         }
     }
 
