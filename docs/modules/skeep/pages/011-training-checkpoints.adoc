@@ -147,22 +147,24 @@ or looser behaviour is available, but the user has to write it.
 
 | What if the checkpoint has weights only?
 | `restore` accepts it and resets the optimizer state
-| Fine-tuning needs this. The returned checkpoint has `optimizer == null`, so a program can check it.
+| Fine-tuning needs this. The returned report has `optimizerRestored == false`, so a program can check it.
 
 | Which learning rate applies after `restore`?
 | The saved one
 | A schedule may have changed it during the run. To use another, set `lr` after `restore`.
 
-| Which other hyperparameters are restored?
-| None. `beta1`, weight decay and the like come from the code.
-| The code is the source of the configuration, as it is for the architecture.
+| Which other settings are restored?
+| None. `beta1`, weight decay and the like come from the code. They are saved only for comparison, and
+  `restore` returns the ones that differ.
+| The code is the source of the configuration, as it is for the architecture. Changing weight decay for the
+  rest of a run is legitimate, so a difference is reported and not refused.
 
 | Which number does the first epoch have?
 | 1
 | As today. A resumed run passes `firstEpoch`.
 
 | Which dtype is stored?
-| The tensor's own dtype, with no conversion in either direction
+| The tensor's own dtype, with no conversion in either direction. Another dtype than the model's is refused.
 | A conversion would break an exact resume.
 
 | What if the file exists?
@@ -197,11 +199,14 @@ public class OptimizerState(
     public val type: String,                                     // "adam"
     public val values: Map<String, Double>,                      // "step", "lr"
     public val slots: Map<TensorId, Map<String, Tensor<*, *>>>,  // parameter -> "m", "v"
+    public val settings: Map<String, Double> = emptyMap(),       // "beta1", "weightDecay"
 )
+
+public data class ChangedSetting(val name: String, val saved: Double?, val current: Double?)
 
 public interface StatefulOptimizer : Optimizer {
     public fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState
-    public fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId)
+    public fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting>
 }
 ----
 
@@ -221,7 +226,11 @@ An optimizer knows its parameters but not their place in the model, so the calle
 |===
 
 * A slot that doesn't exist yet is left out and not stored as zeros.
-* The optimizers behind `clipGradNorm` and `clipGradValue` pass both calls to the one they wrap.
+* Every tensor must have the shape and the dtype of its parameter.
+* `settings` holds the constructor parameters that stay the same during a run. They are never applied.
+  `restoreState` compares them with the optimizer's own and returns the differences.
+* The optimizers behind `clipGradNorm` and `clipGradValue` pass both calls to the one they wrap and add their
+  bound to the settings.
 * It is a separate interface, so that optimizers written by users keep compiling. A full checkpoint
   with an optimizer that doesn't implement it fails with a message that names the class.
 
@@ -263,7 +272,13 @@ public fun <T : DType, V> TrainingRunner<T, V>.checkpoint(
     metadata: Map<String, String> = emptyMap(),
 ): TrainingCheckpoint
 
-public fun <T : DType, V> TrainingRunner<T, V>.restore(checkpoint: TrainingCheckpoint): TrainingCheckpoint
+public class RestoreReport(
+    public val epoch: Int,
+    public val optimizerRestored: Boolean,                // false for weights only
+    public val changedSettings: List<ChangedSetting>,
+)
+
+public fun <T : DType, V> TrainingRunner<T, V>.restore(checkpoint: TrainingCheckpoint): RestoreReport
 ----
 
 `checkpoint` copies the tensors, so later training can't change it. With Adam the copy is about three
@@ -298,6 +313,9 @@ continue with the right number. The aggregation from steps to epochs has to carr
 
 | Optimizer type and values
 | Metadata `skainet.optimizer.type`, `skainet.optimizer.<value>`
+
+| Optimizer settings
+| Metadata `skainet.optimizer.setting.<name>`
 
 | The user's metadata
 | Metadata with the prefix `user.`
@@ -379,6 +397,40 @@ The GGUF problems are bugs that can be fixed. SafeTensors still fits better: tra
 not quantized, and PyTorch and Hugging Face users can open them directly. GGUF stays the format for
 quantized models and deployment.
 
+=== What other frameworks do
+
+They save the same things, the running averages and the step count, and differ in how state finds its parameter
+and in what happens when it doesn't fit.
+
+[cols="1,1,2,2",options="header"]
+|===
+| | State matched by | Settings such as `beta1` | If it doesn't fit
+
+| PyTorch
+| Position
+| The checkpoint's replace the code's
+| Checks group counts and sizes, not shapes, and casts the state to the parameter's dtype
+
+| Keras 3
+| Position
+| Saved with the configuration, not with the state
+| Another number of variables gives a warning, and the state is skipped
+
+| Optax
+| Place in the parameter tree
+| From the code
+| Not looked into
+
+| This proposal
+| `TensorId` path
+| From the code, differences are returned
+| Refuses, lists every problem and changes nothing
+|===
+
+With positions, two layers of the same shape that change places silently swap their state. PyTorch's
+`Module.load_state_dict` copies the tensors that match before it raises the error, so a failed load leaves a
+partly changed model. Both are reasons for the stricter rule here.
+
 === Alternatives considered
 
 [cols="2,3",options="header"]
@@ -446,6 +498,7 @@ Each step is useful on its own and becomes a sub-issue of #1674 once this propos
   without a break.
 * The same holds with batch normalization, with clipping and with a frozen layer.
 * A model with batch normalization can be evaluated directly after loading.
+* Resuming with another setting, such as `beta1`, uses the code's value and returns the difference.
 * A damaged or mismatched file gives one message with every problem and leaves the model unchanged.
 * After an interrupted write the previous checkpoint still loads.
 * Python's `safetensors` opens the file and sees the right names, shapes and values.
@@ -485,3 +538,8 @@ shows up, compare with a tight tolerance there.
   https://github.com/SKaiNET-developers/SKaiNET/issues/1672[#1672], bugs in the GGUF writer
 * https://github.com/SKaiNET-developers/SKaiNET/issues/1261[#1261], first FP32 matrix product in a process
 * https://github.com/huggingface/safetensors[SafeTensors format]
+* Sources read on 2026-12-16 for the comparison:
+  https://github.com/pytorch/pytorch/blob/main/torch/optim/optimizer.py[PyTorch `Optimizer`],
+  https://github.com/pytorch/pytorch/blob/main/torch/nn/modules/module.py[PyTorch `Module`],
+  https://github.com/keras-team/keras/blob/master/keras/src/optimizers/base_optimizer.py[Keras `BaseOptimizer`],
+  https://github.com/google-deepmind/optax/blob/main/optax/_src/transform.py[Optax `ScaleByAdamState`]
