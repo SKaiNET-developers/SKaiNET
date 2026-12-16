@@ -1,0 +1,487 @@
+= SKEEP-011: Training checkpoints
+:description: SKaiNET proposal for stopping a training run and continuing it later: optimizer state and layer buffers become readable and restorable, a TrainingCheckpoint value holds everything a run needs, one SafeTensors file stores it, and every default is stated with its reason.
+
+Status: Draft +
+Audience: SKaiNET maintainers and contributors; users who train models +
+Created: 2026-12-16 +
+Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1674[#1674] +
+Depends on: https://github.com/SKaiNET-developers/SKaiNET/issues/1673[#1673], unique default names for nested blocks +
+Origin: the follow-ups "best weights" and "a checkpoint operator" of xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010].
+
+== Summary
+
+SKaiNET can write and read weights, but a training run can't be stopped and continued as if nothing
+had happened. The missing part is not a file format. Optimizers and batch normalization keep state
+that no code outside them can reach.
+
+This proposal:
+
+. lets optimizers and layers *expose and restore their state*;
+. adds `TrainingCheckpoint`, a plain value with everything a run needs to continue;
+. stores it in *one SafeTensors file* with a written compatibility promise;
+. uses the same value in memory to *keep the best weights* of a run;
+. *states every default* and the reason for it.
+
+SKaiNET never takes a checkpoint on its own. The user starts each one, so its cost is visible in
+their code.
+
+[source,kotlin]
+----
+// proposed
+run.epochs(ctx, train, validation)
+    .onEach { saveCheckpoint("run.safetensors", run.checkpoint(it.epoch)) }
+    .take(50)
+    .toList()
+
+// later, in a new process, with the same model code
+val epoch = run.restore(loadCheckpoint("run.safetensors", ctx)).epoch
+run.epochs(ctx, train, validation, firstEpoch = epoch + 1).take(50 - epoch).toList()
+----
+
+None of the API on this page exists yet. Names may still change while the status is `Draft`.
+
+== Motivation
+
+=== What the code does today
+
+[cols="2,3",options="header"]
+|===
+| State | Reachable from outside?
+
+| Weights and biases
+| Yes, through `trainableParameters()`
+
+| Frozen parameters
+| Yes, through `params`, but not through `trainableParameters()`
+
+| Optimizer averages and step counter
+| No, private
+
+| Learning rate
+| Yes, `lr` is public on each optimizer class, but not on the `Optimizer` interface
+
+| `runningMean` and `runningVar` of `BatchNormalization`
+| No, private
+
+| Epoch number
+| Only as output. `epochs()` always starts counting at 1.
+|===
+
+=== What it costs
+
+A small MLP was trained with Adam (learning rate 0.05) for 50 epochs on 0.68.0, then continued in
+two ways:
+
+[cols="2,2,2",options="header"]
+|===
+| Epoch after the break | Uninterrupted | Weights only, new Adam
+
+| 1 | 0.0034 | 0.0034
+| 2 | 0.0031 | *0.0616*
+| 3 | 0.0028 | 0.0085
+| 10 | 0.0027 | 0.0123
+|===
+
+The first loss matches because it is measured before the update. The next update, made with empty
+Adam state, raised the loss about 18 times, and after 10 epochs it had not recovered. Nothing warns
+the user. This is one small example with a high learning rate, so the size of the effect will vary.
+
+Batch normalization fails more visibly. After loading, evaluation throws
+`Running mean not initialized` until the model has seen a training batch.
+
+=== Why this needs a SKEEP
+
+It adds public API that optimizers and layers implement, and a file format. Both are hard to change
+once users have written optimizers and saved files.
+
+== Goals
+
+* Continuing from an epoch checkpoint gives the same result as never stopping, for a deterministic
+  model on the same machine and backend.
+* Every stateful part of SKaiNET core can be saved: all optimizers and batch normalization.
+* A wrong or incomplete file fails with one message that lists every problem.
+* The short call is the safe call.
+* It works in common code, on every target.
+* Existing code keeps compiling, including optimizers written by users.
+
+== Non-Goals
+
+* Automatic checkpoints, whether by time, by epoch or on failure.
+* Saving the architecture. The model is Kotlin code, and the same code rebuilds it.
+* Resuming inside an epoch.
+* Checkpoints split across several files, or written in the background.
+* Reading PyTorch `.pt` files.
+
+[#defaults]
+== Defaults
+
+A default is chosen so that a user who reads nothing gets a run that continues correctly. Cheaper
+or looser behaviour is available, but the user has to write it.
+
+[cols="2,2,3",options="header"]
+|===
+| Question | Default | Reason and how to change it
+
+| When is a checkpoint taken?
+| Never, until the user asks
+| It costs time, memory and disk space. `onEach { }` decides how often.
+
+| What does `checkpoint(epoch)` contain?
+| Everything needed to continue: parameters, buffers, optimizer state
+| Leaving out the optimizer state causes the loss jump above.
+  `include = CheckpointContent.WEIGHTS` leaves it out.
+
+| What does `BestCheckpoint` contain?
+| No default, `include` is required
+| Weights are enough to use the best model, training state is needed to continue from it. The two
+  differ about threefold in memory with Adam, and only the user knows which is needed.
+
+| Which value does `BestCheckpoint` treat as better?
+| Lower. A tie keeps the earlier epoch, and a value that is not a number is never the best.
+| The same rule as `untilNoImprovement`. For an accuracy, return its negative.
+
+| What if the checkpoint doesn't match the model?
+| `restore` fails, lists every problem and changes nothing
+| A partly restored model trains without an error and is hard to notice. There is no lenient mode in
+  the first version.
+
+| What if the checkpoint has weights only?
+| `restore` accepts it and resets the optimizer state
+| Fine-tuning needs this. The returned checkpoint has `optimizer == null`, so a program can check it.
+
+| Which learning rate applies after `restore`?
+| The saved one
+| A schedule may have changed it during the run. To use another, set `lr` after `restore`.
+
+| Which other hyperparameters are restored?
+| None. `beta1`, weight decay and the like come from the code.
+| The code is the source of the configuration, as it is for the architecture.
+
+| Which number does the first epoch have?
+| 1
+| As today. A resumed run passes `firstEpoch`.
+
+| Which dtype is stored?
+| The tensor's own dtype, with no conversion in either direction
+| A conversion would break an exact resume.
+
+| What if the file exists?
+| It is replaced, but only after the new one is completely written
+| One file that is always valid. For a history, put the epoch in the file name.
+
+| Is the state of random generators saved?
+| No
+| `kotlin.random.Random` doesn't expose it. See Risks.
+|===
+
+== Proposed Design
+
+State and checkpoint are in `skainet-lang-core`. The file is in `skainet-io-safetensors`.
+
+=== Keys
+
+Every tensor is stored under its `TensorId` path, such as `model.conv1.weight`. Paths have to be
+unique. Today two unnamed `sequential { }` blocks share one, and `assignTensorIds` then silently
+loses an entry. #1673 fixes this and comes first.
+
+A default name contains the layer's position. Inserting a layer renames the ones after it, and older
+checkpoints then no longer match. `restore` reports this. A model whose checkpoints have to outlive
+changes in the code should set an explicit `id` on its layers.
+
+=== Optimizer state
+
+[source,kotlin]
+----
+// proposed
+public class OptimizerState(
+    public val type: String,                                     // "adam"
+    public val values: Map<String, Double>,                      // "step", "lr"
+    public val slots: Map<TensorId, Map<String, Tensor<*, *>>>,  // parameter -> "m", "v"
+)
+
+public interface StatefulOptimizer : Optimizer {
+    public fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState
+    public fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId)
+}
+----
+
+An optimizer knows its parameters but not their place in the model, so the caller supplies `idOf`.
+
+[cols="2,3,2",options="header"]
+|===
+| Optimizer | Tensors per parameter | Values
+
+| SGD | `momentumBuf` | `lr`
+| Adam, AdamW | `m`, `v`, and `vMax` with AMSGrad | `lr`, `step`
+| RMSProp | `squareAvg`, `momentumBuf` | `lr`
+| AdaGrad | `sum` | `lr`, `step`
+| AdaDelta | `squareAvg`, `deltaAvg` | `lr`
+| Adamax | `m`, `u` | `lr`, `step`
+| LaProp | `n`, `m` | `lr`, `step`
+|===
+
+* A slot that doesn't exist yet is left out and not stored as zeros.
+* The optimizers behind `clipGradNorm` and `clipGradValue` pass both calls to the one they wrap.
+* It is a separate interface, so that optimizers written by users keep compiling. A full checkpoint
+  with an optimizer that doesn't implement it fails with a message that names the class.
+
+=== Buffers in layers
+
+A buffer is a tensor that belongs to a layer but isn't trained.
+
+[source,kotlin]
+----
+// proposed
+public interface ModuleBuffers<T : DType, V> {
+    public val buffers: List<ModuleBuffer<T, V>>
+}
+----
+
+`BatchNormalization` exposes `running_mean` and `running_var`. It is the only layer in the core `nn`
+package known to keep state of this kind. Buffers stay out of `params`, so an optimizer never touches
+them. A fresh layer has no running statistics before its first training batch. For `restore` such an
+empty buffer is not a mismatch.
+
+=== The checkpoint
+
+[source,kotlin]
+----
+// proposed
+public enum class CheckpointContent { TRAINING, WEIGHTS }
+
+public class TrainingCheckpoint(
+    public val epoch: Int,                                // the last finished epoch
+    public val parameters: Map<TensorId, Tensor<*, *>>,   // frozen ones included
+    public val buffers: Map<TensorId, Tensor<*, *>>,
+    public val optimizer: OptimizerState?,                // null for weights only
+    public val metadata: Map<String, String> = emptyMap(),
+)
+
+public fun <T : DType, V> TrainingRunner<T, V>.checkpoint(
+    epoch: Int,
+    include: CheckpointContent = CheckpointContent.TRAINING,
+    metadata: Map<String, String> = emptyMap(),
+): TrainingCheckpoint
+
+public fun <T : DType, V> TrainingRunner<T, V>.restore(checkpoint: TrainingCheckpoint): TrainingCheckpoint
+----
+
+`checkpoint` copies the tensors, so later training can't change it. With Adam the copy is about three
+times the size of the weights.
+
+`restore` checks everything before it changes anything. It reports, in one message:
+
+* tensors that are missing or unexpected;
+* shapes or dtypes that differ;
+* a different optimizer type.
+
+`steps` and `epochs` get an overload with `firstEpoch`, so that reports and learning-rate schedules
+continue with the right number. The aggregation from steps to epochs has to carry that number over.
+
+=== The file
+
+[cols="2,3",options="header"]
+|===
+| Content | Name in the file
+
+| Parameter or buffer
+| Its path: `model.conv1.weight`, `model.bn1.running_mean`
+
+| Optimizer tensor
+| `optimizer/<slot>/<path>`: `optimizer/m/model.conv1.weight`
+
+| Format version
+| Metadata `skainet.checkpoint.version`, now `1`
+
+| Epoch
+| Metadata `skainet.checkpoint.epoch`
+
+| Optimizer type and values
+| Metadata `skainet.optimizer.type`, `skainet.optimizer.<value>`
+
+| The user's metadata
+| Metadata with the prefix `user.`
+|===
+
+[source,kotlin]
+----
+// proposed
+public fun TrainingCheckpoint.writeTo(sink: Sink)
+public fun readCheckpoint(source: RandomAccessSource, ctx: ExecutionContext): TrainingCheckpoint
+public fun saveCheckpoint(path: String, checkpoint: TrainingCheckpoint)
+public fun loadCheckpoint(path: String, ctx: ExecutionContext): TrainingCheckpoint
+----
+
+* `saveCheckpoint` writes a temporary file in the same directory and then renames it, so a crash
+  can't destroy the previous checkpoint.
+* Browsers have no file paths. They use `writeTo` and `readCheckpoint`.
+* FP16 and BF16 tensors are read back as they were. The current loader widens them to FP32 by
+  default, so the checkpoint reader has to ask for the native form.
+* `SafeTensorsWriter` accepts a duplicate name silently, so the checkpoint code checks for it.
+* `saveWeights` and `loadWeights` use the same names without the optimizer part, for sharing a
+  finished model. `loadWeights` also accepts a full checkpoint and ignores the rest.
+
+=== Keeping the best weights
+
+An operator in the chain can't restore the weights at the end, because it isn't told when a later
+`take` stops the run. A small holder is simpler and more explicit:
+
+[source,kotlin]
+----
+// proposed
+val best = BestCheckpoint(run, include = CheckpointContent.WEIGHTS) { it.validation!!.loss!! }
+
+run.epochs(ctx, train, validation)
+    .onEach(best::offer)
+    .untilNoImprovement(patience = 3) { it.validation!!.loss!! }
+    .take(50)
+    .toList()
+
+best.restore()
+----
+
+`BestCheckpoint` works in memory and needs no file support.
+
+=== Why SafeTensors and not GGUF
+
+The same checkpoint was written in both formats with SKaiNET 0.68.0 and opened with the official
+Python readers (`safetensors` 0.8.0, `gguf` 0.19.0).
+
+[cols="2,3,3",options="header"]
+|===
+| | SafeTensors | GGUF
+
+| Opens in the official reader
+| Yes, with correct names, shapes and values
+| No: `Bad type for general.alignment field` (#1671)
+
+| A 2 × 3 tensor there
+| 2 × 3
+| 3 × 2, after patching the file so that it opens (#1672)
+
+| Write, 72 tensors, 295 MB
+| 0.5–0.9 s
+| 3.8–5.4 s
+
+| Read raw bytes
+| 0.03–0.07 s
+| 0.03–0.08 s
+
+| GGML quantized weights
+| No
+| Yes
+|===
+
+The timings are four rounds on one Apple Silicon Mac, with reads probably served from the disk cache.
+They compare SKaiNET's two writers and not the formats.
+
+The GGUF problems are bugs that can be fixed. SafeTensors still fits better: training checkpoints are
+not quantized, and PyTorch and Hugging Face users can open them directly. GGUF stays the format for
+quantized models and deployment.
+
+=== Alternatives considered
+
+[cols="2,3",options="header"]
+|===
+| Alternative | Why not
+
+| Save weights only and document the limit
+| A silent loss jump, as measured above
+
+| Add state methods to `Optimizer` itself
+| Optimizers written by users would stop compiling, or would silently lose state through a default
+
+| Key state by registration order, as PyTorch does
+| Reordering layers would silently mix up state
+
+| Two files, weights and training state
+| They can get out of step after a crash
+
+| A `checkpoint()` operator on the sequence
+| `onEach { }` already does it and lets the user choose how often
+|===
+
+=== Java
+
+`TrainingLoop` gets `saveCheckpoint(path, epoch)` and `restoreCheckpoint(path)`. Java doesn't see the
+sequence, so `fit` needs a way to run code after an epoch. The exact form is an open question.
+
+== Compatibility and Migration
+
+=== The API
+
+Additive in source. `firstEpoch` has to be a separate overload: adding a parameter to the existing
+`steps` and `epochs` would change their JVM signature and break compiled callers.
+
+=== The file format promise
+
+* *Old files stay readable.* Every later SKaiNET version reads every released checkpoint version.
+* *Additions don't change the version.* A reader ignores `skainet.` metadata it doesn't know.
+* *The version goes up* only when an older reader would misread the file.
+* *Newer files are refused.* A reader that finds a higher version fails and names both versions.
+* *A file of each version is kept as a test fixture*, so the promise is checked in CI.
+
+The promise covers the file, not the model. A checkpoint still needs model code with the same paths
+and shapes. It starts with the first release that contains the file support.
+
+=== Paths
+
+With #1673, paths through unnamed nested blocks change. Code that looks up a layer by such a path needs
+an update. No checkpoint exists yet, so no file is affected, but weight files that users keyed by those
+paths are.
+
+== Rollout Plan
+
+Each step is useful on its own and becomes a sub-issue of #1674 once this proposal is `Accepted`.
+
+. *Names*, #1673.
+. *State*: `StatefulOptimizer` for all optimizers, `ModuleBuffers` for batch normalization.
+. *Checkpoint in memory*: `checkpoint`, `restore`, `firstEpoch`, `BestCheckpoint`.
+. *File*: reading and writing, `saveWeights`, `loadWeights`, the version 1 fixture.
+. *Docs*: a how-to page with a sample compiled in CI, and the Java entry point.
+
+== Acceptance Criteria
+
+* For each optimizer, 10 epochs, save, load and 10 more epochs give the same weights as 20 epochs
+  without a break.
+* The same holds with batch normalization, with clipping and with a frozen layer.
+* A model with batch normalization can be evaluated directly after loading.
+* A damaged or mismatched file gives one message with every problem and leaves the model unchanged.
+* After an interrupted write the previous checkpoint still loads.
+* Python's `safetensors` opens the file and sees the right names, shapes and values.
+* The version 1 fixture loads, and a file with a higher version is refused.
+* Each row of the table in <<defaults,Defaults>> that describes behaviour has a test.
+
+The resume tests belong in `commonTest`. Equality bit for bit may be too strict on the JVM: #1261 reports
+that the first FP32 matrix product in a process can differ in the last digit from later ones. If that
+shows up, compare with a tight tolerance there.
+
+== Risks
+
+* *Randomness isn't saved.* A model with dropout continues correctly but not identically. The same goes
+  for shuffling, unless the order is derived from the epoch number.
+* *An epoch that was cut short.* A condition on a step can end an epoch early. Its report has
+  `complete = false`. A checkpoint saved with its number skips the rest of that epoch after a resume. The
+  how-to page has to show the check on `complete`.
+* *`untilNoImprovement` forgets.* After a resume it starts counting again, so a run may go on longer.
+* *Memory.* `BestCheckpoint` keeps a second copy of the weights, and of the optimizer state if included.
+* *The rename.* `saveCheckpoint` relies on an atomic move in the file system of each target. This has to
+  be checked per target, old Android versions in particular.
+* *A promise without an end.* Reading every old version is a permanent cost. Few version steps and the
+  fixtures keep it small.
+
+== Open Questions
+
+. *The Java form.* How `TrainingLoop.fit` lets a Java program save after each epoch.
+. *A lenient restore.* Whether transfer learning needs a way to load only the matching tensors. It would
+  be a separate function and not a flag on `restore`.
+
+== References
+
+* xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010: The training run as a sequence of reports]
+* xref:ROOT:how-to/train-and-stop.adoc[Train a model and decide when to stop]
+* https://github.com/SKaiNET-developers/SKaiNET/issues/1673[#1673], unique default names for nested blocks
+* https://github.com/SKaiNET-developers/SKaiNET/issues/1671[#1671] and
+  https://github.com/SKaiNET-developers/SKaiNET/issues/1672[#1672], bugs in the GGUF writer
+* https://github.com/SKaiNET-developers/SKaiNET/issues/1261[#1261], first FP32 matrix product in a process
+* https://github.com/huggingface/safetensors[SafeTensors format]
