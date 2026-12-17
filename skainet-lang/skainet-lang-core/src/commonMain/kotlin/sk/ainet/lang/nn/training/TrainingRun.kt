@@ -28,8 +28,27 @@ public typealias Batch<T, V> = Pair<Tensor<T, V>, Tensor<out DType, *>>
 public fun <T : DType, V> TrainingRunner<T, V>.steps(
     ctx: ExecutionContext,
     data: Iterable<Batch<T, V>>,
+): Sequence<StepReport> = steps(ctx, data, firstEpoch = 1)
+
+/**
+ * This run, step by step, with the epochs counted from [firstEpoch]. For a run that continues from a
+ * [TrainingCheckpoint]: `firstEpoch = restored.epoch + 1`.
+ */
+public fun <T : DType, V> TrainingRunner<T, V>.steps(
+    ctx: ExecutionContext,
+    data: Iterable<Batch<T, V>>,
+    firstEpoch: Int,
+): Sequence<StepReport> {
+    require(firstEpoch >= 1) { "firstEpoch must be at least 1, found $firstEpoch" }
+    return stepsFrom(firstEpoch, ctx, data)
+}
+
+private fun <T : DType, V> TrainingRunner<T, V>.stepsFrom(
+    firstEpoch: Int,
+    ctx: ExecutionContext,
+    data: Iterable<Batch<T, V>>,
 ): Sequence<StepReport> = sequence {
-    var epoch = 0
+    var epoch = firstEpoch - 1
     while (true) {
         epoch++
         val batches = data.iterator()
@@ -96,7 +115,26 @@ public fun <T : DType, V> TrainingRunner<T, V>.epochs(
     validation: Iterable<Batch<T, V>>? = null,
     metrics: List<Metric> = emptyList(),
 ): Sequence<EpochReport> =
-    steps(ctx, train).epochs(validation?.let { data -> { evaluate(ctx, data, metrics) } })
+    epochs(ctx, train, validation, metrics, firstEpoch = 1)
+
+/**
+ * This run, epoch by epoch, counted from [firstEpoch]. For a run that continues:
+ *
+ * ```kotlin
+ * val last = run.restore(checkpoint).epoch
+ * run.epochs(ctx, train, validation, firstEpoch = last + 1).take(50 - last).toList()
+ * ```
+ *
+ * `take` counts the epochs of this sequence and not the ones before it.
+ */
+public fun <T : DType, V> TrainingRunner<T, V>.epochs(
+    ctx: ExecutionContext,
+    train: Iterable<Batch<T, V>>,
+    validation: Iterable<Batch<T, V>>? = null,
+    metrics: List<Metric> = emptyList(),
+    firstEpoch: Int,
+): Sequence<EpochReport> =
+    steps(ctx, train, firstEpoch).epochs(validation?.let { data -> { evaluate(ctx, data, metrics) } })
 
 /**
  * Ends the run with the first report [condition] holds for. That report is the last one of

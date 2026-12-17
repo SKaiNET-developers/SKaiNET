@@ -282,13 +282,18 @@ public fun <T : DType, V> TrainingRunner<T, V>.restore(checkpoint: TrainingCheck
 ----
 
 `checkpoint` copies the tensors, so later training can't change it. With Adam the copy is about three
-times the size of the weights.
+times the size of the weights. Quantized tensors are shared instead, because no optimizer changes them.
+`restore` copies too, so the same checkpoint can be restored again.
 
 `restore` checks everything before it changes anything. It reports, in one message:
 
 * tensors that are missing or unexpected;
 * shapes or dtypes that differ;
 * a different optimizer type.
+
+If it fails, the model and the optimizer are as before. A checkpoint with weights only drops the optimizer's
+averages and sets its step count to 0, and the learning rate stays. An optimizer that isn't a
+`StatefulOptimizer` can't be reset and keeps what it has.
 
 `steps` and `epochs` get an overload with `firstEpoch`, so that reports and learning-rate schedules
 continue with the right number. The aggregation from steps to epochs has to carry that number over.
