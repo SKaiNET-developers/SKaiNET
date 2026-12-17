@@ -107,7 +107,7 @@ These differ in kind:
 So this proposal takes its words from GGUF, and leaves names in files to `NameMap`:
 
 * Roles are not used for loading. No loader, resolver or `NameMap` changes.
-* Names of layers don't change either, except in BERT, see <<_decisions>>.
+* Names of layers don't change either, except in BERT, see <<decisions,Decisions>>.
 * GGUF names _tensors_, and a role names a _layer_. `blk.0.attn_q` and `blk.0.attn_k` are two tensors of
   one attention layer, so the role is their common part, `attn`. `norm` and `embd` are shortened in the same way.
 
@@ -351,6 +351,7 @@ the GGUF words.
 * *Core gets transformer words.* Only `norm` is set in core. The others are strings that core doesn't know.
 * *The syntax grows.* Each addition looks small. The answer is the second non-goal: Kotlin does the rest.
 
+[[decisions]]
 == Decisions
 
 . *The roles are GGUF words* (2026-12-17). `.blk` is harder to read than `.block`, but it is the word in the files and in
