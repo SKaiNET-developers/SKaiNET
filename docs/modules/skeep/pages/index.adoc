@@ -150,4 +150,8 @@ Every proposal should include:
 | xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010]
 | Draft
 | The training run as a sequence of reports — epochs and steps as lazy sequences, stopping and history as operators, no callback interface; gradient clipping as an optimizer
+
+| xref:skeep:011-training-checkpoints.adoc[SKEEP-011]
+| Draft
+| Training checkpoints — optimizer state and layer buffers that can be saved and restored, one SafeTensors file with a compatibility promise, best weights in memory, and stated defaults
 |===
