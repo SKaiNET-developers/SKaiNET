@@ -4,7 +4,7 @@
 Status: Draft +
 Audience: SKaiNET and SKaiNET-transformers maintainers and contributors; users who inspect, change or fine-tune models +
 Created: 2026-12-17 +
-Tracking issue: none yet +
+Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1688[#1688] +
 Depends on: https://github.com/SKaiNET-developers/SKaiNET/issues/1673[#1673], unique layer names +
 Origin: "give me the heads of the first transformer block" should be one line, for every model.
 
@@ -98,6 +98,7 @@ These differ in kind:
   https://github.com/ggml-org/ggml/blob/master/docs/gguf.md#standardized-tensor-names[specification]
   lists `token_embd`, `output_norm`, `output`, and within `blk.N` names such as `attn_norm`, `attn_q`, `ffn_norm` and
   `ffn_up`. It recommends them for transformer models. SKaiNET's decoder models already name their layers this way.
+  This page refers to GGUF format version 3. The list is the same in ggml 1.0.0, which has a version number of its own.
 * *Hugging Face names follow the Python class of each model.* They can mean different things:
   `post_attention_layernorm` is the norm before the feed-forward part in Llama, and a norm after attention
   in Gemma 3. `TransformerNameMaps` has a separate table for each case.
@@ -106,7 +107,7 @@ These differ in kind:
 So this proposal takes its words from GGUF, and leaves names in files to `NameMap`:
 
 * Roles are not used for loading. No loader, resolver or `NameMap` changes.
-* Names of layers don't change either.
+* Names of layers don't change either, except in BERT, see <<_decisions>>.
 * GGUF names _tensors_, and a role names a _layer_. `blk.0.attn_q` and `blk.0.attn_k` are two tensors of
   one attention layer, so the role is their common part, `attn`. `norm` and `embd` are shortened in the same way.
 
@@ -316,7 +317,9 @@ the GGUF words.
 
 == Compatibility and Migration
 
-* Everything is an addition. Names, paths, ids and loading stay as they are.
+* Everything is an addition, with one exception. Names, paths, ids and loading stay as they are.
+* The exception is BERT in SKaiNET-transformers: its new block changes the paths and ids of its layers. Code that
+  looks them up by path has to be adapted. The same files must load as before.
 * A model without roles can be searched by path from the start.
 * The roles in the table and the selector rules are a promise once this is released. Roles can be added, but not
   change their meaning.
@@ -328,14 +331,15 @@ the GGUF words.
 . *Names*, #1673.
 . *Core*: `roles`, `select`, `selectOrEmpty`, the role `norm` on the normalization layers, `stage(roles = ...)`, and the
   overloads for hooks.
+. *BERT*: one block around the attention and feed-forward parts, with `BertSafeTensorsNameResolver` and
+  `BertGgufNameResolver` checked against real files.
 . *SKaiNET-transformers*: roles on the layers and in the model definitions, and tests of the same selectors on every model.
 . *Heads*: `heads()` for weights.
 . *Docs*: a how-to page, "Look inside a transformer", with a tested sample.
 
 == Acceptance Criteria
 
-* `.blk[0] .attn` finds exactly one layer in Llama, Qwen, Gemma, Apertus and Voxtral, and in BERT once the question
-  below is settled.
+* `.blk[0] .attn` finds exactly one layer in Llama, Qwen, Gemma, Apertus, Voxtral and BERT.
 * Each row of the selector table and each of the four rules has a test.
 * Nothing found and a wrong syntax each give an error that names the step.
 * The heads of a layer, put back together, are the original weights, also with shared key and value weights.
@@ -347,14 +351,18 @@ the GGUF words.
 * *Core gets transformer words.* Only `norm` is set in core. The others are strings that core doesn't know.
 * *The syntax grows.* Each addition looks small. The answer is the second non-goal: Kotlin does the rest.
 
+== Decisions
+
+. *The roles are GGUF words* (2026-12-17). `.blk` is harder to read than `.block`, but it is the word in the files and in
+  the decoder models.
+. *A block in BERT is one layer* (2026-12-17). SKaiNET-transformers builds each one from two separate parts,
+  `encoder.layer.0.attn` and `encoder.layer.0.ffn`. They get a common block with the role `blk`. Until that is done,
+  `.blk` finds nothing in BERT and says so, and `.attn[0]` works.
+
 == Open Questions
 
-. *What is a block in BERT?* SKaiNET-transformers builds each one from two separate parts, `encoder.layer.0.attn` and
-  `encoder.layer.0.ffn`. Proposal: put a block with the role `blk` around them. This changes the paths, so
-  `BertSafeTensorsNameResolver` and `BertGgufNameResolver` have to be checked. Until then `.blk` finds nothing in BERT
-  and says so, and `.attn[0]` works.
-. *What is `.ffn` in Apertus?* Its feed-forward layers `ffn_up` and `ffn_down` are directly in the block. Proposal: the
-  same solution as for BERT.
+. *What is `.ffn` in Apertus?* Its feed-forward layers `ffn_up` and `ffn_down` are directly in the block. Proposal: a
+  layer with the role `ffn` around them, as with the block in BERT.
 . *Should a name from a file work as a query?* `NameMap` turns `blk.0.attn_q.weight` into `model.layers[0].attn.q_proj.weight`,
   but the model's own id is `model.blk.0.attn.q_proj.weight`. Roles could connect the two, since both ids say "block 0, attention,
   q_proj". Proposal: not in the first version.
