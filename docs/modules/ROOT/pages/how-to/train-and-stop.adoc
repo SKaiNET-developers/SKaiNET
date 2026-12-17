@@ -6,6 +6,8 @@ epoch and `run.steps(...)` one `StepReport` per step. Nothing is trained until t
 pulled, and what you do with a report is an operator on the sequence. There is no callback
 interface to implement and no flag for the loop to poll (xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010]).
 
+New to training? Start with xref:tutorials/training-getting-started.adoc[Train your first network].
+
 The snippets on this page are compiled and executed in CI from `skainet-docs-samples`
 (`TrainingRunSample.kt`).
 

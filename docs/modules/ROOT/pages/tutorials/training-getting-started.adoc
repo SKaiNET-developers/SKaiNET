@@ -1,0 +1,168 @@
+= Train your first network: the sine curve
+:description: A first machine-learning lesson in Kotlin. A network with 25 numbers learns the sine curve from 64 examples, and you see what training does and where it fails.
+
+Normally you write the rule and the program computes the answers. In machine learning you give the
+program questions with their answers, and it finds a rule by itself.
+
+In this lesson a small network learns `sin(x)`. Kotlin already has that function, and that is why it
+makes a good first lesson: you can check every answer.
+
+You need no knowledge of machine learning. Create a Kotlin file called `SineTraining.kt` and paste the
+blocks in order.
+
+== Set up
+
+Add three modules to your Kotlin project:
+
+[source,kotlin,subs="attributes+"]
+----
+dependencies {
+    implementation("sk.ainet.core:skainet-lang-core:{skainet_version}")     // tensors, networks, training
+    implementation("sk.ainet.core:skainet-backend-cpu:{skainet_version}")   // the calculations
+    implementation("sk.ainet.core:skainet-compile-dag:{skainet_version}")   // gradients, see step 4
+}
+----
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=imports]
+----
+
+== Step 1: Collect examples
+
+The network learns from 64 questions between 0 and π/2, each with the right answer.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=data]
+----
+
+`column` puts the numbers into a _tensor_, an array with a shape. The shape `(64, 1)` means 64 examples
+with one number each.
+
+Leave the class open. The next blocks belong inside it.
+
+== Step 2: Build the network
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=model]
+----
+
+One number goes in and one number comes out. Between them are eight small units. Each unit multiplies
+its input by a _weight_ and adds a _bias_. The `tanh` function then bends the result, because without it
+the network could only draw straight lines.
+
+Count the numbers the network can change:
+
+[cols="2,1,1,1",options="header"]
+|===
+| Layer | Weights | Biases | Together
+| `dense(8)` | 8 | 8 | 16
+| `dense(1)` | 8 | 1 | 9
+| Network | 16 | 9 | *25*
+|===
+
+These 25 numbers are the _parameters_. Training means finding good values for them. The weights start
+at random values. `Random(42)` makes them the same each time, so your results match this page.
+
+The training context remembers every calculation. Step 4 needs that.
+
+== Step 3: Ask before training
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=ask]
+----
+
+For `x = 0.8` the correct answer is 0.717. This network says 0.117, because it hasn't learned anything
+yet.
+
+== Step 4: Say what "better" means
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=run]
+----
+
+A run has three parts:
+
+* The *model* is the network.
+* The *loss* is one number that says how wrong the network is. `MSELoss` takes the error of every answer,
+  squares it and averages the squares. The answer from step 3 is 0.6 too low, so it counts 0.36.
+* The *optimizer* changes the parameters so that the loss gets smaller. For each parameter it needs to know
+  which direction helps. That direction comes from the _gradient_, which SKaiNET calculates for you. `lr`
+  is the _learning rate_, the size of the steps.
+
+== Step 5: Train
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=train]
+----
+
+An _epoch_ is one pass over all examples. In each epoch the network answers all 64 questions, the loss
+measures the errors, and the optimizer makes one small correction.
+
+`take` sets the number of epochs, and `toList` starts the training. `onEach` sees a report after every
+epoch. The square root turns the loss back into a typical error, in the same unit as the answers.
+
+The class is complete. Add the main function:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=main]
+
+include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=outside]
+----
+
+Run it. The last digit can differ on your machine.
+
+....
+before: 0.117, correct: 0.717
+epoch 1: off by 0.58
+epoch 250: off by 0.042
+epoch 500: off by 0.024
+epoch 750: off by 0.01
+epoch 1000: off by 0.008
+after: 0.717, correct: 0.717
+outside: 1.057, correct: 0.0
+....
+
+The typical error fell from 0.58 to less than 0.01. And 0.8 isn't one of the 64 examples. The network
+didn't look the answer up, it learned the curve between the examples. This is called _generalization_.
+
+== Step 6: Find the limit
+
+Look at the last line. The sine of π is 0, and the network is completely wrong.
+
+All examples were between 0 and π/2, where the sine only rises. The network has never seen it fall. It
+also gives no warning: a wrong answer looks just like a right one.
+
+Remember this for every model you train: *trust it only for questions like those it has learned from.*
+
+== Try it yourself
+
+Change one thing at a time, and guess the result before you run it.
+
+. Train for 10 epochs instead of 1,000. How far does it get?
+. Set the learning rate to `0.0001`, then to `1.0`. What happens when the steps are too small or too large?
+. Remove the line with `tanh`. Which shape can the network still draw?
+. Let the questions go up to π instead of π/2. Is the answer for π better now?
+
+== See it learn
+
+The https://github.com/SKaiNET-developers/SKaiNET-examples/tree/develop/SinusApproximator[Sinus Approximator]
+is the same idea as an app for Android, iOS, desktop and the browser. Its network is larger, with two
+layers of 16 units. https://examples.skainet.sk/sinusapproximator/[Open it in your browser], go to the *Training* tab and press the button to watch the error fall while the
+network learns.
+
+The training code is in
+https://github.com/SKaiNET-developers/SKaiNET-examples/blob/develop/SinusApproximator/shared/src/commonMain/kotlin/sk/ainet/app/samples/sinus/SinusTrainer.kt[`SinusTrainer.kt`].
+You'll recognize the parts from this lesson.
+
+== Next steps
+
+* xref:how-to/train-and-stop.adoc[Train a model and decide when to stop] checks a model on data it hasn't learned from, and ends training at the right time.
+* xref:how-to/choose-an-optimizer.adoc[Choose an optimizer] compares the optimizers.
+* xref:tutorials/android-classifier-getting-started.adoc[Train a classifier on Android] sorts flowers into three species.
