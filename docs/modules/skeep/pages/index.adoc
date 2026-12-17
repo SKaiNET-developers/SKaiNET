@@ -154,4 +154,8 @@ Every proposal should include:
 | xref:skeep:011-training-checkpoints.adoc[SKEEP-011]
 | Accepted
 | Training checkpoints — optimizer state and layer buffers that can be saved and restored, one SafeTensors file with a compatibility promise, best weights in memory, and stated defaults
+
+| xref:skeep:012-layer-selection.adoc[SKEEP-012]
+| Draft
+| Selecting layers by role and name — a layer has a unique name and may have roles in GGUF words, and a short selector finds layers by both, for every model family
 |===
