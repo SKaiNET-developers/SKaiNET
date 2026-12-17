@@ -26,20 +26,24 @@ public data class TensorIdAssignment(
  * cannot carry an id (reported in [TensorIdAssignment.notCarried]). No runtime code path changes:
  * an id is metadata on the parameter tensor.
  *
+ * Two different parameters with the same id are an error that names the id, and then no id is assigned. A layer
+ * that is used twice is one layer and no error.
+ *
  * ```
  * val ids = model.assignTensorIds("model")
  * ids["model.layers.blk.0.attn.weight"]   // the tensor
  * ```
+ *
+ * @throws IllegalArgumentException if two different parameters have the same id
  */
 public fun ModuleNode.assignTensorIds(root: String = name): TensorIdAssignment {
     val tensors = LinkedHashMap<TensorId, Tensor<*, *>>()
-    val notCarried = ArrayList<TensorId>()
+    val repeated = LinkedHashSet<TensorId>()
     fun visit(node: ModuleNode, segments: List<String>) {
         for (p in node.params) {
             val id = TensorId(segments, parameterShortName(node, p.name))
-            val t = p.value
-            tensors[id] = t
-            if (t is TensorIdBearer) t.id = id else notCarried += id
+            val earlier = tensors.put(id, p.value)
+            if (earlier != null && earlier !== p.value) repeated += id
         }
         for (child in node.children) {
             val seg = child.name.ifEmpty { child.id }
@@ -47,6 +51,12 @@ public fun ModuleNode.assignTensorIds(root: String = name): TensorIdAssignment {
         }
     }
     visit(this, if (root.isEmpty()) emptyList() else listOf(root))
+    require(repeated.isEmpty()) {
+        "Several parameters have the same id: ${repeated.joinToString { it.canonical }}. " +
+            "Give the layers they belong to different names."
+    }
+    val notCarried = ArrayList<TensorId>()
+    for ((id, t) in tensors) if (t is TensorIdBearer) t.id = id else notCarried += id
     return TensorIdAssignment(tensors, notCarried)
 }
 

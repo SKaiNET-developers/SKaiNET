@@ -499,6 +499,9 @@ public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
     /**
      * Groups layers into a sequential block for better organization.
      *
+     * The block is named after its position, `sequential-<position>`, as an unnamed layer is. Use [stage] for a
+     * name that stays when layers are added before it.
+     *
      * @param content DSL block containing the sequence of layers
      */
     public fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit)
@@ -506,7 +509,7 @@ public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
     /**
      * Creates a named stage/block within the network for modular design.
      *
-     * @param id Identifier for the stage
+     * @param id Identifier for the stage, unique within the surrounding block
      * @param content DSL block containing the layers within this stage
      */
     public fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit)
@@ -1318,7 +1321,10 @@ public class StageImpl<T : DType, V>(
     /** Per-sample shape (batch excluded) tracked through spatial layers; `null` if unknown. */
     public var currentShape: IntArray? = null
 
-    public fun create(): Module<T, V> = MLP(*modules.toTypedArray(), name = id)
+    public fun create(): Module<T, V> {
+        requireUniqueNames(id, modules)
+        return MLP(*modules.toTypedArray(), name = id)
+    }
 
     override fun input(inputSize: Int, id: String, requiresGrad: Boolean) {
         lastDimension = inputSize
@@ -1409,7 +1415,7 @@ public class StageImpl<T : DType, V>(
         sequentialImpl.content()
         lastDimension = sequentialImpl.lastDimension
         currentShape = sequentialImpl.currentShape?.copyOf()
-        modules += sequentialImpl.create()
+        modules += sequentialImpl.create(getDefaultName("", "sequential", modules.size))
     }
 
     override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
@@ -1767,7 +1773,12 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     /** Per-sample shape (batch excluded) tracked through spatial layers; `null` if unknown. */
     public var currentShape: IntArray? = null
 
-    public fun create(): Module<T, V> = NetworkBuilder<T, V>().add(*modules.toTypedArray()).build()
+    public fun create(): Module<T, V> = create(ROOT_NAME)
+
+    internal fun create(name: String): Module<T, V> {
+        requireUniqueNames(name, modules)
+        return MLP(*modules.toTypedArray(), name = name)
+    }
 
     override fun input(inputSize: Int, id: String, requiresGrad: Boolean) {
         lastDimension = inputSize
@@ -1859,7 +1870,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
         sequentialImpl.content()
         lastDimension = sequentialImpl.lastDimension
         currentShape = sequentialImpl.currentShape?.copyOf()
-        modules += sequentialImpl.create()
+        modules += sequentialImpl.create(getDefaultName("", "sequential", modules.size))
     }
 
     override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
@@ -2218,6 +2229,27 @@ private fun <T : DType> T.witnessOf(): KClass<T> = this::class as KClass<T>
 @Suppress("UNCHECKED_CAST")
 private fun <T : DType> dtypeInstanceOf(kClass: KClass<T>): T = DType.fromWitness(kClass) as T
 
+/** The name of the outermost block. Weight name resolvers rely on it (`MLP/blk.0/attn`). */
+private const val ROOT_NAME = "MLP"
+
+/**
+ * A layer is found by its name within its block, so two layers must not share one: the weights of one would be
+ * lost or end up in the other. The same module used twice is one layer.
+ */
+private fun requireUniqueNames(block: String, modules: List<Module<*, *>>) {
+    val repeated = modules.withIndex()
+        .filter { it.value.name.isNotEmpty() }
+        .groupBy { it.value.name }
+        .filterValues { group -> group.any { it.value !== group.first().value } }
+    require(repeated.isEmpty()) {
+        repeated.entries.joinToString(
+            separator = "\n",
+            prefix = "Layer names must be unique within a block. In block '$block':\n",
+            postfix = "\nGive each of these layers its own id.",
+        ) { (name, group) -> "- '$name' is used at positions ${group.joinToString { it.index.toString() }}" }
+    }
+}
+
 @NetworkDsl
 public class NetworkBuilder<T : DType, V> {
     private val modules = mutableListOf<Module<T, V>>()
@@ -2227,5 +2259,5 @@ public class NetworkBuilder<T : DType, V> {
         return this
     }
 
-    public fun build(): Module<T, V> = MLP(*modules.toTypedArray(), name = "MLP")
+    public fun build(): Module<T, V> = MLP(*modules.toTypedArray(), name = ROOT_NAME)
 }
