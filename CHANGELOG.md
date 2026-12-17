@@ -29,6 +29,10 @@
 
 ### Fixed
 
+- **Gradients of broadcast inputs whose first dimension is 1** (`skainet-compile-dag`): the gradient of a `[1, 3]`
+  input broadcast against `[2, 1, 3]` was summed into a single number, which was wrong for every element, and no error
+  was raised. The gradient of a `[1]` input, such as the bias of a layer with one output, had the shape `[]`; its value
+  was right. Both now have the shape and the values of the input's own gradient.
 - **Batch normalization of images after more than one training batch.** The running variance was updated with a factor
   of shape (C), which broadcast its (1,C,1,1) to (1,C,1,C), so the next evaluation failed in a reshape. The factor now
   has the shape of the variance.
