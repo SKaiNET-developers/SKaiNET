@@ -15,6 +15,7 @@ import sk.ainet.lang.types.FP32
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -89,6 +90,23 @@ class AssignTensorIdsTest {
         assertEquals(listOf(TensorId(listOf("m", "fc"), "weight")), ids.notCarried)
         assertSame(bare, ids["m.fc.weight"])
         assertNull(bare.id)
+    }
+
+    @Test
+    fun differentParametersWithTheSameIdAreRefusedAndNoIdIsAssigned() {
+        val other = tensor(); val first = tensor(); val second = tensor()
+        val model = Block("m", listOf(Leaf("other", other), Leaf("fc", first), Leaf("fc", second)))
+        val message = assertFailsWith<IllegalArgumentException> { model.assignTensorIds() }.message.orEmpty()
+        assertTrue("m.fc.weight" in message, message)
+        assertTrue("other" !in message, message)
+        listOf(other, first, second).forEach { assertNull(it.id) }
+    }
+
+    @Test
+    fun aLayerUsedTwiceIsOneLayer() {
+        val shared = Leaf("fc", tensor())
+        val ids = Block("m", listOf(shared, shared)).assignTensorIds()
+        assertEquals(listOf("m.fc.weight"), ids.tensors.keys.map { it.canonical })
     }
 
     @Test

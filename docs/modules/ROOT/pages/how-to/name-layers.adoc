@@ -1,0 +1,67 @@
+= Name the layers of a model
+:description: Every layer in the SKaiNET network DSL has a unique name within its block. Which name an unnamed layer gets, when to choose one yourself, and what the error about a repeated name means.
+
+A layer is found by its path: the names of the blocks around it and its own name. Loading weights,
+reflection and debugging use this path. So a name must be unique within its block, and the network DSL
+makes sure of it.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/LayerNames.kt[tag=model]
+----
+
+These are the ids of its parameters:
+
+....
+model.linear-1.weight
+model.linear-1.bias
+model.sequential-2.linear-0.weight
+model.sequential-2.linear-0.bias
+model.head.score.weight
+model.head.score.bias
+....
+
+== Which name a layer gets
+
+[cols="2,2",options="header"]
+|===
+| In the DSL | Name
+
+| A layer without an `id`
+| Its type and its position in the block, such as `linear-1`. Positions start at 0, and `input` counts too.
+
+| `sequential { }` inside another block
+| `sequential-<position>`
+
+| `stage("head") { }`
+| `head`
+
+| A layer with an `id`
+| The `id`
+
+| The outermost `sequential { }`
+| `MLP`
+|===
+
+== When to choose a name yourself
+
+Default names depend on the position. If you add a layer, the unnamed layers after it in the same block
+get other names, and weights saved under the old names no longer match.
+
+Give the layers an `id`, and the blocks a `stage` name, if saved weights have to work after you change
+the model.
+
+== When a name is repeated
+
+Two layers in one block with the same name are an error when the model is built:
+
+....
+Layer names must be unique within a block. In block 'MLP':
+- 'a' is used at positions 1, 3
+Give each of these layers its own id.
+....
+
+The same name in two different blocks is fine, because the paths differ.
+
+If you put modules together without the DSL, `assignTensorIds` checks the ids of the whole model and
+names the repeated ones. A layer that is used twice is one layer, so it isn't an error.

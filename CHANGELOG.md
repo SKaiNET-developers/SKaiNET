@@ -33,6 +33,15 @@
 - **Layer buffers** (`skainet-lang-core`, SKEEP-011, #1674): `ModuleBuffers` gives access to tensors that belong to a
   layer but are not trained. `BatchNormalization` has `running_mean` and `running_var`.
 
+### Changed
+
+- **Layer names are unique within a block, and a repeated name is an error** (`skainet-lang-core`, #1673). An unnamed
+  nested `sequential { }` is named `sequential-<position>`. Before, each one was called `MLP`, so two of them shared a
+  path and `assignTensorIds` lost the parameters of one without a warning. The outermost block is still `MLP`. Two
+  layers with the same name in one block now fail when the model is built, and `assignTensorIds` fails when two
+  different parameters have the same id. **To migrate:** give repeated layers their own `id`, and update code that finds
+  a layer in an unnamed nested block by its path.
+
 ### Fixed
 
 - **Gradients of broadcast inputs whose first dimension is 1** (`skainet-compile-dag`): the gradient of a `[1, 3]`
