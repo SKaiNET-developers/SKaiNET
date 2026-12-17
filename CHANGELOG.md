@@ -18,6 +18,12 @@
   (bound with `bindPaths`, else the module's name), exactly or with a `Regex` that must match the whole path, and
   `call.output` is a `Tensor<T, V>`. `replace` rules run in the order written, each seeing the result of the one
   before; `observe` rules see the final output. Outputs that are not tensors of dtype `T` are not seen by any rule.
+- **Training checkpoints in memory** (`skainet-lang-core`, SKEEP-011, #1674): `run.checkpoint(epoch)` copies the
+  parameters, the buffers of layers and the optimizer state of a `TrainingRunner`, and `run.restore(checkpoint)` puts
+  them back, so a run continues with the same arithmetic as if it had not stopped. `CheckpointContent.WEIGHTS` leaves
+  the optimizer out. A checkpoint that does not fit is refused with every problem in one message, and the model and the
+  optimizer stay as they were. `BestCheckpoint` keeps the best epoch of a run. `steps` and `epochs` have an overload
+  with `firstEpoch`. Nothing is saved without being asked for, and there is no file format yet.
 - **Optimizer state can be saved and restored** (`skainet-lang-core`, SKEEP-011, #1674): `StatefulOptimizer` extends
   `Optimizer` with `exportState(idOf)` and `restoreState(state, idOf)`. All optimizers implement it, and so does
   `clipGradNorm` or `clipGradValue` of one. An `OptimizerState` holds the learning rate, the step count and the

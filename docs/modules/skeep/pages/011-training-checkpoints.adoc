@@ -1,7 +1,7 @@
 = SKEEP-011: Training checkpoints
 :description: SKaiNET proposal for stopping a training run and continuing it later: optimizer state and layer buffers become readable and restorable, a TrainingCheckpoint value holds everything a run needs, one SafeTensors file stores it, and every default is stated with its reason.
 
-Status: Accepted (2026-12-17); the state of optimizers and layers is implemented, checkpoints are not yet +
+Status: Accepted (2026-12-17); checkpoints in memory are implemented, the file is not yet +
 Audience: SKaiNET maintainers and contributors; users who train models +
 Created: 2026-12-16 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1674[#1674] +
@@ -38,8 +38,8 @@ val epoch = run.restore(loadCheckpoint("run.safetensors", ctx)).epoch
 run.epochs(ctx, train, validation, firstEpoch = epoch + 1).take(50 - epoch).toList()
 ----
 
-The state of optimizers and layers is implemented: `StatefulOptimizer` and `ModuleBuffers`. `checkpoint`, `restore`,
-`BestCheckpoint` and the file don't exist yet. See <<rollout-plan,Rollout Plan>>.
+The state of optimizers and layers and the checkpoint in memory are implemented: `StatefulOptimizer`, `ModuleBuffers`,
+`checkpoint`, `restore` and `BestCheckpoint`. The file doesn't exist yet. See <<rollout-plan,Rollout Plan>>.
 
 == Motivation
 
@@ -283,13 +283,18 @@ public fun <T : DType, V> TrainingRunner<T, V>.restore(checkpoint: TrainingCheck
 ----
 
 `checkpoint` copies the tensors, so later training can't change it. With Adam the copy is about three
-times the size of the weights.
+times the size of the weights. Quantized tensors are shared instead, because no optimizer changes them.
+`restore` copies too, so the same checkpoint can be restored again.
 
 `restore` checks everything before it changes anything. It reports, in one message:
 
 * tensors that are missing or unexpected;
 * shapes or dtypes that differ;
 * a different optimizer type.
+
+If it fails, the model and the optimizer are as before. A checkpoint with weights only drops the optimizer's
+averages and sets its step count to 0, and the learning rate stays. An optimizer that isn't a
+`StatefulOptimizer` can't be reset and keeps what it has.
 
 `steps` and `epochs` get an overload with `firstEpoch`, so that reports and learning-rate schedules
 continue with the right number. The aggregation from steps to epochs has to carry that number over.
@@ -359,7 +364,8 @@ run.epochs(ctx, train, validation)
 best.restore()
 ----
 
-`BestCheckpoint` works in memory and needs no file support.
+`BestCheckpoint` works in memory and needs no file support. It ignores an epoch that was cut short and a value
+that is not a number, and keeps the earlier epoch on a tie.
 
 === Why SafeTensors and not GGUF
 
@@ -490,7 +496,7 @@ Each step is useful on its own and becomes a sub-issue of #1674.
 
 . *Names*, #1673.
 . *State*: `StatefulOptimizer` for all optimizers, `ModuleBuffers` for batch normalization. Done in #1679.
-. *Checkpoint in memory*: `checkpoint`, `restore`, `firstEpoch`, `BestCheckpoint`.
+. *Checkpoint in memory*: `checkpoint`, `restore`, `firstEpoch`, `BestCheckpoint`. Done in #1685.
 . *File*: reading and writing, `saveWeights`, `loadWeights`, the version 1 fixture.
 . *Docs*: a how-to page with a sample compiled in CI, and the Java entry point.
 
