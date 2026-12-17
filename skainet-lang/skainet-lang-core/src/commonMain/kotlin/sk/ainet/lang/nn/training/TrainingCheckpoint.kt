@@ -1,5 +1,6 @@
 package sk.ainet.lang.nn.training
 
+import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.TrainingRunner
 import sk.ainet.lang.nn.optim.ChangedSetting
 import sk.ainet.lang.nn.optim.Optimizer
@@ -100,13 +101,29 @@ public fun <T : DType, V> TrainingRunner<T, V>.checkpoint(
             stateful.exportState(tensors::idOf).snapshot()
         }
     }
-    val buffers = LinkedHashMap<TensorId, Tensor<*, *>>()
-    for ((id, buffer) in tensors.buffers) buffer.value?.let { buffers[id] = it.snapshot() }
+    return tensors.toCheckpoint(epoch, state, metadata)
+}
+
+/**
+ * A copy of the weights and buffers of this model, as [CheckpointContent.WEIGHTS] of a run. For a model that is
+ * finished, or that has no [TrainingRunner].
+ *
+ * @param epoch the last finished epoch, if it matters
+ * @throws IllegalArgumentException if two tensors of the model have the same id
+ */
+public fun <T : DType, V> Module<T, V>.checkpoint(
+    epoch: Int = 0,
+    metadata: Map<String, String> = emptyMap(),
+): TrainingCheckpoint = ModelTensors.of(this, MODEL_ROOT).toCheckpoint(epoch, optimizer = null, metadata)
+
+private fun ModelTensors.toCheckpoint(epoch: Int, optimizer: OptimizerState?, metadata: Map<String, String>): TrainingCheckpoint {
+    val values = LinkedHashMap<TensorId, Tensor<*, *>>()
+    for ((id, buffer) in buffers) buffer.value?.let { values[id] = it.snapshot() }
     return TrainingCheckpoint(
         epoch = epoch,
-        parameters = tensors.parameters.mapValues { (_, parameter) -> parameter.value.snapshot() },
-        buffers = buffers,
-        optimizer = state,
+        parameters = parameters.mapValues { (_, parameter) -> parameter.value.snapshot() },
+        buffers = values,
+        optimizer = optimizer,
         metadata = metadata.toMap(),
     )
 }
@@ -148,13 +165,39 @@ public fun <T : DType, V> TrainingRunner<T, V>.restore(checkpoint: TrainingCheck
             problems += e.message.orEmpty().lines().joinToString("\n  ")
         }
     }
-    require(problems.isEmpty()) {
-        problems.joinToString(separator = "\n", prefix = "The checkpoint of epoch ${checkpoint.epoch} does not fit this run:\n") { "- $it" }
-    }
-
-    for ((id, parameter) in tensors.parameters) parameter.assign(checkpoint.parameters.getValue(id))
-    for ((id, buffer) in tensors.buffers) buffer.assign(checkpoint.buffers[id])
+    requireFits(problems, checkpoint, "run")
+    tensors.assign(checkpoint)
     return RestoreReport(checkpoint.epoch, optimizerRestored = saved != null, changedSettings = changed)
+}
+
+/**
+ * Puts the weights and buffers of [checkpoint] into this model. The state of an optimizer in it is ignored, so a
+ * checkpoint of a run can be used for inference.
+ *
+ * The same checks apply as for a run, and the tensors are copied.
+ *
+ * @throws IllegalArgumentException if [checkpoint] does not fit. The message lists every problem, and the model is
+ *   as before.
+ */
+public fun <T : DType, V> Module<T, V>.restore(checkpoint: TrainingCheckpoint) {
+    val tensors = ModelTensors.of(this, MODEL_ROOT)
+    requireFits(
+        parameterProblems(tensors.parameters, checkpoint.parameters) + bufferProblems(tensors.buffers, checkpoint.buffers),
+        checkpoint,
+        "model",
+    )
+    tensors.assign(checkpoint)
+}
+
+private fun requireFits(problems: List<String>, checkpoint: TrainingCheckpoint, target: String) {
+    require(problems.isEmpty()) {
+        problems.joinToString(separator = "\n", prefix = "The checkpoint of epoch ${checkpoint.epoch} does not fit this $target:\n") { "- $it" }
+    }
+}
+
+private fun ModelTensors.assign(checkpoint: TrainingCheckpoint) {
+    for ((id, parameter) in parameters) parameter.assign(checkpoint.parameters.getValue(id))
+    for ((id, buffer) in buffers) buffer.assign(checkpoint.buffers[id])
 }
 
 /** The first segment of every id. It is fixed, so that the name of the root module does not matter. */

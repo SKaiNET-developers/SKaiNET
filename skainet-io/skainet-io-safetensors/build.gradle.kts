@@ -67,6 +67,9 @@ kotlin {
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
+                // Checkpoints are tested with real training runs.
+                implementation(project(":skainet-backends:skainet-backend-cpu"))
+                implementation(project(":skainet-compile:skainet-compile-dag"))
             }
         }
         // The browser-side sharded load end to end: Blobs through io-core's JsBlobRandomAccessSource

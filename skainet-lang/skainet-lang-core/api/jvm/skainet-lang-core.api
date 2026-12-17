@@ -4806,8 +4806,11 @@ public final class sk/ainet/lang/nn/training/TrainingCheckpoint {
 }
 
 public final class sk/ainet/lang/nn/training/TrainingCheckpointKt {
+	public static final fun checkpoint (Lsk/ainet/lang/nn/Module;ILjava/util/Map;)Lsk/ainet/lang/nn/training/TrainingCheckpoint;
 	public static final fun checkpoint (Lsk/ainet/lang/nn/dsl/TrainingRunner;ILsk/ainet/lang/nn/training/CheckpointContent;Ljava/util/Map;)Lsk/ainet/lang/nn/training/TrainingCheckpoint;
+	public static synthetic fun checkpoint$default (Lsk/ainet/lang/nn/Module;ILjava/util/Map;ILjava/lang/Object;)Lsk/ainet/lang/nn/training/TrainingCheckpoint;
 	public static synthetic fun checkpoint$default (Lsk/ainet/lang/nn/dsl/TrainingRunner;ILsk/ainet/lang/nn/training/CheckpointContent;Ljava/util/Map;ILjava/lang/Object;)Lsk/ainet/lang/nn/training/TrainingCheckpoint;
+	public static final fun restore (Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/nn/training/TrainingCheckpoint;)V
 	public static final fun restore (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/lang/nn/training/TrainingCheckpoint;)Lsk/ainet/lang/nn/training/RestoreReport;
 }
 

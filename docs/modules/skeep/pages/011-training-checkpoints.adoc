@@ -1,7 +1,7 @@
 = SKEEP-011: Training checkpoints
 :description: SKaiNET proposal for stopping a training run and continuing it later: optimizer state and layer buffers become readable and restorable, a TrainingCheckpoint value holds everything a run needs, one SafeTensors file stores it, and every default is stated with its reason.
 
-Status: Accepted (2026-12-17); checkpoints in memory are implemented, the file is not yet +
+Status: Accepted (2026-12-17); checkpoints in memory and as a file are implemented, the how-to page and Java are not yet +
 Audience: SKaiNET maintainers and contributors; users who train models +
 Created: 2026-12-16 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1674[#1674] +
@@ -27,7 +27,6 @@ their code.
 
 [source,kotlin]
 ----
-// proposed
 run.epochs(ctx, train, validation)
     .onEach { saveCheckpoint("run.safetensors", run.checkpoint(it.epoch)) }
     .take(50)
@@ -38,8 +37,7 @@ val epoch = run.restore(loadCheckpoint("run.safetensors", ctx)).epoch
 run.epochs(ctx, train, validation, firstEpoch = epoch + 1).take(50 - epoch).toList()
 ----
 
-The state of optimizers and layers and the checkpoint in memory are implemented: `StatefulOptimizer`, `ModuleBuffers`,
-`checkpoint`, `restore` and `BestCheckpoint`. The file doesn't exist yet. See <<rollout-plan,Rollout Plan>>.
+All of this is implemented. The how-to page and the Java entry point are not. See <<rollout-plan,Rollout Plan>>.
 
 == Motivation
 
@@ -195,7 +193,6 @@ changes in the code should set an explicit `id` on its layers.
 
 [source,kotlin]
 ----
-// proposed
 public class OptimizerState(
     public val type: String,                                     // "adam"
     public val values: Map<String, Double>,                      // "step", "lr"
@@ -241,7 +238,6 @@ A buffer is a tensor that belongs to a layer but isn't trained.
 
 [source,kotlin]
 ----
-// proposed
 public interface ModuleBuffers<T : DType, V> {
     public val buffers: List<ModuleBuffer<T, V>>
 }
@@ -256,7 +252,6 @@ empty buffer is not a mismatch.
 
 [source,kotlin]
 ----
-// proposed
 public enum class CheckpointContent { TRAINING, WEIGHTS }
 
 public class TrainingCheckpoint(
@@ -311,6 +306,12 @@ continue with the right number. The aggregation from steps to epochs has to carr
 | Optimizer tensor
 | `optimizer/<slot>/<path>`: `optimizer/m/model.conv1.weight`
 
+| Which tensors are buffers
+| Metadata `skainet.buffer.<path>` with the value `true`
+
+| The dtype, if the elements are stored in another type
+| Metadata `skainet.dtype.<name>`: `BF16`
+
 | Format version
 | Metadata `skainet.checkpoint.version`, now `1`
 
@@ -329,21 +330,27 @@ continue with the right number. The aggregation from steps to epochs has to carr
 
 [source,kotlin]
 ----
-// proposed
 public fun TrainingCheckpoint.writeTo(sink: Sink)
 public fun readCheckpoint(source: RandomAccessSource, ctx: ExecutionContext): TrainingCheckpoint
 public fun saveCheckpoint(path: String, checkpoint: TrainingCheckpoint)
 public fun loadCheckpoint(path: String, ctx: ExecutionContext): TrainingCheckpoint
+
+public fun <T : DType, V> saveWeights(path: String, model: Module<T, V>, metadata: Map<String, String> = emptyMap())
+public fun <T : DType, V> loadWeights(path: String, model: Module<T, V>, ctx: ExecutionContext)
 ----
 
 * `saveCheckpoint` writes a temporary file in the same directory and then renames it, so a crash
   can't destroy the previous checkpoint.
 * Browsers have no file paths. They use `writeTo` and `readCheckpoint`.
-* FP16 and BF16 tensors are read back as they were. The current loader widens them to FP32 by
-  default, so the checkpoint reader has to ask for the native form.
+* The elements are written as they are stored. An FP16 or BF16 tensor is usually computed with 32-bit floats; it is
+  then written as `F32`, and `skainet.dtype` has its dtype. Writing 16 bits would change the rest of the run. A tensor
+  that is stored in 16 bits is written and read back in 16 bits.
+* A quantized tensor is refused, and so is a parameter that has no values yet because the model never ran.
+* Each tensor is converted to bytes while it is written, so saving needs no second copy of the checkpoint in memory.
 * `SafeTensorsWriter` accepts a duplicate name silently, so the checkpoint code checks for it.
 * `saveWeights` and `loadWeights` use the same names without the optimizer part, for sharing a
-  finished model. `loadWeights` also accepts a full checkpoint and ignores the rest.
+  finished model. `loadWeights` also accepts a full checkpoint and ignores the rest. They use `Module.checkpoint()` and
+  `Module.restore(checkpoint)`, which need no `TrainingRunner`.
 
 === Keeping the best weights
 
@@ -352,7 +359,6 @@ An operator in the chain can't restore the weights at the end, because it isn't 
 
 [source,kotlin]
 ----
-// proposed
 val best = BestCheckpoint(run, include = CheckpointContent.WEIGHTS) { it.validation!!.loss!! }
 
 run.epochs(ctx, train, validation)
@@ -497,7 +503,7 @@ Each step is useful on its own and becomes a sub-issue of #1674.
 . *Names*, #1673.
 . *State*: `StatefulOptimizer` for all optimizers, `ModuleBuffers` for batch normalization. Done in #1679.
 . *Checkpoint in memory*: `checkpoint`, `restore`, `firstEpoch`, `BestCheckpoint`. Done in #1685.
-. *File*: reading and writing, `saveWeights`, `loadWeights`, the version 1 fixture.
+. *File*: reading and writing, `saveWeights`, `loadWeights`, the version 1 fixture. Done.
 . *Docs*: a how-to page with a sample compiled in CI, and the Java entry point.
 
 == Acceptance Criteria
@@ -526,8 +532,9 @@ shows up, compare with a tight tolerance there.
   how-to page has to show the check on `complete`.
 * *`untilNoImprovement` forgets.* After a resume it starts counting again, so a run may go on longer.
 * *Memory.* `BestCheckpoint` keeps a second copy of the weights, and of the optimizer state if included.
-* *The rename.* `saveCheckpoint` relies on an atomic move in the file system of each target. This has to
-  be checked per target, old Android versions in particular.
+* *The rename.* `saveCheckpoint` relies on the rename of the system. kotlinx-io doesn't offer it on Android before API 26,
+  so Android uses `File.renameTo`. The file isn't forced to the disk before the rename, so it is safe when the
+  program stops, and not in every case when the power fails.
 * *A promise without an end.* Reading every old version is a permanent cost. Few version steps and the
   fixtures keep it small.
 

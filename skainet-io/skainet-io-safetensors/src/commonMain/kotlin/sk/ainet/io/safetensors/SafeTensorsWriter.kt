@@ -26,7 +26,7 @@ import kotlinx.io.writeString
 public class SafeTensorsWriter private constructor() {
 
     private val metadata: MutableMap<String, String> = mutableMapOf()
-    private val tensors: MutableList<TensorEntry> = mutableListOf()
+    private val tensors: MutableList<Entry> = mutableListOf()
 
     /**
      * Add custom metadata key-value pair.
@@ -193,19 +193,44 @@ public class SafeTensorsWriter private constructor() {
         }
     }
 
-    private data class TensorEntry(
-        val name: String,
-        val dtype: String,
-        val shape: List<Long>,
-        val dataProvider: () -> ByteArray
-    )
+    /**
+     * Add a tensor whose [sizeInBytes] is known, so that its bytes are made only when they are written. [writeData]
+     * must write exactly that many.
+     */
+    internal fun tensor(name: String, dtype: String, shape: List<Long>, sizeInBytes: Long, writeData: (Sink) -> Unit) {
+        tensors.add(StreamedEntry(name, dtype, shape, sizeInBytes, writeData))
+    }
+
+    private sealed interface Entry {
+        val name: String
+        val dtype: String
+        val shape: List<Long>
+    }
+
+    private class TensorEntry(
+        override val name: String,
+        override val dtype: String,
+        override val shape: List<Long>,
+        val dataProvider: () -> ByteArray,
+    ) : Entry
+
+    private class StreamedEntry(
+        override val name: String,
+        override val dtype: String,
+        override val shape: List<Long>,
+        val sizeInBytes: Long,
+        val writeData: (Sink) -> Unit,
+    ) : Entry
 
     private fun writeTo(sink: Sink) {
         val bufferedSink = sink.buffered()
 
-        // First, materialize all tensor data to calculate offsets
+        // The header comes first and has the size of every tensor, so data of unknown size is materialized now
         val tensorDataList = tensors.map { entry ->
-            entry to entry.dataProvider()
+            when (entry) {
+                is TensorEntry -> entry.dataProvider().let { data -> SizedEntry(entry, data.size.toLong()) { it.write(data) } }
+                is StreamedEntry -> SizedEntry(entry, entry.sizeInBytes, entry.writeData)
+            }
         }
 
         // Build JSON header
@@ -222,14 +247,16 @@ public class SafeTensorsWriter private constructor() {
         bufferedSink.write(headerBytes)
 
         // Write tensor data in order
-        for ((_, data) in tensorDataList) {
-            bufferedSink.write(data)
+        for (tensor in tensorDataList) {
+            tensor.writeData(bufferedSink)
         }
 
         bufferedSink.flush()
     }
 
-    private fun buildJsonHeader(tensorDataList: List<Pair<TensorEntry, ByteArray>>): String {
+    private class SizedEntry(val entry: Entry, val sizeInBytes: Long, val writeData: (Sink) -> Unit)
+
+    private fun buildJsonHeader(tensorDataList: List<SizedEntry>): String {
         val entries = mutableListOf<String>()
 
         // Add metadata if present
@@ -242,8 +269,9 @@ public class SafeTensorsWriter private constructor() {
 
         // Add tensor entries
         var currentOffset = 0L
-        for ((entry, data) in tensorDataList) {
-            val endOffset = currentOffset + data.size
+        for (tensor in tensorDataList) {
+            val entry = tensor.entry
+            val endOffset = currentOffset + tensor.sizeInBytes
             val shapeStr = entry.shape.joinToString(", ")
 
             entries.add(

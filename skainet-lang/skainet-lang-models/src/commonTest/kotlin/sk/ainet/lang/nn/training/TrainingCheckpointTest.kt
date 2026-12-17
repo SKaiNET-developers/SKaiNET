@@ -195,6 +195,27 @@ class TrainingCheckpointTest {
     }
 
     @Test
+    fun a_model_without_a_run_takes_the_weights_of_a_full_checkpoint() {
+        val trained = runOf(withNormalization(1), adam(0.05))
+        trained.train(2)
+        val checkpoint = trained.checkpoint(2)
+        val model = withNormalization(2)
+        model.restore(checkpoint)
+        assertEquals(trained.weights(), runOf(model, adam(0.05)).weights())
+
+        val own = model.checkpoint(epoch = 2)
+        assertNull(own.optimizer)
+        assertEquals(checkpoint.parameters.keys, own.parameters.keys)
+        assertEquals(checkpoint.buffers.keys, own.buffers.keys)
+
+        val before = model.checkpoint()
+        val incomplete = TrainingCheckpoint(2, checkpoint.parameters - id("model.norm.weight"), emptyMap(), null)
+        val message = assertFailsWith<IllegalArgumentException> { model.restore(incomplete) }.message.orEmpty()
+        assertTrue("does not fit this model" in message && "model.norm.weight is missing" in message, message)
+        assertEquals(before.buffers.keys, model.checkpoint().buffers.keys)
+    }
+
+    @Test
     fun restoring_an_untrained_model_empties_its_statistics() {
         val run = runOf(withNormalization(1), adam(0.05))
         val untrained = run.checkpoint(0)
