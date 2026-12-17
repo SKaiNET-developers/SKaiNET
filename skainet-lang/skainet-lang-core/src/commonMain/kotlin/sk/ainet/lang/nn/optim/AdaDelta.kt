@@ -2,6 +2,7 @@ package sk.ainet.lang.nn.optim
 
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
+import sk.ainet.lang.tensor.TensorId
 import kotlin.math.sqrt
 
 /**
@@ -28,7 +29,7 @@ public class AdaDeltaOptimizer @kotlin.jvm.JvmOverloads constructor(
     private val rho: Double = 0.9,
     private val epsilon: Double = 1e-6,
     private val weightDecay: Double = 0.0,
-) : Optimizer {
+) : StatefulOptimizer {
 
     private class State(var squareAvg: AnyTensor? = null, var deltaAvg: AnyTensor? = null)
 
@@ -59,6 +60,29 @@ public class AdaDeltaOptimizer @kotlin.jvm.JvmOverloads constructor(
 
     /** Forgets both running averages. */
     public fun reset(): Unit = params.resetState()
+
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "rho" to rho,
+            "epsilon" to epsilon,
+            "weightDecay" to weightDecay,
+        )
+
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("adadelta", mapOf(LEARNING_RATE to lr), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "adadelta", setOf(LEARNING_RATE), settings, slots(), idOf)
+        lr = state.values.getValue(LEARNING_RATE)
+        return changed
+    }
+
+    private fun slots(): List<ParameterSlots> = params.slots { state ->
+        listOf(
+            StateSlot("squareAvg", { state.squareAvg }, { state.squareAvg = it }),
+            StateSlot("deltaAvg", { state.deltaAvg }, { state.deltaAvg = it }),
+        )
+    }
 }
 
 /** Factory for [AdaDeltaOptimizer]. */

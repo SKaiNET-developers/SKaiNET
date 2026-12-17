@@ -3,6 +3,7 @@ package sk.ainet.lang.nn.optim
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.types.DType
 import kotlin.math.pow
 
@@ -45,7 +46,7 @@ public class AdamOptimizer @kotlin.jvm.JvmOverloads constructor(
     private val weightDecay: Double = 0.0,
     private val decoupledWeightDecay: Boolean = true,
     private val amsgrad: Boolean = false,
-) : Optimizer {
+) : StatefulOptimizer {
 
     private data class Entry(
         val param: ModuleParameter<*, *>,
@@ -190,6 +191,38 @@ public class AdamOptimizer @kotlin.jvm.JvmOverloads constructor(
             e.v = null
             e.vMax = null
         }
+    }
+
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "beta1" to beta1,
+            "beta2" to beta2,
+            "epsilon" to epsilon,
+            "weightDecay" to weightDecay,
+            "decoupledWeightDecay" to flag(decoupledWeightDecay),
+            "amsgrad" to flag(amsgrad),
+        )
+
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("adam", mapOf(LEARNING_RATE to lr, STEP_COUNT to step.toDouble()), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "adam", setOf(LEARNING_RATE, STEP_COUNT), settings, slots(), idOf)
+        lr = state.values.getValue(LEARNING_RATE)
+        step = state.values.getValue(STEP_COUNT).toInt()
+        return changed
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun slots(): List<ParameterSlots> = params.map { entry ->
+        ParameterSlots(
+            entry.param,
+            buildList {
+                add(StateSlot("m", { entry.m as AnyTensor? }, { entry.m = it }))
+                add(StateSlot("v", { entry.v as AnyTensor? }, { entry.v = it }))
+                if (amsgrad) add(StateSlot("vMax", { entry.vMax as AnyTensor? }, { entry.vMax = it }))
+            },
+        )
     }
 }
 

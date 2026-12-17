@@ -3,6 +3,7 @@ package sk.ainet.lang.nn.optim
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.types.DType
 
 /**
@@ -16,7 +17,7 @@ public class SgdOptimizer @kotlin.jvm.JvmOverloads constructor(
     public var lr: Double,
     private val momentum: Double = 0.0,
     private val weightDecay: Double = 0.0,
-) : Optimizer {
+) : StatefulOptimizer {
 
     private data class Entry(
         val param: ModuleParameter<*, *>,
@@ -77,6 +78,31 @@ public class SgdOptimizer @kotlin.jvm.JvmOverloads constructor(
             @Suppress("UNCHECKED_CAST")
             (p as ModuleParameter<DType, Any?>).value = newP as Tensor<DType, Any?>
         }
+    }
+
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "momentum" to momentum,
+            "weightDecay" to weightDecay,
+        )
+
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("sgd", mapOf(LEARNING_RATE to lr), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "sgd", setOf(LEARNING_RATE), settings, slots(), idOf)
+        lr = state.values.getValue(LEARNING_RATE)
+        return changed
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun slots(): List<ParameterSlots> = params.map { entry ->
+        ParameterSlots(
+            entry.param,
+            buildList {
+                if (momentum != 0.0) add(StateSlot("momentumBuf", { entry.momentumBuf as AnyTensor? }, { entry.momentumBuf = it }))
+            },
+        )
     }
 }
 

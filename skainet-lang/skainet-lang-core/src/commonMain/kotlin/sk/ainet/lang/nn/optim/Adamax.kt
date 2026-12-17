@@ -2,6 +2,7 @@ package sk.ainet.lang.nn.optim
 
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
+import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.tensor.ops.TensorOps
 import kotlin.math.pow
 
@@ -30,7 +31,7 @@ public class AdamaxOptimizer @kotlin.jvm.JvmOverloads constructor(
     private val beta2: Double = 0.999,
     private val epsilon: Double = 1e-8,
     private val weightDecay: Double = 0.0,
-) : Optimizer {
+) : StatefulOptimizer {
 
     private class State(var m: AnyTensor? = null, var u: AnyTensor? = null)
 
@@ -67,6 +68,31 @@ public class AdamaxOptimizer @kotlin.jvm.JvmOverloads constructor(
     public fun reset() {
         step = 0
         params.resetState()
+    }
+
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "beta1" to beta1,
+            "beta2" to beta2,
+            "epsilon" to epsilon,
+            "weightDecay" to weightDecay,
+        )
+
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("adamax", mapOf(LEARNING_RATE to lr, STEP_COUNT to step.toDouble()), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "adamax", setOf(LEARNING_RATE, STEP_COUNT), settings, slots(), idOf)
+        lr = state.values.getValue(LEARNING_RATE)
+        step = state.values.getValue(STEP_COUNT).toInt()
+        return changed
+    }
+
+    private fun slots(): List<ParameterSlots> = params.slots { state ->
+        listOf(
+            StateSlot("m", { state.m }, { state.m = it }),
+            StateSlot("u", { state.u }, { state.u = it }),
+        )
     }
 }
 

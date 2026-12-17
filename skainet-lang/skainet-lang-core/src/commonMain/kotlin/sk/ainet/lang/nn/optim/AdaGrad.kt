@@ -2,6 +2,7 @@ package sk.ainet.lang.nn.optim
 
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
+import sk.ainet.lang.tensor.TensorId
 
 /**
  * AdaGrad optimizer: scales each weight's step by the inverse square root of the sum of all its
@@ -28,7 +29,7 @@ public class AdaGradOptimizer @kotlin.jvm.JvmOverloads constructor(
     private val initialAccumulatorValue: Double = 0.0,
     private val epsilon: Double = 1e-10,
     private val weightDecay: Double = 0.0,
-) : Optimizer {
+) : StatefulOptimizer {
 
     init {
         require(initialAccumulatorValue >= 0.0) { "initialAccumulatorValue must be >= 0, got $initialAccumulatorValue" }
@@ -64,6 +65,30 @@ public class AdaGradOptimizer @kotlin.jvm.JvmOverloads constructor(
     public fun reset() {
         step = 0
         params.resetState()
+    }
+
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "lrDecay" to lrDecay,
+            "initialAccumulatorValue" to initialAccumulatorValue,
+            "epsilon" to epsilon,
+            "weightDecay" to weightDecay,
+        )
+
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("adagrad", mapOf(LEARNING_RATE to lr, STEP_COUNT to step.toDouble()), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "adagrad", setOf(LEARNING_RATE, STEP_COUNT), settings, slots(), idOf)
+        lr = state.values.getValue(LEARNING_RATE)
+        step = state.values.getValue(STEP_COUNT).toInt()
+        return changed
+    }
+
+    private fun slots(): List<ParameterSlots> = params.slots { state ->
+        listOf(
+            StateSlot("sum", { state.sum }, { state.sum = it }),
+        )
     }
 }
 

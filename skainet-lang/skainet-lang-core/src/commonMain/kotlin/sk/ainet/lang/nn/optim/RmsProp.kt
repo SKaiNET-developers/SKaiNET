@@ -2,6 +2,7 @@ package sk.ainet.lang.nn.optim
 
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
+import sk.ainet.lang.tensor.TensorId
 
 /**
  * RMSProp optimizer: divides the gradient by a running average of its recent magnitude
@@ -29,7 +30,7 @@ public class RmsPropOptimizer @kotlin.jvm.JvmOverloads constructor(
     private val epsilon: Double = 1e-8,
     private val momentum: Double = 0.0,
     private val weightDecay: Double = 0.0,
-) : Optimizer {
+) : StatefulOptimizer {
 
     private class State(var squareAvg: AnyTensor? = null, var momentumBuf: AnyTensor? = null)
 
@@ -62,6 +63,30 @@ public class RmsPropOptimizer @kotlin.jvm.JvmOverloads constructor(
 
     /** Forgets the running averages and momentum buffers. */
     public fun reset(): Unit = params.resetState()
+
+    private val settings: Map<String, Double>
+        get() = mapOf(
+            "alpha" to alpha,
+            "epsilon" to epsilon,
+            "momentum" to momentum,
+            "weightDecay" to weightDecay,
+        )
+
+    override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
+        exportOptimizerState("rmsprop", mapOf(LEARNING_RATE to lr), settings, slots(), idOf)
+
+    override fun restoreState(state: OptimizerState, idOf: (ModuleParameter<*, *>) -> TensorId): List<ChangedSetting> {
+        val changed = restoreOptimizerState(state, "rmsprop", setOf(LEARNING_RATE), settings, slots(), idOf)
+        lr = state.values.getValue(LEARNING_RATE)
+        return changed
+    }
+
+    private fun slots(): List<ParameterSlots> = params.slots { state ->
+        buildList {
+            add(StateSlot("squareAvg", { state.squareAvg }, { state.squareAvg = it }))
+            if (momentum != 0.0) add(StateSlot("momentumBuf", { state.momentumBuf }, { state.momentumBuf = it }))
+        }
+    }
 }
 
 /** Factory for [RmsPropOptimizer]. */

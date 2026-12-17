@@ -2,6 +2,8 @@ package sk.ainet.lang.nn.normalization
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
+import sk.ainet.lang.nn.topology.ModuleBuffer
+import sk.ainet.lang.nn.topology.ModuleBuffers
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.nn.topology.declaredParameter
@@ -36,7 +38,7 @@ public class BatchNormalization<T : DType, V>(
     initBeta: Tensor<T, V>? = null,
     // Logical element type prescribed by the DSL; keeps placeholder weights typed.
     private val dtype: KClass<T>? = null,
-) : Module<T, V>(), ModuleParameters<T, V> {
+) : Module<T, V>(), ModuleParameters<T, V>, ModuleBuffers<T, V> {
 
     // Running statistics for inference mode
     private var runningMean: Tensor<T, V>? = null
@@ -52,8 +54,35 @@ public class BatchNormalization<T : DType, V>(
         emptyList()
     }
 
+    /** The running statistics, `running_mean` and `running_var`, each one value per feature. */
+    override val buffers: List<ModuleBuffer<T, V>> = listOf(
+        RunningStatistic("running_mean", { runningMean }, { runningMean = it }),
+        RunningStatistic("running_var", { runningVar }, { runningVar = it }),
+    )
+
     override val modules: List<Module<T, V>>
         get() = emptyList()
+
+    /**
+     * A running statistic in shape (C). Training keeps the variance in the broadcast shape of the batch,
+     * (1,C,1,1) for images, which is not a property of the layer.
+     */
+    private inner class RunningStatistic(
+        override val name: String,
+        private val get: () -> Tensor<T, V>?,
+        private val set: (Tensor<T, V>?) -> Unit,
+    ) : ModuleBuffer<T, V> {
+        override val shape: Shape = Shape(numFeatures)
+
+        override var value: Tensor<T, V>?
+            get() = get.invoke()?.let { if (it.shape == shape) it else it.reshape(shape) }
+            set(tensor) {
+                require(tensor == null || tensor.shape == shape) {
+                    "Buffer '$name' of '${this@BatchNormalization.name}' has shape $shape, got ${tensor?.shape}"
+                }
+                set.invoke(tensor)
+            }
+    }
 
     // Declared, not created: the layer has no context here. `forward` turns them into real tensors.
     private fun createOnesParameter(): Tensor<T, V> = declaredParameter(Shape(numFeatures), 1f, dtype)
@@ -142,11 +171,11 @@ public class BatchNormalization<T : DType, V>(
             // runningMean = (1 - momentum) * runningMean + momentum * batchMean
             // runningVar = (1 - momentum) * runningVar + momentum * batchVar
             val rm = runningMean!!
-            val rv = runningVar!!
+            // A restored variance is (C); the batch's has the broadcast shape.
+            val rv = runningVar!!.let { if (it.shape == batchVar.shape) it else it.reshape(batchVar.shape) }
             val oneMinus = fullLike(rm, 1.0 - momentum)
             val mom = fullLike(rm, momentum)
             runningMean = rm * oneMinus + batchMean * mom
-            // The variance has the broadcast shape of the batch, (1,C,1,1) for images, and not the mean's (C).
             runningVar = rv * fullLike(rv, 1.0 - momentum) + batchVar * fullLike(rv, momentum)
         }
     }
