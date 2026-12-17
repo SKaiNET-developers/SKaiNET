@@ -1673,7 +1673,8 @@ public class DefaultGradientTape(
         // 1. Handle rank reduction if g has more dimensions than target
         while (g.rank > target.rank) {
             g = g.ops.sum(g, 0)
-            if (g.shape.dimensions.isNotEmpty() && g.shape.dimensions[0] == 1) {
+            // Only while there is a dimension too many: a leading 1 can also belong to the target.
+            if (g.rank > target.rank && g.shape.dimensions[0] == 1) {
                 g = g.ops.reshape(g, Shape(*g.shape.dimensions.drop(1).toIntArray()))
             }
         }
