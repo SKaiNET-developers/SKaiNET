@@ -23,7 +23,16 @@
   them back, so a run continues with the same arithmetic as if it had not stopped. `CheckpointContent.WEIGHTS` leaves
   the optimizer out. A checkpoint that does not fit is refused with every problem in one message, and the model and the
   optimizer stay as they were. `BestCheckpoint` keeps the best epoch of a run. `steps` and `epochs` have an overload
-  with `firstEpoch`. Nothing is saved without being asked for, and there is no file format yet.
+  with `firstEpoch`. Nothing is saved without being asked for.
+- **Training checkpoints as files** (`skainet-io-safetensors`, SKEEP-011, #1674): `saveCheckpoint(path, checkpoint)`
+  writes one SafeTensors file and `loadCheckpoint(path, ctx)` reads it, so a run continues in a new process with the
+  same arithmetic. A file that is already there is replaced in one step, so a program that is stopped while saving does
+  not destroy it. A damaged file is refused with every problem in one message, and a file of a newer format with both
+  versions. `writeTo(sink)` and `readCheckpoint(source, ctx)` work without a file system, in a browser for example.
+  `saveWeights` and `loadWeights` store a model without its optimizer. Every later version will read these files.
+  Quantized tensors can't be saved this way.
+- **`Module.checkpoint()` and `Module.restore(checkpoint)`** (`skainet-lang-core`, SKEEP-011, #1674): the weights and
+  buffers of a model without a `TrainingRunner`.
 - **Optimizer state can be saved and restored** (`skainet-lang-core`, SKEEP-011, #1674): `StatefulOptimizer` extends
   `Optimizer` with `exportState(idOf)` and `restoreState(state, idOf)`. All optimizers implement it, and so does
   `clipGradNorm` or `clipGradValue` of one. An `OptimizerState` holds the learning rate, the step count and the
