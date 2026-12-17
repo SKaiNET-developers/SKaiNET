@@ -1,7 +1,7 @@
 = SKEEP-011: Training checkpoints
 :description: SKaiNET proposal for stopping a training run and continuing it later: optimizer state and layer buffers become readable and restorable, a TrainingCheckpoint value holds everything a run needs, one SafeTensors file stores it, and every default is stated with its reason.
 
-Status: Accepted (2026-12-17); the state of optimizers and layers is implemented, checkpoints are not yet +
+Status: Accepted (2026-12-17); checkpoints in memory are implemented, the file is not yet +
 Audience: SKaiNET maintainers and contributors; users who train models +
 Created: 2026-12-16 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1674[#1674] +
@@ -38,8 +38,8 @@ val epoch = run.restore(loadCheckpoint("run.safetensors", ctx)).epoch
 run.epochs(ctx, train, validation, firstEpoch = epoch + 1).take(50 - epoch).toList()
 ----
 
-The state of optimizers and layers is implemented: `StatefulOptimizer` and `ModuleBuffers`. `checkpoint`, `restore`,
-`BestCheckpoint` and the file don't exist yet. See <<rollout-plan,Rollout Plan>>.
+The state of optimizers and layers and the checkpoint in memory are implemented: `StatefulOptimizer`, `ModuleBuffers`,
+`checkpoint`, `restore` and `BestCheckpoint`. The file doesn't exist yet. See <<rollout-plan,Rollout Plan>>.
 
 == Motivation
 
@@ -364,7 +364,8 @@ run.epochs(ctx, train, validation)
 best.restore()
 ----
 
-`BestCheckpoint` works in memory and needs no file support.
+`BestCheckpoint` works in memory and needs no file support. It ignores an epoch that was cut short and a value
+that is not a number, and keeps the earlier epoch on a tie.
 
 === Why SafeTensors and not GGUF
 
@@ -495,7 +496,7 @@ Each step is useful on its own and becomes a sub-issue of #1674.
 
 . *Names*, #1673.
 . *State*: `StatefulOptimizer` for all optimizers, `ModuleBuffers` for batch normalization. Done in #1679.
-. *Checkpoint in memory*: `checkpoint`, `restore`, `firstEpoch`, `BestCheckpoint`.
+. *Checkpoint in memory*: `checkpoint`, `restore`, `firstEpoch`, `BestCheckpoint`. Done in #1685.
 . *File*: reading and writing, `saveWeights`, `loadWeights`, the version 1 fixture.
 . *Docs*: a how-to page with a sample compiled in CI, and the Java entry point.
 
