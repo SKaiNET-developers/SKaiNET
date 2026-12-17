@@ -53,6 +53,7 @@ include::example$kotlin/sk/ainet/docs/samples/TrainingDemo.kt[tag=loop]
 
 == Next steps
 
+* xref:tutorials/training-getting-started.adoc[Train your first network] — what training is, step by step, with a network that learns the sine curve.
 * xref:how-to/build-tensors.adoc[Build tensors with the data DSL] — every way to construct a `Tensor`.
 * xref:how-to/tensor-ops.adoc[Apply tensor operations] — matmul, reshape, broadcasting, activations.
 * xref:tutorials/graph-dsl.adoc[Graph DSL] — branching/multi-output models with `dag { }`.

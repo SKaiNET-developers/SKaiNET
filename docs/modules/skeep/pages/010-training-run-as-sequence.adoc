@@ -1,7 +1,7 @@
 = SKEEP-010: The training run as a sequence of reports
 :description: SKaiNET proposal for what a training loop reports and how a program reacts to it: a run is a lazy sequence of step or epoch reports, an epoch limit, early stopping, a stop for another reason and the history are operators on that sequence, and gradient clipping is an optimizer. There is no callback interface.
 
-Status: Draft +
+Status: Implemented (0.68.0) +
 Audience: SKaiNET maintainers and contributors; users who train models; users who come from Keras or KotlinDL +
 Created: 2026-12-04 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1643[#1643] +
