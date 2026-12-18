@@ -6,8 +6,7 @@
 
 - **Seeds for initial weights** (`skainet-lang-core`): `sequential(ctx, seed = 42) { ... }` gives the same weights on
   every run and every platform. `DirectCpuExecutionContext.create(seed = 42)` and the new
-  `cpu.forkGraphExecutionContext(phase = Phase.TRAIN) { seed = 42 }` (`skainet-compile-dag`, also as
-  `DefaultGraphExecutionContext.training(base, seed)`) put the seed on the execution context, whose new `random`
+  `cpu.forkGraphExecutionContext(phase = Phase.TRAIN) { seed = 42 }` (`skainet-compile-dag`) put the seed on the execution context, whose new `random`
   property is then the source for every model built on it; `ctx.withSeed(42)` does the same for an existing context
   and keeps its kind. A seed
   on the model has priority. From Java, `SKaiNET.context(seed)` creates a seeded context, `Training.context(base)` keeps
@@ -66,6 +65,11 @@
 
 ### Changed
 
+- **Dropout follows the seed of the context** (`skainet-lang-core`): a `Dropout` layer without a `Random` of its own
+  takes the random numbers of its masks from the context of the forward pass. On a context with a seed it draws from
+  `ctx.random("dropout.<name>")`, so a seeded training run repeats its masks. Give each dropout layer its own name:
+  two with the same name get the same masks on a seeded context. A `Random` passed to the constructor is used as
+  before, and a context without a seed behaves as before.
 - **Layers start with Glorot uniform weights** (`skainet-lang-core`): a `dense`, `conv1d`, `conv2d`, `conv3d` or `gru`
   layer that sets no weights used to start with zero weights, and such a model did not learn. It now starts with
   Glorot uniform weights and a zero bias. **A model trained without a `weights { }` block gets other results than

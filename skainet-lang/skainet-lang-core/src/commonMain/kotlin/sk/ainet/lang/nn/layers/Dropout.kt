@@ -24,10 +24,17 @@ import kotlin.random.Random
  * gradients flow to the surviving inputs only — the standard dropout backward —
  * without needing a dedicated autograd rule.
  *
+ * The random numbers of the mask come from the context of the forward pass. On a context with a
+ * seed the layer draws from `ctx.random("dropout.<name>")`: the masks then follow from the seed, the
+ * [name] of the layer and the number of training passes it has run, and a seeded run repeats them.
+ * Two dropout layers with the same name get the same masks on such a context, so give each its own
+ * name. On a context without a seed the masks differ on every run.
+ *
  * @param p probability of zeroing an element, in `[0, 1)`
  * @param training manual override; set to false to disable masking regardless of phase
  * @param name name of the module
- * @param random RNG for the mask — inject a seeded [Random] for reproducible runs
+ * @param random your own source for the mask, used as given. The default, [Random.Default], means
+ * the source of the context.
  */
 public class Dropout<T : DType, V>(
     public val p: Float = 0.5f,
@@ -58,8 +65,24 @@ public class Dropout<T : DType, V>(
             }
         }
 
+    // The source derived from a seeded context, and the seed it belongs to.
+    private var contextSource: Random? = null
+    private var contextSeed: Long? = null
+
+    private fun sourceFor(ctx: ExecutionContext): Random {
+        if (random !== Random.Default) return random
+        val seed = ctx.seed ?: return ctx.random
+        val current = contextSource
+        if (current != null && contextSeed == seed) return current
+        return ctx.random("dropout.$name").also {
+            contextSource = it
+            contextSeed = seed
+        }
+    }
+
     private fun bernoulliMask(input: Tensor<T, V>, ctx: ExecutionContext): TensorData<T, V> {
         val scale = 1f / (1f - p)
+        val random = sourceFor(ctx)
         return ctx.tensorDataFactory.init(input.shape, input.dtype) {
             val keep = random.nextFloat() >= p
             @Suppress("UNCHECKED_CAST")
