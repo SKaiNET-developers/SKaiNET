@@ -9,6 +9,11 @@ public abstract interface class sk/ainet/compile/target/OpGranularityPolicy {
 	public abstract fun keepFused (Ljava/lang/String;)Z
 }
 
+public final class sk/ainet/java/Training {
+	public static final field INSTANCE Lsk/ainet/java/Training;
+	public static final fun context (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/context/ExecutionContext;
+}
+
 public final class sk/ainet/lang/graph/BlockOrderLayout : sk/ainet/lang/graph/Layout {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;

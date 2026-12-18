@@ -58,6 +58,11 @@
 
 ### Fixed
 
+- **Training from Java works** (`skainet-compile-dag`, `skainet-lang-core`, #1692): `Training.context(SKaiNET.context())`
+  creates the context a `TrainingLoop` trains in. The context from `SKaiNET.context()` records nothing, so every
+  training call with it failed, and Java had no call for one that does. `TrainingLoop.step` and `train` also failed
+  when they read the loss, which is a tensor without dimensions; they read it correctly now. A Java test trains a
+  model with `step`, `train` and `fit`.
 - **Gradients of broadcast inputs whose first dimension is 1** (`skainet-compile-dag`): the gradient of a `[1, 3]`
   input broadcast against `[2, 1, 3]` was summed into a single number, which was wrong for every element, and no error
   was raised. The gradient of a `[1]` input, such as the bias of a layer with one output, had the shape `[]`; its value

@@ -43,6 +43,12 @@ This guide covers building neural networks, defining loss functions and optimize
         <artifactId>skainet-backend-cpu-jvm</artifactId>
     </dependency>
 
+    <!-- The training context, which records a step so that gradients can be computed -->
+    <dependency>
+        <groupId>sk.ainet</groupId>
+        <artifactId>skainet-compile-dag-jvm</artifactId>
+    </dependency>
+
     <!-- MNIST dataset loader -->
     <dependency>
         <groupId>sk.ainet</groupId>
@@ -169,17 +175,25 @@ pick it.
 
 === TrainingLoop
 
-`TrainingLoop` ties together a model, loss function, optimizer, and execution context. Build it with the static builder:
+`TrainingLoop` ties together a model, loss function, optimizer, and execution context.
+
+Training needs its own context. The one from `SKaiNET.context()` computes and keeps no record, and a
+training step has to record its operations so that gradients can be computed from them.
+`Training.context(ctx)` makes such a context from a plain one; it is in `skainet-compile-dag-jvm`. A
+`TrainingLoop` with a plain context fails at the first step with an `IllegalArgumentException`.
 
 [source,java]
 ----
+import sk.ainet.java.Training;
 import sk.ainet.java.TrainingLoop;
+
+var trainingCtx = Training.context(ctx);   // records the steps; ctx stays the one for inference
 
 TrainingLoop loop = TrainingLoop.builder()
         .model(model)
         .loss(Losses.crossEntropy())
         .optimizer(Optimizers.adam(0.001))
-        .context(ctx)
+        .context(trainingCtx)
         .build();
 ----
 
@@ -431,7 +445,7 @@ public class MnistTraining {
                 .model(model)
                 .loss(Losses.crossEntropy())
                 .optimizer(Optimizers.adam(0.001))
-                .context(ctx)
+                .context(Training.context(ctx))
                 .build();
 
         // 4. Load MNIST
@@ -521,7 +535,7 @@ future.thenAccept(result -> {
 [cols=",",options="header",]
 |===
 |Package |Key Classes
-|`sk.ainet.java` |`SKaiNET`, `SequentialModelBuilder`, `TrainingLoop`, `TrainingResult`, `Losses`, `Optimizers`, `TensorJavaOps`, `Checkpoints`
+|`sk.ainet.java` |`SKaiNET`, `SequentialModelBuilder`, `Training`, `TrainingLoop`, `TrainingResult`, `Losses`, `Optimizers`, `TensorJavaOps`, `Checkpoints`
 |`sk.ainet.data.mnist` |`MNISTBlocking`, `MNISTDataset`, `MNISTImage`, `MNISTLoaderConfig`
 |`sk.ainet.lang.types` |`DType`
 |`sk.ainet.lang.nn.loss` |`Loss` (interface returned by `Losses` factory)

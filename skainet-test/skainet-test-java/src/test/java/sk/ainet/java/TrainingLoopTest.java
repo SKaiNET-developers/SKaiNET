@@ -1,0 +1,122 @@
+package sk.ainet.java;
+
+import kotlin.Pair;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import sk.ainet.context.ExecutionContext;
+import sk.ainet.lang.nn.Module;
+import sk.ainet.lang.nn.training.EpochReport;
+import sk.ainet.lang.tensor.Tensor;
+import sk.ainet.lang.types.DType;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.function.Supplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Trains a model from Java as the page "Train a model from Java" shows it: a context from
+ * {@link Training#context}, a model from {@link SequentialModelBuilder} and a {@link TrainingLoop}.
+ */
+class TrainingLoopTest {
+
+    private final ExecutionContext base = SKaiNET.context();
+    private final ExecutionContext ctx = Training.context(base);
+
+    private final Tensor<?, ?> x = SKaiNET.tensor(base, new int[]{4, 2}, DType.fp32(),
+            new float[]{1f, 1f, 1f, -1f, -1f, 1f, -1f, -1f});
+    private final Tensor<?, ?> y = SKaiNET.tensor(base, new int[]{4, 1}, DType.fp32(),
+            new float[]{1f, 0.5f, -0.5f, -1f});
+
+    private final Supplier<Iterator<Pair<Tensor<?, ?>, Tensor<?, ?>>>> data =
+            () -> List.of(new Pair<Tensor<?, ?>, Tensor<?, ?>>(x, y)).iterator();
+
+    private TrainingLoop newLoop() {
+        Module<?, ?> model = new SequentialModelBuilder(ctx).input(2).dense(4).relu().dense(1).build();
+        return TrainingLoop.builder()
+                .model(model)
+                .loss(Losses.mse())
+                .optimizer(Optimizers.adam(0.05))
+                .context(ctx)
+                .build();
+    }
+
+    private static List<Double> losses(List<EpochReport> history) {
+        return history.stream().map(EpochReport::getLoss).toList();
+    }
+
+    @Test
+    void aPlainContextCanNotTrain() {
+        Module<?, ?> model = new SequentialModelBuilder(base).input(2).dense(1).build();
+        TrainingLoop loop = TrainingLoop.builder()
+                .model(model).loss(Losses.mse()).optimizer(Optimizers.sgd(0.1)).context(base).build();
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> loop.step(x, y));
+        assertTrue(error.getMessage().contains("Training.context"), error.getMessage());
+    }
+
+    @Test
+    void stepLowersTheLoss() {
+        TrainingLoop loop = newLoop();
+        float first = loop.step(x, y);
+        float last = first;
+        for (int i = 0; i < 30; i++) last = loop.step(x, y);
+        assertTrue(last < first, "from " + first + " to " + last);
+    }
+
+    @Test
+    void trainRunsTheEpochs() {
+        TrainingResult result = newLoop().train(data, 5);
+        assertEquals(5, result.getEpochs());
+        assertTrue(Float.isFinite(result.getFinalLoss()));
+    }
+
+    @Test
+    void fitReturnsAFallingLossAndStopsEarly() {
+        List<EpochReport> history = newLoop().fit(data, 30);
+        assertEquals(30, history.size());
+        assertTrue(history.get(29).getLoss() < history.get(0).getLoss());
+
+        List<EpochReport> stopped = newLoop().fit(data, data, 2000, 3);
+        assertTrue(stopped.size() < 2000, "ended after " + stopped.size() + " epochs");
+        assertNotNull(stopped.get(stopped.size() - 1).getStoppedBy());
+    }
+
+    @Test
+    void aRunSavedAfterEveryEpochContinuesInANewLoop(@TempDir Path directory) {
+        String start = directory.resolve("start.safetensors").toString();
+        String file = directory.resolve("run.safetensors").toString();
+
+        // Both runs start from the same weights, which a file carries from one loop to the other.
+        TrainingLoop uninterrupted = newLoop();
+        Checkpoints.save(start, uninterrupted, 0);
+        List<EpochReport> expected = uninterrupted.fit(data, null, 10, 0);
+
+        TrainingLoop first = newLoop();
+        Checkpoints.restore(start, first);
+        List<EpochReport> firstHalf = first.fit(data, null, 5, 0, 1,
+                report -> Checkpoints.save(file, first, report.getEpoch()));
+
+        TrainingLoop second = newLoop();
+        int done = Checkpoints.restore(file, second).getEpoch();
+        assertEquals(5, done);
+        List<EpochReport> secondHalf = second.fit(data, null, 10 - done, 0, done + 1, null);
+
+        assertEquals(List.of(6, 7, 8, 9, 10), secondHalf.stream().map(EpochReport::getEpoch).toList());
+        List<Double> resumed = new ArrayList<>(losses(firstHalf));
+        resumed.addAll(losses(secondHalf));
+        assertEquals(losses(expected), resumed);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void theTrainedModelRunsInThePlainContext() {
+        TrainingLoop loop = newLoop();
+        loop.fit(data, 20);
+        Tensor<?, ?> answer = (Tensor<?, ?>) ((Module) loop.model()).forward(x, base);
+        assertArrayEquals(new int[]{4, 1}, answer.getShape().getDimensions());
+    }
+}

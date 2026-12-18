@@ -82,7 +82,8 @@ public class TrainingLoop private constructor(
             x = x as Tensor<DType, Any?>,
             y = y
         )
-        return (lossT.data.get(0) as Number).toFloat()
+        // The loss is a scalar, a tensor without dimensions, so it is read without an index.
+        return (lossT.data.get(*IntArray(lossT.shape.rank)) as Number).toFloat()
     }
 
     /**
