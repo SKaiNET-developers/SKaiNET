@@ -32,6 +32,7 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
 import sk.ainet.lang.tensor.dsl.TensorCreationScope
 import sk.ainet.lang.nn.activations.Softmax
+import kotlin.random.Random
 import kotlin.reflect.KClass
 
 // DSL Marker to restrict the DSL to its intended scope
@@ -85,6 +86,36 @@ public inline fun <reified T : DType, V> sequential(
         .apply(content)
         .create()
 
+/**
+ * Builds a model whose initial weights follow from [seed]: the same seed and the same layers give
+ * the same weights on every run and every platform. Without a seed, the model takes one from the
+ * random source of its context, which differs on every run unless the context is seeded.
+ */
+@NetworkDsl
+public inline fun <reified T : DType, V> sequential(
+    seed: Long,
+    content: NeuralNetworkDsl<T, V>.() -> Unit
+): Module<T, V> =
+    NeuralNetworkDslImpl<T, V>(DefaultNeuralNetworkExecutionContext(), T::class)
+        .seeded(seed)
+        .apply(content)
+        .create()
+
+/**
+ * Builds a model on [executionContext] whose initial weights follow from [seed]: the same seed and
+ * the same layers give the same weights on every run and every platform.
+ */
+@NetworkDsl
+public inline fun <reified T : DType, V> sequential(
+    executionContext: ExecutionContext,
+    seed: Long,
+    content: NeuralNetworkDsl<T, V>.() -> Unit
+): Module<T, V> =
+    NeuralNetworkDslImpl<T, V>(executionContext, T::class)
+        .seeded(seed)
+        .apply(content)
+        .create()
+
 @NetworkDsl
 public interface NetworkDslItem {
     public val executionContext: ExecutionContext
@@ -110,6 +141,18 @@ public interface NetworkDslItem {
  */
 @NetworkDsl
 public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
+    /**
+     * The source of random numbers for the layer called [name] in this block. It follows from the
+     * seed of the model and the path of the layer, so it is the same on every run of a seeded model
+     * and does not depend on the other layers. A layer of the DSL draws its initial weights from the
+     * source of its own name; a layer you add as an extension should do the same:
+     *
+     * ```kotlin
+     * val weights = tensor { shape(vocabulary, width) { randn(std = 0.02f, random = random(name)) } }
+     * ```
+     */
+    public fun random(name: String): kotlin.random.Random = executionContext.random(name)
+
     /**
      * Creates an input layer that defines the entry point for data into the network.
      *
@@ -653,7 +696,10 @@ public class WeightsScopeImpl<T : DType, V>(
     override val executionContext: ExecutionContext,
     override val shape: Shape,
     override val dtype: KClass<T>
-) : WeightsScope<T, V>
+) : WeightsScope<T, V> {
+    /** Seeded by the model; `null` when the scope is used outside a model builder. */
+    internal var random: Random? = null
+}
 
 /**
  * Implementation of BiasScope for bias initialization.
@@ -695,10 +741,13 @@ public class GruImpl<T : DType, V>(
     override val executionContext: ExecutionContext,
     private val inputSize: Int,
     private val hiddenSize: Int,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 ) : GRU<T, V> {
     override var trainable: Boolean = true
+
+    /** Seed of the initial weights, drawn from the model by the builder. */
+    internal var seed: Long = Random.nextLong()
 
     public fun create(): Gru<T, V> {
         require(inputSize > 0) { "Gru inputSize must be > 0 (declare an input shape before gru)." }
@@ -708,8 +757,8 @@ public class GruImpl<T : DType, V>(
             inputSize = inputSize,
             hiddenSize = hiddenSize,
             name = id,
-            initWeightIh = executionContext.placeholder(Shape(inputSize, g), kClass),
-            initWeightHh = executionContext.placeholder(Shape(hiddenSize, g), kClass),
+            initWeightIh = defaultWeights(executionContext, Shape(inputSize, g), kClass, mixSeed(seed, 0)),
+            initWeightHh = defaultWeights(executionContext, Shape(hiddenSize, g), kClass, mixSeed(seed, 1)),
             initBiasIh = executionContext.placeholder(Shape(g), kClass),
             initBiasHh = executionContext.placeholder(Shape(g), kClass),
             trainable = trainable,
@@ -790,7 +839,7 @@ public class DenseImpl<T : DType, V>(
     override val executionContext: ExecutionContext,
     private val inputDimension: Int,
     private var _outputDimension: Int,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 
     ) : DENSE<T, V> {
@@ -799,6 +848,9 @@ public class DenseImpl<T : DType, V>(
     private var biasValue: Tensor<T, V>? = null
     private var _activation: (Tensor<T, V>) -> Tensor<T, V> = { tensor -> tensor }
     override var trainable: Boolean = true
+
+    /** Seed of the initial weights, drawn from the model by the builder. */
+    internal var seed: Long = Random.nextLong()
 
     // Expose the output dimension
     public val outputDimension: Int
@@ -814,8 +866,8 @@ public class DenseImpl<T : DType, V>(
     private var activationSet: Boolean = false
 
     public fun create(): List<Module<T, V>> {
-        // Create default tensors if not provided - use factory for defaults
-        val weights = weightsValue
+        // Without a weights block the layer starts with Glorot uniform weights; the bias stays zero.
+        val weights = weightsValue ?: defaultWeights(executionContext, weightsShape, kClass, seed)
         val bias = biasValue
 
         val linear = createLinear(
@@ -854,6 +906,7 @@ public class DenseImpl<T : DType, V>(
 
     override fun weights(initBlock: WeightsScope<T, V>.(Shape) -> Tensor<T, V>) {
         val scope = WeightsScopeImpl<T, V>(executionContext, weightsShape, kClass)
+        scope.random = Random(seed)
         weightsValue = scope.initBlock(weightsShape)
     }
 
@@ -873,7 +926,7 @@ public class Conv2dImpl<T : DType, V>(
     initialDilation: Pair<Int, Int>,
     initialGroups: Int,
     initialBias: Boolean,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 
     ) : CONV2D<T, V> {
@@ -883,6 +936,8 @@ public class Conv2dImpl<T : DType, V>(
     override fun stride(size: Int) { this.stride = size to size }
     override fun padding(size: Int) { this.padding = size to size }
 
+    /** Seed of the initial weights, drawn from the model by the builder. */
+    internal var seed: Long = Random.nextLong()
     private var weightsValue: Tensor<T, V>? = null
     private var biasValue: Tensor<T, V>? = null
 
@@ -911,7 +966,7 @@ public class Conv2dImpl<T : DType, V>(
         require(inChannels > 0) { "Conv2d inChannels must be > 0 (set explicitly if not inferred)." }
 
         // Create default tensors if not provided
-        val weights = weightsValue ?: executionContext.placeholder(weightsShape, kClass)
+        val weights = weightsValue ?: defaultWeights(executionContext, weightsShape, kClass, seed)
 
         val biasParam = if (bias) {
             biasValue ?: executionContext.placeholder(biasShape, kClass)
@@ -935,6 +990,7 @@ public class Conv2dImpl<T : DType, V>(
 
     override fun weights(initBlock: WeightsScope<T, V>.(Shape) -> Tensor<T, V>) {
         val scope = WeightsScopeImpl<T, V>(executionContext, weightsShape, kClass)
+        scope.random = Random(seed)
         weightsValue = scope.initBlock(weightsShape)
     }
 
@@ -1012,10 +1068,12 @@ public class Conv1dImpl<T : DType, V>(
     initialDilation: Int,
     initialGroups: Int,
     initialBias: Boolean,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 ) : CONV1D<T, V> {
 
+    /** Seed of the initial weights, drawn from the model by the builder. */
+    internal var seed: Long = Random.nextLong()
     private var weightsValue: Tensor<T, V>? = null
     private var biasValue: Tensor<T, V>? = null
 
@@ -1040,7 +1098,7 @@ public class Conv1dImpl<T : DType, V>(
         require(kernelSize > 0) { "Conv1d kernelSize must be > 0." }
         require(inChannels > 0) { "Conv1d inChannels must be > 0." }
 
-        val weights = weightsValue ?: executionContext.placeholder(weightsShape, kClass)
+        val weights = weightsValue ?: defaultWeights(executionContext, weightsShape, kClass, seed)
         val biasParam = if (bias) biasValue ?: executionContext.placeholder(biasShape, kClass) else null
 
         return Conv1d(
@@ -1061,6 +1119,7 @@ public class Conv1dImpl<T : DType, V>(
 
     override fun weights(initBlock: WeightsScope<T, V>.(Shape) -> Tensor<T, V>) {
         val scope = WeightsScopeImpl<T, V>(executionContext, weightsShape, kClass)
+        scope.random = Random(seed)
         weightsValue = scope.initBlock(weightsShape)
     }
 
@@ -1080,7 +1139,7 @@ public class Conv3dImpl<T : DType, V>(
     initialDilation: Triple<Int, Int, Int>,
     initialGroups: Int,
     initialBias: Boolean,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 ) : CONV3D<T, V> {
 
@@ -1088,6 +1147,8 @@ public class Conv3dImpl<T : DType, V>(
     override fun stride(size: Int) { this.stride = Triple(size, size, size) }
     override fun padding(size: Int) { this.padding = Triple(size, size, size) }
 
+    /** Seed of the initial weights, drawn from the model by the builder. */
+    internal var seed: Long = Random.nextLong()
     private var weightsValue: Tensor<T, V>? = null
     private var biasValue: Tensor<T, V>? = null
 
@@ -1112,7 +1173,7 @@ public class Conv3dImpl<T : DType, V>(
         require(kernelSize.first > 0 && kernelSize.second > 0 && kernelSize.third > 0) { "Conv3d kernelSize must be > 0." }
         require(inChannels > 0) { "Conv3d inChannels must be > 0." }
 
-        val weights = weightsValue ?: executionContext.placeholder(weightsShape, kClass)
+        val weights = weightsValue ?: defaultWeights(executionContext, weightsShape, kClass, seed)
         val biasParam = if (bias) biasValue ?: executionContext.placeholder(biasShape, kClass) else null
 
         return Conv3d(
@@ -1133,6 +1194,7 @@ public class Conv3dImpl<T : DType, V>(
 
     override fun weights(initBlock: WeightsScope<T, V>.(Shape) -> Tensor<T, V>) {
         val scope = WeightsScopeImpl<T, V>(executionContext, weightsShape, kClass)
+        scope.random = Random(seed)
         weightsValue = scope.initBlock(weightsShape)
     }
 
@@ -1321,6 +1383,14 @@ public class StageImpl<T : DType, V>(
     /** Per-sample shape (batch excluded) tracked through spatial layers; `null` if unknown. */
     public var currentShape: IntArray? = null
 
+    /** The seeds of the model this block belongs to; the enclosing builder passes its own. */
+    internal var seeds: ParameterSeeds = ParameterSeeds { executionContext.random.nextLong() }
+
+    /** The path of this block inside its model, ending in "."; empty for the model itself. */
+    internal var path: String = ""
+
+    override fun random(name: String): kotlin.random.Random = kotlin.random.Random(seeds.of(path + name))
+
     public fun create(): Module<T, V> {
         requireUniqueNames(id, modules)
         return MLP(*modules.toTypedArray(), name = id)
@@ -1367,6 +1437,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "linear", modules.size),
             kClass = kClass,
         )
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         // dense layer consists of linear module and activation function module (2 modules)
         modules += impl.create()
@@ -1381,6 +1452,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "linear", modules.size),
             kClass = kClass
         )
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         // Update lastDimension based on the units set in the content block
         lastDimension = impl.outputDimension
@@ -1400,6 +1472,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "gru", modules.size),
             kClass = kClass,
         )
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         modules += impl.create()
     }
@@ -1410,6 +1483,8 @@ public class StageImpl<T : DType, V>(
 
     override fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val sequentialImpl = NeuralNetworkDslImpl<T, V>(executionContext, kClass)
+        sequentialImpl.seeds = seeds
+        sequentialImpl.path = path + getDefaultName("", "sequential", modules.size) + "."
         sequentialImpl.lastDimension = lastDimension
         sequentialImpl.currentShape = currentShape?.copyOf()
         sequentialImpl.content()
@@ -1420,6 +1495,8 @@ public class StageImpl<T : DType, V>(
 
     override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val stageImpl = StageImpl<T, V>(executionContext, id, kClass)
+        stageImpl.seeds = seeds
+        stageImpl.path = path + id + "."
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -1445,6 +1522,7 @@ public class StageImpl<T : DType, V>(
             id = layerName,
             kClass = dtype.witnessOf(),
         )
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         val innerModules = impl.create()
         val inner = if (innerModules.size == 1) innerModules[0] else MLP(*innerModules.toTypedArray(), name = layerName)
@@ -1462,6 +1540,8 @@ public class StageImpl<T : DType, V>(
         content: NeuralNetworkDsl<TStage, V>.() -> Unit,
     ) {
         val stageImpl = StageImpl<TStage, V>(executionContext, id, dtype.witnessOf())
+        stageImpl.seeds = seeds
+        stageImpl.path = path + id + "."
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -1555,6 +1635,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "Conv2d", modules.size),
             kClass = kClass
         )
+        conv2dImpl.seed = seeds.of(path + conv2dImpl.id)
 
         // Apply the content block to configure the layer
         conv2dImpl.content()
@@ -1581,6 +1662,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "Conv2d", modules.size),
             kClass = kClass
         )
+        conv2dImpl.seed = seeds.of(path + conv2dImpl.id)
         conv2dImpl.content()
         modules.add(conv2dImpl.create())
         currentShape = conv2dImpl.nextShapeFor(currentShape)
@@ -1670,6 +1752,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "Conv1d", modules.size),
             kClass = kClass
         )
+        conv1dImpl.seed = seeds.of(path + conv1dImpl.id)
         conv1dImpl.content()
         modules.add(conv1dImpl.create())
         currentShape = conv1dImpl.nextShapeFor(currentShape)
@@ -1699,6 +1782,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "Conv3d", modules.size),
             kClass = kClass
         )
+        conv3dImpl.seed = seeds.of(path + conv3dImpl.id)
         conv3dImpl.content()
         modules.add(conv3dImpl.create())
         currentShape = conv3dImpl.nextShapeFor(currentShape)
@@ -1773,6 +1857,20 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     /** Per-sample shape (batch excluded) tracked through spatial layers; `null` if unknown. */
     public var currentShape: IntArray? = null
 
+    /** The seeds of the model; a nested block gets those of its enclosing builder. */
+    internal var seeds: ParameterSeeds = ParameterSeeds { executionContext.random.nextLong() }
+
+    /** The path of this block inside its model, ending in "."; empty for the model itself. */
+    internal var path: String = ""
+
+    override fun random(name: String): kotlin.random.Random = kotlin.random.Random(seeds.of(path + name))
+
+    @PublishedApi
+    internal fun seeded(seed: Long): NeuralNetworkDslImpl<T, V> {
+        seeds = ParameterSeeds { seed }
+        return this
+    }
+
     public fun create(): Module<T, V> = create(ROOT_NAME)
 
     internal fun create(name: String): Module<T, V> {
@@ -1822,6 +1920,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "linear", modules.size),
             kClass = kClass
         )
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         // dense layer consists of linear module and activation function module (2 modules)
         modules += impl.create()
@@ -1836,6 +1935,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "linear", modules.size),
             kClass = kClass,
         )
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         // Update lastDimension based on the units set in the content block
         lastDimension = impl.outputDimension
@@ -1855,6 +1955,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "gru", modules.size),
             kClass = kClass,
         )
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         modules += impl.create()
     }
@@ -1865,6 +1966,8 @@ public class NeuralNetworkDslImpl<T : DType, V>(
 
     override fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val sequentialImpl = NeuralNetworkDslImpl<T, V>(executionContext, kClass)
+        sequentialImpl.seeds = seeds
+        sequentialImpl.path = path + getDefaultName("", "sequential", modules.size) + "."
         sequentialImpl.lastDimension = lastDimension
         sequentialImpl.currentShape = currentShape?.copyOf()
         sequentialImpl.content()
@@ -1875,6 +1978,8 @@ public class NeuralNetworkDslImpl<T : DType, V>(
 
     override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val stageImpl = StageImpl<T, V>(executionContext, id, kClass)
+        stageImpl.seeds = seeds
+        stageImpl.path = path + id + "."
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -1900,6 +2005,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = layerName,
             kClass = dtype.witnessOf(),
         )
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         val innerModules = impl.create()
         val inner = if (innerModules.size == 1) innerModules[0] else MLP(*innerModules.toTypedArray(), name = layerName)
@@ -1917,6 +2023,8 @@ public class NeuralNetworkDslImpl<T : DType, V>(
         content: NeuralNetworkDsl<TStage, V>.() -> Unit,
     ) {
         val stageImpl = StageImpl<TStage, V>(executionContext, id, dtype.witnessOf())
+        stageImpl.seeds = seeds
+        stageImpl.path = path + id + "."
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -2010,6 +2118,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "Conv2d", modules.size),
             kClass = kClass
         )
+        conv2dImpl.seed = seeds.of(path + conv2dImpl.id)
 
         // Apply the content block to configure the layer
         conv2dImpl.content()
@@ -2036,6 +2145,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "Conv2d", modules.size),
             kClass = kClass
         )
+        conv2dImpl.seed = seeds.of(path + conv2dImpl.id)
         conv2dImpl.content()
         modules.add(conv2dImpl.create())
         currentShape = conv2dImpl.nextShapeFor(currentShape)
@@ -2127,6 +2237,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "Conv1d", modules.size),
             kClass = kClass
         )
+        conv1dImpl.seed = seeds.of(path + conv1dImpl.id)
         conv1dImpl.content()
         modules.add(conv1dImpl.create())
         currentShape = conv1dImpl.nextShapeFor(currentShape)
@@ -2156,6 +2267,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "Conv3d", modules.size),
             kClass = kClass
         )
+        conv3dImpl.seed = seeds.of(path + conv3dImpl.id)
         conv3dImpl.content()
         modules.add(conv3dImpl.create())
         currentShape = conv3dImpl.nextShapeFor(currentShape)

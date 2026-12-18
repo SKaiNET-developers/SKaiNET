@@ -9,7 +9,6 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
-import kotlin.random.Random
 import kotlin.reflect.KClass
 
 /**
@@ -58,7 +57,7 @@ public class SequentialModelBuilder @JvmOverloads constructor(
 
         // Xavier initialization
         val scale = Math.sqrt(2.0 / (lastOutputSize + outputSize)).toFloat()
-        val random = Random.Default
+        val random = ctx.random
         val weightData = FloatArray(outputSize * lastOutputSize) { (random.nextFloat() * 2 - 1) * scale }
         val biasData = FloatArray(outputSize) { 0f }
 

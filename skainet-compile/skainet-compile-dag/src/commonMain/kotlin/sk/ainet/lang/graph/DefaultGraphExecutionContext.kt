@@ -77,8 +77,32 @@ public class DefaultGraphExecutionContext(
             createTapeFactory = createTapeFactory,
             computeGraph = computeGraph,
             baseSink = baseSink,
-        )
+        ).also { it.random = random; it.seed = seed }
     }
+
+    /** The source of random numbers, such as for the initial weights of a model built on this context. */
+    override var random: kotlin.random.Random = kotlin.random.Random.Default
+        internal set
+
+    /** The seed this context was created with, or `null`. */
+    override var seed: Long? = null
+        internal set
+
+    /**
+     * A sibling context whose random numbers follow from [seed]: fresh tape stack and trace session,
+     * everything else the same. It is a training context like this one.
+     */
+    override fun withSeed(seed: Long): DefaultGraphExecutionContext = DefaultGraphExecutionContext(
+        baseOps = baseOps,
+        phase = phase,
+        tensorDataFactory = tensorDataFactory,
+        hooks = userHooks,
+        memoryInfo = memoryInfo,
+        executionStats = executionStats,
+        createTapeFactory = createTapeFactory,
+        computeGraph = computeGraph,
+        baseSink = baseSink,
+    ).also { it.random = kotlin.random.Random(seed); it.seed = seed }
 
     private val _tapes = DefaultTapeStack()
     override val tapeStack: TapeStack get() = _tapes
@@ -186,6 +210,23 @@ public class DefaultGraphExecutionContext(
     }
 
     public companion object {
+        /**
+         * A context for training that computes with the operations of [base]: it is in the training
+         * phase and records gradients. Use [base] itself to run the trained model. The same as
+         * `base.forkGraphExecutionContext(Phase.TRAIN) { this.seed = seed }`, for callers without
+         * Kotlin lambdas, such as Java.
+         *
+         * @param seed The seed of the context's random numbers, such as for the initial weights of the
+         * models built on it. Without one, the context shares the random numbers of [base], so a
+         * seeded [base] gives a seeded training context.
+         */
+        @kotlin.jvm.JvmStatic
+        @kotlin.jvm.JvmOverloads
+        public fun training(
+            base: sk.ainet.context.ExecutionContext,
+            seed: Long? = null,
+        ): DefaultGraphExecutionContext = base.forkGraphExecutionContext(Phase.TRAIN) { this.seed = seed }
+
         /** Eager-only: no recording. */
         public fun eager(
             baseOps: TensorOps = VoidTensorOps(),

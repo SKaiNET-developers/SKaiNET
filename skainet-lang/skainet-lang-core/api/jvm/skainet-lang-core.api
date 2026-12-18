@@ -209,16 +209,20 @@ public final class sk/ainet/context/DefaultDataExecutionContext : sk/ainet/conte
 	public fun getObservers ()Lsk/ainet/context/ExecutionObserverRegistry;
 	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
 	public fun getPhase ()Lsk/ainet/context/Phase;
+	public fun getRandom ()Lkotlin/random/Random;
 	public fun getSchedule ()Lsk/ainet/context/schedule/Schedule;
 	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public fun getSeed ()Ljava/lang/Long;
 	public fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
 	public fun getTraceSink ()Lsk/ainet/lang/memory/trace/TraceSink;
 	public fun isRecording ()Z
 	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun placeholder (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/ExecutionContext;
 	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -241,16 +245,20 @@ public abstract interface class sk/ainet/context/ExecutionContext {
 	public abstract fun getObservers ()Lsk/ainet/context/ExecutionObserverRegistry;
 	public abstract fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
 	public abstract fun getPhase ()Lsk/ainet/context/Phase;
+	public fun getRandom ()Lkotlin/random/Random;
 	public fun getSchedule ()Lsk/ainet/context/schedule/Schedule;
 	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public fun getSeed ()Ljava/lang/Long;
 	public abstract fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
 	public fun getTraceSink ()Lsk/ainet/lang/memory/trace/TraceSink;
 	public fun isRecording ()Z
 	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun placeholder (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/ExecutionContext;
 	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -268,15 +276,19 @@ public final class sk/ainet/context/ExecutionContext$DefaultImpls {
 	public static fun getInTraining (Lsk/ainet/context/ExecutionContext;)Z
 	public static fun getMemoryScope (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/memory/Scope;
 	public static fun getMemoryTracker (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/storage/MemoryTracker;
+	public static fun getRandom (Lsk/ainet/context/ExecutionContext;)Lkotlin/random/Random;
 	public static fun getSchedule (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/context/schedule/Schedule;
 	public static fun getScratch (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public static fun getSeed (Lsk/ainet/context/ExecutionContext;)Ljava/lang/Long;
 	public static fun getTraceSink (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/memory/trace/TraceSink;
 	public static fun isRecording (Lsk/ainet/context/ExecutionContext;)Z
 	public static fun ones (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun placeholder (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public static fun random (Lsk/ainet/context/ExecutionContext;Ljava/lang/String;)Lkotlin/random/Random;
 	public static fun registerObserver (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
 	public static fun unregisterObserver (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
 	public static fun withSchedule (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public static fun withSeed (Lsk/ainet/context/ExecutionContext;J)Lsk/ainet/context/ExecutionContext;
 	public static fun withTensorDataFactory (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public static fun wrapByteArray (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public static fun wrapFloatArray (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -375,16 +387,20 @@ public final class sk/ainet/context/PhaseOverridingExecutionContext : sk/ainet/c
 	public fun getObservers ()Lsk/ainet/context/ExecutionObserverRegistry;
 	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
 	public fun getPhase ()Lsk/ainet/context/Phase;
+	public fun getRandom ()Lkotlin/random/Random;
 	public fun getSchedule ()Lsk/ainet/context/schedule/Schedule;
 	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public fun getSeed ()Ljava/lang/Long;
 	public fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
 	public fun getTraceSink ()Lsk/ainet/lang/memory/trace/TraceSink;
 	public fun isRecording ()Z
 	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun placeholder (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/ExecutionContext;
 	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -424,16 +440,20 @@ public final class sk/ainet/context/ScheduledExecutionContext : sk/ainet/context
 	public fun getObservers ()Lsk/ainet/context/ExecutionObserverRegistry;
 	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
 	public fun getPhase ()Lsk/ainet/context/Phase;
+	public fun getRandom ()Lkotlin/random/Random;
 	public fun getSchedule ()Lsk/ainet/context/schedule/Schedule;
 	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public fun getSeed ()Ljava/lang/Long;
 	public fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
 	public fun getTraceSink ()Lsk/ainet/lang/memory/trace/TraceSink;
 	public fun isRecording ()Z
 	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun placeholder (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/ExecutionContext;
 	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -461,16 +481,20 @@ public final class sk/ainet/context/ScopedExecutionContext : sk/ainet/context/Ex
 	public fun getObservers ()Lsk/ainet/context/ExecutionObserverRegistry;
 	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
 	public fun getPhase ()Lsk/ainet/context/Phase;
+	public fun getRandom ()Lkotlin/random/Random;
 	public fun getSchedule ()Lsk/ainet/context/schedule/Schedule;
 	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public fun getSeed ()Ljava/lang/Long;
 	public fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
 	public fun getTraceSink ()Lsk/ainet/lang/memory/trace/TraceSink;
 	public fun isRecording ()Z
 	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun placeholder (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/ExecutionContext;
 	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -480,6 +504,43 @@ public final class sk/ainet/context/ScopedExecutionContext : sk/ainet/context/Ex
 
 public final class sk/ainet/context/ScopedExecutionContextKt {
 	public static final fun forwardScope (Lsk/ainet/context/ExecutionContext;ILkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+}
+
+public final class sk/ainet/context/SeededExecutionContext : sk/ainet/context/ExecutionContext {
+	public fun <init> (Lsk/ainet/context/ExecutionContext;J)V
+	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
+	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
+	public fun getInTraining ()Z
+	public fun getMemoryInfo ()Lsk/ainet/context/MemoryInfo;
+	public fun getMemoryScope ()Lsk/ainet/lang/memory/Scope;
+	public fun getMemoryTracker ()Lsk/ainet/lang/tensor/storage/MemoryTracker;
+	public fun getObservers ()Lsk/ainet/context/ExecutionObserverRegistry;
+	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
+	public fun getPhase ()Lsk/ainet/context/Phase;
+	public fun getRandom ()Lkotlin/random/Random;
+	public fun getSchedule ()Lsk/ainet/context/schedule/Schedule;
+	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public fun getSeed ()Ljava/lang/Long;
+	public fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
+	public fun getTraceSink ()Lsk/ainet/lang/memory/trace/TraceSink;
+	public fun isRecording ()Z
+	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun placeholder (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
+	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
+	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
+	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/ExecutionContext;
+	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
+	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
+	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
+	public fun wrapIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun zeros (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public abstract interface class sk/ainet/context/TrainingExecutionContext : sk/ainet/context/ExecutionContext {
@@ -500,15 +561,19 @@ public final class sk/ainet/context/TrainingExecutionContext$DefaultImpls {
 	public static fun getInTraining (Lsk/ainet/context/TrainingExecutionContext;)Z
 	public static fun getMemoryScope (Lsk/ainet/context/TrainingExecutionContext;)Lsk/ainet/lang/memory/Scope;
 	public static fun getMemoryTracker (Lsk/ainet/context/TrainingExecutionContext;)Lsk/ainet/lang/tensor/storage/MemoryTracker;
+	public static fun getRandom (Lsk/ainet/context/TrainingExecutionContext;)Lkotlin/random/Random;
 	public static fun getSchedule (Lsk/ainet/context/TrainingExecutionContext;)Lsk/ainet/context/schedule/Schedule;
 	public static fun getScratch (Lsk/ainet/context/TrainingExecutionContext;)Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public static fun getSeed (Lsk/ainet/context/TrainingExecutionContext;)Ljava/lang/Long;
 	public static fun getTraceSink (Lsk/ainet/context/TrainingExecutionContext;)Lsk/ainet/lang/memory/trace/TraceSink;
 	public static fun isRecording (Lsk/ainet/context/TrainingExecutionContext;)Z
 	public static fun ones (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun placeholder (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public static fun random (Lsk/ainet/context/TrainingExecutionContext;Ljava/lang/String;)Lkotlin/random/Random;
 	public static fun registerObserver (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
 	public static fun unregisterObserver (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
 	public static fun withSchedule (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public static fun withSeed (Lsk/ainet/context/TrainingExecutionContext;J)Lsk/ainet/context/ExecutionContext;
 	public static fun withTensorDataFactory (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public static fun wrapByteArray (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public static fun wrapFloatArray (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -2679,16 +2744,20 @@ public final class sk/ainet/lang/nn/DefaultNeuralNetworkExecutionContext : sk/ai
 	public fun getObservers ()Lsk/ainet/context/ExecutionObserverRegistry;
 	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
 	public fun getPhase ()Lsk/ainet/context/Phase;
+	public fun getRandom ()Lkotlin/random/Random;
 	public fun getSchedule ()Lsk/ainet/context/schedule/Schedule;
 	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public fun getSeed ()Ljava/lang/Long;
 	public fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
 	public fun getTraceSink ()Lsk/ainet/lang/memory/trace/TraceSink;
 	public fun isRecording ()Z
 	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun placeholder (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/ExecutionContext;
 	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -3016,15 +3085,19 @@ public final class sk/ainet/lang/nn/NeuralNetworkExecutionContext$DefaultImpls {
 	public static fun getInTraining (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Z
 	public static fun getMemoryScope (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/memory/Scope;
 	public static fun getMemoryTracker (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/tensor/storage/MemoryTracker;
+	public static fun getRandom (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lkotlin/random/Random;
 	public static fun getSchedule (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/context/schedule/Schedule;
 	public static fun getScratch (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public static fun getSeed (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Ljava/lang/Long;
 	public static fun getTraceSink (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/memory/trace/TraceSink;
 	public static fun isRecording (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Z
 	public static fun ones (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun placeholder (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public static fun random (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Ljava/lang/String;)Lkotlin/random/Random;
 	public static fun registerObserver (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
 	public static fun unregisterObserver (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
 	public static fun withSchedule (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public static fun withSeed (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;J)Lsk/ainet/context/ExecutionContext;
 	public static fun withTensorDataFactory (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public static fun wrapByteArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public static fun wrapFloatArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -3701,6 +3774,7 @@ public abstract interface class sk/ainet/lang/nn/dsl/NeuralNetworkDsl : sk/ainet
 	public abstract fun maxPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;)V
 	public static synthetic fun maxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun maxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;ILjava/lang/Object;)V
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public abstract fun sequential (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun softmax (ILjava/lang/String;)V
 	public static synthetic fun softmax$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ILjava/lang/String;ILjava/lang/Object;)V
@@ -3743,6 +3817,7 @@ public final class sk/ainet/lang/nn/dsl/NeuralNetworkDsl$DefaultImpls {
 	public static synthetic fun maxPool1d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIILjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun maxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun maxPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;ILjava/lang/Object;)V
+	public static fun random (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;)Lkotlin/random/Random;
 	public static synthetic fun softmax$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ILjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun upsample2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun upsample2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;ZLjava/lang/String;ILjava/lang/Object;)V
@@ -3783,6 +3858,8 @@ public final class sk/ainet/lang/nn/dsl/NeuralNetworkDslImpl : sk/ainet/lang/nn/
 	public fun maxPool1d (IIILjava/lang/String;)V
 	public fun maxPool2d (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun maxPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;)V
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
+	public final fun seeded (J)Lsk/ainet/lang/nn/dsl/NeuralNetworkDslImpl;
 	public fun sequential (Lkotlin/jvm/functions/Function1;)V
 	public final fun setCurrentShape ([I)V
 	public final fun setLastDimension (I)V
@@ -3832,6 +3909,7 @@ public final class sk/ainet/lang/nn/dsl/StageImpl : sk/ainet/lang/nn/dsl/NeuralN
 	public fun maxPool1d (IIILjava/lang/String;)V
 	public fun maxPool2d (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun maxPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;)V
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public fun sequential (Lkotlin/jvm/functions/Function1;)V
 	public final fun setCurrentShape ([I)V
 	public final fun setInputDimension (I)V
@@ -3920,6 +3998,25 @@ public abstract interface class sk/ainet/lang/nn/dsl/WandBTensorValueContext {
 	public abstract fun getExecutionContext ()Lsk/ainet/context/ExecutionContext;
 	public abstract fun getWeightsShape ()Lsk/ainet/lang/tensor/Shape;
 	public abstract fun weights (Lkotlin/jvm/functions/Function2;)V
+}
+
+public final class sk/ainet/lang/nn/dsl/WeightInitializersKt {
+	public static final fun glorotNormal (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun glorotNormal$default (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun glorotUniform (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun glorotUniform$default (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun heNormal (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun heNormal$default (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun heUniform (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun heUniform$default (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun identity (Lsk/ainet/lang/nn/dsl/WeightsScope;F)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun identity$default (Lsk/ainet/lang/nn/dsl/WeightsScope;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun lecunNormal (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun lecunNormal$default (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun lecunUniform (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun lecunUniform$default (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/random/Random;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun orthogonal (Lsk/ainet/lang/nn/dsl/WeightsScope;FLkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun orthogonal$default (Lsk/ainet/lang/nn/dsl/WeightsScope;FLkotlin/random/Random;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public abstract interface class sk/ainet/lang/nn/dsl/WeightsScope : sk/ainet/lang/tensor/dsl/TensorCreationScope {
@@ -5548,6 +5645,22 @@ public final class sk/ainet/lang/tensor/data/IntArrayTensorData$DefaultImpls {
 public abstract interface class sk/ainet/lang/tensor/data/ItemsAccessor {
 	public abstract fun get ([I)Ljava/lang/Object;
 	public abstract fun set ([ILjava/lang/Object;)V
+}
+
+public final class sk/ainet/lang/tensor/data/LazyFloatArrayTensorData : sk/ainet/lang/tensor/data/FloatArrayTensorData {
+	public fun <init> (Lsk/ainet/lang/tensor/Shape;Lkotlin/jvm/functions/Function1;)V
+	public fun copyToFloatArray ()[F
+	public fun get ([I)Ljava/lang/Float;
+	public synthetic fun get ([I)Ljava/lang/Object;
+	public fun getBuffer ()[F
+	public fun getEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public fun getHeapFloats ()[F
+	public fun getHeapFloatsOffset ()I
+	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getTransposeOf ()Lsk/ainet/lang/tensor/data/TensorData;
+	public fun getView ()Lsk/ainet/lang/memory/TensorView;
+	public fun set ([IF)V
+	public synthetic fun set ([ILjava/lang/Object;)V
 }
 
 public final class sk/ainet/lang/tensor/data/LazyZeroFloatArrayTensorData : sk/ainet/lang/tensor/data/FloatArrayTensorData {

@@ -119,4 +119,21 @@ class TrainingLoopTest {
         Tensor<?, ?> answer = (Tensor<?, ?>) ((Module) loop.model()).forward(x, base);
         assertArrayEquals(new int[]{4, 1}, answer.getShape().getDimensions());
     }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private float[] answerOfANewModel(ExecutionContext seeded) {
+        Module<?, ?> model = new SequentialModelBuilder(seeded).input(2).dense(4).relu().dense(1).build();
+        return ((Tensor<?, ?>) ((Module) model).forward(x, base)).getData().copyToFloatArray();
+    }
+
+    @Test
+    void aSeededContextBuildsTheSameModelAgain() {
+        float[] first = answerOfANewModel(SKaiNET.context(7L));
+        assertArrayEquals(first, answerOfANewModel(SKaiNET.context(7L)));
+        assertFalse(java.util.Arrays.equals(first, answerOfANewModel(SKaiNET.context(8L))));
+        // The training context keeps the seed of its base.
+        assertArrayEquals(first, answerOfANewModel(Training.context(SKaiNET.context(7L))));
+        // A seed given to the training context itself.
+        assertArrayEquals(first, answerOfANewModel(Training.context(base, 7L)));
+    }
 }

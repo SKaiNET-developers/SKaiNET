@@ -1,0 +1,118 @@
+= Choose the initial weights
+:description: Which weights a SKaiNET layer starts with, how to get the same weights on every run with a seed, and how to choose another initializer such as He or orthogonal.
+
+A layer that sets no weights starts with Glorot uniform weights and a zero bias. You can train such a
+model as it is:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=default]
+----
+
+This holds for `dense`, `conv1d`, `conv2d`, `conv3d` and `gru`. Layers with integer or low-bit weights
+keep zero weights, because a random start has no meaning for them.
+
+The values are computed when they are first read. A model that loads its weights from a file before it
+runs never computes them and needs no memory for them.
+
+== Get the same weights on every run
+
+Without a seed, every build of a model gets other weights. Give the model a seed, and the same model
+code gets the same weights on every run and on every platform:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=seed]
+----
+
+The weights of a layer depend on the seed and on the path of the layer in the model, such as
+`encoder.linear-0`. A layer keeps its weights when you add or remove other layers, as long as its path
+stays the same. A default name carries the position of the layer in its block, so give a layer a name
+with `id` when its weights must not change. If you move a layer into another `stage`, its path changes
+and so do its weights.
+
+You can also give the seed to the execution context when you create it. Then every model built on that
+context follows from it, in the order the models are built:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=context]
+----
+
+A training context takes a seed too. `forkGraphExecutionContext` creates one that computes with the
+operations of the CPU context and records gradients, and you build and train the model on it:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=training]
+----
+
+Without a seed of its own, a training context shares the random numbers of the context it computes
+with. `withSeed(42)` gives an existing context a seed and returns a context of the same kind.
+
+From Java, `SKaiNET.context(42)` creates a seeded context, and `Training.context(base)` keeps its
+seed. `Training.context(base, 42)` gives the seed to the training context itself.
+
+A seed on the model has priority over a seed on the context.
+
+== Choose another initializer
+
+Set the weights of a layer in its `weights { }` block. These initializers take the number of inputs
+and outputs from the layer, and they follow the seed of the model:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=named]
+----
+
+[cols="2,3,3",options="header"]
+|===
+| Initializer | Values | Use it
+
+| `glorotUniform()`
+| Uniform within ±√(6 / (inputs + outputs))
+| The default. Before tanh, sigmoid or no activation.
+
+| `glorotNormal()`
+| Normal, standard deviation √(2 / (inputs + outputs))
+| As `glorotUniform()`.
+
+| `heUniform()`
+| Uniform within ±√(6 / inputs)
+| Before ReLU and its variants.
+
+| `heNormal()`
+| Normal, standard deviation √(2 / inputs)
+| Before ReLU and its variants, especially in deep models.
+
+| `lecunUniform()`
+| Uniform within ±√(3 / inputs)
+| Before SELU.
+
+| `lecunNormal()`
+| Normal, standard deviation √(1 / inputs)
+| Before SELU.
+
+| `orthogonal(gain)`
+| Orthonormal rows or columns, times `gain`
+| Deep and recurrent models.
+
+| `identity(gain)`
+| `gain` on the diagonal, 0 elsewhere
+| A `dense` layer that starts by passing its input on.
+
+| `zeros()`, `ones()`, `full(value)`, `randn(...)`, `uniform(...)`
+| As named
+| Full control. `zeros()` is what layers had up to version 0.68.0.
+|===
+
+For a convolution, "inputs" is the number of input channels times the kernel size, and "outputs" is
+the number of output channels times the kernel size.
+
+The normal initializers draw from a plain normal distribution, as PyTorch does. Keras cuts its normal
+initializers off at two standard deviations, so the values differ slightly.
+
+== If you come from an earlier version
+
+Before this default, a layer without a `weights { }` block had zero weights. A model trained that way
+gets other results now. To keep the old start, set `weights { zeros() }` on the layer.

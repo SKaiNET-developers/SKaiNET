@@ -4,6 +4,22 @@
 
 ### Added
 
+- **Seeds for initial weights** (`skainet-lang-core`): `sequential(ctx, seed = 42) { ... }` gives the same weights on
+  every run and every platform. `DirectCpuExecutionContext.create(seed = 42)` and the new
+  `cpu.forkGraphExecutionContext(phase = Phase.TRAIN) { seed = 42 }` (`skainet-compile-dag`) put the seed on the execution context, whose new `random`
+  property is then the source for every model built on it; `ctx.withSeed(42)` does the same for an existing context
+  and keeps its kind. A seed
+  on the model has priority. From Java, `SKaiNET.context(seed)` creates a seeded context, `Training.context(base)` keeps
+  its seed and `Training.context(base, seed)` sets one. A layer takes its seed from the model seed and its path, such
+  as `encoder.linear-0`, so a named layer keeps its weights when layers are added or removed around it.
+- **Named random sources** (`skainet-lang-core`): `ctx.random("dropout.encoder")` gives a source of random numbers
+  that follows from the seed of the context and the name alone, whatever was drawn before. `ctx.seed` is the seed the
+  context was created with, or `null`. Inside a model, `random(layerName)` gives the source of a layer from the model
+  seed and the layer's path; layers added as extensions of the DSL use it for their initial values.
+- **Named weight initializers** (`skainet-lang-core`): `glorotUniform()`, `glorotNormal()`, `heUniform()`,
+  `heNormal()`, `lecunUniform()`, `lecunNormal()`, `orthogonal(gain)` and `identity(gain)` in the `weights { }` block of
+  a layer. They take the number of inputs and outputs from the shape of the weights and follow the seed of the model.
+  See the how-to page "Choose the initial weights".
 - **Forward hooks that intervene** (`skainet-lang-core`): `InterveningForwardHooks` extends `ForwardHooks` with
   `replaceOutput(module, input, output)`. What it returns is passed on in place of the module's own output, so
   activation patching, ablation and steering need no change to the model: the hooks belong to the execution context,
@@ -49,6 +65,16 @@
 
 ### Changed
 
+- **Dropout follows the seed of the context** (`skainet-lang-core`): a `Dropout` layer without a `Random` of its own
+  takes the random numbers of its masks from the context of the forward pass. On a context with a seed it draws from
+  `ctx.random("dropout.<name>")`, so a seeded training run repeats its masks. Give each dropout layer its own name:
+  two with the same name get the same masks on a seeded context. A `Random` passed to the constructor is used as
+  before, and a context without a seed behaves as before.
+- **Layers start with Glorot uniform weights** (`skainet-lang-core`): a `dense`, `conv1d`, `conv2d`, `conv3d` or `gru`
+  layer that sets no weights used to start with zero weights, and such a model did not learn. It now starts with
+  Glorot uniform weights and a zero bias. **A model trained without a `weights { }` block gets other results than
+  before**; `weights { zeros() }` keeps the old start. The values are computed on first read, so a model that loads
+  its weights from a file still allocates nothing for them. Layers with integer or low-bit weights keep zero weights.
 - **Layer names are unique within a block, and a repeated name is an error** (`skainet-lang-core`, #1673). An unnamed
   nested `sequential { }` is named `sequential-<position>`. Before, each one was called `MLP`, so two of them shared a
   path and `assignTensorIds` lost the parameters of one without a warning. The outermost block is still `MLP`. Two
