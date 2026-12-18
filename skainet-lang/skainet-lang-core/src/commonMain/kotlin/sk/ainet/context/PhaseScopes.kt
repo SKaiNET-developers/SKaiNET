@@ -13,6 +13,7 @@ public class PhaseOverridingExecutionContext(
     override val hooks: sk.ainet.lang.nn.hooks.ForwardHooks? get() = base.hooks
     override val memoryInfo: MemoryInfo get() = base.memoryInfo
     override val executionStats: ExecutionStats get() = base.executionStats
+    override val random: kotlin.random.Random get() = base.random
 }
 
 /**

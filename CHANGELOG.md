@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Seeds for initial weights** (`skainet-lang-core`): `sequential(ctx, seed = 42) { ... }` gives the same weights on
+  every run and every platform. `ctx.withSeed(42)` puts the seed on the execution context, whose new `random` property
+  is then the source for every model built on it. A seed on the model has priority.
+- **Named weight initializers** (`skainet-lang-core`): `glorotUniform()`, `glorotNormal()`, `heUniform()`,
+  `heNormal()`, `lecunUniform()`, `lecunNormal()`, `orthogonal(gain)` and `identity(gain)` in the `weights { }` block of
+  a layer. They take the number of inputs and outputs from the shape of the weights and follow the seed of the model.
+  See the how-to page "Choose the initial weights".
 - **Forward hooks that intervene** (`skainet-lang-core`): `InterveningForwardHooks` extends `ForwardHooks` with
   `replaceOutput(module, input, output)`. What it returns is passed on in place of the module's own output, so
   activation patching, ablation and steering need no change to the model: the hooks belong to the execution context,
@@ -49,6 +56,11 @@
 
 ### Changed
 
+- **Layers start with Glorot uniform weights** (`skainet-lang-core`): a `dense`, `conv1d`, `conv2d`, `conv3d` or `gru`
+  layer that sets no weights used to start with zero weights, and such a model did not learn. It now starts with
+  Glorot uniform weights and a zero bias. **A model trained without a `weights { }` block gets other results than
+  before**; `weights { zeros() }` keeps the old start. The values are computed on first read, so a model that loads
+  its weights from a file still allocates nothing for them. Layers with integer or low-bit weights keep zero weights.
 - **Layer names are unique within a block, and a repeated name is an error** (`skainet-lang-core`, #1673). An unnamed
   nested `sequential { }` is named `sequential-<position>`. Before, each one was called `MLP`, so two of them shared a
   path and `assignTensorIds` lost the parameters of one without a warning. The outermost block is still `MLP`. Two

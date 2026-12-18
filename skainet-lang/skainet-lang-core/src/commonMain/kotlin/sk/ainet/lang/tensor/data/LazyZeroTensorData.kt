@@ -88,3 +88,38 @@ private fun calcFlatIndex(shape: Shape, strides: IntArray, indices: IntArray): I
     }
     return flat
 }
+
+/**
+ * A [FloatArrayTensorData] whose values are computed on first read.
+ *
+ * It is what a layer gets as initial weights when the model sets none: [fill] writes the starting
+ * values into a new array the first time the data is read. A model that loads its weights from a
+ * file replaces the tensor before that, so the array is never allocated and [fill] never runs.
+ *
+ * [fill] runs at most once and receives a zero-filled array of `shape.volume` values.
+ */
+public class LazyFloatArrayTensorData<T : DType>(
+    initialShape: Shape,
+    private val fill: (FloatArray) -> Unit,
+) : FloatArrayTensorData<T> {
+    override val shape: Shape = Shape(initialShape.dimensions.copyOf())
+    private val strides: IntArray = this.shape.computeStrides()
+
+    private val backing: FloatArray by lazy {
+        ActiveMemoryTracker.recordCopy(
+            "LazyFloatArrayTensorData.materialize",
+            shape.volume.toLong() * 4
+        )
+        FloatArray(shape.volume).also(fill)
+    }
+
+    override val buffer: FloatArray
+        get() = backing
+
+    override fun get(vararg indices: Int): Float =
+        backing[calcFlatIndex(shape, strides, indices)]
+
+    override fun set(vararg indices: Int, value: Float) {
+        backing[calcFlatIndex(shape, strides, indices)] = value
+    }
+}

@@ -67,6 +67,13 @@ public interface ExecutionContext {
         get() = sk.ainet.context.schedule.Schedule.Sequential
 
     /**
+     * The source of random numbers for what is built on this context, such as the initial weights
+     * of a model. Default [kotlin.random.Random.Default], which differs on every run. A context from
+     * [withSeed] has a seeded source: the same program then builds the same weights on every run.
+     */
+    public val random: kotlin.random.Random get() = kotlin.random.Random.Default
+
+    /**
      * This context rebuilt so its ops run under [schedule] — the same seam as
      * [withTensorDataFactory]. The default cannot rebuild, returns `this`, and — unless the request
      * is already what this context runs — emits [sk.ainet.lang.memory.trace.TraceEvent.ScheduleDowngraded]
