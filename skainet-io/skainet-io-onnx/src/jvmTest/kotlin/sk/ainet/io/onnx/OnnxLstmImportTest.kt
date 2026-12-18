@@ -186,7 +186,8 @@ class OnnxLstmImportTest {
                     node = listOf(node),
                     input = listOf(valueInfo("x", seq.toLong(), batch.toLong(), inputSize.toLong())),
                 )
-            ).toGraphView()
+            ).toGraphView(),
+            OnnxImportOptions(lenient = true),
         )
 
         assertEquals("LSTM", graph.nodes.first { it.id == "lstm1" }.operation.name)

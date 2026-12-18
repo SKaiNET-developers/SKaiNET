@@ -47,6 +47,7 @@
 ** xref:reference/kernel-support-matrix.adoc[Kernel × platform support]
 ** xref:reference/benchmark-baseline.adoc[Benchmark baseline]
 ** xref:reference/gguf-iq-block-layouts.adoc[GGUF block layouts: IQ and MXFP4]
+** xref:reference/onnx-operators.adoc[ONNX operators]
 ** xref:reference/vector-index.adoc[Vector index]
 ** xref:reference/api.adoc[API reference (Dokka)]
 * Explanation
@@ -63,6 +64,7 @@
 ** xref:explanation/schedules.adoc[Algorithm and schedule]
 ** xref:explanation/quantization-process.adoc[The quantization process]
 ** xref:explanation/gguf-handling.adoc[How SKaiNET handles GGUF]
+** xref:explanation/onnx-import.adoc[How SKaiNET imports ONNX]
 ** xref:explanation/mixed-precision.adoc[Mixed precision]
 ** xref:explanation/quantized-vector-index.adoc[How the quantized vector index works]
 ** xref:explanation/theory/index.adoc[Mathematical theory]

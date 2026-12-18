@@ -1,0 +1,234 @@
+= ONNX operators
+:description: The ONNX operators SKaiNET imports, the forms of each that run, and the opset versions accepted.
+
+The ONNX importer of `skainet-io-onnx` reads models of the default operator set (`ai.onnx`).
+It is tested against *opset 20* and accepts opsets *13 to 20*. A model of another version is
+refused at import, and so is a model with a node that is not on this page or is outside the
+limits stated for its operator.
+
+For how the importer works and why these versions were chosen, see
+xref:explanation/onnx-import.adoc[How SKaiNET imports ONNX].
+
+== Versions
+
+[cols="1,3",options="header"]
+|===
+| Opset | Status
+
+| below 13
+| Refused. Export the model again with opset 20.
+
+| 13 to 19
+| Accepted. Where an operator changed its form in this range, both forms are read.
+
+| 20
+| Accepted, and the version the importer is tested against. PyTorch writes it by default.
+
+| above 20
+| Refused. Export the model again with opset 20.
+|===
+
+Only the version of the default domain is checked. A node of another domain, such as
+`ai.onnx.ml` or `com.microsoft`, is not imported.
+
+== Operators
+
+The importer reads 57 operators. The table is the list `OnnxOperators.supported`; a test
+fails when the two differ.
+
+// tag::operators[]
+[cols="1,4",options="header"]
+|===
+| Operator | What a node needs to run
+
+| `Abs`
+| every form
+
+| `Add`
+| every form
+
+| `AveragePool`
+| 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1
+
+| `BatchNormalization`
+| inference form: one output, the stored mean and variance are used
+
+| `Cast`
+| to a float or signed integer type
+
+| `Clip`
+| `min` and `max` as attributes or constant inputs
+
+| `Concat`
+| every form
+
+| `Constant`
+| only when every input is known at import; the node is then computed at import
+
+| `ConstantOfShape`
+| only when every input is known at import; the node is then computed at import
+
+| `Conv`
+| 1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis
+
+| `ConvTranspose`
+| 1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; no `output_shape`
+
+| `Div`
+| every form
+
+| `Dropout`
+| inference: the data passes through; the `mask` output is not provided
+
+| `Elu`
+| every form
+
+| `Equal`
+| only when every input is known at import; the node is then computed at import
+
+| `Exp`
+| every form
+
+| `Flatten`
+| every form
+
+| `Gather`
+| one constant index on any axis, or indices given at run time on axis 0
+
+| `Gemm`
+| every form
+
+| `GlobalAveragePool`
+| 4D input
+
+| `GlobalMaxPool`
+| 4D input
+
+| `HardSigmoid`
+| every form
+
+| `HardSwish`
+| every form
+
+| `Identity`
+| every form
+
+| `If`
+| the condition must be known at import, if need be through `OnnxImportOptions(pinnedInputs)`; the branch taken replaces the node
+
+| `LeakyRelu`
+| every form
+
+| `Log`
+| every form
+
+| `LSTM`
+| `direction=forward`; `layout=0`; default activations; no `sequence_lens`, peepholes or `clip`
+
+| `MatMul`
+| every form
+
+| `Max`
+| every form
+
+| `MaxPool`
+| 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1; the `Indices` output is not provided
+
+| `Min`
+| every form
+
+| `Mul`
+| every form
+
+| `Neg`
+| every form
+
+| `Pad`
+| constant mode with value 0 on H and W of a 4D input, or reflect mode on the last axis; constant `pads`
+
+| `Pow`
+| every form
+
+| `PRelu`
+| every form
+
+| `ReduceMean`
+| `axes` as attribute or constant input
+
+| `ReduceSum`
+| `axes` as attribute or constant input
+
+| `Relu`
+| every form
+
+| `Reshape`
+| constant `shape`
+
+| `Resize`
+| `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
+
+| `Shape`
+| only when every input is known at import; the node is then computed at import
+
+| `Sigmoid`
+| every form
+
+| `Silu`
+| not an operator of the standard; some exporters write it
+
+| `Slice`
+| constant `starts` and `ends`
+
+| `Softmax`
+| every form
+
+| `Split`
+| constant `split` sizes
+
+| `Sqrt`
+| every form
+
+| `Squeeze`
+| constant `axes`
+
+| `Sub`
+| every form
+
+| `Sum`
+| every form
+
+| `Tanh`
+| every form
+
+| `Transpose`
+| every form
+
+| `Unsqueeze`
+| constant `axes`
+
+| `Upsample`
+| `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C
+
+| `Where`
+| only when every input is known at import; the node is then computed at import
+|===
+// end::operators[]
+
+== Reading the limits
+
+Constant::
+A value the importer knows at import: an initializer, the output of a `Constant` node, or the
+result of nodes it could compute from such values (shape arithmetic, for example).
+
+The same padding on both sides of an axis::
+ONNX states the padding at the begin and at the end of each axis. SKaiNET's convolutions and
+pooling take one padding per axis, so `pads` such as `[1, 1, 1, 1]` run and `[0, 0, 1, 1]` do not.
+
+Only when every input is known at import::
+The operator has no run-time form. It is computed while the model is imported and leaves no
+node in the graph.
+
+== Asking in code
+
+`OnnxOperators.find("AveragePool")` returns the entry of an operator, or `null`.
+`OnnxToComputeGraphImporter().problems(view)` lists what stops a given model, without throwing.

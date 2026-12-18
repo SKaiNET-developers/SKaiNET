@@ -1,0 +1,114 @@
+package sk.ainet.io.onnx
+
+/** An ONNX operator the importer reads, with the forms of it that run. */
+public data class OnnxOperatorSupport(
+    /** The operator as ONNX spells it, such as `AveragePool`. */
+    val name: String,
+    /** What the importer needs of a node of this operator; empty when every form runs. */
+    val limits: String = "",
+)
+
+/**
+ * The operators of the default domain that [OnnxToComputeGraphImporter] imports, for opsets
+ * [OnnxOpset.OLDEST] to [OnnxOpset.NEWEST]. A node of any other operator, or a node outside
+ * the [limits][OnnxOperatorSupport.limits] of its operator, is reported at import.
+ *
+ * The reference page `reference/onnx-operators.adoc` is this list; a test keeps both the page
+ * and the importer in step with it.
+ */
+public object OnnxOperators {
+
+    private const val CONSTANT_ONLY = "only when every input is known at import; the node is then computed at import"
+
+    public val supported: List<OnnxOperatorSupport> = listOf(
+        OnnxOperatorSupport("Abs"),
+        OnnxOperatorSupport("Add"),
+        OnnxOperatorSupport(
+            "AveragePool",
+            "2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1",
+        ),
+        OnnxOperatorSupport("BatchNormalization", "inference form: one output, the stored mean and variance are used"),
+        OnnxOperatorSupport("Cast", "to a float or signed integer type"),
+        OnnxOperatorSupport("Clip", "`min` and `max` as attributes or constant inputs"),
+        OnnxOperatorSupport("Concat"),
+        OnnxOperatorSupport("Constant", CONSTANT_ONLY),
+        OnnxOperatorSupport("ConstantOfShape", CONSTANT_ONLY),
+        OnnxOperatorSupport("Conv", "1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis"),
+        OnnxOperatorSupport(
+            "ConvTranspose",
+            "1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; no `output_shape`",
+        ),
+        OnnxOperatorSupport("Div"),
+        OnnxOperatorSupport("Dropout", "inference: the data passes through; the `mask` output is not provided"),
+        OnnxOperatorSupport("Elu"),
+        OnnxOperatorSupport("Equal", CONSTANT_ONLY),
+        OnnxOperatorSupport("Exp"),
+        OnnxOperatorSupport("Flatten"),
+        OnnxOperatorSupport("Gather", "one constant index on any axis, or indices given at run time on axis 0"),
+        OnnxOperatorSupport("Gemm"),
+        OnnxOperatorSupport("GlobalAveragePool", "4D input"),
+        OnnxOperatorSupport("GlobalMaxPool", "4D input"),
+        OnnxOperatorSupport("HardSigmoid"),
+        OnnxOperatorSupport("HardSwish"),
+        OnnxOperatorSupport("Identity"),
+        OnnxOperatorSupport(
+            "If",
+            "the condition must be known at import, if need be through `OnnxImportOptions(pinnedInputs)`; " +
+                "the branch taken replaces the node",
+        ),
+        OnnxOperatorSupport("LeakyRelu"),
+        OnnxOperatorSupport("Log"),
+        OnnxOperatorSupport(
+            "LSTM",
+            "`direction=forward`; `layout=0`; default activations; no `sequence_lens`, peepholes or `clip`",
+        ),
+        OnnxOperatorSupport("MatMul"),
+        OnnxOperatorSupport("Max"),
+        OnnxOperatorSupport(
+            "MaxPool",
+            "2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1; " +
+                "the `Indices` output is not provided",
+        ),
+        OnnxOperatorSupport("Min"),
+        OnnxOperatorSupport("Mul"),
+        OnnxOperatorSupport("Neg"),
+        OnnxOperatorSupport(
+            "Pad",
+            "constant mode with value 0 on H and W of a 4D input, or reflect mode on the last axis; constant `pads`",
+        ),
+        OnnxOperatorSupport("Pow"),
+        OnnxOperatorSupport("PRelu"),
+        OnnxOperatorSupport("ReduceMean", "`axes` as attribute or constant input"),
+        OnnxOperatorSupport("ReduceSum", "`axes` as attribute or constant input"),
+        OnnxOperatorSupport("Relu"),
+        OnnxOperatorSupport("Reshape", "constant `shape`"),
+        OnnxOperatorSupport(
+            "Resize",
+            "`mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate " +
+                "modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`",
+        ),
+        OnnxOperatorSupport("Shape", CONSTANT_ONLY),
+        OnnxOperatorSupport("Sigmoid"),
+        OnnxOperatorSupport("Silu", "not an operator of the standard; some exporters write it"),
+        OnnxOperatorSupport("Slice", "constant `starts` and `ends`"),
+        OnnxOperatorSupport("Softmax"),
+        OnnxOperatorSupport("Split", "constant `split` sizes"),
+        OnnxOperatorSupport("Sqrt"),
+        OnnxOperatorSupport("Squeeze", "constant `axes`"),
+        OnnxOperatorSupport("Sub"),
+        OnnxOperatorSupport("Sum"),
+        OnnxOperatorSupport("Tanh"),
+        OnnxOperatorSupport("Transpose"),
+        OnnxOperatorSupport("Unsqueeze", "constant `axes`"),
+        OnnxOperatorSupport(
+            "Upsample",
+            "`mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C",
+        ),
+        OnnxOperatorSupport("Where", CONSTANT_ONLY),
+    )
+
+    private val byUpperName: Map<String, OnnxOperatorSupport> = supported.associateBy { it.name.uppercase() }
+
+    /** The entry of [opType], which is matched without regard to case, or `null` when it is not imported. */
+    public fun find(opType: String): OnnxOperatorSupport? = byUpperName[opType.uppercase()]
+}

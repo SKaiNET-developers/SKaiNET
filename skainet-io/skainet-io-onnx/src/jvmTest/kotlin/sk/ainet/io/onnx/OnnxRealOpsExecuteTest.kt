@@ -86,6 +86,7 @@ class OnnxRealOpsExecuteTest {
         inputs: List<ValueInfoProto>,
         initializers: List<TensorProto> = emptyList(),
         outputs: List<ValueInfoProto> = emptyList(),
+        lenient: Boolean = false,
     ) = OnnxToComputeGraphImporter().import(
         ModelProto(
             graph = GraphProto(
@@ -94,8 +95,16 @@ class OnnxRealOpsExecuteTest {
                 initializer = initializers,
                 output = outputs,
             )
-        ).toGraphView()
+        ).toGraphView(),
+        OnnxImportOptions(lenient = lenient),
     )
+
+    /** Imports a node the importer has no operation for, to look at its placeholder. */
+    private fun inspectSingleNode(
+        node: NodeProto,
+        inputs: List<ValueInfoProto>,
+        initializers: List<TensorProto> = emptyList(),
+    ) = importSingleNode(node, inputs, initializers, lenient = true)
 
     // ── #1401 LeakyRelu ───────────────────────────────────────────────────────
 
@@ -208,7 +217,7 @@ class OnnxRealOpsExecuteTest {
             input = listOf("x", "dynamic_min"),
             output = listOf("y"),
         )
-        val graph = importSingleNode(
+        val graph = inspectSingleNode(
             node,
             inputs = listOf(valueInfo("x", 1, 2), valueInfo("dynamic_min")),
         )
@@ -343,7 +352,7 @@ class OnnxRealOpsExecuteTest {
                 AttributeProto(name = "pads", ints = listOf(0L, 0L, 1L, 1L, 0L, 0L, 1L, 1L)),
             ),
         )
-        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 1, 1, 2, 2)))
+        val graph = inspectSingleNode(node, inputs = listOf(valueInfo("x", 1, 1, 2, 2)))
 
         assertEquals("Pad", graph.nodes.first { it.id == "pad2" }.operation.name)
     }
@@ -415,7 +424,7 @@ class OnnxRealOpsExecuteTest {
             output = listOf("y"),
             attribute = listOf(AttributeProto(name = "pads", ints = listOf(1L, 0L))),
         )
-        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 1, 1, 4)))
+        val graph = inspectSingleNode(node, inputs = listOf(valueInfo("x", 1, 1, 4)))
 
         assertEquals("Conv", graph.nodes.first { it.id == "convAsym" }.operation.name)
     }
@@ -577,15 +586,14 @@ class OnnxRealOpsExecuteTest {
     }
 
     @Test
-    fun reduceMean_keepdims_staysPlaceholder() {
+    fun reduceMean_axesOfARuntimeTensor_staysPlaceholder() {
         val node = NodeProto(
             name = "rmean1",
             opType = "ReduceMean",
-            input = listOf("x"),
+            input = listOf("x", "axes"),
             output = listOf("y"),
-            attribute = listOf(AttributeProto(name = "axes", ints = listOf(1L))),
         )
-        val graph = importSingleNode(node, inputs = listOf(valueInfo("x", 2, 3)))
+        val graph = inspectSingleNode(node, inputs = listOf(valueInfo("x", 2, 3), valueInfo("axes", 1)))
 
         assertEquals("ReduceMean", graph.nodes.first { it.id == "rmean1" }.operation.name)
     }
