@@ -25,8 +25,11 @@ code gets the same weights on every run and on every platform:
 include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=seed]
 ----
 
-The weights of a layer depend on the seed and on the position of the layer in the model. If you add a
-layer, the layers after it get other weights.
+The weights of a layer depend on the seed and on the path of the layer in the model, such as
+`encoder/linear-0`. A layer keeps its weights when you add or remove other layers, as long as its path
+stays the same. A default name carries the position of the layer in its block, so give a layer a name
+with `id` when its weights must not change. If you move a layer into another `stage`, its path changes
+and so do its weights.
 
 You can also give the seed to the execution context when you create it. Then every model built on that
 context follows from it, in the order the models are built:

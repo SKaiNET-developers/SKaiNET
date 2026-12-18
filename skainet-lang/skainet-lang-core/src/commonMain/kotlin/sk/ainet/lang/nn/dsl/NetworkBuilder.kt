@@ -729,7 +729,7 @@ public class GruImpl<T : DType, V>(
     override val executionContext: ExecutionContext,
     private val inputSize: Int,
     private val hiddenSize: Int,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 ) : GRU<T, V> {
     override var trainable: Boolean = true
@@ -827,7 +827,7 @@ public class DenseImpl<T : DType, V>(
     override val executionContext: ExecutionContext,
     private val inputDimension: Int,
     private var _outputDimension: Int,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 
     ) : DENSE<T, V> {
@@ -914,7 +914,7 @@ public class Conv2dImpl<T : DType, V>(
     initialDilation: Pair<Int, Int>,
     initialGroups: Int,
     initialBias: Boolean,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 
     ) : CONV2D<T, V> {
@@ -1056,7 +1056,7 @@ public class Conv1dImpl<T : DType, V>(
     initialDilation: Int,
     initialGroups: Int,
     initialBias: Boolean,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 ) : CONV1D<T, V> {
 
@@ -1127,7 +1127,7 @@ public class Conv3dImpl<T : DType, V>(
     initialDilation: Triple<Int, Int, Int>,
     initialGroups: Int,
     initialBias: Boolean,
-    private val id: String,
+    internal val id: String,
     private val kClass: KClass<T>,
 ) : CONV3D<T, V> {
 
@@ -1374,6 +1374,9 @@ public class StageImpl<T : DType, V>(
     /** The seeds of the model this block belongs to; the enclosing builder passes its own. */
     internal var seeds: ParameterSeeds = ParameterSeeds { executionContext.random.nextLong() }
 
+    /** The path of this block inside its model, ending in "/"; empty for the model itself. */
+    internal var path: String = ""
+
     public fun create(): Module<T, V> {
         requireUniqueNames(id, modules)
         return MLP(*modules.toTypedArray(), name = id)
@@ -1420,7 +1423,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "linear", modules.size),
             kClass = kClass,
         )
-        impl.seed = seeds.next()
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         // dense layer consists of linear module and activation function module (2 modules)
         modules += impl.create()
@@ -1435,7 +1438,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "linear", modules.size),
             kClass = kClass
         )
-        impl.seed = seeds.next()
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         // Update lastDimension based on the units set in the content block
         lastDimension = impl.outputDimension
@@ -1455,7 +1458,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "gru", modules.size),
             kClass = kClass,
         )
-        impl.seed = seeds.next()
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         modules += impl.create()
     }
@@ -1467,6 +1470,7 @@ public class StageImpl<T : DType, V>(
     override fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val sequentialImpl = NeuralNetworkDslImpl<T, V>(executionContext, kClass)
         sequentialImpl.seeds = seeds
+        sequentialImpl.path = path + getDefaultName("", "sequential", modules.size) + "/"
         sequentialImpl.lastDimension = lastDimension
         sequentialImpl.currentShape = currentShape?.copyOf()
         sequentialImpl.content()
@@ -1478,6 +1482,7 @@ public class StageImpl<T : DType, V>(
     override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val stageImpl = StageImpl<T, V>(executionContext, id, kClass)
         stageImpl.seeds = seeds
+        stageImpl.path = path + id + "/"
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -1503,7 +1508,7 @@ public class StageImpl<T : DType, V>(
             id = layerName,
             kClass = dtype.witnessOf(),
         )
-        impl.seed = seeds.next()
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         val innerModules = impl.create()
         val inner = if (innerModules.size == 1) innerModules[0] else MLP(*innerModules.toTypedArray(), name = layerName)
@@ -1522,6 +1527,7 @@ public class StageImpl<T : DType, V>(
     ) {
         val stageImpl = StageImpl<TStage, V>(executionContext, id, dtype.witnessOf())
         stageImpl.seeds = seeds
+        stageImpl.path = path + id + "/"
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -1615,7 +1621,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "Conv2d", modules.size),
             kClass = kClass
         )
-        conv2dImpl.seed = seeds.next()
+        conv2dImpl.seed = seeds.of(path + conv2dImpl.id)
 
         // Apply the content block to configure the layer
         conv2dImpl.content()
@@ -1642,7 +1648,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "Conv2d", modules.size),
             kClass = kClass
         )
-        conv2dImpl.seed = seeds.next()
+        conv2dImpl.seed = seeds.of(path + conv2dImpl.id)
         conv2dImpl.content()
         modules.add(conv2dImpl.create())
         currentShape = conv2dImpl.nextShapeFor(currentShape)
@@ -1732,7 +1738,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "Conv1d", modules.size),
             kClass = kClass
         )
-        conv1dImpl.seed = seeds.next()
+        conv1dImpl.seed = seeds.of(path + conv1dImpl.id)
         conv1dImpl.content()
         modules.add(conv1dImpl.create())
         currentShape = conv1dImpl.nextShapeFor(currentShape)
@@ -1762,7 +1768,7 @@ public class StageImpl<T : DType, V>(
             id = getDefaultName(id, "Conv3d", modules.size),
             kClass = kClass
         )
-        conv3dImpl.seed = seeds.next()
+        conv3dImpl.seed = seeds.of(path + conv3dImpl.id)
         conv3dImpl.content()
         modules.add(conv3dImpl.create())
         currentShape = conv3dImpl.nextShapeFor(currentShape)
@@ -1840,6 +1846,9 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     /** The seeds of the model; a nested block gets those of its enclosing builder. */
     internal var seeds: ParameterSeeds = ParameterSeeds { executionContext.random.nextLong() }
 
+    /** The path of this block inside its model, ending in "/"; empty for the model itself. */
+    internal var path: String = ""
+
     @PublishedApi
     internal fun seeded(seed: Long): NeuralNetworkDslImpl<T, V> {
         seeds = ParameterSeeds { seed }
@@ -1895,7 +1904,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "linear", modules.size),
             kClass = kClass
         )
-        impl.seed = seeds.next()
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         // dense layer consists of linear module and activation function module (2 modules)
         modules += impl.create()
@@ -1910,7 +1919,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "linear", modules.size),
             kClass = kClass,
         )
-        impl.seed = seeds.next()
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         // Update lastDimension based on the units set in the content block
         lastDimension = impl.outputDimension
@@ -1930,7 +1939,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "gru", modules.size),
             kClass = kClass,
         )
-        impl.seed = seeds.next()
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         modules += impl.create()
     }
@@ -1942,6 +1951,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     override fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val sequentialImpl = NeuralNetworkDslImpl<T, V>(executionContext, kClass)
         sequentialImpl.seeds = seeds
+        sequentialImpl.path = path + getDefaultName("", "sequential", modules.size) + "/"
         sequentialImpl.lastDimension = lastDimension
         sequentialImpl.currentShape = currentShape?.copyOf()
         sequentialImpl.content()
@@ -1953,6 +1963,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val stageImpl = StageImpl<T, V>(executionContext, id, kClass)
         stageImpl.seeds = seeds
+        stageImpl.path = path + id + "/"
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -1978,7 +1989,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = layerName,
             kClass = dtype.witnessOf(),
         )
-        impl.seed = seeds.next()
+        impl.seed = seeds.of(path + impl.id)
         impl.content()
         val innerModules = impl.create()
         val inner = if (innerModules.size == 1) innerModules[0] else MLP(*innerModules.toTypedArray(), name = layerName)
@@ -1997,6 +2008,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     ) {
         val stageImpl = StageImpl<TStage, V>(executionContext, id, dtype.witnessOf())
         stageImpl.seeds = seeds
+        stageImpl.path = path + id + "/"
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -2090,7 +2102,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "Conv2d", modules.size),
             kClass = kClass
         )
-        conv2dImpl.seed = seeds.next()
+        conv2dImpl.seed = seeds.of(path + conv2dImpl.id)
 
         // Apply the content block to configure the layer
         conv2dImpl.content()
@@ -2117,7 +2129,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "Conv2d", modules.size),
             kClass = kClass
         )
-        conv2dImpl.seed = seeds.next()
+        conv2dImpl.seed = seeds.of(path + conv2dImpl.id)
         conv2dImpl.content()
         modules.add(conv2dImpl.create())
         currentShape = conv2dImpl.nextShapeFor(currentShape)
@@ -2209,7 +2221,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "Conv1d", modules.size),
             kClass = kClass
         )
-        conv1dImpl.seed = seeds.next()
+        conv1dImpl.seed = seeds.of(path + conv1dImpl.id)
         conv1dImpl.content()
         modules.add(conv1dImpl.create())
         currentShape = conv1dImpl.nextShapeFor(currentShape)
@@ -2239,7 +2251,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             id = getDefaultName(id, "Conv3d", modules.size),
             kClass = kClass
         )
-        conv3dImpl.seed = seeds.next()
+        conv3dImpl.seed = seeds.of(path + conv3dImpl.id)
         conv3dImpl.content()
         modules.add(conv3dImpl.create())
         currentShape = conv3dImpl.nextShapeFor(currentShape)

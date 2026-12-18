@@ -125,6 +125,40 @@ class DefaultWeightsTest {
         a.forEach { (name, v) -> assertContentEquals(v, b.getValue(name), name) }
     }
 
+    @Test
+    fun a_named_layer_keeps_its_weights_when_layers_are_added_around_it() {
+        val small = sequential<FP32, Float>(ctx, seed = 42) {
+            input(3)
+            stage("encoder") { dense(4, id = "first") }
+            dense(2, id = "head")
+        }
+        val large = sequential<FP32, Float>(ctx, seed = 42) {
+            input(3)
+            dense(3)
+            stage("encoder") { dense(4, id = "first"); dense(4) }
+            dense(2, id = "head")
+        }
+        val a = values(small)
+        val b = values(large)
+        assertContentEquals(a.getValue("model.encoder.first.weight"), b.getValue("model.encoder.first.weight"))
+        assertContentEquals(a.getValue("model.head.weight"), b.getValue("model.head.weight"))
+    }
+
+    @Test
+    fun the_same_layer_name_in_another_block_gives_other_weights() {
+        val model = sequential<FP32, Float>(ctx, seed = 42) {
+            input(4)
+            dense(4, id = "first")
+            stage("a") { dense(4, id = "first") }
+            stage("b") { dense(4, id = "first") }
+        }
+        val weights = values(model).filterKeys { it.endsWith("first.weight") }.values.toList()
+        assertEquals(3, weights.size)
+        assertFalse(weights[0].contentEquals(weights[1]))
+        assertFalse(weights[0].contentEquals(weights[2]))
+        assertFalse(weights[1].contentEquals(weights[2]))
+    }
+
     /** Fixed values: every platform must compute the same weights from the same seed. */
     @Test
     fun a_seed_gives_the_same_bits_on_every_platform() {
@@ -230,9 +264,9 @@ class DefaultWeightsTest {
     }
 
     private companion object {
-        // 0.12211905, 0.64083725, -0.96768326, -0.3644507, -0.9658417, -0.8609073
+        // 0.43076405, -1.0828844, -0.24415295, -0.15249258, -0.03413237, 1.0599599
         val EXPECTED_SEED_42 = intArrayOf(
-            0x3dfa198d.toInt(), 0x3f240de9.toInt(), 0xbf77ba17.toInt(), 0xbeba9948.toInt(), 0xbf774167.toInt(), 0xbf5c646c.toInt(),
+            0x3edc8d1b.toInt(), 0xbf8a9bf5.toInt(), 0xbe7a033b.toInt(), 0xbe1c2704.toInt(), 0xbd0bce62.toInt(), 0x3f87acc4.toInt(),
         )
     }
 }

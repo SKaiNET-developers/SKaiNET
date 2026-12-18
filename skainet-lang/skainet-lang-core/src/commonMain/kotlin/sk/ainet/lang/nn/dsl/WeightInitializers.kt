@@ -24,9 +24,11 @@ import kotlin.reflect.KClass
 // nothing for them.
 //
 // A model takes its seed from sequential(ctx, seed) or, without one, from the random source of its
-// context (ExecutionContext.random, seeded by withSeed). Every layer draws one seed from the
-// ParameterSeeds of its model, in the order the layers are written. The values of a layer therefore depend on the model seed and on the position of the
-// layer, never on which layer is read first.
+// context (ExecutionContext.random, seeded by withSeed). Every layer derives its own seed from the
+// model seed and its path in the model, such as "encoder/linear-0". The values of a layer therefore
+// depend on the model seed and on where the layer sits, never on which layer is built or read first.
+// A layer keeps its values when other layers are added or removed, as long as its path stays the
+// same: a default name carries the position of the layer in its block, a name you give does not.
 
 /**
  * The seeds of one model. [seed] gives the seed of the model and is asked once, when the first layer
@@ -34,10 +36,18 @@ import kotlin.reflect.KClass
  */
 internal class ParameterSeeds(seed: () -> Long) {
     private val root: Long by lazy(LazyThreadSafetyMode.NONE, seed)
-    private var count: Long = 0
 
-    /** The seed of the next layer. */
-    fun next(): Long = mixSeed(root, count++)
+    /** The seed of the layer at [path], the names from the model down to the layer joined by "/". */
+    fun of(path: String): Long = mixSeed(root, hashPath(path))
+}
+
+/** FNV-1a over the UTF-16 units of [path]; the same on every platform, unlike `String.hashCode`. */
+internal fun hashPath(path: String): Long {
+    var h = -0x340d631b7bdddcdbL
+    for (c in path) {
+        h = (h xor c.code.toLong()) * 0x100000001b3L
+    }
+    return h
 }
 
 /** SplitMix64 over [seed] and [index]: nearby inputs give unrelated seeds. */
