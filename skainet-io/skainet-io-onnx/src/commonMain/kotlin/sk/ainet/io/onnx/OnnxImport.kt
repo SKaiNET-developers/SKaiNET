@@ -1049,10 +1049,27 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxGatherConstOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxAxesOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReflectPadOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
-        is Conv2dOperation<*, *> -> inputs.firstOrNull()?.shape
+        is Conv2dOperation<*, *> -> conv2dShape(op, inputs)
         is ReshapeOperation<*, *> -> (op.parameters["newShape"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
         is TransposeOperation<*, *> -> inputs.firstOrNull()?.shape?.reversed()
         else -> null
+    }
+}
+
+/**
+ * The output of a 2D convolution: `[N, C_out, H', W']` with the channels of the weight and
+ * `(in + 2 * pad - dilation * (kernel - 1) - 1) / stride + 1` per spatial axis. `null` when
+ * the shape of the input or of the weight is not known.
+ */
+private fun conv2dShape(op: Operation, inputs: List<TensorSpec>): List<Int>? {
+    val x = inputs.getOrNull(0)?.shape?.takeIf { it.size == 4 } ?: return null
+    val w = inputs.getOrNull(1)?.shape?.takeIf { it.size == 4 } ?: return null
+    fun ints(key: String): List<Int>? = (op.parameters[key] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+    val strides = ints("strides") ?: listOf(1, 1)
+    val pads = ints("pads") ?: listOf(0, 0, 0, 0)
+    val dilations = ints("dilations") ?: listOf(1, 1)
+    return listOf(x[0], w[0]) + (0..1).map { axis ->
+        (x[2 + axis] + 2 * pads[axis] - dilations[axis] * (w[2 + axis] - 1) - 1) / strides[axis] + 1
     }
 }
 

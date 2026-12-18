@@ -14,6 +14,9 @@
   over several axes and with `keepdims`; `Softmax` reads its `axis`. `MaxPool`, `Resize` and `Upsample` were mapped
   but could not run; they run now, `MaxPool` with strides and padding, `Resize` and `Upsample` for nearest neighbour
   with whole-number scales.
+- **ONNX operators checked against ONNX Runtime** (`skainet-io-onnx`, #1698): `OnnxOperatorsGroundTruthTest` imports
+  the 98 one-node models of ground truth suite TS-023, for opsets 13 to 20, and compares each result with the one
+  ONNX Runtime computed for the same file. 36 of the 57 supported operators have such cases.
 - **The list of supported ONNX operators** (`skainet-io-onnx`): `OnnxOperators.supported` names the 57 operators the
   importer reads and the forms of each that run. The reference page "ONNX operators" is that list, kept in step by a
   test; the explanation page "How SKaiNET imports ONNX" describes the importer and the choice of versions.
@@ -116,6 +119,10 @@
 
 ### Fixed
 
+- **The shape an imported 2D `Conv` declares** (`skainet-io-onnx`): for a model without value information the importer
+  declared the shape of the input as the shape of the output. It now computes the output shape from the weight,
+  the strides, the padding and the dilations. The values were right; a later node that read the declared shape
+  was given a wrong one. Found by the ONNX Runtime cases.
 - **Training from Java works** (`skainet-compile-dag`, `skainet-lang-core`, #1692): `Training.context(SKaiNET.context())`
   creates the context a `TrainingLoop` trains in. The context from `SKaiNET.context()` records nothing, so every
   training call with it failed, and Java had no call for one that does. `TrainingLoop.step` and `train` also failed
