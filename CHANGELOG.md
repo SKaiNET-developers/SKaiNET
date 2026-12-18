@@ -31,6 +31,11 @@
   versions. `writeTo(sink)` and `readCheckpoint(source, ctx)` work without a file system, in a browser for example.
   `saveWeights` and `loadWeights` store a model without its optimizer. Every later version will read these files.
   Quantized tensors can't be saved this way.
+- **Training checkpoints from Java** (`skainet-io-safetensors`, `skainet-lang-core`, SKEEP-011, #1674):
+  `Checkpoints.save(path, loop, epoch)` and `Checkpoints.restore(path, loop)` save and continue the run of a
+  `TrainingLoop`, and `Checkpoints.saveWeights` and `Checkpoints.loadWeights` store a model without its optimizer.
+  `TrainingLoop` gets `checkpoint(epoch)`, `restore(checkpoint)`, `context()` and a `fit` overload with `firstEpoch`
+  and a callback that is called after every epoch.
 - **`Module.checkpoint()` and `Module.restore(checkpoint)`** (`skainet-lang-core`, SKEEP-011, #1674): the weights and
   buffers of a model without a `TrainingRunner`.
 - **Optimizer state can be saved and restored** (`skainet-lang-core`, SKEEP-011, #1674): `StatefulOptimizer` extends

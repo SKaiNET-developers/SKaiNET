@@ -18,6 +18,8 @@ dependencies {
     // has a reference invocation pattern for each.
     testImplementation(project(":skainet-compile:skainet-compile-hlo"))
     testImplementation(project(":skainet-io:skainet-io-core"))
+    // The Java entry to training checkpoints (SKEEP-011), tested in CheckpointsTest.
+    testImplementation(project(":skainet-io:skainet-io-safetensors"))
 }
 
 tasks.test {
