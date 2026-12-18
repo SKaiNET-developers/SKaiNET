@@ -18,6 +18,8 @@ dependencies {
     // has a reference invocation pattern for each.
     testImplementation(project(":skainet-compile:skainet-compile-hlo"))
     testImplementation(project(":skainet-io:skainet-io-core"))
+    // Training.context, the context a Java program trains in (#1692), tested in TrainingLoopTest.
+    testImplementation(project(":skainet-compile:skainet-compile-dag"))
     // The Java entry to training checkpoints (SKEEP-011), tested in CheckpointsTest.
     testImplementation(project(":skainet-io:skainet-io-safetensors"))
 }
