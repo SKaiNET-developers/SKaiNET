@@ -236,6 +236,48 @@ System.out.println(last.getEpoch() + " epochs, ended by: " + last.getStoppedBy()
 `getStoppedBy()` is `null` when the epoch limit ended the run. In Kotlin the same run is a
 sequence with operators; see xref:how-to/train-and-stop.adoc[Train a model and decide when to stop].
 
+==== Save and resume a run
+
+A checkpoint is one file with the weights, the buffers of the layers, the optimizer state and the number of
+the last finished epoch. `Checkpoints` is in `skainet-io-safetensors-jvm`. The long form of `fit()` counts
+the epochs from a given number and calls you back after every epoch, which is the place to save:
+
+[source,java]
+----
+import sk.ainet.java.Checkpoints;
+
+loop.fit(
+    () -> trainBatches.iterator(),
+    () -> validationBatches.iterator(),
+    50,   // epoch limit of this call
+    0,    // patience
+    1,    // number of the first epoch
+    report -> Checkpoints.save("run.safetensors", loop, report.getEpoch())
+);
+----
+
+To continue in a new process, build the same model and loop again, then restore:
+
+[source,java]
+----
+int done = Checkpoints.restore("run.safetensors", loop).getEpoch();
+
+loop.fit(
+    () -> trainBatches.iterator(),
+    () -> validationBatches.iterator(),
+    50 - done,
+    0,
+    done + 1,
+    report -> Checkpoints.save("run.safetensors", loop, report.getEpoch())
+);
+----
+
+The run continues with the same arithmetic as if it had not stopped. A file that does not fit the model or
+the optimizer is refused with an `IllegalArgumentException` that lists every problem.
+`Checkpoints.saveWeights(path, model)` and `Checkpoints.loadWeights(path, model, ctx)` store a finished
+model without its optimizer. xref:how-to/save-and-resume-training.adoc[Save and resume a training run]
+explains what is in the file and what is not saved.
+
 ==== Async Training with `.trainAsync()`
 
 `trainAsync()` runs the training loop on a virtual thread and returns a `CompletableFuture++<++TrainingResult++>++`:
@@ -479,7 +521,7 @@ future.thenAccept(result -> {
 [cols=",",options="header",]
 |===
 |Package |Key Classes
-|`sk.ainet.java` |`SKaiNET`, `SequentialModelBuilder`, `TrainingLoop`, `TrainingResult`, `Losses`, `Optimizers`, `TensorJavaOps`
+|`sk.ainet.java` |`SKaiNET`, `SequentialModelBuilder`, `TrainingLoop`, `TrainingResult`, `Losses`, `Optimizers`, `TensorJavaOps`, `Checkpoints`
 |`sk.ainet.data.mnist` |`MNISTBlocking`, `MNISTDataset`, `MNISTImage`, `MNISTLoaderConfig`
 |`sk.ainet.lang.types` |`DType`
 |`sk.ainet.lang.nn.loss` |`Loss` (interface returned by `Losses` factory)

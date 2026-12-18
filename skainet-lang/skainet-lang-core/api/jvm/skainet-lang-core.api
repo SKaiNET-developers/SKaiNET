@@ -810,9 +810,13 @@ public final class sk/ainet/java/TrainingLoop {
 	public static final field Companion Lsk/ainet/java/TrainingLoop$Companion;
 	public synthetic fun <init> (Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/nn/loss/Loss;Lsk/ainet/lang/nn/optim/Optimizer;Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public static final fun builder ()Lsk/ainet/java/TrainingLoop$Builder;
+	public final fun checkpoint (I)Lsk/ainet/lang/nn/training/TrainingCheckpoint;
+	public final fun context ()Lsk/ainet/context/ExecutionContext;
 	public final fun fit (Ljava/util/function/Supplier;I)Ljava/util/List;
 	public final fun fit (Ljava/util/function/Supplier;Ljava/util/function/Supplier;II)Ljava/util/List;
+	public final fun fit (Ljava/util/function/Supplier;Ljava/util/function/Supplier;IIILjava/util/function/Consumer;)Ljava/util/List;
 	public final fun model ()Lsk/ainet/lang/nn/Module;
+	public final fun restore (Lsk/ainet/lang/nn/training/TrainingCheckpoint;)Lsk/ainet/lang/nn/training/RestoreReport;
 	public final fun step (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)F
 	public final fun train (Ljava/util/function/Supplier;I)Lsk/ainet/java/TrainingResult;
 	public final fun trainAsync (Ljava/util/function/Supplier;I)Ljava/util/concurrent/CompletableFuture;

@@ -7,8 +7,13 @@ import sk.ainet.lang.nn.optim.Optimizer
 import sk.ainet.lang.nn.dsl.TrainingRunner
 import sk.ainet.lang.nn.trainStep
 import sk.ainet.lang.nn.training.Batch
+import sk.ainet.lang.nn.training.CheckpointContent
 import sk.ainet.lang.nn.training.EpochReport
+import sk.ainet.lang.nn.training.RestoreReport
+import sk.ainet.lang.nn.training.TrainingCheckpoint
+import sk.ainet.lang.nn.training.checkpoint
 import sk.ainet.lang.nn.training.epochs
+import sk.ainet.lang.nn.training.restore
 import sk.ainet.lang.nn.training.untilNoImprovement
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
@@ -57,6 +62,8 @@ public class TrainingLoop private constructor(
             optimizer.addParameter(param)
         }
     }
+
+    private val runner = TrainingRunner(model, loss, optimizer)
 
     /**
      * Perform a single training step.
@@ -125,20 +132,51 @@ public class TrainingLoop private constructor(
      * @param patience the epochs without improvement that end the run; 0 for no early stopping.
      * @return the history; the last report's `stoppedBy` says why an early stop ended the run.
      */
-    @Suppress("UNCHECKED_CAST")
     public fun fit(
         epochDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>,
         validationDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>?,
         epochs: Int,
         patience: Int
+    ): List<EpochReport> = fit(epochDataProvider, validationDataProvider, epochs, patience, 1, null)
+
+    /**
+     * Train as the other `fit` does, with the epochs counted from [firstEpoch] and [onEpoch] called after
+     * every epoch, before the next one starts. This is the place to save a checkpoint:
+     *
+     * ```java
+     * loop.fit(train, validation, 50, 0, 1, report -> Checkpoints.save("run.safetensors", loop, report.getEpoch()));
+     * ```
+     *
+     * and to continue a run in a new process:
+     *
+     * ```java
+     * int done = Checkpoints.restore("run.safetensors", loop).getEpoch();
+     * loop.fit(train, validation, 50 - done, 0, done + 1, onEpoch);
+     * ```
+     *
+     * @param epochs the limit for this call; the last epoch is at most `firstEpoch + epochs - 1`.
+     * @param firstEpoch the number of the first epoch; 1 for a new run.
+     * @param onEpoch called with the report of every epoch; `null` for nothing. An exception it throws
+     *        ends the run and leaves `fit`.
+     */
+    @Suppress("UNCHECKED_CAST")
+    public fun fit(
+        epochDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>,
+        validationDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>?,
+        epochs: Int,
+        patience: Int,
+        firstEpoch: Int,
+        onEpoch: java.util.function.Consumer<EpochReport>?
     ): List<EpochReport> {
         require(epochs >= 1) { "epochs must be at least 1, found $epochs" }
         require(patience >= 0) { "patience must not be negative, found $patience" }
+        require(firstEpoch >= 1) { "firstEpoch must be at least 1, found $firstEpoch" }
         fun batches(provider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>) =
             Iterable { provider.get() as Iterator<Batch<DType, Any?>> }
 
-        var reports = TrainingRunner(model, loss, optimizer)
-            .epochs(ctx, batches(epochDataProvider), validationDataProvider?.let { batches(it) })
+        var reports = runner
+            .epochs(ctx, batches(epochDataProvider), validationDataProvider?.let { batches(it) }, firstEpoch = firstEpoch)
+        if (onEpoch != null) reports = reports.onEach { onEpoch.accept(it) }
         if (patience > 0) {
             reports = reports.untilNoImprovement(patience) { it.validation?.loss ?: it.loss }
         }
@@ -162,8 +200,30 @@ public class TrainingLoop private constructor(
         )
     }
 
+    /**
+     * A copy of the weights, the buffers of the layers and the optimizer state after [epoch], which later
+     * training does not change (SKEEP-011). It is as large as all of them together: with Adam about three
+     * times the weights.
+     *
+     * @param epoch the last finished epoch.
+     * @throws IllegalArgumentException if the optimizer's state can't be read, or two tensors of the model
+     *         have the same id.
+     */
+    public fun checkpoint(epoch: Int): TrainingCheckpoint = runner.checkpoint(epoch, CheckpointContent.TRAINING)
+
+    /**
+     * Puts the model and the optimizer back to [checkpoint]. Continue with `firstEpoch = report.getEpoch() + 1`.
+     *
+     * @throws IllegalArgumentException if [checkpoint] does not fit. The message lists every problem, and
+     *         the model and the optimizer are as before.
+     */
+    public fun restore(checkpoint: TrainingCheckpoint): RestoreReport = runner.restore(checkpoint)
+
     /** Returns the model being trained. */
     public fun model(): Module<DType, Any?> = model
+
+    /** Returns the execution context the loop trains in. */
+    public fun context(): ExecutionContext = ctx
 
     public companion object {
         @JvmStatic

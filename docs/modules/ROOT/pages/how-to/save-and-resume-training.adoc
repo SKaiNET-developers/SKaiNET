@@ -136,4 +136,5 @@ message that says so.
 * *A power failure.* The file is not forced to the disk before it replaces the old one. That is safe
   when the program stops, and not in every case when the power fails.
 * *One writer.* Two programs must not save to the same path at once.
-* *From Java* there is no entry point yet.
+* *From Java*, `Checkpoints.save` and `Checkpoints.restore` do the same with a `TrainingLoop`
+  (xref:how-to/java-model-training.adoc[Train a model from Java]).
