@@ -1,5 +1,5 @@
 = Choose a pooling layer
-:description: The pooling layers of SKaiNET: max and average pooling over two dimensions and over one, and global average and global max pooling, with what each does to the shape and when to pick it.
+:description: The pooling layers of SKaiNET: max and average pooling over one, two and three dimensions, and global average and global max pooling, with what each does to the shape and when to pick it.
 
 A pooling layer reduces a feature map by replacing every window with one value: its maximum or
 its mean. It has no weights.
@@ -34,10 +34,30 @@ The snippets on this page are compiled and executed in CI from `skainet-docs-sam
 | `globalMaxPool2d()`
 | `[N, C, H, W]` to `[N, C]`
 | As above, when the presence of a feature anywhere in the image matters more than how much of it there is.
+
+| `maxPool3d(kernelSize, stride, padding)`
+| `[N, C, D, H, W]` to `[N, C, D', H', W']`
+| Downsampling of volumes and video, after `conv3d`.
+
+| `avgPool3d(kernelSize, stride, padding, countIncludePad)`
+| `[N, C, D, H, W]` to `[N, C, D', H', W']`
+| The same, keeping the average level of a window.
+
+| `globalAvgPool3d()`, `globalMaxPool3d()`
+| `[N, C, D, H, W]` to `[N, C]`
+| Before the classifier of a network over volumes, instead of `flatten`.
 |===
 
-`H' = (H + 2 · padding − kernelSize) / stride + 1`, rounded down, and the same for `W'` and `L'`.
-The stride defaults to the kernel size.
+`H' = (H + 2 · padding − kernelSize) / stride + 1`, rounded down, and the same for `W'`, `L'` and
+`D'`. The stride defaults to the kernel size. The 3D layers take a `Triple` of (depth, height,
+width) for each setting.
+
+== Pooling over volumes
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/PoolingSample.kt[tag=volume]
+----
 
 == Global pooling instead of flatten
 
@@ -56,8 +76,9 @@ as classifier.
 == Outside the DSL
 
 Each layer is a module (`GlobalAvgPool2d`, `GlobalMaxPool2d`, `MaxPool1d`, `AvgPool1d`,
-`MaxPool2d`, `AvgPool2d` in `sk.ainet.lang.nn`). Global and 1D pooling are also functions on a
-tensor, in `sk.ainet.lang.tensor`:
+`MaxPool2d`, `AvgPool2d`, `MaxPool3d`, `AvgPool3d`, `GlobalAvgPool3d`, `GlobalMaxPool3d` in
+`sk.ainet.lang.nn`). Global, 1D and 3D pooling are also functions on a tensor, in
+`sk.ainet.lang.tensor`:
 
 [source,kotlin]
 ----
@@ -67,7 +88,9 @@ include::example$kotlin/sk/ainet/docs/samples/PoolingSample.kt[tag=functions]
 == How they are built and checked
 
 Global pooling is 2D pooling with a window of the whole map, and 1D pooling is 2D pooling on the
-view `[N, C, 1, L]`. They need no kernel of their own: every backend, the gradient tape and the
+view `[N, C, 1, L]`. 3D pooling is 2D pooling over height and width followed by 2D pooling over
+depth: the maximum of maxima is the maximum, and the mean of means over windows of equal size is
+the mean. They need no kernel of their own: every backend, the gradient tape and the
 graph export handle them as the operations they are made of.
 
 Their values and gradients are held to PyTorch by suite `TS-015` of skainet-ground-truth
@@ -75,4 +98,5 @@ Their values and gradients are held to PyTorch by suite `TS-015` of skainet-grou
 
 * Max pooling never picks a padded position. Average pooling pads with zero, and
   `countIncludePad = false` leaves the padding out of the divisor.
-* 3D pooling is not available.
+* 3D pooling has no suite in skainet-ground-truth yet. Its tests compare the values with a direct
+  computation over every window, and the gradients with finite differences.

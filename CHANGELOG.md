@@ -4,6 +4,19 @@
 
 ### Added
 
+- **3D pooling** (`skainet-lang-core`): `MaxPool3d`, `AvgPool3d`, `GlobalAvgPool3d` and `GlobalMaxPool3d`, the tensor
+  functions `maxPool3d`, `avgPool3d`, `globalAvgPool3d` and `globalMaxPool3d`, and the same four entries in the network
+  DSL, for `[N, C, D, H, W]`. They are composed from `maxPool2d` and `avgPool2d`, over height and width and then over
+  depth: no new kernel, `TensorOps` is unchanged. See the how-to page "Choose a pooling layer".
+- **3D transposed convolution** (`skainet-lang-core`): the module `TransposedConv3d` and the tensor function
+  `convTranspose3d`, with stride, padding, output padding, dilation and groups, and the weight layout of PyTorch
+  `ConvTranspose3d`. It is composed from `conv3d` over the input with zeros between its values, so it runs on every
+  backend and trains without a gradient rule of its own; it computes more than a dedicated kernel would.
+- **`RepeatVector`** (`skainet-lang-core`): `[N, F]` becomes `[N, n, F]`, as a module and as `repeatVector(n)` in the
+  network DSL.
+- **FTRL optimizer** (`skainet-lang-core`): `FtrlOptimizer`, the factory `ftrl()` and `Optimizers.ftrl()` for Java.
+  FTRL-Proximal with `l1`, `l2`, `beta` and `learningRatePower`, after `tf.keras.optimizers.Ftrl` without the shrinkage
+  variant. Its L1 term sets weights to exactly zero. A checkpoint stores its state as `n` and `z` per parameter.
 - **Seeds for initial weights** (`skainet-lang-core`): `sequential(ctx, seed = 42) { ... }` gives the same weights on
   every run and every platform. `DirectCpuExecutionContext.create(seed = 42)` and the new
   `cpu.forkGraphExecutionContext(phase = Phase.TRAIN) { seed = 42 }` (`skainet-compile-dag`) put the seed on the execution context, whose new `random`
