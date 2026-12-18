@@ -20,6 +20,7 @@ import sk.ainet.lang.nn.optim.adamax
 import sk.ainet.lang.nn.optim.adamw
 import sk.ainet.lang.nn.optim.clipGradNorm
 import sk.ainet.lang.nn.optim.clipGradValue
+import sk.ainet.lang.nn.optim.ftrl
 import sk.ainet.lang.nn.optim.laprop
 import sk.ainet.lang.nn.optim.rmsprop
 import sk.ainet.lang.nn.optim.sgd
@@ -110,6 +111,7 @@ class OptimizerStateTest {
         "adadelta" to { adadelta() },
         "adamax" to { adamax(0.05) },
         "laprop" to { laprop(0.01) },
+        "ftrl" to { ftrl(0.05, l1 = 0.001, l2 = 0.01) },
         "adam with a clipped norm" to { adam(0.05).clipGradNorm(0.5) },
         "sgd with momentum and clipped values" to { sgd(0.01, momentum = 0.9).clipGradValue(0.5) },
     )

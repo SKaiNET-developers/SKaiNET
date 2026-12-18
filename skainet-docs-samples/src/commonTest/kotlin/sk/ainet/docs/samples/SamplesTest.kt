@@ -78,6 +78,10 @@ class SamplesTest {
             )
             assertEquals(listOf(2, 10), model.forward(images, ctx).shape.dimensions.toList())
         }
+        val volumes = ctx.fromFloatArray<sk.ainet.lang.types.FP32, Float>(
+            sk.ainet.lang.tensor.Shape(2, 1, 16, 32, 32), sk.ainet.lang.types.FP32::class, FloatArray(2 * 16 * 32 * 32) { 0.01f * (it % 7) }
+        )
+        assertEquals(listOf(2, 2), PoolingSample.volumeClassifier(ctx).forward(volumes, ctx).shape.dimensions.toList())
         val (perChannel, halved) = PoolingSample.functions(ctx)
         assertEquals(listOf(2, 4), perChannel.dimensions.toList())
         assertEquals(listOf(2, 4, 4), halved.dimensions.toList())

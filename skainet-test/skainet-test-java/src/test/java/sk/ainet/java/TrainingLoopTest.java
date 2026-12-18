@@ -68,6 +68,20 @@ class TrainingLoopTest {
     }
 
     @Test
+    void theFtrlOptimizerLowersTheLoss() {
+        Module<?, ?> model = new SequentialModelBuilder(ctx).input(2).dense(4).relu().dense(1).build();
+        TrainingLoop loop = TrainingLoop.builder()
+                .model(model).loss(Losses.mse()).optimizer(Optimizers.ftrl(0.1)).context(ctx).build();
+        float first = loop.step(x, y);
+        float last = first;
+        for (int i = 0; i < 30; i++) last = loop.step(x, y);
+        assertTrue(last < first, "from " + first + " to " + last);
+        // Every setting has a default, and all six can be given.
+        assertNotNull(Optimizers.ftrl());
+        assertNotNull(Optimizers.ftrl(0.05, -0.5, 0.1, 0.001, 0.01, 0.0));
+    }
+
+    @Test
     void trainRunsTheEpochs() {
         TrainingResult result = newLoop().train(data, 5);
         assertEquals(5, result.getEpochs());

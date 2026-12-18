@@ -163,4 +163,26 @@ public object Optimizers {
         epsilon: Double = 1e-8,
         weightDecay: Double = 0.0
     ): Optimizer = AdamaxOptimizer(lr, beta1, beta2, epsilon, weightDecay)
+
+    /**
+     * Creates an FTRL-Proximal optimizer. Its L1 term sets weights to exactly zero.
+     *
+     * @param lr Learning rate (default: 0.001)
+     * @param learningRatePower How the learning rate of a weight falls with its accumulated squared
+     * gradients; at most 0 (default: -0.5)
+     * @param initialAccumulatorValue Starting value of the accumulated squared gradients (default: 0.1)
+     * @param l1 L1 penalty (default: 0.0)
+     * @param l2 L2 penalty (default: 0.0)
+     * @param beta Added to the denominator (default: 0.0)
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun ftrl(
+        lr: Double = 0.001,
+        learningRatePower: Double = -0.5,
+        initialAccumulatorValue: Double = 0.1,
+        l1: Double = 0.0,
+        l2: Double = 0.0,
+        beta: Double = 0.0
+    ): Optimizer = FtrlOptimizer(lr, learningRatePower, initialAccumulatorValue, l1, l2, beta)
 }

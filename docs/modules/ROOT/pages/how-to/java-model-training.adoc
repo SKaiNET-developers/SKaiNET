@@ -166,6 +166,9 @@ Optimizer rmsprop = Optimizers.rmsprop(0.01);
 Optimizer adagrad = Optimizers.adagrad(0.01);
 Optimizer adadelta = Optimizers.adadelta();
 Optimizer adamax = Optimizers.adamax(0.002);
+
+// FTRL (default lr=0.001); its L1 term sets weights to exactly zero
+Optimizer ftrl = Optimizers.ftrl(0.05);
 ----
 
 xref:how-to/choose-an-optimizer.adoc[Choose an optimizer] says what each one does and when to

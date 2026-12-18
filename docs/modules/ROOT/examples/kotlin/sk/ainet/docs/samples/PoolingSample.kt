@@ -30,6 +30,21 @@ object PoolingSample {
         return model
     }
 
+    /** A small classifier over volumes, such as a scan or a few frames of video. */
+    fun volumeClassifier(ctx: ExecutionContext): Module<FP32, Float> {
+        // tag::volume[]
+        val model = sequential<FP32, Float>(ctx) {
+            input(intArrayOf(1, 16, 32, 32))                  // one channel, depth 16, 32 x 32
+            conv3d(outChannels = 8, kernelSize = Triple(3, 3, 3))
+            activation { it.relu() }
+            maxPool3d(kernelSize = Triple(2, 2, 2))           // [N, 8, 14, 30, 30] -> [N, 8, 7, 15, 15]
+            globalAvgPool3d()                                 // -> [N, 8]
+            dense(2)                                          // 8 inputs, inferred
+        }
+        // end::volume[]
+        return model
+    }
+
     /** The functions on a tensor: the shapes of a pooled feature map and a pooled signal. */
     fun functions(ctx: ExecutionContext): Pair<Shape, Shape> {
         val featureMap: Tensor<FP32, Float> = ctx.fromFloatArray(Shape(2, 4, 3, 3), FP32::class, FloatArray(72) { it.toFloat() })

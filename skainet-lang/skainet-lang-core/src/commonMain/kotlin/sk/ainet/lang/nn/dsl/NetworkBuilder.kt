@@ -6,6 +6,11 @@ import sk.ainet.lang.nn.AvgPool2d
 import sk.ainet.lang.nn.GlobalAvgPool2d
 import sk.ainet.lang.nn.GlobalMaxPool2d
 import sk.ainet.lang.nn.MaxPool1d
+import sk.ainet.lang.nn.MaxPool3d
+import sk.ainet.lang.nn.AvgPool3d
+import sk.ainet.lang.nn.GlobalAvgPool3d
+import sk.ainet.lang.nn.GlobalMaxPool3d
+import sk.ainet.lang.nn.layers.RepeatVector
 import sk.ainet.lang.nn.Conv1d
 import sk.ainet.lang.nn.Cropping2d
 import sk.ainet.lang.nn.ZeroPadding2d
@@ -505,6 +510,64 @@ public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
         countIncludePad: Boolean = true,
         id: String = ""
     )
+
+    /**
+     * Max pooling over depth, height and width of `[N, C, D, H, W]`.
+     *
+     * @param kernelSize Size of the pooling window as (depth, height, width)
+     * @param stride Stride of the pooling operation (default: same as kernelSize)
+     * @param padding Padding added to both sides (default: none)
+     * @param id Optional identifier for the layer
+     */
+    public fun maxPool3d(
+        kernelSize: Triple<Int, Int, Int>,
+        stride: Triple<Int, Int, Int> = kernelSize,
+        padding: Triple<Int, Int, Int> = Triple(0, 0, 0),
+        id: String = ""
+    )
+
+    /**
+     * Average pooling over depth, height and width of `[N, C, D, H, W]`.
+     *
+     * @param kernelSize Size of the pooling window as (depth, height, width)
+     * @param stride Stride of the pooling operation (default: same as kernelSize)
+     * @param padding Zero padding added to both sides (default: none)
+     * @param countIncludePad Whether padding counts in the divisor (default: true)
+     * @param id Optional identifier for the layer
+     */
+    public fun avgPool3d(
+        kernelSize: Triple<Int, Int, Int>,
+        stride: Triple<Int, Int, Int> = kernelSize,
+        padding: Triple<Int, Int, Int> = Triple(0, 0, 0),
+        countIncludePad: Boolean = true,
+        id: String = ""
+    )
+
+    /**
+     * Global average pooling: the mean of every channel over depth, height and width. The result
+     * is `[N, C]`, so a dense layer can follow without `flatten`.
+     *
+     * @param keepDims `true` keeps the result as `[N, C, 1, 1, 1]`
+     * @param id Optional identifier for the layer
+     */
+    public fun globalAvgPool3d(keepDims: Boolean = false, id: String = "")
+
+    /**
+     * Global max pooling: the maximum of every channel over depth, height and width. The result
+     * is `[N, C]`, so a dense layer can follow without `flatten`.
+     *
+     * @param keepDims `true` keeps the result as `[N, C, 1, 1, 1]`
+     * @param id Optional identifier for the layer
+     */
+    public fun globalMaxPool3d(keepDims: Boolean = false, id: String = "")
+
+    /**
+     * Repeats a vector [n] times: `[N, F]` becomes `[N, n, F]`.
+     *
+     * @param n Number of repetitions
+     * @param id Optional identifier for the layer
+     */
+    public fun repeatVector(n: Int, id: String = "")
 
     /**
      * Adds a border of zeros to the two spatial dimensions of `[N, C, H, W]`.
@@ -1289,6 +1352,37 @@ internal fun globalPool2dNextShape(currentShape: IntArray?, keepDims: Boolean): 
 }
 
 /**
+ * Per-sample shape after 3D pooling. Returns `null` when the input shape is unknown or not
+ * rank-4 `(C, D, H, W)`.
+ */
+internal fun pool3dNextShape(
+    currentShape: IntArray?,
+    kernelSize: Triple<Int, Int, Int>,
+    stride: Triple<Int, Int, Int>,
+    padding: Triple<Int, Int, Int>,
+): IntArray? {
+    val shape = currentShape ?: return null
+    if (shape.size != 4) return null
+    fun axis(size: Int, kernel: Int, step: Int, pad: Int) = (size + 2 * pad - kernel) / step + 1
+    return intArrayOf(
+        shape[0],
+        axis(shape[1], kernelSize.first, stride.first, padding.first),
+        axis(shape[2], kernelSize.second, stride.second, padding.second),
+        axis(shape[3], kernelSize.third, stride.third, padding.third),
+    )
+}
+
+/**
+ * Per-sample shape after global 3D pooling. Returns `null` when the input shape is unknown or
+ * not rank-4 `(C, D, H, W)`.
+ */
+internal fun globalPool3dNextShape(currentShape: IntArray?, keepDims: Boolean): IntArray? {
+    val shape = currentShape ?: return null
+    if (shape.size != 4) return null
+    return if (keepDims) intArrayOf(shape[0], 1, 1, 1) else intArrayOf(shape[0])
+}
+
+/**
  * Per-sample shape after 1D pooling. Returns `null` when the input shape is unknown or not
  * rank-2 `(C, L)`.
  */
@@ -1839,6 +1933,47 @@ public class StageImpl<T : DType, V>(
         currentShape = pool1dNextShape(currentShape, kernelSize, stride, padding)
     }
 
+    override fun maxPool3d(
+        kernelSize: Triple<Int, Int, Int>,
+        stride: Triple<Int, Int, Int>,
+        padding: Triple<Int, Int, Int>,
+        id: String,
+    ) {
+        modules += MaxPool3d(kernelSize, stride, padding, getDefaultName(id, "MaxPool3d", modules.size))
+        currentShape = pool3dNextShape(currentShape, kernelSize, stride, padding)
+    }
+
+    override fun avgPool3d(
+        kernelSize: Triple<Int, Int, Int>,
+        stride: Triple<Int, Int, Int>,
+        padding: Triple<Int, Int, Int>,
+        countIncludePad: Boolean,
+        id: String,
+    ) {
+        modules += AvgPool3d(kernelSize, stride, padding, countIncludePad, getDefaultName(id, "AvgPool3d", modules.size))
+        currentShape = pool3dNextShape(currentShape, kernelSize, stride, padding)
+    }
+
+    override fun globalAvgPool3d(keepDims: Boolean, id: String) {
+        modules += GlobalAvgPool3d(keepDims, getDefaultName(id, "GlobalAvgPool3d", modules.size))
+        currentShape = globalPool3dNextShape(currentShape, keepDims)
+        // A dense layer may follow without flatten: its input size is the channel count.
+        currentShape?.singleOrNull()?.let { lastDimension = it }
+    }
+
+    override fun globalMaxPool3d(keepDims: Boolean, id: String) {
+        modules += GlobalMaxPool3d(keepDims, getDefaultName(id, "GlobalMaxPool3d", modules.size))
+        currentShape = globalPool3dNextShape(currentShape, keepDims)
+        // A dense layer may follow without flatten: its input size is the channel count.
+        currentShape?.singleOrNull()?.let { lastDimension = it }
+    }
+
+    override fun repeatVector(n: Int, id: String) {
+        modules += RepeatVector(n, getDefaultName(id, "RepeatVector", modules.size))
+        // [F] becomes [n, F]; the feature size, and so lastDimension, stays.
+        currentShape = currentShape?.takeIf { it.size == 1 }?.let { intArrayOf(n, it[0]) }
+    }
+
     override fun softmax(dim: Int, id: String) {
         modules += Softmax<T, V>(dim, getDefaultName(id, "Softmax", modules.size))
         // Softmax does not change feature dimension
@@ -2322,6 +2457,47 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     override fun avgPool1d(kernelSize: Int, stride: Int, padding: Int, countIncludePad: Boolean, id: String) {
         modules += AvgPool1d(kernelSize, stride, padding, countIncludePad, getDefaultName(id, "AvgPool1d", modules.size))
         currentShape = pool1dNextShape(currentShape, kernelSize, stride, padding)
+    }
+
+    override fun maxPool3d(
+        kernelSize: Triple<Int, Int, Int>,
+        stride: Triple<Int, Int, Int>,
+        padding: Triple<Int, Int, Int>,
+        id: String,
+    ) {
+        modules += MaxPool3d(kernelSize, stride, padding, getDefaultName(id, "MaxPool3d", modules.size))
+        currentShape = pool3dNextShape(currentShape, kernelSize, stride, padding)
+    }
+
+    override fun avgPool3d(
+        kernelSize: Triple<Int, Int, Int>,
+        stride: Triple<Int, Int, Int>,
+        padding: Triple<Int, Int, Int>,
+        countIncludePad: Boolean,
+        id: String,
+    ) {
+        modules += AvgPool3d(kernelSize, stride, padding, countIncludePad, getDefaultName(id, "AvgPool3d", modules.size))
+        currentShape = pool3dNextShape(currentShape, kernelSize, stride, padding)
+    }
+
+    override fun globalAvgPool3d(keepDims: Boolean, id: String) {
+        modules += GlobalAvgPool3d(keepDims, getDefaultName(id, "GlobalAvgPool3d", modules.size))
+        currentShape = globalPool3dNextShape(currentShape, keepDims)
+        // A dense layer may follow without flatten: its input size is the channel count.
+        currentShape?.singleOrNull()?.let { lastDimension = it }
+    }
+
+    override fun globalMaxPool3d(keepDims: Boolean, id: String) {
+        modules += GlobalMaxPool3d(keepDims, getDefaultName(id, "GlobalMaxPool3d", modules.size))
+        currentShape = globalPool3dNextShape(currentShape, keepDims)
+        // A dense layer may follow without flatten: its input size is the channel count.
+        currentShape?.singleOrNull()?.let { lastDimension = it }
+    }
+
+    override fun repeatVector(n: Int, id: String) {
+        modules += RepeatVector(n, getDefaultName(id, "RepeatVector", modules.size))
+        // [F] becomes [n, F]; the feature size, and so lastDimension, stays.
+        currentShape = currentShape?.takeIf { it.size == 1 }?.let { intArrayOf(n, it[0]) }
     }
 
     override fun softmax(dim: Int, id: String) {
