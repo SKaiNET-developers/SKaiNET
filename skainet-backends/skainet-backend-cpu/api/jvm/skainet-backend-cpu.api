@@ -9,6 +9,8 @@ public final class sk/ainet/context/DirectCpuExecutionContext : sk/ainet/context
 	public fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/schedule/Schedule;)V
 	public synthetic fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/schedule/Schedule;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public static final fun create ()Lsk/ainet/context/DirectCpuExecutionContext;
+	public static final fun create (J)Lsk/ainet/context/DirectCpuExecutionContext;
+	public static final fun create (JLsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
 	public static final fun create (Lsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
@@ -46,7 +48,10 @@ public final class sk/ainet/context/DirectCpuExecutionContext : sk/ainet/context
 
 public final class sk/ainet/context/DirectCpuExecutionContext$Companion {
 	public final fun create ()Lsk/ainet/context/DirectCpuExecutionContext;
+	public final fun create (J)Lsk/ainet/context/DirectCpuExecutionContext;
+	public final fun create (JLsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
 	public final fun create (Lsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
+	public static synthetic fun create$default (Lsk/ainet/context/DirectCpuExecutionContext$Companion;JLsk/ainet/context/Phase;ILjava/lang/Object;)Lsk/ainet/context/DirectCpuExecutionContext;
 	public static synthetic fun create$default (Lsk/ainet/context/DirectCpuExecutionContext$Companion;Lsk/ainet/context/Phase;ILjava/lang/Object;)Lsk/ainet/context/DirectCpuExecutionContext;
 }
 

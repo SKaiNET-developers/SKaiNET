@@ -5,8 +5,10 @@
 ### Added
 
 - **Seeds for initial weights** (`skainet-lang-core`): `sequential(ctx, seed = 42) { ... }` gives the same weights on
-  every run and every platform. `ctx.withSeed(42)` puts the seed on the execution context, whose new `random` property
-  is then the source for every model built on it; a training context with a seed is still a training context. A seed
+  every run and every platform. `DirectCpuExecutionContext.create(seed = 42)` and the new
+  `DefaultGraphExecutionContext.training(base, seed = 42)` put the seed on the execution context, whose new `random`
+  property is then the source for every model built on it; `ctx.withSeed(42)` does the same for an existing context
+  and keeps its kind. A seed
   on the model has priority. From Java, `SKaiNET.context(seed)` creates a seeded context and `Training.context` keeps
   its seed.
 - **Named weight initializers** (`skainet-lang-core`): `glorotUniform()`, `glorotNormal()`, `heUniform()`,

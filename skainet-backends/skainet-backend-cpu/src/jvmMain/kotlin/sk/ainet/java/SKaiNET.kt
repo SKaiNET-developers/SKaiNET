@@ -46,7 +46,7 @@ public object SKaiNET {
      */
     @JvmStatic
     public fun context(seed: Long): ExecutionContext {
-        return sk.ainet.context.DirectCpuExecutionContext.create().withSeed(seed)
+        return sk.ainet.context.DirectCpuExecutionContext.create(seed = seed)
     }
 
     /**

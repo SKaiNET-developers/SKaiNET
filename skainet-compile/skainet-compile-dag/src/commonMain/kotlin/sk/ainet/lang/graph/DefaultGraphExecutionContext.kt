@@ -206,6 +206,24 @@ public class DefaultGraphExecutionContext(
     }
 
     public companion object {
+        /**
+         * A context for training that computes with the operations of [base]: it is in the training
+         * phase and records gradients. Use [base] itself to run the trained model.
+         *
+         * @param seed The seed of the context's random numbers, such as for the initial weights of the
+         * models built on it. Without one, the context shares the random numbers of [base], so a
+         * seeded [base] gives a seeded training context.
+         */
+        public fun training(
+            base: sk.ainet.context.ExecutionContext,
+            seed: Long? = null,
+        ): DefaultGraphExecutionContext = DefaultGraphExecutionContext(
+            baseOps = base.ops,
+            phase = Phase.TRAIN,
+            tensorDataFactory = base.tensorDataFactory,
+            createTapeFactory = { _ -> DefaultGradientTape() },
+        ).also { it.random = if (seed != null) kotlin.random.Random(seed) else base.random }
+
         /** Eager-only: no recording. */
         public fun eager(
             baseOps: TensorOps = VoidTensorOps(),

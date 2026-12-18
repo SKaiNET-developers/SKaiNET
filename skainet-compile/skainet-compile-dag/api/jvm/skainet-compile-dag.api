@@ -238,6 +238,8 @@ public final class sk/ainet/lang/graph/DefaultGraphExecutionContext$Companion {
 	public static synthetic fun tape$default (Lsk/ainet/lang/graph/DefaultGraphExecutionContext$Companion;Lsk/ainet/lang/tensor/ops/TensorOps;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 	public final fun tapeAndGraph (Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/lang/graph/ComputeGraph;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 	public static synthetic fun tapeAndGraph$default (Lsk/ainet/lang/graph/DefaultGraphExecutionContext$Companion;Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/lang/graph/ComputeGraph;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
+	public final fun training (Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
+	public static synthetic fun training$default (Lsk/ainet/lang/graph/DefaultGraphExecutionContext$Companion;Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;ILjava/lang/Object;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 }
 
 public final class sk/ainet/lang/graph/DefaultTapeStack : sk/ainet/tape/TapeStack {

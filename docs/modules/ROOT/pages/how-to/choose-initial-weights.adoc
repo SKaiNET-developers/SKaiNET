@@ -28,21 +28,23 @@ include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=seed]
 The weights of a layer depend on the seed and on the position of the layer in the model. If you add a
 layer, the layers after it get other weights.
 
-You can also put the seed on the execution context. Then every model built on that context follows from
-it, in the order the models are built:
+You can also give the seed to the execution context when you create it. Then every model built on that
+context follows from it, in the order the models are built:
 
 [source,kotlin]
 ----
 include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=context]
 ----
 
-A training context takes a seed in the same way and stays a training context, so you build and train
-the model on it:
+A training context takes a seed in the same way, and you build and train the model on it:
 
 [source,kotlin]
 ----
 include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=training]
 ----
+
+Without a seed of its own, a training context shares the random numbers of the context it computes
+with. `withSeed(42)` gives an existing context a seed and returns a context of the same kind.
 
 From Java, `SKaiNET.context(42)` creates a seeded context, and `Training.context` keeps its seed.
 

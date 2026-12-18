@@ -43,4 +43,16 @@ class SeededGraphContextTest {
         val rescheduled = seeded.withSchedule(seeded.schedule)
         assertContentEquals(weights(context().withSeed(42)), weights(rescheduled))
     }
+
+    @Test
+    fun the_training_factory_takes_a_seed_or_shares_the_random_numbers_of_its_base() {
+        val base = context()
+        val seeded = DefaultGraphExecutionContext.training(base, seed = 42)
+        assertEquals(Phase.TRAIN, seeded.phase)
+        assertContentEquals(weights(context().withSeed(42)), weights(seeded))
+        assertContentEquals(
+            weights(DefaultGraphExecutionContext.training(base.withSeed(7))),
+            weights(DefaultGraphExecutionContext.training(base.withSeed(7))),
+        )
+    }
 }

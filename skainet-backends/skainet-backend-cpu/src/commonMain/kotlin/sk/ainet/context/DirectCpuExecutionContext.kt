@@ -47,6 +47,22 @@ public class DirectCpuExecutionContext @kotlin.jvm.JvmOverloads constructor(
         public fun create(
             phase: Phase = Phase.EVAL,
         ): DirectCpuExecutionContext = DirectCpuExecutionContext(phase = phase)
+
+        /**
+         * Creates a new DirectCpuExecutionContext whose random numbers follow from [seed]: the same
+         * program builds the same initial weights on every run.
+         *
+         * @param seed The seed of the context's random numbers.
+         * @param phase The execution phase (EVAL or TRAIN). Defaults to EVAL.
+         * @return A new DirectCpuExecutionContext instance.
+         */
+        @kotlin.jvm.JvmStatic
+        @kotlin.jvm.JvmOverloads
+        public fun create(
+            seed: Long,
+            phase: Phase = Phase.EVAL,
+        ): DirectCpuExecutionContext = DirectCpuExecutionContext(phase = phase)
+            .also { it.random = kotlin.random.Random(seed) }
     }
     private val observerRegistry = ExecutionObserverRegistry()
     private val _memoryInfo = MemoryInfo(

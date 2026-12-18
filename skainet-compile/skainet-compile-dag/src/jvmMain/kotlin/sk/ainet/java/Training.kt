@@ -3,8 +3,6 @@
 package sk.ainet.java
 
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.DefaultGraphExecutionContext
 
 /**
@@ -34,10 +32,5 @@ public object Training {
      * @param base the context that computes, for example `SKaiNET.context()`.
      */
     @JvmStatic
-    public fun context(base: ExecutionContext): ExecutionContext = DefaultGraphExecutionContext(
-        baseOps = base.ops,
-        phase = Phase.TRAIN,
-        tensorDataFactory = base.tensorDataFactory,
-        createTapeFactory = { _ -> DefaultGradientTape() },
-    ).also { it.random = base.random }
+    public fun context(base: ExecutionContext): ExecutionContext = DefaultGraphExecutionContext.training(base)
 }

@@ -1,8 +1,6 @@
 package sk.ainet.docs.samples
 
 import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.DefaultGraphExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.heNormal
@@ -55,7 +53,7 @@ object InitialWeights {
 
     fun seededContext(): List<Module<FP32, Float>> {
         // tag::context[]
-        val seeded = context.withSeed(42)
+        val seeded = DirectCpuExecutionContext.create(seed = 42)
         val first = sequential<FP32, Float>(seeded) { input(4); dense(16) }
         val second = sequential<FP32, Float>(seeded) { input(4); dense(16) }   // other weights than first
         // end::context[]
@@ -82,11 +80,7 @@ object InitialWeights {
         fun column(values: FloatArray) = context.fromFloatArray<FP32, Float>(Shape(values.size, 1), FP32::class, values)
         val examples = column(questions) to column(FloatArray(64) { sin(questions[it]) })
         // tag::training[]
-        val trainingContext = DefaultGraphExecutionContext(
-            baseOps = context.ops,
-            phase = Phase.TRAIN,
-            createTapeFactory = { _ -> DefaultGradientTape() },
-        ).withSeed(42)                                   // still a training context
+        val trainingContext = DefaultGraphExecutionContext.training(context, seed = 42)
         // end::training[]
         val model = sequential<FP32, Float>(trainingContext) {
             input(1)
