@@ -266,6 +266,7 @@ two differ.
 | `TS-016` MSLE and MAPE losses | PyTorch formulas, asserted against scikit-learn | `RegressionLossesGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `RegressionLossesTest`, every target |
 | `TS-017` zero padding and cropping | PyTorch | `PadCropGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `PadCropTest`, every target |
 | `TS-012` Silero VAD | ONNX Runtime | `SileroVadGroundTruth.kt` (`skainet-io-onnx`, jvmTest) | `SileroVadImportParityTest` |
+| `TS-023` ONNX operators | ONNX Runtime | `OnnxOperatorsGroundTruth.kt` (`skainet-io-onnx`, jvmTest) | `OnnxOperatorsGroundTruthTest`: imports the model stored with each case |
 | `TS-101` GGUF dequantization | llama.cpp | `GgufIqTables.kt` (commonMain), `GgufIqDequantReference.kt` and `GgufQuantDequantReference.kt` (commonTest) of `skainet-io-gguf` | the dequantizers themselves and their tests, every target |
 
 `TS-010` and `TS-011` are also validated by this module's harness (`conv_transpose2d` and
