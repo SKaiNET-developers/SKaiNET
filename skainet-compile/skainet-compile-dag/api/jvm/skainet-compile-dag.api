@@ -205,6 +205,7 @@ public final class sk/ainet/lang/graph/DefaultGraphExecutionContext : sk/ainet/l
 	public fun getRandom ()Lkotlin/random/Random;
 	public fun getSchedule ()Lsk/ainet/context/schedule/Schedule;
 	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public fun getSeed ()Ljava/lang/Long;
 	public final fun getSession ()Lsk/ainet/lang/trace/TraceSession;
 	public fun getTapeStack ()Lsk/ainet/tape/TapeStack;
 	public fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
@@ -212,6 +213,7 @@ public final class sk/ainet/lang/graph/DefaultGraphExecutionContext : sk/ainet/l
 	public fun isRecording ()Z
 	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun placeholder (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public fun random (Ljava/lang/String;)Lkotlin/random/Random;
 	public final fun record (Lkotlin/jvm/functions/Function1;)Lkotlin/Pair;
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun resetExecutionStats ()V
@@ -514,10 +516,12 @@ public final class sk/ainet/lang/graph/exec/GraphExecutionContext$DefaultImpls {
 	public static fun getRandom (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lkotlin/random/Random;
 	public static fun getSchedule (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/context/schedule/Schedule;
 	public static fun getScratch (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/lang/tensor/scratch/ScratchPool;
+	public static fun getSeed (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Ljava/lang/Long;
 	public static fun getTraceSink (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/lang/memory/trace/TraceSink;
 	public static fun isRecording (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Z
 	public static fun ones (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun placeholder (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+	public static fun random (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Ljava/lang/String;)Lkotlin/random/Random;
 	public static fun registerObserver (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
 	public static fun unregisterObserver (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
 	public static fun withSchedule (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;

@@ -75,4 +75,15 @@ class SeededGraphContextTest {
         assertEquals(base.phase, fork.phase)
         assertContentEquals(weights(context().withSeed(7)), weights(fork))
     }
+
+    @Test
+    fun a_fork_keeps_the_seed_of_its_base_or_takes_its_own() {
+        val base = context().withSeed(7)
+        val fork = base.forkGraphExecutionContext()
+        assertEquals(7L, fork.seed)
+        assertEquals(base.random("dropout").nextLong(), fork.random("dropout").nextLong())
+        assertEquals(42L, base.forkGraphExecutionContext { seed = 42 }.seed)
+        assertEquals(42L, fork.withSeed(42).seed)
+        assertEquals(null, context().forkGraphExecutionContext().seed)
+    }
 }

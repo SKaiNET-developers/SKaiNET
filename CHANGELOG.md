@@ -11,7 +11,12 @@
   property is then the source for every model built on it; `ctx.withSeed(42)` does the same for an existing context
   and keeps its kind. A seed
   on the model has priority. From Java, `SKaiNET.context(seed)` creates a seeded context, `Training.context(base)` keeps
-  its seed and `Training.context(base, seed)` sets one.
+  its seed and `Training.context(base, seed)` sets one. A layer takes its seed from the model seed and its path, such
+  as `encoder.linear-0`, so a named layer keeps its weights when layers are added or removed around it.
+- **Named random sources** (`skainet-lang-core`): `ctx.random("dropout.encoder")` gives a source of random numbers
+  that follows from the seed of the context and the name alone, whatever was drawn before. `ctx.seed` is the seed the
+  context was created with, or `null`. Inside a model, `random(layerName)` gives the source of a layer from the model
+  seed and the layer's path; layers added as extensions of the DSL use it for their initial values.
 - **Named weight initializers** (`skainet-lang-core`): `glorotUniform()`, `glorotNormal()`, `heUniform()`,
   `heNormal()`, `lecunUniform()`, `lecunNormal()`, `orthogonal(gain)` and `identity(gain)` in the `weights { }` block of
   a layer. They take the number of inputs and outputs from the shape of the weights and follow the seed of the model.

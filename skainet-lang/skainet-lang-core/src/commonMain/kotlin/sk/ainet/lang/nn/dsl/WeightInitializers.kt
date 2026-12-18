@@ -25,7 +25,7 @@ import kotlin.reflect.KClass
 //
 // A model takes its seed from sequential(ctx, seed) or, without one, from the random source of its
 // context (ExecutionContext.random, seeded by withSeed). Every layer derives its own seed from the
-// model seed and its path in the model, such as "encoder/linear-0". The values of a layer therefore
+// model seed and its path in the model, such as "encoder.linear-0", as in the ids of its tensors. The values of a layer therefore
 // depend on the model seed and on where the layer sits, never on which layer is built or read first.
 // A layer keeps its values when other layers are added or removed, as long as its path stays the
 // same: a default name carries the position of the layer in its block, a name you give does not.
@@ -37,7 +37,7 @@ import kotlin.reflect.KClass
 internal class ParameterSeeds(seed: () -> Long) {
     private val root: Long by lazy(LazyThreadSafetyMode.NONE, seed)
 
-    /** The seed of the layer at [path], the names from the model down to the layer joined by "/". */
+    /** The seed of the layer at [path], the names from the model down to the layer joined by ".". */
     fun of(path: String): Long = mixSeed(root, hashPath(path))
 }
 

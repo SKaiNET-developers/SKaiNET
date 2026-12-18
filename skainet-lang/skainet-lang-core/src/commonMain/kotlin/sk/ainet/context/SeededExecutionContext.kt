@@ -14,16 +14,22 @@ import kotlin.random.Random
  * This is what [ExecutionContext.withSeed] returns for a context that cannot rebuild itself. It is a
  * plain [ExecutionContext]; the CPU context and the training context return their own kind instead.
  */
-public class SeededExecutionContext(
+public class SeededExecutionContext private constructor(
     private val base: ExecutionContext,
+    override val seed: Long,
     override val random: Random,
 ) : ExecutionContext by base {
 
-    override fun withSeed(seed: Long): ExecutionContext = SeededExecutionContext(base, Random(seed))
+    public constructor(base: ExecutionContext, seed: Long) : this(base, seed, Random(seed))
+
+    override fun withSeed(seed: Long): ExecutionContext = SeededExecutionContext(base, seed)
+
+    // Not delegated to base: the named sources follow from the seed of this context.
+    override fun random(name: String): Random = super.random(name)
 
     override fun withSchedule(schedule: Schedule): ExecutionContext =
-        SeededExecutionContext(base.withSchedule(schedule), random)
+        SeededExecutionContext(base.withSchedule(schedule), seed, random)
 
     override fun withTensorDataFactory(factory: TensorDataFactory): ExecutionContext =
-        SeededExecutionContext(base.withTensorDataFactory(factory), random)
+        SeededExecutionContext(base.withTensorDataFactory(factory), seed, random)
 }

@@ -74,6 +74,29 @@ public interface ExecutionContext {
     public val random: kotlin.random.Random get() = kotlin.random.Random.Default
 
     /**
+     * The seed this context was created with, by [withSeed] or a factory that takes one, or `null`
+     * for a context without a seed. Log it to be able to repeat a run.
+     */
+    public val seed: Long? get() = null
+
+    /**
+     * A source of random numbers of its own for [name], such as `"dropout.encoder"`.
+     *
+     * On a context with a [seed] the numbers follow from the seed and the name alone: they do not
+     * depend on what was drawn from [random] or from another name before, and asking for the same
+     * name again gives the same numbers again. Use it for anything that must not change when other
+     * code starts or stops drawing random numbers. Use [random] when every draw has to differ, such
+     * as for two models with the same layers.
+     *
+     * On a context without a seed every call gives other numbers. The source is always Kotlin's
+     * standard generator, also when [random] is another one.
+     */
+    public fun random(name: String): kotlin.random.Random =
+        kotlin.random.Random(
+            sk.ainet.lang.nn.dsl.mixSeed(seed ?: random.nextLong(), sk.ainet.lang.nn.dsl.hashPath(name)),
+        )
+
+    /**
      * This context with random numbers that follow from [seed]:
      *
      * ```kotlin
@@ -85,7 +108,7 @@ public interface ExecutionContext {
      * Contexts that can rebuild themselves return their own kind, so a training context with a seed
      * is still a training context. The default wraps this context in a [SeededExecutionContext].
      */
-    public fun withSeed(seed: Long): ExecutionContext = SeededExecutionContext(this, kotlin.random.Random(seed))
+    public fun withSeed(seed: Long): ExecutionContext = SeededExecutionContext(this, seed)
 
     /**
      * This context rebuilt so its ops run under [schedule] — the same seam as

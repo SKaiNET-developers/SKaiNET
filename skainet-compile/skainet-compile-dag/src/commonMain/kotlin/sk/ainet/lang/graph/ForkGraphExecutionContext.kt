@@ -59,5 +59,8 @@ public fun ExecutionContext.forkGraphExecutionContext(
         createTapeFactory = chosen.createTapeFactory,
         computeGraph = graph,
         baseSink = if (graph != null) sk.ainet.lang.trace.GraphSink(graph) else sk.ainet.lang.trace.NoOpSink,
-    ).also { it.random = chosen.seed?.let { seed -> Random(seed) } ?: random }
+    ).also {
+        it.random = chosen.seed?.let { seed -> Random(seed) } ?: random
+        it.seed = chosen.seed ?: seed
+    }
 }

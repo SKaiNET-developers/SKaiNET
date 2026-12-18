@@ -38,4 +38,14 @@ class DirectCpuExecutionContextSeedTest {
         val other = seeded.withSchedule(sk.ainet.context.schedule.Schedule.Sequential)
         assertContentEquals(weights(DirectCpuExecutionContext.create(seed = 42)), weights(other))
     }
+
+    @Test
+    fun the_context_knows_its_seed_and_gives_named_random_numbers() {
+        val seeded = DirectCpuExecutionContext.create(seed = 42)
+        assertEquals(42L, seeded.seed)
+        assertEquals(null, DirectCpuExecutionContext.create().seed)
+        val other = seeded.withSchedule(sk.ainet.context.schedule.Schedule.Sequential)
+        assertEquals(42L, other.seed)
+        assertEquals(seeded.random("dropout").nextLong(), other.random("dropout").nextLong())
+    }
 }

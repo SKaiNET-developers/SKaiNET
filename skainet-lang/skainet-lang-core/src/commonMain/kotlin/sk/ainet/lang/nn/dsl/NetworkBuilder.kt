@@ -142,6 +142,18 @@ public interface NetworkDslItem {
 @NetworkDsl
 public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
     /**
+     * The source of random numbers for the layer called [name] in this block. It follows from the
+     * seed of the model and the path of the layer, so it is the same on every run of a seeded model
+     * and does not depend on the other layers. A layer of the DSL draws its initial weights from the
+     * source of its own name; a layer you add as an extension should do the same:
+     *
+     * ```kotlin
+     * val weights = tensor { shape(vocabulary, width) { randn(std = 0.02f, random = random(name)) } }
+     * ```
+     */
+    public fun random(name: String): kotlin.random.Random = executionContext.random(name)
+
+    /**
      * Creates an input layer that defines the entry point for data into the network.
      *
      * @param inputSize The number of input features/dimensions
@@ -1374,8 +1386,10 @@ public class StageImpl<T : DType, V>(
     /** The seeds of the model this block belongs to; the enclosing builder passes its own. */
     internal var seeds: ParameterSeeds = ParameterSeeds { executionContext.random.nextLong() }
 
-    /** The path of this block inside its model, ending in "/"; empty for the model itself. */
+    /** The path of this block inside its model, ending in "."; empty for the model itself. */
     internal var path: String = ""
+
+    override fun random(name: String): kotlin.random.Random = kotlin.random.Random(seeds.of(path + name))
 
     public fun create(): Module<T, V> {
         requireUniqueNames(id, modules)
@@ -1470,7 +1484,7 @@ public class StageImpl<T : DType, V>(
     override fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val sequentialImpl = NeuralNetworkDslImpl<T, V>(executionContext, kClass)
         sequentialImpl.seeds = seeds
-        sequentialImpl.path = path + getDefaultName("", "sequential", modules.size) + "/"
+        sequentialImpl.path = path + getDefaultName("", "sequential", modules.size) + "."
         sequentialImpl.lastDimension = lastDimension
         sequentialImpl.currentShape = currentShape?.copyOf()
         sequentialImpl.content()
@@ -1482,7 +1496,7 @@ public class StageImpl<T : DType, V>(
     override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val stageImpl = StageImpl<T, V>(executionContext, id, kClass)
         stageImpl.seeds = seeds
-        stageImpl.path = path + id + "/"
+        stageImpl.path = path + id + "."
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -1527,7 +1541,7 @@ public class StageImpl<T : DType, V>(
     ) {
         val stageImpl = StageImpl<TStage, V>(executionContext, id, dtype.witnessOf())
         stageImpl.seeds = seeds
-        stageImpl.path = path + id + "/"
+        stageImpl.path = path + id + "."
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -1846,8 +1860,10 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     /** The seeds of the model; a nested block gets those of its enclosing builder. */
     internal var seeds: ParameterSeeds = ParameterSeeds { executionContext.random.nextLong() }
 
-    /** The path of this block inside its model, ending in "/"; empty for the model itself. */
+    /** The path of this block inside its model, ending in "."; empty for the model itself. */
     internal var path: String = ""
+
+    override fun random(name: String): kotlin.random.Random = kotlin.random.Random(seeds.of(path + name))
 
     @PublishedApi
     internal fun seeded(seed: Long): NeuralNetworkDslImpl<T, V> {
@@ -1951,7 +1967,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     override fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val sequentialImpl = NeuralNetworkDslImpl<T, V>(executionContext, kClass)
         sequentialImpl.seeds = seeds
-        sequentialImpl.path = path + getDefaultName("", "sequential", modules.size) + "/"
+        sequentialImpl.path = path + getDefaultName("", "sequential", modules.size) + "."
         sequentialImpl.lastDimension = lastDimension
         sequentialImpl.currentShape = currentShape?.copyOf()
         sequentialImpl.content()
@@ -1963,7 +1979,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
         val stageImpl = StageImpl<T, V>(executionContext, id, kClass)
         stageImpl.seeds = seeds
-        stageImpl.path = path + id + "/"
+        stageImpl.path = path + id + "."
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
@@ -2008,7 +2024,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     ) {
         val stageImpl = StageImpl<TStage, V>(executionContext, id, dtype.witnessOf())
         stageImpl.seeds = seeds
-        stageImpl.path = path + id + "/"
+        stageImpl.path = path + id + "."
         stageImpl.lastDimension = lastDimension
         stageImpl.currentShape = currentShape?.copyOf()
         stageImpl.content()
