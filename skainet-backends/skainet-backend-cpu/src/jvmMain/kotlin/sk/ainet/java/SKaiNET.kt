@@ -38,6 +38,18 @@ public object SKaiNET {
     }
 
     /**
+     * Creates a new CPU execution context whose random numbers follow from [seed]: models built on
+     * it get the same initial weights on every run.
+     *
+     * @param seed The seed of the random numbers.
+     * @return A new ExecutionContext for CPU computation.
+     */
+    @JvmStatic
+    public fun context(seed: Long): ExecutionContext {
+        return sk.ainet.context.DirectCpuExecutionContext.create().withSeed(seed)
+    }
+
+    /**
      * Creates a tensor from a float array with the given shape and dtype.
      *
      * @param ctx The execution context.

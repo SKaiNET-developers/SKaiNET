@@ -77,8 +77,28 @@ public class DefaultGraphExecutionContext(
             createTapeFactory = createTapeFactory,
             computeGraph = computeGraph,
             baseSink = baseSink,
-        )
+        ).also { it.random = random }
     }
+
+    /** The source of random numbers, such as for the initial weights of a model built on this context. */
+    override var random: kotlin.random.Random = kotlin.random.Random.Default
+        internal set
+
+    /**
+     * A sibling context whose random numbers follow from [seed]: fresh tape stack and trace session,
+     * everything else the same. It is a training context like this one.
+     */
+    override fun withSeed(seed: Long): DefaultGraphExecutionContext = DefaultGraphExecutionContext(
+        baseOps = baseOps,
+        phase = phase,
+        tensorDataFactory = tensorDataFactory,
+        hooks = userHooks,
+        memoryInfo = memoryInfo,
+        executionStats = executionStats,
+        createTapeFactory = createTapeFactory,
+        computeGraph = computeGraph,
+        baseSink = baseSink,
+    ).also { it.random = kotlin.random.Random(seed) }
 
     private val _tapes = DefaultTapeStack()
     override val tapeStack: TapeStack get() = _tapes

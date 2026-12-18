@@ -2,7 +2,6 @@ package sk.ainet.docs.samples
 
 import sk.ainet.context.DirectCpuExecutionContext
 import sk.ainet.context.Phase
-import sk.ainet.context.withSeed
 import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.DefaultGraphExecutionContext
 import sk.ainet.lang.nn.Module
@@ -77,17 +76,19 @@ object InitialWeights {
         return model
     }
 
-    /** Trains a model that sets no weights on sin(x). Returns the loss of the first and of the last epoch. */
+    /** Trains a model that sets no weights on sin(x), on a seeded training context. Returns the loss of the first and of the last epoch. */
     fun trainWithDefaults(epochs: Int): Pair<Double, Double> {
         val questions = FloatArray(64) { it / 63f * (PI.toFloat() / 2) }
         fun column(values: FloatArray) = context.fromFloatArray<FP32, Float>(Shape(values.size, 1), FP32::class, values)
         val examples = column(questions) to column(FloatArray(64) { sin(questions[it]) })
+        // tag::training[]
         val trainingContext = DefaultGraphExecutionContext(
             baseOps = context.ops,
             phase = Phase.TRAIN,
             createTapeFactory = { _ -> DefaultGradientTape() },
-        )
-        val model = sequential<FP32, Float>(trainingContext, seed = 42) {
+        ).withSeed(42)                                   // still a training context
+        // end::training[]
+        val model = sequential<FP32, Float>(trainingContext) {
             input(1)
             dense(8)
             activation { it.tanh() }

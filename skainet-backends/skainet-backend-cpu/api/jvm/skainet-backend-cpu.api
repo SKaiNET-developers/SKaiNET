@@ -35,6 +35,8 @@ public final class sk/ainet/context/DirectCpuExecutionContext : sk/ainet/context
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/DirectCpuExecutionContext;
+	public synthetic fun withSeed (J)Lsk/ainet/context/ExecutionContext;
 	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -436,6 +438,7 @@ public final class sk/ainet/exec/tensor/ops/KernelProfile {
 public final class sk/ainet/java/SKaiNET {
 	public static final field INSTANCE Lsk/ainet/java/SKaiNET;
 	public static final fun context ()Lsk/ainet/context/ExecutionContext;
+	public static final fun context (J)Lsk/ainet/context/ExecutionContext;
 	public static final fun full (Lsk/ainet/context/ExecutionContext;[ILsk/ainet/lang/types/DType;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public static final fun ones (Lsk/ainet/context/ExecutionContext;[I)Lsk/ainet/lang/tensor/Tensor;
 	public static final fun ones (Lsk/ainet/context/ExecutionContext;[ILsk/ainet/lang/types/DType;)Lsk/ainet/lang/tensor/Tensor;

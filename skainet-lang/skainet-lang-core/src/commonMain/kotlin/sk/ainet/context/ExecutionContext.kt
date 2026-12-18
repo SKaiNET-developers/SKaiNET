@@ -74,6 +74,20 @@ public interface ExecutionContext {
     public val random: kotlin.random.Random get() = kotlin.random.Random.Default
 
     /**
+     * This context with random numbers that follow from [seed]:
+     *
+     * ```kotlin
+     * val ctx = DirectCpuExecutionContext().withSeed(42)
+     * val model = sequential<FP32, Float>(ctx) { input(2); dense(8); dense(1) }   // same weights on every run
+     * ```
+     *
+     * The source has state: the first model built on the context gets other weights than the second.
+     * Contexts that can rebuild themselves return their own kind, so a training context with a seed
+     * is still a training context. The default wraps this context in a [SeededExecutionContext].
+     */
+    public fun withSeed(seed: Long): ExecutionContext = SeededExecutionContext(this, kotlin.random.Random(seed))
+
+    /**
      * This context rebuilt so its ops run under [schedule] — the same seam as
      * [withTensorDataFactory]. The default cannot rebuild, returns `this`, and — unless the request
      * is already what this context runs — emits [sk.ainet.lang.memory.trace.TraceEvent.ScheduleDowngraded]

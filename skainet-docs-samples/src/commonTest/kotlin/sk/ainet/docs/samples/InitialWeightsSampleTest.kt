@@ -37,5 +37,7 @@ class InitialWeightsSampleTest {
     fun aModelWithDefaultWeightsLearns() {
         val (first, last) = InitialWeights.trainWithDefaults(epochs = 300)
         assertTrue(last < first / 20, "loss went from $first to $last")
+        // The training context is seeded, so a second run is the same run.
+        assertTrue(InitialWeights.trainWithDefaults(epochs = 300) == (first to last))
     }
 }

@@ -36,9 +36,15 @@ it, in the order the models are built:
 include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=context]
 ----
 
-`withSeed` returns a plain execution context. If you train on a context that records gradients, build
-the model on the seeded context and keep the original one for training, or give the seed to
-`sequential` directly.
+A training context takes a seed in the same way and stays a training context, so you build and train
+the model on it:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=training]
+----
+
+From Java, `SKaiNET.context(42)` creates a seeded context, and `Training.context` keeps its seed.
 
 A seed on the model has priority over a seed on the context.
 

@@ -73,9 +73,19 @@ public class DirectCpuExecutionContext @kotlin.jvm.JvmOverloads constructor(
 
     /** A sibling context whose cached ops allocate through [factory] (#1146). */
     override fun withTensorDataFactory(factory: TensorDataFactory): ExecutionContext =
-        DirectCpuExecutionContext(executionStats, phase, _hooks, factory, schedule = schedule)
+        DirectCpuExecutionContext(executionStats, phase, _hooks, factory, schedule = schedule).also { it.random = random }
 
     /** A sibling context whose cached ops run under [schedule] (SKEEP-005). */
     override fun withSchedule(schedule: Schedule): ExecutionContext =
-        if (schedule === this.schedule) this else DirectCpuExecutionContext(executionStats, phase, _hooks, tensorDataFactory, schedule = schedule)
+        if (schedule === this.schedule) this
+        else DirectCpuExecutionContext(executionStats, phase, _hooks, tensorDataFactory, schedule = schedule).also { it.random = random }
+
+    /** The source of random numbers, such as for the initial weights of a model built on this context. */
+    override var random: kotlin.random.Random = kotlin.random.Random.Default
+        private set
+
+    /** A sibling context whose random numbers follow from [seed]. */
+    override fun withSeed(seed: Long): DirectCpuExecutionContext =
+        DirectCpuExecutionContext(executionStats, phase, _hooks, tensorDataFactory, schedule = schedule)
+            .also { it.random = kotlin.random.Random(seed) }
 }

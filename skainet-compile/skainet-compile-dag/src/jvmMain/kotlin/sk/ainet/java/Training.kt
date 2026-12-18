@@ -39,5 +39,5 @@ public object Training {
         phase = Phase.TRAIN,
         tensorDataFactory = base.tensorDataFactory,
         createTapeFactory = { _ -> DefaultGradientTape() },
-    )
+    ).also { it.random = base.random }
 }

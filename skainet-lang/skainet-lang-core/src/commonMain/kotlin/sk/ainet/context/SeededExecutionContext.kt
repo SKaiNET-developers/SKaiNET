@@ -10,11 +10,16 @@ import kotlin.random.Random
  *
  * The source has state. The first model built on the context gets other weights than the second,
  * and the same program gets the same weights on every run.
+ *
+ * This is what [ExecutionContext.withSeed] returns for a context that cannot rebuild itself. It is a
+ * plain [ExecutionContext]; the CPU context and the training context return their own kind instead.
  */
 public class SeededExecutionContext(
     private val base: ExecutionContext,
     override val random: Random,
 ) : ExecutionContext by base {
+
+    override fun withSeed(seed: Long): ExecutionContext = SeededExecutionContext(base, Random(seed))
 
     override fun withSchedule(schedule: Schedule): ExecutionContext =
         SeededExecutionContext(base.withSchedule(schedule), random)
@@ -22,16 +27,3 @@ public class SeededExecutionContext(
     override fun withTensorDataFactory(factory: TensorDataFactory): ExecutionContext =
         SeededExecutionContext(base.withTensorDataFactory(factory), random)
 }
-
-/**
- * This context with random numbers that follow from [seed]:
- *
- * ```kotlin
- * val seeded = ctx.withSeed(42)
- * val model = sequential<FP32, Float>(seeded) { input(2); dense(8); dense(1) }   // same weights on every run
- * ```
- *
- * The result runs the same ops as this context. It is a plain [ExecutionContext]: build the model on
- * it, and keep the original context for training when that one records gradients.
- */
-public fun ExecutionContext.withSeed(seed: Long): ExecutionContext = SeededExecutionContext(this, Random(seed))

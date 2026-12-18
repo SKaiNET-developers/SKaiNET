@@ -1,6 +1,5 @@
 package sk.ainet.lang.nn.dsl
 
-import sk.ainet.context.withSeed
 import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.assignTensorIds
@@ -97,6 +96,11 @@ class DefaultWeightsTest {
         assertContentEquals(first, firstAgain)
         assertContentEquals(second, secondAgain)
         assertFalse(first.contentEquals(second), "two models on one context differ")
+        // A seeded context keeps its seed through a change of schedule, and can be seeded again.
+        assertContentEquals(first, values(sequential<FP32, Float>(
+            ctx.withSeed(11).withSchedule(sk.ainet.context.schedule.Schedule.Sequential)) { input(3); dense(4) }).getValue("model.linear-1.weight"))
+        assertContentEquals(first, values(sequential<FP32, Float>(
+            ctx.withSeed(5).withSeed(11)) { input(3); dense(4) }).getValue("model.linear-1.weight"))
         // An explicit model seed does not depend on the context.
         val w = "model.linear-1.weight"
         assertContentEquals(values(mlp(42)).getValue(w), values(
