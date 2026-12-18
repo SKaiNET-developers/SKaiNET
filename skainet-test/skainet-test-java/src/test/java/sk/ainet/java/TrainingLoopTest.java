@@ -133,5 +133,7 @@ class TrainingLoopTest {
         assertFalse(java.util.Arrays.equals(first, answerOfANewModel(SKaiNET.context(8L))));
         // The training context keeps the seed of its base.
         assertArrayEquals(first, answerOfANewModel(Training.context(SKaiNET.context(7L))));
+        // A seed given to the training context itself.
+        assertArrayEquals(first, answerOfANewModel(Training.context(base, 7L)));
     }
 }

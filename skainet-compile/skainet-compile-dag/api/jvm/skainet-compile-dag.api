@@ -12,6 +12,7 @@ public abstract interface class sk/ainet/compile/target/OpGranularityPolicy {
 public final class sk/ainet/java/Training {
 	public static final field INSTANCE Lsk/ainet/java/Training;
 	public static final fun context (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/context/ExecutionContext;
+	public static final fun context (Lsk/ainet/context/ExecutionContext;J)Lsk/ainet/context/ExecutionContext;
 }
 
 public final class sk/ainet/lang/graph/BlockOrderLayout : sk/ainet/lang/graph/Layout {
@@ -218,6 +219,8 @@ public final class sk/ainet/lang/graph/DefaultGraphExecutionContext : sk/ainet/l
 	public synthetic fun stopRecording ()Ljava/lang/Object;
 	public fun stopRecording ()Lsk/ainet/tape/ExecutionTape;
 	public final fun stopRecordingAndGet ()Lsk/ainet/tape/ExecutionTape;
+	public static final fun training (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
+	public static final fun training (Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
 	public synthetic fun withSeed (J)Lsk/ainet/context/ExecutionContext;
@@ -238,6 +241,7 @@ public final class sk/ainet/lang/graph/DefaultGraphExecutionContext$Companion {
 	public static synthetic fun tape$default (Lsk/ainet/lang/graph/DefaultGraphExecutionContext$Companion;Lsk/ainet/lang/tensor/ops/TensorOps;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 	public final fun tapeAndGraph (Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/lang/graph/ComputeGraph;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 	public static synthetic fun tapeAndGraph$default (Lsk/ainet/lang/graph/DefaultGraphExecutionContext$Companion;Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/lang/graph/ComputeGraph;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
+	public final fun training (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 	public final fun training (Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 	public static synthetic fun training$default (Lsk/ainet/lang/graph/DefaultGraphExecutionContext$Companion;Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;ILjava/lang/Object;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 }
@@ -250,6 +254,11 @@ public final class sk/ainet/lang/graph/DefaultTapeStack : sk/ainet/tape/TapeStac
 	public fun isRecording ()Z
 	public fun popTape ()Lsk/ainet/tape/ExecutionTape;
 	public fun pushTape (Lsk/ainet/tape/ExecutionTape;)V
+}
+
+public final class sk/ainet/lang/graph/ForkGraphExecutionContextKt {
+	public static final fun forkGraphExecutionContext (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/Phase;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
+	public static synthetic fun forkGraphExecutionContext$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/Phase;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/graph/DefaultGraphExecutionContext;
 }
 
 public final class sk/ainet/lang/graph/GraphEdge {
@@ -303,6 +312,17 @@ public final class sk/ainet/lang/graph/GraphEdgeRef {
 	public final fun getTensorSpec ()Lsk/ainet/lang/tensor/ops/TensorSpec;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/graph/GraphExecutionContextSettings {
+	public final fun getComputeGraph ()Lsk/ainet/lang/graph/ComputeGraph;
+	public final fun getCreateTapeFactory ()Lkotlin/jvm/functions/Function1;
+	public final fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
+	public final fun getSeed ()Ljava/lang/Long;
+	public final fun setComputeGraph (Lsk/ainet/lang/graph/ComputeGraph;)V
+	public final fun setCreateTapeFactory (Lkotlin/jvm/functions/Function1;)V
+	public final fun setHooks (Lsk/ainet/lang/nn/hooks/ForwardHooks;)V
+	public final fun setSeed (Ljava/lang/Long;)V
 }
 
 public final class sk/ainet/lang/graph/GraphNode {

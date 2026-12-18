@@ -55,4 +55,24 @@ class SeededGraphContextTest {
             weights(DefaultGraphExecutionContext.training(base.withSeed(7))),
         )
     }
+
+    @Test
+    fun a_fork_takes_its_settings_from_the_block() {
+        val base = context()
+        val fork = base.forkGraphExecutionContext(phase = Phase.TRAIN) { seed = 42 }
+        assertEquals(Phase.TRAIN, fork.phase)
+        assertContentEquals(weights(context().withSeed(42)), weights(fork))
+        // The default tape of the training phase records gradients; the block can choose another.
+        assertIs<DefaultGradientTape>(fork.createTapeFactory(fork))
+        val plain = base.forkGraphExecutionContext(phase = Phase.TRAIN) { createTapeFactory = { _ -> DefaultExecutionTape() } }
+        assertFalse(plain.createTapeFactory(plain) is DefaultGradientTape)
+    }
+
+    @Test
+    fun a_fork_without_settings_keeps_the_phase_and_the_random_numbers_of_its_base() {
+        val base = context().withSeed(7)
+        val fork = base.forkGraphExecutionContext()
+        assertEquals(base.phase, fork.phase)
+        assertContentEquals(weights(context().withSeed(7)), weights(fork))
+    }
 }

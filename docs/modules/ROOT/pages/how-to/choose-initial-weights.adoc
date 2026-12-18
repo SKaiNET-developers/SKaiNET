@@ -36,7 +36,8 @@ context follows from it, in the order the models are built:
 include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=context]
 ----
 
-A training context takes a seed in the same way, and you build and train the model on it:
+A training context takes a seed too. `forkGraphExecutionContext` creates one that computes with the
+operations of the CPU context and records gradients, and you build and train the model on it:
 
 [source,kotlin]
 ----
@@ -46,7 +47,8 @@ include::example$kotlin/sk/ainet/docs/samples/InitialWeights.kt[tag=training]
 Without a seed of its own, a training context shares the random numbers of the context it computes
 with. `withSeed(42)` gives an existing context a seed and returns a context of the same kind.
 
-From Java, `SKaiNET.context(42)` creates a seeded context, and `Training.context` keeps its seed.
+From Java, `SKaiNET.context(42)` creates a seeded context, and `Training.context(base)` keeps its
+seed. `Training.context(base, 42)` gives the seed to the training context itself.
 
 A seed on the model has priority over a seed on the context.
 
