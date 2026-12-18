@@ -75,6 +75,7 @@ class OnnxConvTransposeExecuteTest {
         node: NodeProto,
         inputs: List<ValueInfoProto>,
         initializers: List<TensorProto> = emptyList(),
+        lenient: Boolean = false,
     ) = OnnxToComputeGraphImporter().import(
         ModelProto(
             graph = GraphProto(
@@ -82,8 +83,16 @@ class OnnxConvTransposeExecuteTest {
                 input = inputs,
                 initializer = initializers,
             )
-        ).toGraphView()
+        ).toGraphView(),
+        OnnxImportOptions(lenient = lenient),
     )
+
+    /** Imports a node the importer has no operation for, to look at its placeholder. */
+    private fun inspectSingleNode(
+        node: NodeProto,
+        inputs: List<ValueInfoProto>,
+        initializers: List<TensorProto> = emptyList(),
+    ) = importSingleNode(node, inputs, initializers, lenient = true)
 
     @Test
     fun convTranspose2d_defaultAttributes_importsAndExecutes() {
@@ -223,7 +232,7 @@ class OnnxConvTransposeExecuteTest {
             ),
         )
         val weight = floatArrayOf(1f, 1f, 1f, 1f)
-        val graph = importSingleNode(
+        val graph = inspectSingleNode(
             node,
             inputs = listOf(valueInfo("x", 1, 1, 2, 2)),
             initializers = listOf(floatInitializer("w", weight, 1, 1, 2, 2)),
@@ -249,7 +258,7 @@ class OnnxConvTransposeExecuteTest {
             output = listOf("y"),
             attribute = listOf(AttributeProto(name = "pads", ints = listOf(1L, 0L, 0L, 0L))),
         )
-        val graph = importSingleNode(
+        val graph = inspectSingleNode(
             node,
             inputs = listOf(valueInfo("x", 1, 1, 2, 2)),
             initializers = listOf(floatInitializer("w", floatArrayOf(1f, 1f, 1f, 1f), 1, 1, 2, 2)),

@@ -89,10 +89,12 @@ class OnnxConstFoldExecuteTest {
         inputs: List<ValueInfoProto>,
         initializers: List<TensorProto> = emptyList(),
         outputs: List<ValueInfoProto> = emptyList(),
+        lenient: Boolean = false,
     ) = OnnxToComputeGraphImporter().import(
         ModelProto(
             graph = GraphProto(node = nodes, input = inputs, initializer = initializers, output = outputs)
-        ).toGraphView()
+        ).toGraphView(),
+        OnnxImportOptions(lenient = lenient),
     )
 
     // ── The Silero STFT padding block in miniature: a constant chain computes the pads,
@@ -331,7 +333,7 @@ class OnnxConstFoldExecuteTest {
             constantNode("c0", "ref", int64Tensor("", longArrayOf(16000))),
             NodeProto(name = "eq0", opType = "Equal", input = listOf("sr", "ref"), output = listOf("is16k")),
         )
-        val graph = importGraph(nodes, inputs = listOf(valueInfo("sr")))
+        val graph = importGraph(nodes, inputs = listOf(valueInfo("sr")), lenient = true)
 
         assertEquals("Equal", graph.nodes.first { it.id == "eq0" }.operation.name)
     }

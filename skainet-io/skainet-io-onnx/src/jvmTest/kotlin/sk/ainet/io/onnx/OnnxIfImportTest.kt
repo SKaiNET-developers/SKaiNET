@@ -159,7 +159,10 @@ class OnnxIfImportTest {
 
     @Test
     fun if_withoutPinnedInput_staysPlaceholderNamingTheCondition() {
-        val graph = OnnxToComputeGraphImporter().import(sileroShapedModel().toGraphView())
+        val graph = OnnxToComputeGraphImporter().import(
+            sileroShapedModel().toGraphView(),
+            OnnxImportOptions(lenient = true),
+        )
 
         val ifNode = graph.nodes.first { it.id == "if0" }
         assertEquals("If", ifNode.operation.name)

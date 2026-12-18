@@ -211,6 +211,11 @@ fun readGGUFMetadataOnly(filePath: String) {
 
 === ONNX Reader Usage
 
+NOTE: To turn an ONNX model into a graph that runs, import it with `OnnxToComputeGraphImporter`.
+It accepts opsets 13 to 20 and refuses a model it could not run, with every reason in one
+message. See xref:explanation/onnx-import.adoc[How SKaiNET imports ONNX] and the list of
+xref:reference/onnx-operators.adoc[ONNX operators].
+
 ==== Basic ONNX Reading
 
 [source,kotlin]

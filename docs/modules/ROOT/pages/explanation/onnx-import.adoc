@@ -1,0 +1,178 @@
+= How SKaiNET imports ONNX
+:description: What an ONNX file is to SKaiNET, why the importer is pinned to opset 20, how a model becomes a compute graph, and why a model that cannot run is refused at import.
+
+ONNX is the format in which a model trained elsewhere reaches SKaiNET. PyTorch, TensorFlow and
+scikit-learn can all write it, so one importer covers them; SKaiNET has no importer for a
+framework's own format. This page explains what the importer does with a file, which versions
+of the format it reads and why, and why it refuses a model it could not run.
+
+The code on this page is compiled and run by `skainet-docs-samples` (`OnnxImportSample.kt`).
+For the list of operators see xref:reference/onnx-operators.adoc[ONNX operators]; for reading
+a file step by step see xref:how-to/io-readers.adoc[Load models].
+
+== What is in an ONNX file
+
+An ONNX file holds a *graph* and the *weights* that go with it:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=model]
+----
+<1> The *opset*: the version of the operator set the nodes are written in.
+<2> The *initializers*: the weights, by name.
+<3> The *nodes*. Each names an operator, the values it reads and the values it writes.
+
+A real file comes from an exporter; this one is written in code so the page needs no file. It
+is the end of an image classifier: the mean of each feature map, a linear layer, and a softmax.
+
+Unlike a GGUF or SafeTensors file, which hold weights for an architecture the reader already
+knows, an ONNX file carries the architecture too. Importing it means *building a program from
+the file*, and that is where the version matters.
+
+== Operator sets and why one is pinned
+
+An operator keeps its name from one opset to the next, but it can change its form. Most often
+a setting moves from an attribute, fixed in the node, to an input, which is another value of
+the graph:
+
+[cols="1,3",options="header"]
+|===
+| Opset | Change
+
+| 13
+| `Squeeze`, `Unsqueeze`, `ReduceSum` and `Split` take their axes or sizes as an input.
+  `Softmax` works on one axis, the last by default.
+
+| 17
+| `LayerNormalization` is added.
+
+| 18
+| `ReduceMean` and the other reductions take their axes as an input. `Split`, `Pad` and
+  `Resize` are revised.
+
+| 20
+| `Gelu` is added.
+|===
+
+So "supports ONNX" says little, and "supports `ReduceMean`" says little too: the question is
+which form, of which version. An importer that does not state its versions is tested against
+whatever models its authors happened to have.
+
+SKaiNET states them. The importer is *tested against opset 20* and *accepts opsets 13 to 20*:
+
+* *20 is what current exporters write.* PyTorch 2.16 exports opset 20 by default, and its
+  default exporter does not go below 18. A model exported today with default settings is
+  opset 18 or 20.
+* *13 is where the older exports start to be worth reading.* PyTorch's earlier exporter and
+  tf2onnx (default 15) wrote versions in this range. Below 13, `Softmax` and several
+  shape operators mean something else, and supporting them would double the forms to test.
+* *Above 20 is refused, not guessed.* A newer file may use a form the importer has never
+  seen. Exporters can write an older opset on request, so the way out is to export again
+  with `opset_version=20`.
+
+Inside the range, both forms of a changed operator are read. The importer does not branch on
+the version number for this: it looks at whether the setting arrived as an attribute or as an
+input, which is the same question and needs no table of versions per operator.
+
+The decision and the sources behind it are recorded in
+https://github.com/SKaiNET-developers/SKaiNET/issues/1698[issue #1698].
+
+== From a file to a graph that runs
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=import]
+----
+
+`toGraphView()` turns the parsed file into a plain view of nodes, initializers and declared
+inputs. `import` turns that view into a `ComputeGraph`, in four steps:
+
+. *Check the version* against the accepted range.
+. *Compute what is already known.* Exporters write shape arithmetic as nodes: `Shape`,
+  `Gather`, `Concat`, `Unsqueeze` chains that end in the argument of a `Reshape`. When every
+  input of a node is known at import (an initializer, a `Constant`, or the result of such
+  nodes), the importer computes the node and keeps only its value. Those nodes never reach
+  the graph.
+. *Resolve the control flow that can be resolved.* An `If` whose condition is known at import
+  is replaced by the branch taken. A condition that depends on a graph input can be fixed
+  with `OnnxImportOptions(pinnedInputs)`: Silero VAD chooses its branch by the sample rate,
+  and pinning `sr` to 16000 leaves a graph without an `If`.
+. *Map each remaining node* to an operation of SKaiNET, with the settings read from its
+  attributes or from its constant inputs.
+
+The result runs on `ComputeGraphExecutor` with any backend:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=run]
+----
+<1> The weights are read from the same file, by name.
+<2> Weights and inputs go to the executor together, as one map.
+<3> Results are found by the name of the node that produced them.
+
+The operators run on the same `TensorOps` as a network written in the Kotlin DSL. There is no
+second engine for imported models: `AveragePool` becomes `avgPool2d`, `Gemm` a matrix product
+and an addition, `HardSwish` a few element-wise operations.
+
+== Why a model is refused at import
+
+A model can be valid ONNX and still not run here: its opset is outside the range, it uses an
+operator SKaiNET does not import, or it uses an imported operator in a form that does not run
+(a convolution with `auto_pad=SAME_UPPER`, a `Resize` in linear mode).
+
+Such a model is refused when it is imported, and the error lists every reason at once:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=refused]
+----
+
+----
+The ONNX model can not be imported (2 problems):
+- the model uses opset 9 of ai.onnx; versions 13 to 20 are supported. Export the model again with opset 20
+- node 'norm' (LRN): the operator is not supported
+Pass OnnxImportOptions(lenient = true) to import the graph anyway, for inspection; the nodes listed fail when the graph runs.
+----
+
+The alternative is to import anything and fail at the node that cannot run. That is how the
+importer worked before, and it has two costs. The failure comes late: after the weights are
+loaded, possibly on a device, possibly only for the input that reaches that node. And it comes
+one node at a time: fix one, run again, find the next. A list at import tells in one step
+whether a model is worth the effort, and what to change in the export.
+
+Looking at a model that cannot run is still useful, to count its operators or to see what is
+missing. Two calls do that without throwing:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=lenient]
+----
+<1> `problems` returns the list the exception would carry. It is empty for a model that runs.
+<2> A lenient import keeps a placeholder for each node that cannot run. The graph can be
+    walked; running it fails at the first placeholder.
+
+== What "supported" means
+
+An operator is on the xref:reference/onnx-operators.adoc[list of supported operators] when
+three things hold: the importer maps it, the executor runs the result, and a test imports a
+node of it and compares the values. The list is data in the code (`OnnxOperators.supported`),
+the importer refuses what is not on it, and a test fails when the reference page and the list
+differ. The page cannot promise an operator the code does not have.
+
+Limits are part of the list. `Conv` is supported with the same padding on both sides of an
+axis, because that is what SKaiNET's convolution takes; a node outside a limit is refused with
+that limit as the reason.
+
+== What is not covered
+
+* *Operators of transformer and detection models* (`LayerNormalization`, `Gelu`, `Expand`,
+  `NonMaxSuppression`, `TopK` and others) are planned in issue #1698 and not imported yet.
+* *Other domains.* `ai.onnx.ml` (trees, scalers) and vendor domains such as `com.microsoft`
+  are not imported.
+* *Training.* An imported graph is for inference. `Dropout` passes its data through and
+  `BatchNormalization` uses its stored statistics.
+* *Agreement with ONNX Runtime* is checked today for one whole model, Silero VAD. Each
+  operator has a test with values computed by hand or by a plain loop; a suite that compares
+  every operator with ONNX Runtime is planned in the same issue.
+* *Writing ONNX* is a different path, described in
+  xref:reference/graph-export-architecture.adoc[Graph export architecture].

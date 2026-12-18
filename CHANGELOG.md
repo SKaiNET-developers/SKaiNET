@@ -4,6 +4,19 @@
 
 ### Added
 
+- **ONNX import on a stated version** (`skainet-io-onnx`, #1698): the importer is tested against opset 20, what PyTorch
+  exports by default, and accepts opsets 13 to 20. `OnnxGraphView.opsetImports` carries the versions of the file,
+  `OnnxOpset` the accepted range. Where an operator changed its form inside the range, both forms are read:
+  `ReduceMean` takes its axes as an attribute (up to opset 17) or as an input (from 18).
+- **ONNX operators of image classifiers** (`skainet-io-onnx`, `skainet-compile-dag`): `AveragePool`,
+  `GlobalAveragePool`, `GlobalMaxPool`, `Flatten`, `Identity`, `Dropout` (inference), `ReduceSum`, `HardSigmoid`,
+  `HardSwish`, `Elu`, `PRelu`, `Max`, `Min`, `Sum`, `Neg`, `Abs`, `Exp` and `Log` import and run. `ReduceMean` runs
+  over several axes and with `keepdims`; `Softmax` reads its `axis`. `MaxPool`, `Resize` and `Upsample` were mapped
+  but could not run; they run now, `MaxPool` with strides and padding, `Resize` and `Upsample` for nearest neighbour
+  with whole-number scales.
+- **The list of supported ONNX operators** (`skainet-io-onnx`): `OnnxOperators.supported` names the 57 operators the
+  importer reads and the forms of each that run. The reference page "ONNX operators" is that list, kept in step by a
+  test; the explanation page "How SKaiNET imports ONNX" describes the importer and the choice of versions.
 - **3D pooling** (`skainet-lang-core`): `MaxPool3d`, `AvgPool3d`, `GlobalAvgPool3d` and `GlobalMaxPool3d`, the tensor
   functions `maxPool3d`, `avgPool3d`, `globalAvgPool3d` and `globalMaxPool3d`, and the same four entries in the network
   DSL, for `[N, C, D, H, W]`. They are composed from `maxPool2d` and `avgPool2d`, over height and width and then over
@@ -78,6 +91,12 @@
 
 ### Changed
 
+- **An ONNX model that can not run is refused at import** (`skainet-io-onnx`, #1698):
+  `OnnxToComputeGraphImporter.import` throws `OnnxImportException` with every reason in one message: an opset outside
+  13 to 20, each node of an operator that is not imported, and each node outside the limits of its operator. Before,
+  such a model was imported with placeholders and failed at the first of them when the graph ran.
+  `OnnxImportOptions(lenient = true)` imports it as before, to look at the graph, and
+  `OnnxToComputeGraphImporter.problems(view)` returns the reasons without throwing.
 - **Dropout follows the seed of the context** (`skainet-lang-core`): a `Dropout` layer without a `Random` of its own
   takes the random numbers of its masks from the context of the forward pass. On a context with a seed it draws from
   `ctx.random("dropout.<name>")`, so a seeded training run repeats its masks. Give each dropout layer its own name:

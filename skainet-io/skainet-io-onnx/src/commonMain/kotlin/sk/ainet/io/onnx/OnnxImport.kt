@@ -13,7 +13,6 @@ import sk.ainet.lang.tensor.ops.Conv2dOperation
 import sk.ainet.lang.tensor.ops.DivideOperation
 import sk.ainet.lang.tensor.ops.InputOperation
 import sk.ainet.lang.tensor.ops.MatmulOperation
-import sk.ainet.lang.tensor.ops.MaxPool2dOperation
 import sk.ainet.lang.tensor.ops.MultiplyOperation
 import sk.ainet.lang.tensor.ops.Operation
 import sk.ainet.lang.tensor.ops.ReshapeOperation
@@ -23,7 +22,6 @@ import sk.ainet.lang.tensor.ops.SoftmaxOperation
 import sk.ainet.lang.tensor.ops.SubtractOperation
 import sk.ainet.lang.tensor.ops.TensorSpec
 import sk.ainet.lang.tensor.ops.TransposeOperation
-import sk.ainet.lang.tensor.ops.Upsample2dOperation
 import sk.ainet.lang.tensor.ops.ValidationResult
 import sk.ainet.lang.types.DType
 
@@ -37,7 +35,13 @@ public data class OnnxGraphView(
     val initializers: Map<String, OnnxTensorView>,
     val inputs: List<OnnxValueInfoView>,
     val outputs: List<OnnxValueInfoView>,
-    val valueInfos: Map<String, OnnxValueInfoView>
+    val valueInfos: Map<String, OnnxValueInfoView>,
+    /**
+     * The operator set versions the model declares, by domain; the default domain is
+     * [OnnxOpset.DOMAIN]. Empty for a view that was not built from a model file, and then
+     * the version is not checked.
+     */
+    val opsetImports: Map<String, Long> = emptyMap(),
 )
 
 public data class OnnxNodeView(
@@ -73,6 +77,56 @@ public data class OnnxAttributeValue(
 )
 
 /**
+ * The operator set versions of the default ONNX domain the importer reads.
+ *
+ * A model states its version in `opset_import`. An operator keeps its name from one version
+ * to the next but can change its form: `ReduceMean` carries its axes as an attribute up to
+ * version 17 and as an input from 18. The importer reads both forms of every such change
+ * between [OLDEST] and [NEWEST] and refuses a model outside that range.
+ */
+public object OnnxOpset {
+    /** The default domain; a model file writes it as an empty string. */
+    public const val DOMAIN: String = "ai.onnx"
+
+    /** The version the importer is tested and documented against: what PyTorch exports by default. */
+    public const val TESTED: Int = 20
+
+    /** The oldest version accepted. */
+    public const val OLDEST: Int = 13
+
+    /** The newest version accepted. */
+    public const val NEWEST: Int = 20
+}
+
+/**
+ * One reason a model can not be imported: its version, when [node] is `null`, or a node the
+ * importer has no executable operation for.
+ */
+public data class OnnxImportProblem(
+    /** The name of the node, or `null` for a problem of the whole model. */
+    val node: String?,
+    /** The ONNX operator of the node, or `null` for a problem of the whole model. */
+    val opType: String?,
+    val reason: String,
+) {
+    override fun toString(): String = if (node == null) reason else "node '$node' ($opType): $reason"
+}
+
+/** Thrown by [OnnxToComputeGraphImporter.import] with every reason the model can not run. */
+public class OnnxImportException(
+    public val problems: List<OnnxImportProblem>,
+) : IllegalArgumentException(
+    buildString {
+        append("The ONNX model can not be imported (")
+        append(if (problems.size == 1) "1 problem" else "${problems.size} problems")
+        append("):")
+        problems.forEach { append("\n- ").append(it) }
+        append("\nPass OnnxImportOptions(lenient = true) to import the graph anyway, for inspection; ")
+        append("the nodes listed fail when the graph runs.")
+    }
+)
+
+/**
  * Options for [OnnxToComputeGraphImporter.import].
  *
  * [pinnedInputs] fixes a graph input to a scalar at import time, which lets control flow that
@@ -81,6 +135,13 @@ public data class OnnxAttributeValue(
  */
 public data class OnnxImportOptions(
     val pinnedInputs: Map<String, Long> = emptyMap(),
+    /**
+     * `false`, the default, refuses a model that can not run: [OnnxImportException] lists the
+     * version outside [OnnxOpset.OLDEST]..[OnnxOpset.NEWEST] and every node without an
+     * executable operation. `true` imports such a model anyway, with a placeholder for each
+     * of those nodes that fails when the graph runs. Use it to look at a graph.
+     */
+    val lenient: Boolean = false,
 ) {
     public companion object {
         public val DEFAULT: OnnxImportOptions = OnnxImportOptions()
@@ -88,8 +149,8 @@ public data class OnnxImportOptions(
 }
 
 /**
- * Stub importer that will map an ONNX graph view to a ComputeGraph.
- * The mapping logic will be filled in as operator support lands.
+ * Maps an ONNX graph to a [ComputeGraph] that [sk.ainet.lang.graph.exec.ComputeGraphExecutor]
+ * runs. Nodes whose inputs are all known at import are computed at import and leave no node.
  */
 public class OnnxToComputeGraphImporter {
 
@@ -101,7 +162,43 @@ public class OnnxToComputeGraphImporter {
 
     public fun import(graph: OnnxGraphView): ComputeGraph = import(graph, OnnxImportOptions.DEFAULT)
 
+    /**
+     * Imports [graphView]. Unless [OnnxImportOptions.lenient] is set, a model that can not run
+     * is refused with an [OnnxImportException] that lists every reason.
+     */
     public fun import(graphView: OnnxGraphView, options: OnnxImportOptions): ComputeGraph {
+        val problems = mutableListOf<OnnxImportProblem>()
+        val computeGraph = importInto(graphView, options, problems)
+        if (!options.lenient && problems.isNotEmpty()) throw OnnxImportException(problems)
+        return computeGraph
+    }
+
+    /**
+     * Every reason [graphView] can not run, without throwing: empty when [import] accepts it.
+     */
+    public fun problems(
+        graphView: OnnxGraphView,
+        options: OnnxImportOptions = OnnxImportOptions.DEFAULT,
+    ): List<OnnxImportProblem> = mutableListOf<OnnxImportProblem>().also { importInto(graphView, options, it) }
+
+    private fun opsetProblem(graphView: OnnxGraphView): OnnxImportProblem? {
+        val version = graphView.opsetImports[OnnxOpset.DOMAIN] ?: graphView.opsetImports[""] ?: return null
+        if (version in OnnxOpset.OLDEST..OnnxOpset.NEWEST) return null
+        return OnnxImportProblem(
+            node = null,
+            opType = null,
+            reason = "the model uses opset $version of ${OnnxOpset.DOMAIN}; versions " +
+                "${OnnxOpset.OLDEST} to ${OnnxOpset.NEWEST} are supported. Export the model again " +
+                "with opset ${OnnxOpset.TESTED}",
+        )
+    }
+
+    private fun importInto(
+        graphView: OnnxGraphView,
+        options: OnnxImportOptions,
+        problems: MutableList<OnnxImportProblem>,
+    ): ComputeGraph {
+        opsetProblem(graphView)?.let(problems::add)
         val pinned = options.pinnedInputs.mapValues { (_, v) ->
             OnnxConstTensor.ofLongs(emptyList(), longArrayOf(v))
         }
@@ -151,6 +248,13 @@ public class OnnxToComputeGraphImporter {
         graph.nodes.forEach { nodeView ->
             if (folder.tryFold(nodeView)) return@forEach
             val op = nodeView.toOperation(graph.initializers, folder)
+            if (op is OnnxPlaceholderOperation) {
+                problems += OnnxImportProblem(
+                    node = nodeView.name,
+                    opType = nodeView.opType,
+                    reason = op.parameters["reason"] as? String ?: UNSUPPORTED_OPERATOR,
+                )
+            }
 
             // Ops like Clip/Pad fold their trailing initializer inputs (min/max, pads) into
             // parameters at import time — only the data input stays wired.
@@ -369,6 +473,22 @@ public class OnnxToComputeGraphImporter {
         val attrOrConstInputInts = { key: String, inputIdx: Int ->
             attrInts(key) ?: folder.constant(inputs.getOrNull(inputIdx))?.intList()
         }
+        val attrInt = { key: String -> attributes[key]?.ints?.firstOrNull()?.toSafeInt() }
+        val attrFloat = { key: String -> attributes[key]?.floats?.firstOrNull() }
+        val attrString = { key: String -> attributes[key]?.strings?.firstOrNull() }
+        val unsupported = { reason: String ->
+            OnnxPlaceholderOperation(opType = opType, type = "onnx", parameters = mapOf("reason" to reason))
+        }
+        // OnnxOperators is the list of what is imported: a node of any other operator is
+        // reported as not supported, with its attributes kept for whoever inspects the graph.
+        if (OnnxOperators.find(opType) == null) {
+            return OnnxPlaceholderOperation(
+                opType = opType,
+                type = "onnx",
+                parameters = attributes.filterKeys { it != "reason" }
+                    .mapValues { (_, v) -> v.ints.ifEmpty { v.floats.ifEmpty { v.strings } } }
+            )
+        }
         return when (upper) {
             "CONV" -> {
                 val strides = attrInts("strides")
@@ -547,31 +667,113 @@ public class OnnxToComputeGraphImporter {
             )
             "TANH" -> OnnxMappedOperation(opName = "tanh", type = "activation")
             "SQRT" -> OnnxMappedOperation(opName = "sqrt", type = "math")
-            "REDUCEMEAN" -> {
-                // Opset <= 17 carries axes as an attribute. keepdims defaults to 1; SKaiNET's
-                // mean drops the reduced axis, so only the keepdims=0 single-axis form maps.
-                val axes = attrInts("axes")
-                val keepdims = attributes["keepdims"]?.ints?.firstOrNull()?.toSafeInt() ?: 1
-                if (axes?.size == 1 && keepdims == 0 && inputs.size == 1) {
-                    OnnxReduceMeanOperation(dim = axes[0])
-                } else {
-                    OnnxPlaceholderOperation(
-                        opType = opType,
-                        type = "onnx",
-                        parameters = mapOf(
-                            "reason" to "ReduceMean supports a single `axes` attribute entry with keepdims=0",
-                            "axes" to (axes ?: emptyList<Int>()),
-                            "keepdims" to keepdims,
-                        )
+            "REDUCEMEAN", "REDUCESUM" -> {
+                // Opset <= 17 (ReduceSum: <= 12) carries axes as an attribute, later versions
+                // as an optional input that must be known at import. No axes reduces every axis.
+                val axesInput = inputs.getOrNull(1)?.takeIf { it.isNotEmpty() }
+                val axes = attrInts("axes") ?: folder.constant(axesInput)?.intList()
+                val keepDims = (attrInt("keepdims") ?: 1) != 0
+                val noop = (attrInt("noop_with_empty_axes") ?: 0) != 0
+                when {
+                    axesInput != null && axes == null ->
+                        unsupported("$opType needs axes that are known at import (attribute or constant input)")
+                    axes.isNullOrEmpty() && noop -> OnnxMappedOperation(
+                        opName = "identity",
+                        type = "shape",
+                        parameters = mapOf(ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
+                    )
+                    else -> OnnxReduceOperation(
+                        kind = if (upper == "REDUCEMEAN") "mean" else "sum",
+                        axes = axes?.takeIf { it.isNotEmpty() },
+                        keepDims = keepDims,
                     )
                 }
             }
-            "MAXPOOL" -> MaxPool2dOperation<DType, Any>(
-                parameters = attrInts("kernel_shape")?.let { mapOf("kernelShape" to it) } ?: emptyMap()
+            "MAXPOOL", "AVERAGEPOOL" -> {
+                val kernel = attrInts("kernel_shape")
+                val strides = attrInts("strides") ?: kernel?.map { 1 }
+                val pads = attrInts("pads") ?: kernel?.flatMap { listOf(0, 0) }
+                val dilations = attrInts("dilations")
+                val autoPad = attrString("auto_pad") ?: "NOTSET"
+                val symmetricPads = pads != null && kernel != null && pads.size == 2 * kernel.size &&
+                    kernel.indices.all { pads[it] == pads[it + kernel.size] }
+                when {
+                    kernel?.size != 2 || strides?.size != 2 ->
+                        unsupported("$opType supports 2D pooling (a kernel_shape of two entries)")
+                    autoPad != "NOTSET" || !symmetricPads ->
+                        unsupported("$opType supports auto_pad=NOTSET with symmetric pads")
+                    (attrInt("ceil_mode") ?: 0) != 0 -> unsupported("$opType supports ceil_mode=0")
+                    dilations != null && dilations.any { it != 1 } -> unsupported("$opType supports dilations of 1")
+                    (attrInt("storage_order") ?: 0) != 0 -> unsupported("$opType supports storage_order=0")
+                    outputs.getOrNull(1)?.isNotEmpty() == true ->
+                        unsupported("$opType does not provide the Indices output")
+                    else -> OnnxPool2dOperation(
+                        opName = if (upper == "MAXPOOL") "maxPool2d" else "avgPool2d",
+                        kernel = kernel,
+                        strides = strides,
+                        pads = pads!!.take(2),
+                        // ONNX leaves the padding out of the average unless told otherwise.
+                        countIncludePad = (attrInt("count_include_pad") ?: 0) != 0,
+                    )
+                }
+            }
+            "GLOBALAVERAGEPOOL" -> OnnxGlobalPoolOperation("onnxGlobalAvgPool")
+            "GLOBALMAXPOOL" -> OnnxGlobalPoolOperation("onnxGlobalMaxPool")
+            "FLATTEN" -> OnnxFlattenOperation(axis = attrInt("axis") ?: 1)
+            "IDENTITY" -> OnnxMappedOperation(opName = "identity", type = "shape")
+            "DROPOUT" -> when {
+                // Inference: the data passes through. The ratio and training_mode inputs are not read.
+                outputs.getOrNull(1)?.isNotEmpty() == true -> unsupported("Dropout does not provide the mask output")
+                else -> OnnxMappedOperation(
+                    opName = "identity",
+                    type = "shape",
+                    parameters = mapOf(ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
+                )
+            }
+            "UPSAMPLE", "RESIZE" -> {
+                // Upsample (deprecated in opset 10, still written by old exporters) has scales as
+                // an attribute or as input 1; Resize as input 2, after roi. Nearest neighbour with
+                // whole-number scales gives the same result for the coordinate modes listed
+                // below, so those import as upsample2d; every other form is refused.
+                val mode = attrString("mode") ?: "nearest"
+                val scales = attributes["scales"]?.floats?.takeIf { it.isNotEmpty() }
+                    ?: folder.constant(inputs.getOrNull(if (upper == "UPSAMPLE") 1 else 2))?.floatList()
+                val coordinates = attrString("coordinate_transformation_mode")
+                    ?: if (upper == "UPSAMPLE") "asymmetric" else "half_pixel"
+                val nearest = attrString("nearest_mode") ?: if (upper == "UPSAMPLE") "floor" else "round_prefer_floor"
+                val sameAsRepeat = (coordinates == "asymmetric" && nearest == "floor") ||
+                    (coordinates in setOf("half_pixel", "pytorch_half_pixel") && nearest == "round_prefer_floor")
+                val wholeScales = scales != null && scales.size == 4 && scales[0] == 1f && scales[1] == 1f &&
+                    scales.drop(2).all { it >= 1f && it == it.toInt().toFloat() }
+                if (mode == "nearest" && sameAsRepeat && wholeScales) {
+                    OnnxUpsampleOperation(scaleH = scales!![2].toInt(), scaleW = scales[3].toInt())
+                } else {
+                    unsupported(
+                        "$opType supports mode=nearest on a 4D input with constant whole-number `scales` " +
+                            "for H and W (coordinate modes asymmetric+floor or half_pixel+round_prefer_floor)"
+                    )
+                }
+            }
+            "HARDSIGMOID" -> OnnxMappedOperation(
+                opName = "onnxHardSigmoid",
+                type = "activation",
+                parameters = mapOf("alpha" to (attrFloat("alpha") ?: 0.2f), "beta" to (attrFloat("beta") ?: 0.5f)),
             )
-            "UPSAMPLE", "RESIZE" -> Upsample2dOperation<DType, Any>(
-                parameters = attrInts("scales")?.let { mapOf("scale" to it) } ?: emptyMap()
+            // HardSwish is x * HardSigmoid(x) with alpha = 1/6 and beta = 0.5; it has no attributes.
+            "HARDSWISH" -> OnnxMappedOperation(opName = "onnxHardSwish", type = "activation")
+            "ELU" -> OnnxMappedOperation(
+                opName = "elu",
+                type = "activation",
+                parameters = mapOf("alpha" to (attrFloat("alpha") ?: 1f)),
             )
+            "PRELU" -> OnnxMappedOperation(opName = "onnxPRelu", type = "activation")
+            "MAX" -> OnnxMappedOperation(opName = "onnxMax", type = "math")
+            "MIN" -> OnnxMappedOperation(opName = "onnxMin", type = "math")
+            "SUM" -> OnnxMappedOperation(opName = "onnxSum", type = "math")
+            "NEG" -> OnnxMappedOperation(opName = "onnxNeg", type = "math")
+            "ABS" -> OnnxMappedOperation(opName = "abs", type = "math")
+            "EXP" -> OnnxMappedOperation(opName = "exp", type = "math")
+            "LOG" -> OnnxMappedOperation(opName = "log", type = "math")
             "RESHAPE" -> {
                 // Opset < 5 carries the shape as an attribute; >= 5 as the second input, which
                 // must be an import-time constant (0 = copy input dim, one -1 inferred — both
@@ -764,12 +966,9 @@ public class OnnxToComputeGraphImporter {
                 split = attrOrConstInputInts("split", 1),
                 consumedInputs = inputs.size > 1,
             )
-            "SOFTMAX" -> SoftmaxOperation<DType, Any>()
-            else -> OnnxPlaceholderOperation(
-                opType = opType,
-                type = "onnx",
-                parameters = attributes.mapValues { (_, v) -> v.ints.ifEmpty { v.floats.ifEmpty { v.strings } } }
-            )
+            // From opset 13 Softmax works on one axis, the last one unless `axis` says otherwise.
+            "SOFTMAX" -> SoftmaxOperation<DType, Any>(parameters = mapOf("dim" to (attrInt("axis") ?: -1)))
+            else -> error("OnnxOperators lists '$opType', but the importer has no mapping for it")
         }
     }
 }
@@ -790,6 +989,7 @@ public fun ModelProto.toGraphView(): OnnxGraphView {
     val inputs = g.input.map { it.toView() }
     val outputs = g.output.map { it.toView() }
     val valueInfos = g.valueInfo.associateBy { it.name }.mapValues { it.value.toView() }
+    val opsets = opsetImport.associate { it.domain.ifEmpty { OnnxOpset.DOMAIN } to it.version }
     val nodeViews = g.node.mapIndexed { idx, node ->
         OnnxNodeView(
             name = node.name.ifEmpty { "node_${idx}_${node.opType}" },
@@ -804,7 +1004,8 @@ public fun ModelProto.toGraphView(): OnnxGraphView {
         initializers = initializerViews,
         inputs = inputs,
         outputs = outputs,
-        valueInfos = valueInfos
+        valueInfos = valueInfos,
+        opsetImports = opsets,
     )
 }
 
@@ -838,15 +1039,17 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxConvTranspose2dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxConv1dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGemmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
-        is OnnxReduceMeanOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxReduceOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxPool2dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxGlobalPoolOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxFlattenOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxUpsampleOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxCastOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxLstmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGatherConstOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxAxesOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReflectPadOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is Conv2dOperation<*, *> -> inputs.firstOrNull()?.shape
-        is MaxPool2dOperation<*, *> -> inputs.firstOrNull()?.shape
-        is Upsample2dOperation<*, *> -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is ReshapeOperation<*, *> -> (op.parameters["newShape"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
         is TransposeOperation<*, *> -> inputs.firstOrNull()?.shape?.reversed()
         else -> null
@@ -915,6 +1118,8 @@ private fun Long.toSafeInt(): Int = when {
  * Marks an operation whose trailing ONNX inputs (e.g. Clip's min/max, Pad's pads tensor) were
  * folded into [Operation.parameters] at import time: only the first (data) input is wired.
  */
+private const val UNSUPPORTED_OPERATOR: String = "the operator is not supported"
+
 internal const val ONNX_INPUTS_CONSUMED_AT_IMPORT: String = "onnxInputsConsumedAtImport"
 
 /** Read a scalar FLOAT initializer (float_data or little-endian raw_data), or null. */
@@ -1088,20 +1293,121 @@ private class OnnxGemmOperation(
     }
 }
 
-/** ONNX `ReduceMean` (single axis, keepdims=0) mapped to SKaiNET `mean(dim)`. */
-private class OnnxReduceMeanOperation(
-    private val dim: Int,
-) : BasePlaceholderOperation("mean", mapOf("dim" to dim), "reduction") {
+/**
+ * ONNX `ReduceMean` / `ReduceSum` over [axes] (every axis when `null`), run by the executor's
+ * `onnxReduce` case: one `mean(dim)` or `sum(dim)` per axis, then a reshape that puts the
+ * reduced axes back as 1 when [keepDims] is set.
+ */
+private class OnnxReduceOperation(
+    kind: String,
+    private val axes: List<Int>?,
+    private val keepDims: Boolean,
+) : BasePlaceholderOperation(
+    "onnxReduce",
+    buildMap {
+        put("kind", kind)
+        axes?.let { put("axes", it) }
+        put("keepDims", keepDims)
+        put(ONNX_INPUTS_CONSUMED_AT_IMPORT, true)
+    },
+    "reduction",
+) {
     override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
-        val inputShape = inputs.firstOrNull()?.shape
-        val outputShape = inputShape?.let { shape ->
-            val axis = if (dim < 0) dim + shape.size else dim
-            shape.filterIndexed { idx, _ -> idx != axis }
+        val outputShape = inputs.firstOrNull()?.shape?.let { shape ->
+            val reduced = axes?.map { if (it < 0) it + shape.size else it }?.toSet() ?: shape.indices.toSet()
+            shape.mapIndexedNotNull { idx, dim -> if (idx !in reduced) dim else if (keepDims) 1 else null }
         }
         return listOf(
             TensorSpec(
-                name = "mean_output",
+                name = "onnxReduce_output",
                 shape = outputShape,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown"
+            )
+        )
+    }
+}
+
+/**
+ * ONNX `MaxPool` / `AveragePool` over NCHW input, run as `maxPool2d` / `avgPool2d`. Output size
+ * per axis is `(in + 2 * pad - kernel) / stride + 1`.
+ */
+private class OnnxPool2dOperation(
+    opName: String,
+    private val kernel: List<Int>,
+    private val strides: List<Int>,
+    private val pads: List<Int>,
+    countIncludePad: Boolean,
+) : BasePlaceholderOperation(
+    opName,
+    mapOf(
+        "kernelShape" to kernel,
+        "strides" to strides,
+        "pads" to pads,
+        "countIncludePad" to countIncludePad,
+    ),
+    "pooling",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val x = inputs.firstOrNull()?.shape
+        val outputShape = if (x != null && x.size == 4) {
+            listOf(x[0], x[1]) + (0..1).map { (x[2 + it] + 2 * pads[it] - kernel[it]) / strides[it] + 1 }
+        } else {
+            null
+        }
+        return listOf(
+            TensorSpec(name = "${name}_output", shape = outputShape, dtype = inputs.firstOrNull()?.dtype ?: "unknown")
+        )
+    }
+}
+
+/** ONNX `GlobalAveragePool` / `GlobalMaxPool`: NCHW in, `[N, C, 1, 1]` out. */
+private class OnnxGlobalPoolOperation(opName: String) : BasePlaceholderOperation(opName, emptyMap(), "pooling") {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val x = inputs.firstOrNull()?.shape
+        return listOf(
+            TensorSpec(
+                name = "${name}_output",
+                shape = if (x != null && x.size == 4) listOf(x[0], x[1], 1, 1) else null,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown"
+            )
+        )
+    }
+}
+
+/** ONNX `Flatten`: the axes before [axis] become the first dimension, the rest the second. */
+private class OnnxFlattenOperation(
+    private val axis: Int,
+) : BasePlaceholderOperation("onnxFlatten", mapOf("axis" to axis), "shape") {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val outputShape = inputs.firstOrNull()?.shape?.let { shape ->
+            val split = if (axis < 0) axis + shape.size else axis
+            listOf(shape.take(split).fold(1) { a, b -> a * b }, shape.drop(split).fold(1) { a, b -> a * b })
+        }
+        return listOf(
+            TensorSpec(
+                name = "onnxFlatten_output",
+                shape = outputShape,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown"
+            )
+        )
+    }
+}
+
+/** ONNX `Resize` / `Upsample`, nearest neighbour with whole-number scales, run as `upsample2d`. */
+private class OnnxUpsampleOperation(
+    private val scaleH: Int,
+    private val scaleW: Int,
+) : BasePlaceholderOperation(
+    "upsample2d",
+    mapOf("scale" to listOf(scaleH, scaleW), ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
+    "nn",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val x = inputs.firstOrNull()?.shape
+        return listOf(
+            TensorSpec(
+                name = "upsample2d_output",
+                shape = if (x != null && x.size == 4) listOf(x[0], x[1], x[2] * scaleH, x[3] * scaleW) else null,
                 dtype = inputs.firstOrNull()?.dtype ?: "unknown"
             )
         )

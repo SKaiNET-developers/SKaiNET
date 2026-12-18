@@ -4,6 +4,8 @@ import sk.ainet.lang.graph.ComputeGraph
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.globalAvgPool2d
+import sk.ainet.lang.tensor.globalMaxPool2d
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.DType
 
@@ -487,6 +489,87 @@ public class ComputeGraphExecutor(
             "softmax" -> {
                 val dim = params["dim"] as? Int ?: -1
                 listOf(ops.softmax(inputs[0], dim))
+            }
+
+            // ── Operators of imported ONNX models ───────────────────────────────────────
+            "abs" -> listOf(ops.abs(inputs[0]))
+            "log" -> listOf(ops.log(inputs[0]))
+            "elu" -> listOf(ops.elu(inputs[0], (params["alpha"] as? Number)?.toFloat() ?: 1f))
+            // 0 - x, not x * -1: a zero stays +0.
+            "onnxNeg" -> listOf(ops.rsubScalar(0.0, inputs[0]))
+            // HardSigmoid: clamp(alpha * x + beta, 0, 1). HardSwish: x * HardSigmoid(x; 1/6, 0.5).
+            "onnxHardSigmoid", "onnxHardSwish" -> {
+                val alpha = if (opName == "onnxHardSwish") 1f / 6f else (params["alpha"] as? Number)?.toFloat() ?: 0.2f
+                val beta = if (opName == "onnxHardSwish") 0.5f else (params["beta"] as? Number)?.toFloat() ?: 0.5f
+                val gate = ops.clamp(ops.addScalar(ops.mulScalar(inputs[0], alpha), beta), 0f, 1f)
+                listOf(if (opName == "onnxHardSwish") ops.multiply(inputs[0], gate) else gate)
+            }
+            // PRelu: x where x >= 0, slope * x elsewhere; min(x, 0) is -relu(-x).
+            "onnxPRelu" -> {
+                require(inputs.size == 2) { "onnxPRelu requires the input and the slope, got ${inputs.size} inputs" }
+                val negativePart = ops.rsubScalar(0.0, ops.relu(ops.rsubScalar(0.0, inputs[0])))
+                listOf(ops.add(ops.relu(inputs[0]), ops.multiply(negativePart, inputs[1])))
+            }
+            // Element-wise over any number of inputs: max(a, b) = a + relu(b - a),
+            // min(a, b) = a - relu(a - b).
+            "onnxMax" -> listOf(inputs.reduce { a, b -> ops.add(a, ops.relu(ops.subtract(b, a))) })
+            "onnxMin" -> listOf(inputs.reduce { a, b -> ops.subtract(a, ops.relu(ops.subtract(a, b))) })
+            "onnxSum" -> listOf(inputs.reduce { a, b -> ops.add(a, b) })
+            "maxPool2d", "avgPool2d" -> {
+                fun pair(key: String, default: Pair<Int, Int>?): Pair<Int, Int> =
+                    (params[key] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+                        ?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+                        ?: default ?: error("$opName requires '$key' with two entries")
+                val kernel = pair("kernelShape", null)
+                val stride = pair("strides", kernel)
+                val padding = pair("pads", 0 to 0)
+                listOf(
+                    if (opName == "maxPool2d") {
+                        ops.maxPool2d(inputs[0], kernel, stride, padding)
+                    } else {
+                        ops.avgPool2d(inputs[0], kernel, stride, padding, params["countIncludePad"] as? Boolean ?: true)
+                    }
+                )
+            }
+            "onnxGlobalAvgPool", "onnxGlobalMaxPool" -> {
+                require(inputs[0].rank == 4) { "$opName requires a 4D input (NCHW), got rank ${inputs[0].rank}" }
+                listOf(
+                    if (opName == "onnxGlobalAvgPool") inputs[0].globalAvgPool2d(keepDims = true)
+                    else inputs[0].globalMaxPool2d(keepDims = true)
+                )
+            }
+            "upsample2d" -> {
+                val scale = (params["scale"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+                    ?.takeIf { it.size == 2 } ?: error("upsample2d requires 'scale' with two entries")
+                listOf(ops.upsample2d(inputs[0], scale[0] to scale[1]))
+            }
+            "onnxFlatten" -> {
+                val dims = inputs[0].shape.dimensions
+                val axis = (params["axis"] as? Number)?.toInt() ?: 1
+                val split = if (axis < 0) axis + dims.size else axis
+                require(split in 0..dims.size) { "onnxFlatten: axis $axis is outside a rank of ${dims.size}" }
+                val rows = dims.take(split).fold(1) { a, b -> a * b }
+                val columns = dims.drop(split).fold(1) { a, b -> a * b }
+                listOf(ops.reshape(inputs[0], Shape(rows, columns)))
+            }
+            // ONNX ReduceMean / ReduceSum: one reduction per axis, the highest axis first so the
+            // lower ones keep their position; keepDims puts each reduced axis back as 1.
+            "onnxReduce" -> {
+                val dims = inputs[0].shape.dimensions
+                val axes = (params["axes"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+                    ?.map { if (it < 0) it + dims.size else it }?.distinct()
+                    ?: dims.indices.toList()
+                require(axes.all { it in dims.indices }) { "onnxReduce: axes $axes are outside a rank of ${dims.size}" }
+                val mean = params["kind"] == "mean"
+                var result = inputs[0]
+                for (axis in axes.sortedDescending()) {
+                    result = if (mean) ops.mean(result, axis) else ops.sum(result, axis)
+                }
+                val keepDims = params["keepDims"] as? Boolean ?: true
+                val outDims = dims.toList().mapIndexedNotNull { idx, dim ->
+                    if (idx !in axes) dim else if (keepDims) 1 else null
+                }
+                listOf(ops.reshape(result, Shape(*outDims.toIntArray())))
             }
 
             // ONNX LSTM (forward, layout 0, default activations): gate order i, o, f, c in

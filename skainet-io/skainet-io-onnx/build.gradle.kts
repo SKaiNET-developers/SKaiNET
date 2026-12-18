@@ -124,3 +124,11 @@ val downloadSileroVadFixture by tasks.registering {
         logger.lifecycle("verified silero_vad.onnx ($sha256)")
     }
 }
+
+// OnnxOperatorsTest compares the reference page with the list of supported operators, so a
+// change of the page must run the test again.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("docs/modules/ROOT/pages/reference/onnx-operators.adoc"))
+        .withPropertyName("onnxOperatorsPage")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

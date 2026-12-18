@@ -1,0 +1,125 @@
+package sk.ainet.docs.samples
+
+import onnx.AttributeProto
+import onnx.GraphProto
+import onnx.ModelProto
+import onnx.NodeProto
+import onnx.OperatorSetIdProto
+import onnx.TensorProto
+import onnx.TensorShapeProto
+import onnx.TypeProto
+import onnx.ValueInfoProto
+import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.Phase
+import sk.ainet.exec.tensor.ops.DefaultCpuOps
+import sk.ainet.io.onnx.OnnxImportException
+import sk.ainet.io.onnx.OnnxImportOptions
+import sk.ainet.io.onnx.OnnxImportProblem
+import sk.ainet.io.onnx.OnnxToComputeGraphImporter
+import sk.ainet.io.onnx.OnnxWeightLoader
+import sk.ainet.io.onnx.toGraphView
+import sk.ainet.lang.graph.ComputeGraph
+import sk.ainet.lang.graph.exec.ComputeGraphExecutor
+import sk.ainet.lang.tensor.Shape
+import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.data.DenseTensorDataFactory
+import sk.ainet.lang.types.FP32
+
+/**
+ * The samples of `explanation/onnx-import.adoc`. The model is written in code, so the page
+ * needs no file: the end of an image classifier, from the feature map to the class probabilities.
+ */
+object OnnxImportSample {
+
+    private fun floats(name: String, values: FloatArray, vararg dims: Long) = TensorProto(
+        name = name,
+        dims = dims.toList(),
+        dataType = TensorProto.DataType.FLOAT.value,
+        floatData = values.toList(),
+    )
+
+    private fun image(name: String, vararg dims: Long) = ValueInfoProto(
+        name = name,
+        type = TypeProto(
+            value = TypeProto.Value.TensorType(
+                TypeProto.Tensor(
+                    elemType = TensorProto.DataType.FLOAT.value,
+                    shape = TensorShapeProto(
+                        dim = dims.map { TensorShapeProto.Dimension(value = TensorShapeProto.Dimension.Value.DimValue(it)) }
+                    ),
+                )
+            )
+        ),
+    )
+
+    // tag::model[]
+    /** Two feature maps of 2 x 2 in, the probabilities of three classes out. */
+    fun classifierHead(opset: Long = 20, extraNodes: List<NodeProto> = emptyList()): ModelProto = ModelProto(
+        opsetImport = listOf(OperatorSetIdProto(version = opset)), // <1>
+        graph = GraphProto(
+            input = listOf(image("features", 1, 2, 2, 2)),
+            initializer = listOf( // <2>
+                floats("fc.weight", floatArrayOf(1f, 0f, 0f, 1f, 1f, 1f), 3, 2),
+                floats("fc.bias", floatArrayOf(0f, 0f, -1f), 3),
+            ),
+            node = listOf( // <3>
+                NodeProto(name = "pool", opType = "GlobalAveragePool", input = listOf("features"), output = listOf("pooled")),
+                NodeProto(name = "flatten", opType = "Flatten", input = listOf("pooled"), output = listOf("flat")),
+                NodeProto(
+                    name = "fc", opType = "Gemm", input = listOf("flat", "fc.weight", "fc.bias"), output = listOf("logits"),
+                    // PyTorch stores a linear layer's weight as [out, in] and exports it with transB = 1.
+                    attribute = listOf(AttributeProto(name = "transB", i = 1, type = AttributeProto.AttributeType.INT)),
+                ),
+                NodeProto(name = "probabilities", opType = "Softmax", input = listOf("logits"), output = listOf("probabilities")),
+            ) + extraNodes,
+        ),
+    )
+    // end::model[]
+
+    // tag::import[]
+    fun import(model: ModelProto): ComputeGraph =
+        OnnxToComputeGraphImporter().import(model.toGraphView())
+    // end::import[]
+
+    // tag::run[]
+    fun run(model: ModelProto, features: FloatArray): FloatArray {
+        val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+        val graph = import(model)
+
+        val weights: Map<String, Tensor<FP32, Float>> = // <1>
+            OnnxWeightLoader.loadInitializers(model, ctx).tensors.associate { it.name to it.tensor }
+        val input = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 2, 2), FP32::class, features)
+
+        val results = ComputeGraphExecutor(graph, DefaultCpuOps(DenseTensorDataFactory()))
+            .execute(weights + ("features" to input)) // <2>
+        return results.getValue("probabilities").data.copyToFloatArray() // <3>
+    }
+    // end::run[]
+
+    // tag::refused[]
+    /** The same model with a node the importer has no operation for, written at opset 9. */
+    fun modelThatCanNotRun(): ModelProto = classifierHead(
+        opset = 9,
+        extraNodes = listOf(
+            NodeProto(name = "norm", opType = "LRN", input = listOf("probabilities"), output = listOf("normalized")),
+        ),
+    )
+
+    fun whyNot(model: ModelProto): String = try {
+        import(model)
+        "imported"
+    } catch (e: OnnxImportException) {
+        e.message.orEmpty()
+    }
+    // end::refused[]
+
+    // tag::lenient[]
+    fun problemsOf(model: ModelProto): List<OnnxImportProblem> =
+        OnnxToComputeGraphImporter().problems(model.toGraphView()) // <1>
+
+    fun inspect(model: ModelProto): List<String> =
+        OnnxToComputeGraphImporter()
+            .import(model.toGraphView(), OnnxImportOptions(lenient = true)) // <2>
+            .nodes.map { "${it.id}: ${it.operation.name}" }
+    // end::lenient[]
+}
