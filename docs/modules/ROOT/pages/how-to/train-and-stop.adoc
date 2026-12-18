@@ -43,6 +43,9 @@ include::example$kotlin/sk/ainet/docs/samples/TrainingRunSample.kt[tag=epochs]
 | A stop for a reason of your own
 | `.stopWhen("the reason") { condition }`
 
+| A checkpoint in a file, to continue the run later
+| `.onEach { if (it.complete) saveCheckpoint(path, run.checkpoint(it.epoch)) }`, see xref:how-to/save-and-resume-training.adoc[Save and resume a training run]
+
 | The history
 | `.toList()`
 

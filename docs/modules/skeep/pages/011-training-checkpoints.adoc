@@ -1,7 +1,7 @@
 = SKEEP-011: Training checkpoints
 :description: SKaiNET proposal for stopping a training run and continuing it later: optimizer state and layer buffers become readable and restorable, a TrainingCheckpoint value holds everything a run needs, one SafeTensors file stores it, and every default is stated with its reason.
 
-Status: Accepted (2026-12-17); checkpoints in memory and as a file are implemented, the how-to page and Java are not yet +
+Status: Accepted (2026-12-17); checkpoints in memory and as a file are implemented and documented, the Java entry point is not yet +
 Audience: SKaiNET maintainers and contributors; users who train models +
 Created: 2026-12-16 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1674[#1674] +
@@ -37,7 +37,7 @@ val epoch = run.restore(loadCheckpoint("run.safetensors", ctx)).epoch
 run.epochs(ctx, train, validation, firstEpoch = epoch + 1).take(50 - epoch).toList()
 ----
 
-All of this is implemented. The how-to page and the Java entry point are not. See <<rollout-plan,Rollout Plan>>.
+All of this is implemented, and xref:ROOT:how-to/save-and-resume-training.adoc[Save and resume a training run] shows how to use it. The Java entry point is missing. See <<rollout-plan,Rollout Plan>>.
 
 == Motivation
 
@@ -504,7 +504,8 @@ Each step is useful on its own and becomes a sub-issue of #1674.
 . *State*: `StatefulOptimizer` for all optimizers, `ModuleBuffers` for batch normalization. Done in #1679.
 . *Checkpoint in memory*: `checkpoint`, `restore`, `firstEpoch`, `BestCheckpoint`. Done in #1685.
 . *File*: reading and writing, `saveWeights`, `loadWeights`, the version 1 fixture. Done.
-. *Docs*: a how-to page with a sample compiled in CI, and the Java entry point.
+. *Docs*: a how-to page with a sample compiled in CI. Done.
+. *Java*: the entry point, see <<open-questions,Open Questions>>.
 
 == Acceptance Criteria
 
@@ -529,7 +530,7 @@ shows up, compare with a tight tolerance there.
   for shuffling, unless the order is derived from the epoch number.
 * *An epoch that was cut short.* A condition on a step can end an epoch early. Its report has
   `complete = false`. A checkpoint saved with its number skips the rest of that epoch after a resume. The
-  how-to page has to show the check on `complete`.
+  how-to page shows the check on `complete`.
 * *`untilNoImprovement` forgets.* After a resume it starts counting again, so a run may go on longer.
 * *Memory.* `BestCheckpoint` keeps a second copy of the weights, and of the optimizer state if included.
 * *The rename.* `saveCheckpoint` relies on the rename of the system. kotlinx-io doesn't offer it on Android before API 26,
@@ -538,6 +539,7 @@ shows up, compare with a tight tolerance there.
 * *A promise without an end.* Reading every old version is a permanent cost. Few version steps and the
   fixtures keep it small.
 
+[[open-questions]]
 == Open Questions
 
 . *The Java form.* How `TrainingLoop.fit` lets a Java program save after each epoch.

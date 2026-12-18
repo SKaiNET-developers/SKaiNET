@@ -43,6 +43,7 @@ kotlin {
                 implementation(project(":skainet-backends:skainet-backend-api"))
                 implementation(project(":skainet-io:skainet-io-core"))
                 implementation(project(":skainet-io:skainet-io-gguf"))
+                implementation(project(":skainet-io:skainet-io-safetensors"))
                 implementation(project(":skainet-frontend:skainet-frontend-core"))
                 implementation(project(":skainet-frontend:skainet-frontend-text"))
             }

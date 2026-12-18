@@ -1,0 +1,139 @@
+= Save and resume a training run
+:description: Save a SKaiNET training run to one SafeTensors file after an epoch and continue it later with the same arithmetic. Also: keeping the best epoch, and saving a finished model without its optimizer.
+
+A training run is more than its weights. Adam keeps two averages for every weight and counts its steps,
+and batch normalization keeps a running mean and variance. A run that continues with the weights alone
+starts these from zero, and the loss can jump after the first update. A *checkpoint* holds all of it:
+the weights, the buffers of the layers, the optimizer state and the number of the last finished epoch
+(xref:skeep:011-training-checkpoints.adoc[SKEEP-011]).
+
+Nothing is saved on its own. You decide when, because a checkpoint has a price: with Adam it is about
+three times the size of the weights.
+
+The functions for files are in `skainet-io-safetensors`. The snippets on this page are compiled and
+executed in CI from `skainet-docs-samples` (`CheckpointSample.kt`).
+
+== The model is code
+
+A checkpoint does not contain the architecture. The code that builds the model is the architecture, and
+the program that continues the run has to build the same model again:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/CheckpointSample.kt[tag=model]
+----
+
+Tensors are found by their path, here `model.hidden.weight`. An unnamed layer is named after its
+position, so its path changes when a layer is added before it. Give the layers of a model you want to
+keep a name of your own (xref:how-to/name-layers.adoc[Name the layers of a model]).
+
+== Save after every epoch
+
+`run.checkpoint(epoch)` copies the state of the run, and `saveCheckpoint` writes it to a file:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/CheckpointSample.kt[tag=save]
+----
+
+The file is written under another name first and then put in the place of the old one. If the program is
+stopped while it saves, the previous checkpoint is still complete. The directory must exist.
+
+To save less often, change the condition, for example `it.complete && it.epoch % 10 == 0`.
+
+== Continue the run
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/CheckpointSample.kt[tag=resume]
+----
+
+* `restore` returns the last finished epoch. `firstEpoch` makes the reports go on with the next number.
+* The run continues exactly: in the sample, 10 epochs, a save, a load and 10 more give the same losses
+  as 20 epochs without a stop. CI checks this.
+* The learning rate comes from the file. For every other setting, such as `beta1`, the value in the code
+  applies, and `changedSettings` lists the ones that differ from the saved run.
+
+A file that does not fit is refused. The message lists every problem, such as a missing tensor, another
+shape or another kind of optimizer, and the model and the optimizer stay as they were.
+
+== Check `complete` before you save
+
+A condition on the steps can end a run inside an epoch. The report of that epoch has `complete = false`.
+A checkpoint saved with its number would skip the rest of that epoch after a resume, so save only
+complete epochs:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/CheckpointSample.kt[tag=partial]
+----
+
+This run ends in epoch 3, and the file holds epoch 2. Resuming is possible at the start of an epoch only.
+
+== Keep the best epoch
+
+Early stopping ends a run some epochs after its best one. `BestCheckpoint` keeps a copy of the best
+epoch in memory, which is cheaper than writing a file for every improvement:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/CheckpointSample.kt[tag=best]
+----
+
+`include` has no default. `CheckpointContent.WEIGHTS` is enough to use the best model afterwards.
+`CheckpointContent.TRAINING` also copies the optimizer state, to continue training from that epoch.
+`best.restore()` puts the best epoch back into the run without a file.
+
+== Save a finished model
+
+`saveWeights` writes a model without an optimizer, and `loadWeights` puts a file into a model:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/CheckpointSample.kt[tag=share]
+----
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/CheckpointSample.kt[tag=weights]
+----
+
+`loadWeights` also reads the file of a complete checkpoint and leaves the optimizer state in it unread.
+
+== The file
+
+A checkpoint is one SafeTensors file, which Python's `safetensors` opens too:
+
+[cols="2,3",options="header"]
+|===
+| In the file | Example
+
+| A weight or a buffer, under its path
+| `model.hidden.weight`
+
+| A tensor of the optimizer
+| `optimizer/m/model.hidden.weight`
+
+| Format version, epoch and optimizer settings, as metadata
+| `skainet.checkpoint.version`, `skainet.checkpoint.epoch`, `skainet.optimizer.type`
+
+| Your own metadata
+| `user.task`
+|===
+
+Later versions of SKaiNET keep reading files of this version. A file of a newer format is refused with a
+message that says so.
+
+== What to know
+
+* *Randomness is not saved.* A model with dropout continues correctly, but not identically. The same
+  holds for shuffled data, unless the order depends on the epoch number.
+* *`untilNoImprovement` forgets.* After a resume it counts from zero again, so the run may go on longer.
+* *Quantized tensors are refused*, with their names in the message. GGUF is the format for those
+  (xref:how-to/io-readers.adoc[Load models]).
+* *A browser has no files.* There, `checkpoint.writeTo(sink)` and `readCheckpoint(source, ctx)` write
+  and read the same bytes.
+* *A power failure.* The file is not forced to the disk before it replaces the old one. That is safe
+  when the program stops, and not in every case when the power fails.
+* *One writer.* Two programs must not save to the same path at once.
+* *From Java* there is no entry point yet.
