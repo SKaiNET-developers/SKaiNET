@@ -33,7 +33,7 @@ Only the version of the default domain is checked. A node of another domain, suc
 
 == Operators
 
-The importer reads 70 operators. The table is the list `OnnxOperators.supported`; a test
+The importer reads 72 operators. The table is the list `OnnxOperators.supported`; a test
 fails when the two differ.
 
 // tag::operators[]
@@ -119,6 +119,9 @@ fails when the two differ.
 | `GlobalMaxPool`
 | 4D input
 
+| `GRU`
+| `direction=forward`; `layout=0`; default activations; no `sequence_lens` or `clip`
+
 | `HardSigmoid`
 | every form
 
@@ -130,6 +133,9 @@ fails when the two differ.
 
 | `If`
 | the condition must be known at import, if need be through `OnnxImportOptions(pinnedInputs)`; the branch taken replaces the node
+
+| `InstanceNormalization`
+| every form
 
 | `LayerNormalization`
 | the `Y` output; `Mean` and `InvStdDev` are not provided

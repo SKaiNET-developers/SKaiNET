@@ -528,6 +528,24 @@ public class ComputeGraphExecutor(
                 inputs.getOrNull(2)?.let { y = ops.add(y, it) }
                 listOf(y)
             }
+            // ONNX InstanceNormalization: one mean and variance per sample and channel, taken
+            // over the spatial axes; scale and bias hold one value per channel.
+            "onnxInstanceNorm" -> {
+                val x = inputs[0]
+                val dims = x.shape.dimensions
+                require(dims.size >= 3) { "onnxInstanceNorm: the input needs a batch, a channel and a spatial axis, got ${dims.toList()}" }
+                val epsilon = (params["epsilon"] as? Number)?.toFloat() ?: 1e-5f
+                val lead = dims.take(2)
+                val rows = ops.reshape(x, Shape((lead + dims.drop(2).fold(1) { a, b -> a * b }).toIntArray()))
+                val column = Shape((lead + 1).toIntArray())
+                val centered = ops.subtract(rows, ops.reshape(ops.mean(rows, 2), column))
+                val variance = ops.reshape(ops.mean(ops.multiply(centered, centered), 2), column)
+                val perChannel = Shape(*IntArray(dims.size) { if (it == 1) dims[1] else 1 })
+                var y = ops.reshape(ops.divide(centered, ops.sqrt(ops.addScalar(variance, epsilon))), x.shape)
+                y = ops.multiply(y, ops.reshape(inputs[1], perChannel))
+                y = ops.add(y, ops.reshape(inputs[2], perChannel))
+                listOf(y)
+            }
             "sin" -> listOf(ops.sin(inputs[0]))
             "cos" -> listOf(ops.cos(inputs[0]))
             "sign" -> listOf(ops.sign(inputs[0]))
@@ -700,6 +718,56 @@ public class ComputeGraphExecutor(
                 }
                 val y = if (ySlices.size == 1) ySlices[0] else ops.concat(ySlices, 0)
                 listOf(y, ops.unsqueeze(hCur!!, 0), ops.unsqueeze(cCur!!, 0))
+            }
+
+            // ONNX GRU (forward, layout 0, default activations): gate order z, r, h in
+            // W [1, 3H, in] / R [1, 3H, H], B [1, 6H] = Wb ++ Rb, X [seq, batch, in] →
+            // Y [seq, 1, batch, H] and Y_h [1, batch, H]. With `linearBeforeReset` the reset gate
+            // multiplies the recurrent part of the candidate after its matrix product and bias
+            // (the form PyTorch exports); without it, the hidden state before the product.
+            "onnxGru" -> {
+                val h = (params["hiddenSize"] as? Number)?.toInt()
+                    ?: error("onnxGru requires 'hiddenSize'")
+                val linearBeforeReset = params["linearBeforeReset"] == true
+                val x = inputs[0]
+                var next = 3
+                val wT = ops.transpose(ops.squeeze(inputs[1], 0))
+                val rT = ops.transpose(ops.squeeze(inputs[2], 0))
+                var wb: Tensor<T, V>? = null
+                var rb: Tensor<T, V>? = null
+                if (params["hasBias"] == true) {
+                    val flat = ops.squeeze(inputs[next++], 0)
+                    wb = ops.reshape(ops.narrow(flat, 0, 0, 3 * h), Shape(1, 3 * h))
+                    rb = ops.reshape(ops.narrow(flat, 0, 3 * h, 3 * h), Shape(1, 3 * h))
+                }
+                var hCur = if (params["hasInitialH"] == true) ops.squeeze(inputs[next], 0) else null
+
+                val ySlices = mutableListOf<Tensor<T, V>>()
+                for (t in 0 until x.shape[0]) {
+                    val xt = ops.squeeze(ops.narrow(x, 0, t, 1), 0)
+                    var fromInput = ops.matmul(xt, wT)
+                    // ONNX default initial state: zeros [batch, H].
+                    val hPrev = hCur ?: ops.mulScalar(ops.narrow(fromInput, 1, 0, h), 0f)
+                    if (wb != null) fromInput = ops.add(fromInput, wb)
+                    var fromState = ops.matmul(hPrev, rT)
+                    if (rb != null) fromState = ops.add(fromState, rb)
+                    val z = ops.sigmoid(ops.add(ops.narrow(fromInput, 1, 0, h), ops.narrow(fromState, 1, 0, h)))
+                    val r = ops.sigmoid(ops.add(ops.narrow(fromInput, 1, h, h), ops.narrow(fromState, 1, h, h)))
+                    val recurrent = if (linearBeforeReset) {
+                        ops.multiply(r, ops.narrow(fromState, 1, 2 * h, h))
+                    } else {
+                        var product = ops.matmul(ops.multiply(r, hPrev), ops.narrow(rT, 1, 2 * h, h))
+                        if (rb != null) product = ops.add(product, ops.narrow(rb, 1, 2 * h, h))
+                        product
+                    }
+                    val candidate = ops.tanh(ops.add(ops.narrow(fromInput, 1, 2 * h, h), recurrent))
+                    // (1 - z) * candidate + z * hPrev
+                    val hNew = ops.add(candidate, ops.multiply(z, ops.subtract(hPrev, candidate)))
+                    hCur = hNew
+                    ySlices += ops.unsqueeze(ops.unsqueeze(hNew, 0), 0)
+                }
+                val y = if (ySlices.size == 1) ySlices[0] else ops.concat(ySlices, 0)
+                listOf(y, ops.unsqueeze(hCur!!, 0))
             }
 
             // Attention

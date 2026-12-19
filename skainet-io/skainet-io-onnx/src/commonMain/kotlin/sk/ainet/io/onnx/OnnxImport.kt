@@ -794,6 +794,12 @@ public class OnnxToComputeGraphImporter {
                     "epsilon" to (attrFloat("epsilon") ?: 1e-5f),
                 ),
             )
+            // One mean and variance per sample and channel; inputs are (X, scale, B).
+            "INSTANCENORMALIZATION" -> OnnxMappedOperation(
+                opName = "onnxInstanceNorm",
+                type = "normalization",
+                parameters = mapOf("epsilon" to (attrFloat("epsilon") ?: 1e-5f)),
+            )
             "SIN" -> OnnxMappedOperation(opName = "sin", type = "math")
             "COS" -> OnnxMappedOperation(opName = "cos", type = "math")
             "SIGN" -> OnnxMappedOperation(opName = "sign", type = "math")
@@ -959,6 +965,36 @@ public class OnnxToComputeGraphImporter {
                     )
                 }
             }
+            "GRU" -> {
+                val hiddenSize = attributes["hidden_size"]?.ints?.firstOrNull()?.toSafeInt()
+                val direction = attributes["direction"]?.strings?.firstOrNull() ?: "forward"
+                val layout = attributes["layout"]?.ints?.firstOrNull()?.toSafeInt() ?: 0
+                val activations = attributes["activations"]?.strings
+                val defaultActivations = activations.isNullOrEmpty() ||
+                    activations.map { it.lowercase() } == listOf("sigmoid", "tanh")
+                val hasSeqLens = inputs.getOrNull(4)?.isNotEmpty() == true
+                val supported = hiddenSize != null && direction == "forward" && layout == 0 &&
+                    defaultActivations && !hasSeqLens && "clip" !in attributes
+                if (supported) {
+                    OnnxGruOperation(
+                        hiddenSize = hiddenSize!!,
+                        hasBias = inputs.getOrNull(3)?.isNotEmpty() == true,
+                        hasInitialH = inputs.getOrNull(5)?.isNotEmpty() == true,
+                        linearBeforeReset = (attrInt("linear_before_reset") ?: 0) != 0,
+                    )
+                } else {
+                    OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf(
+                            "reason" to "GRU supports direction=forward, layout=0, default " +
+                                "activations, no sequence_lens/clip",
+                            "direction" to direction,
+                            "layout" to layout,
+                        )
+                    )
+                }
+            }
             "IF" -> OnnxPlaceholderOperation(
                 opType = opType,
                 type = "onnx",
@@ -1109,6 +1145,7 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxUpsampleOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxCastOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxLstmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxGruOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGatherConstOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxAxesOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReflectPadOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
@@ -1767,6 +1804,44 @@ private class OnnxLstmOperation(
             spec("onnxLstm_Y", listOf(seq, 1, batch, hiddenSize)),
             spec("onnxLstm_Y_h", listOf(1, batch, hiddenSize)),
             spec("onnxLstm_Y_c", listOf(1, batch, hiddenSize)),
+        )
+    }
+}
+
+/**
+ * ONNX `GRU` (opset ≥ 7), forward direction, layout 0, default activations. The executor's
+ * `onnxGru` case implements the recurrence in ONNX terms: gate order z, r, h in
+ * `W [1, 3H, in]` / `R [1, 3H, H]`, `B [1, 6H]` = Wb ++ Rb, inputs `X [seq, batch, in]`,
+ * outputs `Y [seq, 1, batch, H]` and `Y_h [1, batch, H]`. Optional inputs arrive compacted
+ * (empty names are not wired), so their presence travels as parameters.
+ */
+private class OnnxGruOperation(
+    private val hiddenSize: Int,
+    hasBias: Boolean,
+    hasInitialH: Boolean,
+    linearBeforeReset: Boolean,
+) : BasePlaceholderOperation(
+    "onnxGru",
+    mapOf(
+        "hiddenSize" to hiddenSize,
+        "hasBias" to hasBias,
+        "hasInitialH" to hasInitialH,
+        "linearBeforeReset" to linearBeforeReset,
+    ),
+    "recurrent",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val x = inputs.getOrNull(0)?.shape
+        val seq = x?.getOrNull(0)
+        val batch = x?.getOrNull(1)
+        fun spec(name: String, shape: List<Int?>?) = TensorSpec(
+            name = name,
+            shape = shape?.takeIf { dims -> dims.all { it != null } }?.filterNotNull(),
+            dtype = inputs.firstOrNull()?.dtype ?: "unknown",
+        )
+        return listOf(
+            spec("onnxGru_Y", listOf(seq, 1, batch, hiddenSize)),
+            spec("onnxGru_Y_h", listOf(1, batch, hiddenSize)),
         )
     }
 }
