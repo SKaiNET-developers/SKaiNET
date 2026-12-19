@@ -36,6 +36,13 @@ abstract class VerifyNpmPinsTask : DefaultTask() {
     @get:Input
     abstract val wasmPins: MapProperty<String, String>
 
+    /** Resolution key (`**&#47;requester/package`) -> pinned version; see [NpmPinsExtension.pinUnder]. */
+    @get:Input
+    abstract val jsScopedPins: MapProperty<String, String>
+
+    @get:Input
+    abstract val wasmScopedPins: MapProperty<String, String>
+
     @get:Input
     abstract val failOnMissingPackage: Property<Boolean>
 
@@ -56,11 +63,11 @@ abstract class VerifyNpmPinsTask : DefaultTask() {
     @TaskAction
     fun verify() {
         val lanes = listOf(
-            Lane("Kotlin/JS", jsPins.get(), jsLockFile.files),
-            Lane("Kotlin/Wasm", wasmPins.get(), wasmLockFile.files),
+            Lane("Kotlin/JS", jsPins.get(), jsScopedPins.get(), jsLockFile.files),
+            Lane("Kotlin/Wasm", wasmPins.get(), wasmScopedPins.get(), wasmLockFile.files),
         )
 
-        val pinnedPackages = lanes.flatMap { it.pins.keys }.toSortedSet()
+        val pinnedPackages = lanes.flatMap { it.pins.keys + it.scopedPins.keys }.toSortedSet()
         if (pinnedPackages.isEmpty()) {
             logger.lifecycle("[npm-pins] No npm pins declared; nothing to verify.")
             return
@@ -72,13 +79,24 @@ abstract class VerifyNpmPinsTask : DefaultTask() {
         var checkedLockFiles = 0
 
         for (lane in lanes) {
-            if (lane.pins.isEmpty()) continue
+            if (lane.pins.isEmpty() && lane.scopedPins.isEmpty()) continue
             val lockFile = lane.lockFiles.firstOrNull { it.isFile } ?: continue
             checkedLockFiles++
 
             val relative = lockFile.relativeToOrSelf(rootDir).path
             val seen = mutableSetOf<String>()
-            YarnLockParser.parse(lockFile.readText()).forEach { (packageName, version) ->
+            val entries = YarnLockParser.parse(lockFile.readText())
+            // A scoped pin moves one requester only, so other versions of the package may
+            // legitimately remain: it holds when the pinned version is present at all.
+            lane.scopedPins.forEach { (key, pinned) ->
+                val packageName = NpmPinsExtension.packageOfScopedKey(key)
+                val resolved = entries.filter { it.packageName == packageName }.map { it.version }.toSortedSet()
+                if (pinned !in resolved) {
+                    mismatches += "$relative: $key pinned to $pinned, but $packageName resolved to " +
+                            resolved.ifEmpty { setOf("nothing") }.joinToString()
+                }
+            }
+            entries.forEach { (packageName, version) ->
                 val pinned = lane.pins[packageName] ?: return@forEach
                 seen += packageName
                 if (version != pinned) {
@@ -120,5 +138,10 @@ abstract class VerifyNpmPinsTask : DefaultTask() {
         )
     }
 
-    private data class Lane(val label: String, val pins: Map<String, String>, val lockFiles: Set<File>)
+    private data class Lane(
+        val label: String,
+        val pins: Map<String, String>,
+        val scopedPins: Map<String, String>,
+        val lockFiles: Set<File>,
+    )
 }

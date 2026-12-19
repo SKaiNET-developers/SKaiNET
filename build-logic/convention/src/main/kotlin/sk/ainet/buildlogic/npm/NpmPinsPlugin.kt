@@ -81,18 +81,20 @@ class NpmPinsPlugin : Plugin<Project> {
         // the plugins block that applies this plugin.
         val jsPins: Provider<Map<String, String>> = extension.jsPins
         val wasmPins: Provider<Map<String, String>> = extension.wasmPins
+        val jsScopedPins: Provider<Map<String, String>> = extension.jsScopedPins
+        val wasmScopedPins: Provider<Map<String, String>> = extension.wasmScopedPins
 
         // The Yarn plugins are applied by KGP only once a js/wasmJs target is configured,
         // which happens well after this plugin is applied — hence the reactive hooks.
         // Each root gets only the pins scoped to it; see NpmPinTarget for why that matters.
         project.plugins.withType(YarnPlugin::class.java) {
-            project.extensions.getByType(YarnRootExtension::class.java).applyPins(jsPins.get())
+            project.extensions.getByType(YarnRootExtension::class.java).applyPins(jsPins.get() + jsScopedPins.get())
         }
         project.plugins.withType(WasmYarnPlugin::class.java) {
             // getByName rather than WasmYarnRootExtension[project]: the latter applies
             // WasmYarnPlugin as a side effect, dragging wasm Yarn setup into js-only builds.
             val wasmYarn = project.extensions.getByName(WasmYarnRootExtension.YARN) as WasmYarnRootExtension
-            wasmYarn.applyPins(wasmPins.get())
+            wasmYarn.applyPins(wasmPins.get() + wasmScopedPins.get())
         }
 
         val verify = project.tasks.register("verifyNpmPins", VerifyNpmPinsTask::class.java) {
@@ -100,6 +102,8 @@ class NpmPinsPlugin : Plugin<Project> {
             description = "Check the committed Yarn lockfiles against the pins declared in skainet { npmPins { } }"
             this.jsPins.set(jsPins)
             this.wasmPins.set(wasmPins)
+            this.jsScopedPins.set(jsScopedPins)
+            this.wasmScopedPins.set(wasmScopedPins)
             failOnMissingPackage.set(extension.failOnMissingPackage)
             rootDirectory.set(project.layout.projectDirectory)
             jsLockFile.from(project.layout.projectDirectory.file("kotlin-js-store/yarn.lock"))
@@ -115,7 +119,8 @@ class NpmPinsPlugin : Plugin<Project> {
         }
     }
 
+    /** Keys are either a bare package name or a `**&#47;requester/package` path; Yarn takes both. */
     private fun BaseYarnRootExtension.applyPins(pins: Map<String, String>) {
-        pins.forEach { (packageName, version) -> resolution(packageName, version) }
+        pins.forEach { (key, version) -> resolution(key, version) }
     }
 }
