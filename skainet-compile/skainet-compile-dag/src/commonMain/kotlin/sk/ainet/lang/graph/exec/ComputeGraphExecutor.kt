@@ -528,6 +528,39 @@ public class ComputeGraphExecutor(
                 inputs.getOrNull(2)?.let { y = ops.add(y, it) }
                 listOf(y)
             }
+            "sin" -> listOf(ops.sin(inputs[0]))
+            "cos" -> listOf(ops.cos(inputs[0]))
+            "sign" -> listOf(ops.sign(inputs[0]))
+            "onnxArgMax" -> {
+                val dims = inputs[0].shape.dimensions.toList()
+                val axis = ((params["axis"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + dims.size else it }
+                val keepDims = params["keepDims"] as? Boolean ?: true
+                val outDims = dims.mapIndexedNotNull { i, d -> if (i != axis) d else if (keepDims) 1 else null }
+                listOf(ops.reshape(ops.argMax(inputs[0], axis), Shape(*outDims.toIntArray())))
+            }
+            // Expand and Tile repeat the data by joining copies of it along an axis.
+            "onnxExpand" -> {
+                val target = (params["shape"] as List<*>).map { (it as Number).toInt() }
+                val dims = inputs[0].shape.dimensions.toList()
+                val rank = maxOf(target.size, dims.size)
+                val from = List(rank - dims.size) { 1 } + dims
+                val to = List(rank - target.size) { 1 } + target
+                var result = ops.reshape(inputs[0], Shape(*from.toIntArray()))
+                for (axis in 0 until rank) {
+                    require(from[axis] == to[axis] || from[axis] == 1 || to[axis] == 1) {
+                        "onnxExpand: the shape $dims does not broadcast with $target"
+                    }
+                    if (from[axis] == 1 && to[axis] > 1) result = ops.concat(List(to[axis]) { result }, axis)
+                }
+                listOf(result)
+            }
+            "onnxTile" -> {
+                val repeats = (params["repeats"] as List<*>).map { (it as Number).toInt() }
+                require(repeats.size == inputs[0].rank) { "onnxTile: ${repeats.size} repeats for a rank of ${inputs[0].rank}" }
+                var result = inputs[0]
+                repeats.forEachIndexed { axis, count -> if (count > 1) result = ops.concat(List(count) { result }, axis) }
+                listOf(result)
+            }
             "log" -> listOf(ops.log(inputs[0]))
             "elu" -> listOf(ops.elu(inputs[0], (params["alpha"] as? Number)?.toFloat() ?: 1f))
             // 0 - x, not x * -1: a zero stays +0.
@@ -595,10 +628,21 @@ public class ComputeGraphExecutor(
                     ?.map { if (it < 0) it + dims.size else it }?.distinct()
                     ?: dims.indices.toList()
                 require(axes.all { it in dims.indices }) { "onnxReduce: axes $axes are outside a rank of ${dims.size}" }
-                val mean = params["kind"] == "mean"
+                val kind = params["kind"]
                 var result = inputs[0]
                 for (axis in axes.sortedDescending()) {
-                    result = if (mean) ops.mean(result, axis) else ops.sum(result, axis)
+                    result = when (kind) {
+                        "mean" -> ops.mean(result, axis)
+                        "sum" -> ops.sum(result, axis)
+                        // The core has no maximum over an axis: the slices of the axis are
+                        // compared two at a time, max(a, b) = a + relu(b - a).
+                        "max", "min" -> (0 until result.shape[axis]).map { ops.narrow(result, axis, it, 1) }
+                            .reduce { a, b ->
+                                if (kind == "max") ops.add(a, ops.relu(ops.subtract(b, a)))
+                                else ops.subtract(a, ops.relu(ops.subtract(a, b)))
+                            }
+                        else -> error("onnxReduce: unknown kind '$kind'")
+                    }
                 }
                 val keepDims = params["keepDims"] as? Boolean ?: true
                 val outDims = dims.toList().mapIndexedNotNull { idx, dim ->

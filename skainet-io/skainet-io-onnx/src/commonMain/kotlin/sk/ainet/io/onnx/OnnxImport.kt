@@ -667,7 +667,7 @@ public class OnnxToComputeGraphImporter {
             )
             "TANH" -> OnnxMappedOperation(opName = "tanh", type = "activation")
             "SQRT" -> OnnxMappedOperation(opName = "sqrt", type = "math")
-            "REDUCEMEAN", "REDUCESUM" -> {
+            "REDUCEMEAN", "REDUCESUM", "REDUCEMAX", "REDUCEMIN" -> {
                 // Opset <= 17 (ReduceSum: <= 12) carries axes as an attribute, later versions
                 // as an optional input that must be known at import. No axes reduces every axis.
                 val axesInput = inputs.getOrNull(1)?.takeIf { it.isNotEmpty() }
@@ -683,7 +683,7 @@ public class OnnxToComputeGraphImporter {
                         parameters = mapOf(ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
                     )
                     else -> OnnxReduceOperation(
-                        kind = if (upper == "REDUCEMEAN") "mean" else "sum",
+                        kind = upper.removePrefix("REDUCE").lowercase(),
                         axes = axes?.takeIf { it.isNotEmpty() },
                         keepDims = keepDims,
                     )
@@ -794,6 +794,37 @@ public class OnnxToComputeGraphImporter {
                     "epsilon" to (attrFloat("epsilon") ?: 1e-5f),
                 ),
             )
+            "SIN" -> OnnxMappedOperation(opName = "sin", type = "math")
+            "COS" -> OnnxMappedOperation(opName = "cos", type = "math")
+            "SIGN" -> OnnxMappedOperation(opName = "sign", type = "math")
+            "ARGMAX" -> if ((attrInt("select_last_index") ?: 0) != 0) {
+                unsupported("ArgMax with select_last_index is not supported")
+            } else {
+                OnnxShapedOperation(
+                    opName = "onnxArgMax",
+                    type = "reduction",
+                    parameters = mapOf("axis" to (attrInt("axis") ?: 0), "keepDims" to ((attrInt("keepdims") ?: 1) != 0)),
+                ) { shape, params ->
+                    val axis = (params["axis"] as Int).let { if (it < 0) it + shape.size else it }
+                    shape.mapIndexedNotNull { i, d -> if (i != axis) d else if (params["keepDims"] == true) 1 else null }
+                }
+            }
+            // The shape is the second input and has to be known at import. It broadcasts with
+            // the shape of the data in both directions.
+            "EXPAND" -> folder.constant(inputs.getOrNull(1))?.intList()?.let { target ->
+                OnnxShapedOperation(
+                    opName = "onnxExpand",
+                    type = "shape",
+                    parameters = mapOf("shape" to target, ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
+                ) { shape, _ -> broadcastShape(listOf(shape, target)) }
+            } ?: unsupported("Expand needs a shape that is known at import")
+            "TILE" -> folder.constant(inputs.getOrNull(1))?.intList()?.let { repeats ->
+                OnnxShapedOperation(
+                    opName = "onnxTile",
+                    type = "shape",
+                    parameters = mapOf("repeats" to repeats, ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
+                ) { shape, _ -> if (shape.size == repeats.size) shape.mapIndexed { i, d -> d * repeats[i] } else null }
+            } ?: unsupported("Tile needs repeats that are known at import")
             "EXP" -> OnnxMappedOperation(opName = "exp", type = "math")
             "LOG" -> OnnxMappedOperation(opName = "log", type = "math")
             "RESHAPE" -> {
@@ -1070,6 +1101,7 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxConvTranspose2dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxConv1dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGemmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxShapedOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReduceOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxPool2dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGlobalPoolOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
@@ -1246,6 +1278,22 @@ private class InitializerOperation(
  * directly — the executor dispatches on the operation name, the same way OnnxConcatOperation
  * and friends run.
  */
+/** An operation with one output whose shape [shapeOf] works out from the shape of the first input. */
+private class OnnxShapedOperation(
+    opName: String,
+    type: String,
+    parameters: Map<String, Any>,
+    private val shapeOf: (List<Int>, Map<String, Any>) -> List<Int>?,
+) : BasePlaceholderOperation(opName, parameters, type) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> = listOf(
+        TensorSpec(
+            name = "${name}_output",
+            shape = inputs.firstOrNull()?.shape?.let { shapeOf(it, parameters) },
+            dtype = inputs.firstOrNull()?.dtype ?: "unknown",
+        )
+    )
+}
+
 private class OnnxMappedOperation(
     opName: String,
     type: String,
