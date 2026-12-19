@@ -46,6 +46,10 @@ skainet {
         pin("follow-redirects", libs.versions.npm.follow.redirects, NpmPinTarget.JS)
         pin("source-map-js", libs.versions.npm.source.map.js, NpmPinTarget.JS)
         pin("terser", libs.versions.npm.terser, NpmPinTarget.JS)
+        // Scoped to the requester: karma's glob 7.x / minimatch 3.x must stay where they are.
+        pinUnder("mocha", "glob", libs.versions.npm.glob.mocha, NpmPinTarget.JS)
+        pinUnder("mocha", "minimatch", libs.versions.npm.minimatch.scoped, NpmPinTarget.JS)
+        pinUnder("karma-webpack", "minimatch", libs.versions.npm.minimatch.scoped, NpmPinTarget.JS)
     }
     // Maven pins reach every project configuration and every buildscript (plugin)
     // classpath — AGP, Kover, and Dokka ship the flagged versions there.

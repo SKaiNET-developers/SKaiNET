@@ -1,0 +1,7 @@
+# Advisories in kotlin-js-store/yarn.lock that no version change can clear.
+# Everything fixable is pinned instead: see the npm pins in gradle/libs.versions.toml.
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-06-30
+reason = "glob 7.x via karma, karma-webpack and rimraf, whose versions the Kotlin Gradle plugin sets. The fix exists only in glob 14, which dropped the callback API they use. Test-only tooling that never ships; the bypass needs braces in cwd/root, which CI paths do not have. mocha's glob is pinned to 14.0.6."

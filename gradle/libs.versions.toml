@@ -64,12 +64,17 @@ npm-qs = "6.16.1"                  # GHSA-4mjr-xmp4-gh2g, GHSA-x5fp-wj9c-mxmx, G
 npm-brace-expansion = "2.1.7"      # GHSA-rgw5-rvv9-x895, GHSA-mh99-v99m-4gvg,
                                     # GHSA-6j4f-fj2g-mc7p, GHSA-qhr7-859c-m2p7, GHSA-q2hr-2g5m-vwhr
 npm-diff = "8.0.3"                 # GHSA-73rr-hh4g-fpgx
-npm-engine-io = "6.6.12"           # GHSA-2gc4-cqfq-p2gv, GHSA-v775-f652-7rv6
+npm-engine-io = "6.6.13"           # GHSA-2gc4-cqfq-p2gv, GHSA-v775-f652-7rv6, GHSA-c8pq-854x-25q2
 npm-body-parser = "1.20.9"         # GHSA-27r3-jxmh-p828
-npm-cross-spawn = "7.1.0"          # GHSA-ghv9-86vm-4v8m
+npm-cross-spawn = "7.1.1"          # GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f
 npm-follow-redirects = "1.16.2"    # GHSA-8r9p-f939-6h3c, GHSA-mrwp-f3q8-3g9p, GHSA-q3jh-wrc6-jgq8
 npm-source-map-js = "1.2.2"        # GHSA-68fv-2mgg-jv7q
 npm-terser = "5.51.3"              # GHSA-6jpm-p5cq-9q44
+# Scoped pins (pinUnder): the fix exists only in a new major, and the graph also holds an
+# older major line (glob 7.x, minimatch 3.x under karma) that cannot take it. glob 7.x
+# stays on GHSA-c6wh-w8c3-cv3g; see kotlin-js-store/osv-scanner.toml.
+npm-glob-mocha = "14.0.6"          # GHSA-c6wh-w8c3-cv3g, GHSA-3g3m-2fjr-6pw4 (mocha asks ^10.4.5)
+npm-minimatch-scoped = "11.0.19"   # GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (asked as ^9.x)
 
 # --- maven pins ---------------------------------------------------------------
 # Versions forced across every project configuration AND every buildscript
