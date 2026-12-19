@@ -133,6 +133,98 @@ The columns:
 * *In a file* is the format-neutral `DataType` that model descriptions use
   (`DTypeMapping.fromSkainetDType`).
 
+== In model files
+
+The name of each element type in the three file formats SKaiNET reads. "none" means the format
+has no such type, or SKaiNET does not read it into this element type.
+
+// tag::formats[]
+[cols="2,2,2,2",options="header"]
+|===
+| Type | ONNX | SafeTensors | GGUF
+
+| `Ternary`
+| none
+| none
+| none
+
+| `Int4`
+| none
+| none
+| none
+
+| `Int8`
+| `INT8`
+| `I8`
+| `I8`
+
+| `Int16`
+| `INT16`
+| `I16`
+| `I16`
+
+| `Int32`
+| `INT32`
+| `I32`
+| `I32`
+
+| `Int64`
+| `INT64`
+| `I64`
+| `I64`
+
+| `UInt8`
+| `UINT8`
+| `U8`
+| none
+
+| `UInt16`
+| `UINT16`
+| `U16`
+| none
+
+| `UInt32`
+| `UINT32`
+| `U32`
+| none
+
+| `UInt64`
+| `UINT64`
+| `U64`
+| none
+
+| `FP16`
+| `FLOAT16`
+| `F16`
+| `F16`
+
+| `BF16`
+| `BFLOAT16`
+| `BF16`
+| `BF16`
+
+| `FP32`
+| `FLOAT`
+| `F32`
+| `F32`
+
+| `FP64`
+| `DOUBLE`
+| `F64`
+| `F64`
+
+| `Bool`
+| `BOOL`
+| `BOOL`
+| none
+|===
+// end::formats[]
+
+* *ONNX* is the `TensorProto.DataType` of a tensor in an ONNX file.
+* *SafeTensors* is the `dtype` string of the file's header.
+* *GGUF* is the tensor type of a GGUF file. GGUF has no boolean and no unsigned tensor types;
+  its quantized block types are listed in xref:explanation/gguf-handling.adoc[How SKaiNET handles GGUF].
+
 == Notes
 
 * `Ternary` holds -1, 0 and 1 in two bits and `Int4` a signed value in four. Neither has a

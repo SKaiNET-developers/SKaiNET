@@ -237,22 +237,7 @@ public class GgufModelParser : BaseModelParser(), AutoCloseable {
         }
     }
 
-    /**
-     * Map GGUF data type to unified DataType enum.
-     */
-    private fun mapGgufDataType(ggmlType: GGMLQuantizationType): DataType {
-        return when (ggmlType) {
-            GGMLQuantizationType.F32 -> DataType.FLOAT32
-            GGMLQuantizationType.F64 -> DataType.FLOAT64
-            GGMLQuantizationType.F16 -> DataType.FLOAT16
-            GGMLQuantizationType.BF16 -> DataType.BFLOAT16
-            GGMLQuantizationType.I8 -> DataType.INT8
-            GGMLQuantizationType.I16 -> DataType.INT16
-            GGMLQuantizationType.I32 -> DataType.INT32
-            GGMLQuantizationType.I64 -> DataType.INT64
-            else -> DataType.UNKNOWN // Quantized types (Q4_0, Q4_1, Q5_0, etc.)
-        }
-    }
+    private fun mapGgufDataType(ggmlType: GGMLQuantizationType): DataType = ggufDataType(ggmlType)
 
     /**
      * Extract string field from GGUF fields map.
@@ -397,5 +382,23 @@ public class GgufModelParser : BaseModelParser(), AutoCloseable {
         } finally {
             _streamingReader = null
         }
+    }
+}
+
+/**
+ * The format-neutral [DataType] of a GGUF tensor type. The quantized block types (`Q4_K`, `Q8_0`
+ * and the others) are storage encodings, not element types, and give [DataType.UNKNOWN].
+ */
+public fun ggufDataType(ggmlType: GGMLQuantizationType): DataType {
+    return when (ggmlType) {
+        GGMLQuantizationType.F32 -> DataType.FLOAT32
+        GGMLQuantizationType.F64 -> DataType.FLOAT64
+        GGMLQuantizationType.F16 -> DataType.FLOAT16
+        GGMLQuantizationType.BF16 -> DataType.BFLOAT16
+        GGMLQuantizationType.I8 -> DataType.INT8
+        GGMLQuantizationType.I16 -> DataType.INT16
+        GGMLQuantizationType.I32 -> DataType.INT32
+        GGMLQuantizationType.I64 -> DataType.INT64
+        else -> DataType.UNKNOWN // Quantized types (Q4_0, Q4_1, Q5_0, etc.)
     }
 }
