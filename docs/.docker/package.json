@@ -11,5 +11,12 @@
     "@mermaid-js/mermaid-cli": "github:mermaid-js/mermaid-cli#a5372aa93ff4effdc7fe9d91c3371f980c15346e",
     "@skainet/antora-site-search": "https://github.com/SKaiNET-developers/SKaiNET-rag/releases/download/antora-site-search-v0.1.2/skainet-antora-site-search-0.1.2.tgz",
     "asciidoctor-kroki": "github:asciidoctor/asciidoctor-kroki#d02fbf06cdb837524f5e4e12537c05e0bb83c715"
+  },
+  "overrides": {
+    "dompurify": "3.5.1",
+    "css-what": "8.1.0",
+    "@asciidoctor/opal-runtime": {
+      "glob": "14.0.6"
+    }
   }
 }
