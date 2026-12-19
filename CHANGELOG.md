@@ -76,6 +76,10 @@
 - **ONNX `GRU` and `InstanceNormalization`** (`skainet-io-onnx`, #1698): `GRU` (forward, both forms of
   `linear_before_reset`, with or without bias and initial state) and `InstanceNormalization` (any number of spatial
   axes) are imported and run, each checked against ONNX Runtime.
+- **ONNX operators in the operator coverage matrix** (docs, #1698): `OnnxCoverageDumpTest` writes the supported
+  operators, the operation each one runs as and its number of ground-truth models to `onnx-coverage.json`;
+  `generateDocs` renders an *ONNX* column and an *ONNX operators* table in `reference/ops-status-matrix.adoc` and a
+  link in the operator reference index. The docs workflow runs the dump with the other two.
 - **ONNX operators checked against ONNX Runtime** (`skainet-io-onnx`, #1698): `OnnxOperatorsGroundTruthTest` imports
   the 212 one-node models of ground truth suite TS-023, for opsets 13 to 20, and compares each result with the one
   ONNX Runtime computed for the same file. 63 of the 72 supported operators have such cases.

@@ -1,6 +1,6 @@
 = AI-NET Operators Reference
 
-Generated from version `0.68.0` on 2026-12-18
+Generated from version `0.68.0` on 2026-12-20
 
 == Operators by Modality
 
@@ -11,4 +11,8 @@ Generated from version `0.68.0` on 2026-12-18
 === Composite
 
 * xref:reference/operators/generated/similarity.adoc[Similarity]
+
+== Imported operators
+
+* xref:reference/onnx-operators.adoc[ONNX operators]: 83 operators, 76 of them checked against ONNX Runtime. xref:reference/ops-status-matrix.adoc#_onnx_operators[What each one runs as].
 

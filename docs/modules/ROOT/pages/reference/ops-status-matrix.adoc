@@ -9,97 +9,98 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 * *Lowering* — the compile-path forms the function declares with `@Lowering` (`composite` = a `stablehlo.composite` when a target keeps it fused, `decompose` = StableHLO/CHLO primitives, `native` = a 1:1 target op); `—` means undeclared.
 * *StableHLO* — ✅ the StableHLO converter can lower the op; ❌ export fails with "No converter found".
 * *Backward* — for `@Diff` ops: ✅ a backward rule is wired; ❌ the rule is missing or a stub returning null gradients; `—` the op is not differentiable.
+* *ONNX* — the ONNX operators that import to this function; `—` when none does directly. Operators that import to a composed operation are in the <<_onnx_operators,ONNX operators>> table.
 * *Backend columns* — ✅ the backend overrides the function; ↪ the backend relies on the `TensorOps` default; 🚧 in progress; ❌ not implemented; `—` the backend makes no claim (unknown, not "unsupported").
 
-[cols="2,1,1,1,1,1,1,1", options="header"]
+[cols="2,1,1,1,1,1,1,1,1", options="header"]
 |===
-| Operator.function | Validated | Lowering | StableHLO | Backward | apple | cpu | wasm 
+| Operator.function | Validated | Lowering | StableHLO | Backward | ONNX | apple | cpu | wasm 
 
-| `TensorOps.add` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.subtract` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.multiply` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.divide` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.addScalar` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.subScalar` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.mulScalar` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.divScalar` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.rsubScalar` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.rdivScalar` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.matmul` | ✅ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.matmulWeightTransposed` | ✖ | — | ❌ | — | — | ✅ | — 
-| `TensorOps.relayoutPackedWeightForKernels` | ✖ | — | ❌ | — | — | ✅ | — 
-| `TensorOps.transpose` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.permute` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.conv1d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.conv2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.conv3d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.convTranspose1d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.convTranspose2d` | ✅ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.maxPool2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.avgPool2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.upsample2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.reshape` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.flatten` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.concat` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.split` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.squeeze` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.unsqueeze` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.relu` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.leakyRelu` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.elu` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.softmax` | ⚠ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.logSoftmax` | ⚠ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.sigmoid` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.tanh` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.silu` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.gelu` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.sum` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.mean` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.variance` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.argMax` | ⚠ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.sqrt` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.pow` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.powScalar` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.log` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.log2` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.log10` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.abs` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.sign` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.floor` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.ceil` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.clamp` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.narrow` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.pad2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.unfold` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.lt` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.ge` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.greater` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.greaterEqual` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.less` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.lessEqual` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.equal` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.notEqual` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.logicalNot` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.logicalAnd` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.logicalOr` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.logicalXor` | ✖ | — | ✅ | — | — | ✅ | — 
-| `TensorOps.where` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.tril` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.convert` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.fakeQuantize` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.gather` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.indexSelect` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.exp` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.expm1` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.log1p` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.stopGradient` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.erf` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.sin` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.cos` | ✖ | — | ✅ | ✅ | — | ✅ | — 
-| `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
-| `Similarity.cosineDistance` | ✖ | — | ❌ | — | ✅ | ✅ | ✅ 
+| `TensorOps.add` | ✖ | — | ✅ | ✅ | `Add` | — | ✅ | — 
+| `TensorOps.subtract` | ✖ | — | ✅ | ✅ | `Sub` | — | ✅ | — 
+| `TensorOps.multiply` | ✖ | — | ✅ | ✅ | `Mul` | — | ✅ | — 
+| `TensorOps.divide` | ✖ | — | ✅ | ✅ | `Div` | — | ✅ | — 
+| `TensorOps.addScalar` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.subScalar` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.mulScalar` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.divScalar` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.rsubScalar` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.rdivScalar` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.matmul` | ✅ | — | ✅ | ✅ | `MatMul` | — | ✅ | — 
+| `TensorOps.matmulWeightTransposed` | ✖ | — | ❌ | — | — | — | ✅ | — 
+| `TensorOps.relayoutPackedWeightForKernels` | ✖ | — | ❌ | — | — | — | ✅ | — 
+| `TensorOps.transpose` | ✖ | — | ✅ | ✅ | `Transpose` | — | ✅ | — 
+| `TensorOps.permute` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.conv1d` | ✖ | — | ✅ | ✅ | `Conv` | — | ✅ | — 
+| `TensorOps.conv2d` | ✖ | — | ✅ | ✅ | `Conv` | — | ✅ | — 
+| `TensorOps.conv3d` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.convTranspose1d` | ✖ | — | ✅ | ✅ | `ConvTranspose` | — | ✅ | — 
+| `TensorOps.convTranspose2d` | ✅ | — | ✅ | ✅ | `ConvTranspose` | — | ✅ | — 
+| `TensorOps.maxPool2d` | ✖ | — | ✅ | ✅ | `MaxPool` | — | ✅ | — 
+| `TensorOps.avgPool2d` | ✖ | — | ✅ | ✅ | `AveragePool` | — | ✅ | — 
+| `TensorOps.upsample2d` | ✖ | — | ✅ | ✅ | `Resize` | — | ✅ | — 
+| `TensorOps.reshape` | ✖ | — | ✅ | ✅ | `Reshape` | — | ✅ | — 
+| `TensorOps.flatten` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.concat` | ✖ | — | ✅ | ✅ | `Concat` | — | ✅ | — 
+| `TensorOps.split` | ✖ | — | ✅ | ✅ | `Split` | — | ✅ | — 
+| `TensorOps.squeeze` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.unsqueeze` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.relu` | ✖ | — | ✅ | ✅ | `Relu` | — | ✅ | — 
+| `TensorOps.leakyRelu` | ✖ | — | ✅ | ✅ | `LeakyRelu` | — | ✅ | — 
+| `TensorOps.elu` | ✖ | — | ✅ | ✅ | `Elu` | — | ✅ | — 
+| `TensorOps.softmax` | ⚠ | — | ✅ | ✅ | `Softmax` | — | ✅ | — 
+| `TensorOps.logSoftmax` | ⚠ | — | ✅ | ✅ | `LogSoftmax` | — | ✅ | — 
+| `TensorOps.sigmoid` | ✖ | — | ✅ | ✅ | `Sigmoid` | — | ✅ | — 
+| `TensorOps.tanh` | ✖ | — | ✅ | ✅ | `Tanh` | — | ✅ | — 
+| `TensorOps.silu` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.gelu` | ✖ | composite · decompose | ✅ | ✅ | `Gelu` | — | ✅ | — 
+| `TensorOps.sum` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.mean` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.variance` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.argMax` | ⚠ | — | ✅ | — | — | — | ✅ | — 
+| `TensorOps.sqrt` | ✖ | — | ✅ | ✅ | `Sqrt` | — | ✅ | — 
+| `TensorOps.pow` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.powScalar` | ✖ | — | ✅ | ✅ | `Pow` | — | ✅ | — 
+| `TensorOps.log` | ✖ | — | ✅ | ✅ | `Log` | — | ✅ | — 
+| `TensorOps.log2` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.log10` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.abs` | ✖ | — | ✅ | ✅ | `Abs` | — | ✅ | — 
+| `TensorOps.sign` | ✖ | — | ✅ | — | `Sign` | — | ✅ | — 
+| `TensorOps.floor` | ✖ | — | ✅ | — | `Floor` | — | ✅ | — 
+| `TensorOps.ceil` | ✖ | — | ✅ | — | `Ceil` | — | ✅ | — 
+| `TensorOps.clamp` | ✖ | — | ✅ | ✅ | `Clip` | — | ✅ | — 
+| `TensorOps.narrow` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.pad2d` | ✖ | — | ✅ | ✅ | `Pad` | — | ✅ | — 
+| `TensorOps.unfold` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.lt` | ✖ | — | ✅ | — | — | — | ✅ | — 
+| `TensorOps.ge` | ✖ | — | ✅ | — | — | — | ✅ | — 
+| `TensorOps.greater` | ✖ | — | ✅ | — | `Greater` | — | ✅ | — 
+| `TensorOps.greaterEqual` | ✖ | — | ✅ | — | `GreaterOrEqual` | — | ✅ | — 
+| `TensorOps.less` | ✖ | — | ✅ | — | `Less` | — | ✅ | — 
+| `TensorOps.lessEqual` | ✖ | — | ✅ | — | `LessOrEqual` | — | ✅ | — 
+| `TensorOps.equal` | ✖ | — | ✅ | — | `Equal` | — | ✅ | — 
+| `TensorOps.notEqual` | ✖ | — | ✅ | — | — | — | ✅ | — 
+| `TensorOps.logicalNot` | ✖ | — | ✅ | — | `Not` | — | ✅ | — 
+| `TensorOps.logicalAnd` | ✖ | — | ✅ | — | `And` | — | ✅ | — 
+| `TensorOps.logicalOr` | ✖ | — | ✅ | — | `Or` | — | ✅ | — 
+| `TensorOps.logicalXor` | ✖ | — | ✅ | — | `Xor` | — | ✅ | — 
+| `TensorOps.where` | ✖ | — | ✅ | ✅ | `Where` | — | ✅ | — 
+| `TensorOps.tril` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.convert` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.fakeQuantize` | ✖ | composite · decompose | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.gather` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.indexSelect` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.exp` | ✖ | — | ✅ | ✅ | `Exp` | — | ✅ | — 
+| `TensorOps.expm1` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.log1p` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.stopGradient` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.erf` | ✖ | composite · decompose | ✅ | ✅ | `Erf` | — | ✅ | — 
+| `TensorOps.sin` | ✖ | — | ✅ | ✅ | `Sin` | — | ✅ | — 
+| `TensorOps.cos` | ✖ | — | ✅ | ✅ | `Cos` | — | ✅ | — 
+| `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | — | ✅ | — 
+| `Similarity.cosineDistance` | ✖ | — | ❌ | — | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 83* | *4 / 83* | *80 / 83* | *64 / 64* | *1 / 83* | *83 / 83* | *1 / 83* 
+| *Done* | *2 / 83* | *4 / 83* | *80 / 83* | *64 / 64* | *47 / 83* | *1 / 83* | *83 / 83* | *1 / 83* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].
@@ -184,4 +185,99 @@ Every concrete `Metric` implementation. *Validated* has the same meaning as in t
 | `Recall` | `sk.ainet.lang.nn.metrics` | ✅ | Michal Harakal, 2026-11-25
 
 | *Done* | | *3 / 6* |
+|===
+
+== ONNX operators
+
+The 83 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs as* names the operation of the compute graph a node becomes; a name in bold is a `TensorOps` function of the matrix above, the others are operations of the graph executor that are composed of several functions. *Cases* counts the one-node models of ground truth suite TS-023 that check the operator against ONNX Runtime; an operator with none is folded at import or checked inside a whole model. For versions and details see xref:reference/onnx-operators.adoc[ONNX operators].
+
+[cols="2,3,1,4", options="header"]
+|===
+| ONNX operator | Runs as | Cases | What a node needs to run
+
+| `Abs` | *`abs`* | 1 | every form
+| `Add` | *`add`* | 2 | every form
+| `And` | *`logicalAnd`* | 3 | every form
+| `ArgMax` | `onnxArgMax` | 5 | `select_last_index=0`; the indices are floating-point numbers
+| `AveragePool` | *`avgPool2d`* | 5 | 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1
+| `BatchNormalization` | `batchNorm` | 3 | inference form: one output, the stored mean and variance are used
+| `Cast` | `cast` | 3 | to a float, signed integer or Bool type
+| `Ceil` | *`ceil`* | 4 | every form
+| `Clip` | *`clamp`* | 3 | `min` and `max` as attributes or constant inputs
+| `Concat` | *`concat`* | 5 | every form
+| `Constant` | — | 0 | only when every input is known at import; the node is then computed at import
+| `ConstantOfShape` | — | 0 | only when every input is known at import; the node is then computed at import
+| `Conv` | *`conv1d`*, *`conv2d`* | 5 | 1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis
+| `ConvTranspose` | *`convTranspose1d`*, *`convTranspose2d`* | 5 | 1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; no `output_shape`
+| `Cos` | *`cos`* | 1 | every form
+| `Div` | *`divide`* | 2 | every form
+| `Dropout` | `identity` | 2 | inference: the data passes through; the `mask` output is not provided
+| `Elu` | *`elu`* | 2 | every form
+| `Equal` | *`equal`* | 4 | an integer constant of the model is compared as a 32-bit float
+| `Erf` | *`erf`* | 2 | every form
+| `Exp` | *`exp`* | 1 | every form
+| `Expand` | `onnxExpand` | 6 | constant `shape`
+| `Flatten` | `onnxFlatten` | 6 | every form
+| `Floor` | *`floor`* | 4 | every form
+| `Gather` | `onnxGatherConst` | 3 | one constant index on any axis, or indices given at run time on axis 0
+| `Gelu` | *`gelu`* | 3 | every form
+| `Gemm` | `onnxGemm` | 3 | every form
+| `GlobalAveragePool` | `onnxGlobalAvgPool` | 2 | 4D input
+| `GlobalMaxPool` | `onnxGlobalMaxPool` | 1 | 4D input
+| `Greater` | *`greater`* | 4 | an integer constant of the model is compared as a 32-bit float
+| `GreaterOrEqual` | *`greaterEqual`* | 4 | an integer constant of the model is compared as a 32-bit float
+| `GRU` | `onnxGru` | 7 | `direction=forward`; `layout=0`; default activations; no `sequence_lens` or `clip`
+| `HardSigmoid` | `onnxHardSigmoid` | 2 | every form
+| `HardSwish` | `onnxHardSwish` | 2 | every form
+| `Identity` | `identity` | 1 | every form
+| `If` | — | 0 | the condition must be known at import, if need be through `OnnxImportOptions(pinnedInputs)`; the branch taken replaces the node
+| `InstanceNormalization` | `onnxInstanceNorm` | 5 | every form
+| `LayerNormalization` | `onnxLayerNorm` | 6 | the `Y` output; `Mean` and `InvStdDev` are not provided
+| `LeakyRelu` | *`leakyRelu`* | 2 | every form
+| `Less` | *`less`* | 4 | an integer constant of the model is compared as a 32-bit float
+| `LessOrEqual` | *`lessEqual`* | 4 | an integer constant of the model is compared as a 32-bit float
+| `Log` | *`log`* | 1 | every form
+| `LogSoftmax` | *`logSoftmax`* | 4 | every form
+| `LSTM` | `onnxLstm` | 5 | `direction=forward`; `layout=0`; default activations; no `sequence_lens`, peepholes or `clip`
+| `MatMul` | *`matmul`* | 5 | every form
+| `Max` | `onnxMax` | 4 | every form
+| `MaxPool` | *`maxPool2d`* | 5 | 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1; the `Indices` output is not provided
+| `Min` | `onnxMin` | 4 | every form
+| `Mul` | *`multiply`* | 2 | every form
+| `Neg` | `onnxNeg` | 1 | every form
+| `Not` | *`logicalNot`* | 1 | every form
+| `Or` | *`logicalOr`* | 3 | every form
+| `Pad` | `onnxReflectPadLast`, *`pad2d`* | 5 | constant mode with value 0 on H and W of a 4D input, or reflect mode on the last axis; constant `pads`
+| `Pow` | *`powScalar`* | 1 | every form
+| `PRelu` | `onnxPRelu` | 3 | every form
+| `Range` | — | 0 | only when every input is known at import; the node is then computed at import
+| `Reciprocal` | `onnxReciprocal` | 2 | every form
+| `ReduceMax` | `onnxReduce` | 5 | `axes` as attribute or constant input
+| `ReduceMean` | `identity`, `onnxReduce` | 10 | `axes` as attribute or constant input
+| `ReduceMin` | `onnxReduce` | 5 | `axes` as attribute or constant input
+| `ReduceSum` | `onnxReduce` | 3 | `axes` as attribute or constant input
+| `Relu` | *`relu`* | 1 | every form
+| `Reshape` | *`reshape`* | 5 | constant `shape`
+| `Resize` | *`upsample2d`* | 5 | `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
+| `Shape` | — | 0 | only when every input is known at import; the node is then computed at import
+| `Sigmoid` | *`sigmoid`* | 1 | every form
+| `Sign` | *`sign`* | 1 | every form
+| `Silu` | — | 0 | not an operator of the standard; some exporters write it
+| `Sin` | *`sin`* | 1 | every form
+| `Slice` | `slice` | 17 | constant `starts`, `ends`, `axes` and `steps`; a negative step only when the input is known at import
+| `Softmax` | *`softmax`* | 4 | every form
+| `Split` | *`split`* | 5 | constant `split` sizes, or equal parts
+| `Sqrt` | *`sqrt`* | 1 | every form
+| `Squeeze` | `onnxSqueeze` | 4 | constant `axes`
+| `Sub` | *`subtract`* | 2 | every form
+| `Sum` | `onnxSum` | 4 | every form
+| `Tanh` | *`tanh`* | 1 | every form
+| `Tile` | `onnxTile` | 4 | constant `repeats`
+| `Transpose` | *`transpose`* | 4 | every form
+| `Unsqueeze` | `onnxUnsqueeze` | 4 | constant `axes`
+| `Upsample` | — | 0 | `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C
+| `Where` | *`where`* | 6 | every form
+| `Xor` | *`logicalXor`* | 3 | every form
+
+| *Checked* | | *76 / 83* |
 |===

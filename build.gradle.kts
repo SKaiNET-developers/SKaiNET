@@ -164,14 +164,16 @@ documentation {
     outputDirectory.set(file("docs/modules/ROOT/pages/reference/operators/generated"))
     includeBackendStatus.set(true)
     generateIndex.set(true)
-    // Backend `statusByBackend` maps + StableHLO / backward coverage dumps for the matrix.
-    // The two coverage JSONs come from jvmTests; refresh them before generateDocs with:
+    // Backend `statusByBackend` maps + StableHLO / backward / ONNX coverage dumps for the matrix.
+    // The three coverage JSONs come from jvmTests; refresh them before generateDocs with:
     //   ./gradlew :skainet-compile:skainet-compile-hlo:jvmTest --tests '*HloCoverageDumpTest' \
-    //             :skainet-compile:skainet-compile-dag:jvmTest --tests '*BackwardCoverageDumpTest' generateDocs
-    // (without them the StableHLO / Backward columns are omitted).
+    //             :skainet-compile:skainet-compile-dag:jvmTest --tests '*BackwardCoverageDumpTest' \
+    //             :skainet-io:skainet-io-onnx:jvmTest --tests '*OnnxCoverageDumpTest' generateDocs
+    // (without them the StableHLO / Backward / ONNX columns are omitted).
     backendStatusFiles.from(file("skainet-backends/skainet-backend-cpu/build/generated/ksp/metadata/commonMain/resources/operators.json"))
     hloCoverageFile.set(file("skainet-compile/skainet-compile-hlo/build/generated/coverage/hlo-coverage.json"))
     backwardCoverageFile.set(file("skainet-compile/skainet-compile-dag/build/generated/coverage/backward-coverage.json"))
+    onnxCoverageFile.set(file("skainet-io/skainet-io-onnx/build/generated/coverage/onnx-coverage.json"))
     // Kernel × platform matrix — registry-introspected JSON (emitted by KernelSupportMatrixTest)
     // rendered to an Antora page, mirroring the operators.json → ops-status-matrix.adoc pipeline.
     kernelInputFile.set(file("skainet-backends/skainet-backend-native-cpu/build/generated/kernel-support/kernel-support.json"))
@@ -186,6 +188,7 @@ tasks.named("generateDocs") {
     mustRunAfter(
         ":skainet-compile:skainet-compile-hlo:jvmTest",
         ":skainet-compile:skainet-compile-dag:jvmTest",
+        ":skainet-io:skainet-io-onnx:jvmTest",
     )
 }
 
