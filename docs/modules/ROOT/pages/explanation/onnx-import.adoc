@@ -166,16 +166,18 @@ that limit as the reason.
 
 == What is not covered
 
-* *More operators of transformer and detection models* (`Expand`, `Tile`, `ArgMax`,
-  `NonMaxSuppression`, `TopK` and others) are planned in issue #1698 and not imported yet.
-  `LayerNormalization`, `Gelu`, `Erf`, `LogSoftmax` and `Reciprocal` are.
+* *Comparison and logic operators and the operators of detection models* (`Greater`, `Less`,
+  `Not`, `Floor`, `NonMaxSuppression`, `TopK` and others) are planned in issue #1698 and not
+  imported yet.
+* *Indices are floating-point numbers.* `ArgMax` gives its indices in the type of its input,
+  not as 64-bit integers.
 * *Other domains.* `ai.onnx.ml` (trees, scalers) and vendor domains such as `com.microsoft`
   are not imported.
 * *Training.* An imported graph is for inference. `Dropout` passes its data through and
   `BatchNormalization` uses its stored statistics.
 * *Operators without a reference case.* Agreement with ONNX Runtime is checked for one
-  whole model, Silero VAD, and for 53 of the operators one by one (suite TS-023 of
-  `skainet-ground-truth`: 172 models of one node, for opsets 13 to 20). The other operators
+  whole model, Silero VAD, and for 61 of the operators one by one (suite TS-023 of
+  `skainet-ground-truth`: 200 models of one node, for opsets 13 to 20). The other operators
   have tests with values computed by hand; `OnnxOperatorsGroundTruthTest` lists them.
 * *Writing ONNX* is a different path, described in
   xref:reference/graph-export-architecture.adoc[Graph export architecture].

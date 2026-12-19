@@ -33,7 +33,7 @@ Only the version of the default domain is checked. A node of another domain, suc
 
 == Operators
 
-The importer reads 62 operators. The table is the list `OnnxOperators.supported`; a test
+The importer reads 70 operators. The table is the list `OnnxOperators.supported`; a test
 fails when the two differ.
 
 // tag::operators[]
@@ -46,6 +46,9 @@ fails when the two differ.
 
 | `Add`
 | every form
+
+| `ArgMax`
+| `select_last_index=0`; the indices are floating-point numbers
 
 | `AveragePool`
 | 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1
@@ -74,6 +77,9 @@ fails when the two differ.
 | `ConvTranspose`
 | 1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; no `output_shape`
 
+| `Cos`
+| every form
+
 | `Div`
 | every form
 
@@ -91,6 +97,9 @@ fails when the two differ.
 
 | `Exp`
 | every form
+
+| `Expand`
+| constant `shape`
 
 | `Flatten`
 | every form
@@ -167,7 +176,13 @@ fails when the two differ.
 | `Reciprocal`
 | every form
 
+| `ReduceMax`
+| `axes` as attribute or constant input
+
 | `ReduceMean`
+| `axes` as attribute or constant input
+
+| `ReduceMin`
 | `axes` as attribute or constant input
 
 | `ReduceSum`
@@ -188,8 +203,14 @@ fails when the two differ.
 | `Sigmoid`
 | every form
 
+| `Sign`
+| every form
+
 | `Silu`
 | not an operator of the standard; some exporters write it
+
+| `Sin`
+| every form
 
 | `Slice`
 | constant `starts` and `ends`; step 1
@@ -214,6 +235,9 @@ fails when the two differ.
 
 | `Tanh`
 | every form
+
+| `Tile`
+| constant `repeats`
 
 | `Transpose`
 | every form
