@@ -40,14 +40,17 @@ class OnnxOperatorsGroundTruthTest {
         val view = model.toGraphView()
         check(view.opsetImports[OnnxOpset.DOMAIN] == case.int("opset")?.toLong()) { "the opset of the model" }
         // Without the declared output, the importer has to work the shape out itself, as it
-        // does for every value inside a real model.
-        val graph = OnnxToComputeGraphImporter().import(view.copy(outputs = emptyList()))
+        // does for every value inside a real model. A node that reads `result` stands for the
+        // rest of a model: the executor returns the first output of a last node only, and the
+        // result of a Split or an LSTM case can be another one.
+        val probe = OnnxNodeView("probe", "Identity", listOf("result"), listOf("probe_result"), emptyMap())
+        val graph = OnnxToComputeGraphImporter().import(view.copy(nodes = view.nodes + probe, outputs = emptyList()))
         val weights = OnnxWeightLoader.loadInitializers(model, ctx).tensors.associate { it.name to it.tensor }
         val feeds = case.inputs.mapIndexed { i, input -> "input_$i" to tensor(input) }
-        val result = ComputeGraphExecutor(graph, ops).execute(weights + feeds).getValue("node")
+        val result = ComputeGraphExecutor(graph, ops).execute(weights + feeds).getValue("probe")
 
         val shape = result.shape.dimensions.toList()
-        val inferred = graph.nodes.first { it.id == "node" }.outputs.single().shape
+        val inferred = graph.nodes.first { it.id == "node" }.outputs.first { it.name == "result" }.shape
         val values = result.data.copyToFloatArray()
         val expected = case.result.data
         val worst = expected.indices.maxByOrNull { abs(expected[it] - values.getOrElse(it) { Float.NaN }) }
@@ -64,13 +67,22 @@ class OnnxOperatorsGroundTruthTest {
 
     @Test
     fun every_case_gives_the_result_of_onnx_runtime() {
-        val differences = OnnxOperatorsGroundTruth.cases.mapNotNull { case ->
+        val differences = OnnxOperatorsGroundTruth.cases.filter { it.name !in REFUSED }.mapNotNull { case ->
             differenceOf(case)?.let { "${case.name} (${case.operation}, opset ${case.int("opset")}): $it" }
         }
         assertTrue(
             differences.isEmpty(),
             "${differences.size} of ${OnnxOperatorsGroundTruth.cases.size} cases differ:\n" + differences.joinToString("\n"),
         )
+    }
+
+    @Test
+    fun a_case_outside_the_stated_limits_is_refused_at_import() {
+        for ((name, reason) in REFUSED) {
+            val case = OnnxOperatorsGroundTruth.cases.single { it.name == name }
+            val problems = OnnxToComputeGraphImporter().problems(modelOf(case).toGraphView())
+            assertTrue(problems.any { reason in it.reason }, "$name: expected a problem with '$reason', got $problems")
+        }
     }
 
     @Test
@@ -92,15 +104,15 @@ class OnnxOperatorsGroundTruthTest {
         const val ATOL = 1e-5f
         const val RTOL = 1e-5f
 
+        /** Cases ONNX Runtime runs and SKaiNET refuses, with a part of the reason it gives. */
+        val REFUSED = mapOf("slice_step_2" to "step other than 1")
+
         /** Supported operators TS-023 has no case for yet, with the reason. */
         val WITHOUT_A_CASE = setOf(
             // Computed at import only; there is no node to run.
             "Constant", "ConstantOfShape", "Equal", "Shape", "Where", "If",
             // Their results are not float32, or they need more than one node to be of use.
             "Cast",
-            // Not yet in the suite.
-            "Concat", "ConvTranspose", "Gather", "LSTM", "MatMul", "Pad", "Reshape", "Slice", "Split", "Squeeze",
-            "Transpose", "Unsqueeze",
             // Not an operator of the standard: ONNX Runtime does not run it.
             "Silu",
             // Deprecated since opset 10: ONNX Runtime does not run it in a model of opset 13 or later.
