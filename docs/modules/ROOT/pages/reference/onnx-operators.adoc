@@ -33,7 +33,7 @@ Only the version of the default domain is checked. A node of another domain, suc
 
 == Operators
 
-The importer reads 57 operators. The table is the list `OnnxOperators.supported`; a test
+The importer reads 62 operators. The table is the list `OnnxOperators.supported`; a test
 fails when the two differ.
 
 // tag::operators[]
@@ -86,6 +86,9 @@ fails when the two differ.
 | `Equal`
 | only when every input is known at import; the node is then computed at import
 
+| `Erf`
+| every form
+
 | `Exp`
 | every form
 
@@ -94,6 +97,9 @@ fails when the two differ.
 
 | `Gather`
 | one constant index on any axis, or indices given at run time on axis 0
+
+| `Gelu`
+| every form
 
 | `Gemm`
 | every form
@@ -116,10 +122,16 @@ fails when the two differ.
 | `If`
 | the condition must be known at import, if need be through `OnnxImportOptions(pinnedInputs)`; the branch taken replaces the node
 
+| `LayerNormalization`
+| the `Y` output; `Mean` and `InvStdDev` are not provided
+
 | `LeakyRelu`
 | every form
 
 | `Log`
+| every form
+
+| `LogSoftmax`
 | every form
 
 | `LSTM`
@@ -150,6 +162,9 @@ fails when the two differ.
 | every form
 
 | `PRelu`
+| every form
+
+| `Reciprocal`
 | every form
 
 | `ReduceMean`

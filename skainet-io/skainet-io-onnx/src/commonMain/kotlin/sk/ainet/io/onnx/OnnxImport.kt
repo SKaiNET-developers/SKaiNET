@@ -772,6 +772,28 @@ public class OnnxToComputeGraphImporter {
             "SUM" -> OnnxMappedOperation(opName = "onnxSum", type = "math")
             "NEG" -> OnnxMappedOperation(opName = "onnxNeg", type = "math")
             "ABS" -> OnnxMappedOperation(opName = "abs", type = "math")
+            "ERF" -> OnnxMappedOperation(opName = "erf", type = "math")
+            "RECIPROCAL" -> OnnxMappedOperation(opName = "onnxReciprocal", type = "math")
+            // Gelu (opset 20) is exact unless `approximate` is "tanh".
+            "GELU" -> OnnxMappedOperation(
+                opName = "gelu",
+                type = "activation",
+                parameters = mapOf("approximate" to (attrString("approximate") == "tanh")),
+            )
+            "LOGSOFTMAX" -> OnnxMappedOperation(
+                opName = "logSoftmax",
+                type = "activation",
+                parameters = mapOf("dim" to (attrInt("axis") ?: -1)),
+            )
+            // Normalizes over the axes from `axis` to the last; inputs are (X, Scale, B).
+            "LAYERNORMALIZATION" -> OnnxMappedOperation(
+                opName = "onnxLayerNorm",
+                type = "normalization",
+                parameters = mapOf(
+                    "axis" to (attrInt("axis") ?: -1),
+                    "epsilon" to (attrFloat("epsilon") ?: 1e-5f),
+                ),
+            )
             "EXP" -> OnnxMappedOperation(opName = "exp", type = "math")
             "LOG" -> OnnxMappedOperation(opName = "log", type = "math")
             "RESHAPE" -> {
