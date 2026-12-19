@@ -167,7 +167,7 @@ public class StreamingSafeTensorsReader private constructor(
         DataType.UINT16 -> UInt16
         DataType.UINT32 -> UInt32
         DataType.UINT64 -> UInt64
-        DataType.BOOL -> UInt8
+        DataType.BOOL -> Bool
         else -> Int8 // fallback for UNKNOWN
     }
 

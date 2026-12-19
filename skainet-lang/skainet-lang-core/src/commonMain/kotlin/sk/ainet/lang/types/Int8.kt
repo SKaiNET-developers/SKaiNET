@@ -9,6 +9,7 @@ public object Int8 : DType {
 
     override fun isCompatible(other: DType): Boolean {
         return when (other) {
+            is Bool -> true
             is Ternary -> true  // Ternary can promote to Int8
             is Int4 -> true     // Int4 can promote to Int8
             is Int8 -> true     // Same type compatibility
@@ -21,6 +22,7 @@ public object Int8 : DType {
 
     override fun promoteTo(other: DType): DType {
         return when (other) {
+            is Bool -> Int8 // true counts as 1
             is Ternary -> Int8  // Int8 + Ternary → Int8
             is Int4 -> Int8     // Int8 + Int4 → Int8
             is Int8 -> Int8     // Int8 + Int8 → Int8

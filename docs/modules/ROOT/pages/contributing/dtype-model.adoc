@@ -79,7 +79,8 @@ argument.
 `DType.findByName("Float32")` returns the singleton `FP32` object —
 the sealed-interface registry is the source-of-truth for dtype
 metadata (size in bits, name, promotion rules). It currently covers
-floats and (un)signed integers from `Ternary` through `FP64`.
+floats and (un)signed integers from `Ternary` through `FP64`, and `Bool`
+(see xref:explanation/booleans.adoc[Booleans, masks and comparisons]).
 
 The quantized block formats (`Q4_K`, `Q8_0`, `Q6_K`, `Q4_0`, …)
 are **not** `DType` arms — they live as `TensorData` subtypes in

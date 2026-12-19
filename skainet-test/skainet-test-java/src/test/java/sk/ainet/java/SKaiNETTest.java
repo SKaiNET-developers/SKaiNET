@@ -104,4 +104,15 @@ class SKaiNETTest {
         assertSame(DType.int32(), DType.int32(),
                 "int32() should return the same instance on repeated calls");
     }
+
+    @Test
+    void boolTensors() {
+        ExecutionContext ctx = SKaiNET.context();
+        Tensor<?, ?> mask = SKaiNET.tensorFromInts(ctx, new int[]{4}, DType.bool(), new int[]{1, 0, 7, 0});
+
+        assertEquals("Bool", DType.bool().getName());
+        assertArrayEquals(new float[]{1f, 0f, 1f, 0f}, mask.getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, 1f}, SKaiNET.ones(ctx, new int[]{2}, DType.bool()).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{0f, 0f}, SKaiNET.zeros(ctx, new int[]{2}, DType.bool()).getData().copyToFloatArray(), 0f);
+    }
 }

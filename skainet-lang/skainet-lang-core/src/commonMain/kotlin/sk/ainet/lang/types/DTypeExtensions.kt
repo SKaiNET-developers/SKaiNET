@@ -17,6 +17,7 @@ public fun DType.kotlinClass(): KClass<*> = when (this) {
     UInt32 -> UInt::class
     UInt64 -> ULong::class
     Ternary -> Boolean::class // or custom
+    Bool -> Boolean::class
 }
 
 /**

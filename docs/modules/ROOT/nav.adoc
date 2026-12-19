@@ -66,6 +66,7 @@
 ** xref:explanation/gguf-handling.adoc[How SKaiNET handles GGUF]
 ** xref:explanation/onnx-import.adoc[How SKaiNET imports ONNX]
 ** xref:explanation/mixed-precision.adoc[Mixed precision]
+** xref:explanation/booleans.adoc[Booleans, masks and comparisons]
 ** xref:explanation/quantized-vector-index.adoc[How the quantized vector index works]
 ** xref:explanation/theory/index.adoc[Mathematical theory]
 *** xref:explanation/theory/matmul.adoc[Matrix multiplication]

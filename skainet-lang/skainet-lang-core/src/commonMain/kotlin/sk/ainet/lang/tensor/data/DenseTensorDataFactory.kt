@@ -4,6 +4,7 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.dense.DenseByteTensorArray
 import sk.ainet.lang.tensor.storage.ActiveMemoryTracker
 import sk.ainet.lang.types.BF16
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
@@ -374,6 +375,7 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 val data = ByteArray(shape.volume) { 0 }
                 createByteTensorData<T>(shape, data) as TensorData<T, V>
             }
+            Bool::class -> DenseBoolTensorData(shape, ByteArray(shape.volume)) as TensorData<T, V>
             else -> throw IllegalArgumentException("Unsupported dtype for zeros: $dtype")
         }
     }
@@ -422,6 +424,7 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 val data = ByteArray(shape.volume) { 1 }
                 createByteTensorData<T>(shape, data) as TensorData<T, V>
             }
+            Bool::class -> DenseBoolTensorData(shape, ByteArray(shape.volume) { 1 }) as TensorData<T, V>
             else -> throw IllegalArgumentException("Unsupported dtype for ones: $dtype")
         }
     }
@@ -450,6 +453,11 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 val byteValue = value.toByte()
                 val data = ByteArray(shape.volume) { byteValue }
                 createByteTensorData<T>(shape, data) as TensorData<T, V>
+            }
+            Bool::class -> {
+                // Any value other than zero is true, NaN included.
+                val byteValue: Byte = if (value.toDouble() != 0.0) 1 else 0
+                DenseBoolTensorData(shape, ByteArray(shape.volume) { byteValue }) as TensorData<T, V>
             }
             else -> throw IllegalArgumentException("Unsupported dtype for full: $dtype")
         }
@@ -658,7 +666,10 @@ public class DenseTensorDataFactory: TensorDataFactory {
             FP16::class, BF16::class -> {
                 createFloatTensorData(shape, data, narrowTag(dtype) as T) as TensorData<T, V>
             }
-            else -> throw IllegalArgumentException("fromFloatArray only supports floating point types: $dtype")
+            // Any value other than zero is true, NaN included.
+            Bool::class ->
+                DenseBoolTensorData(shape, ByteArray(data.size) { if (data[it] != 0f) 1 else 0 }) as TensorData<T, V>
+            else -> throw IllegalArgumentException("fromFloatArray only supports floating point and Bool types: $dtype")
         }
     }
 
@@ -679,7 +690,9 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 // For Int8 with IntArray input, store as Int-backed TensorData to allow Int operations
                 createIntTensorData(shape, data) as TensorData<T, V>
             }
-            else -> throw IllegalArgumentException("fromIntArray only supports Int32/Int8 types: $dtype")
+            Bool::class ->
+                DenseBoolTensorData(shape, ByteArray(data.size) { if (data[it] != 0) 1 else 0 }) as TensorData<T, V>
+            else -> throw IllegalArgumentException("fromIntArray only supports Int32/Int8/Bool types: $dtype")
         }
     }
 
@@ -696,7 +709,10 @@ public class DenseTensorDataFactory: TensorDataFactory {
             Int8::class -> {
                 createByteTensorData<T>(shape, data) as TensorData<T, V>
             }
-            else -> throw IllegalArgumentException("fromByteArray only supports Int8 types with shape: $dtype")
+            // A copy with every byte other than zero stored as 1.
+            Bool::class ->
+                DenseBoolTensorData(shape, ByteArray(data.size) { if (data[it] != 0.toByte()) 1 else 0 }) as TensorData<T, V>
+            else -> throw IllegalArgumentException("fromByteArray only supports Int8 and Bool types with shape: $dtype")
         }
     }
 
@@ -764,7 +780,9 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 }
                 WrappedByteTensorData(denseArray) as TensorData<T, V>
             }
-            else -> throw IllegalArgumentException("wrapByteArray only supports Int8 types: $dtype")
+            // Borrowed as it is: a byte other than zero reads as true.
+            Bool::class -> DenseBoolTensorData(shape, data) as TensorData<T, V>
+            else -> throw IllegalArgumentException("wrapByteArray only supports Int8 and Bool types: $dtype")
         }
     }
 }

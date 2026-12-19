@@ -2,7 +2,9 @@ package sk.ainet.docs.samples
 
 import kotlinx.coroutines.test.runTest
 import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.lang.tensor.toBooleanArray
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -169,5 +171,15 @@ class SamplesTest {
     fun normalization_group_norm_block_runs_on_a_batch_of_one() {
         val out = NormalizationLayers.forwardOne(FloatArray(3 * 16 * 16) { (it % 17) / 17f })
         assertEquals(listOf(1, 8, 16, 16), out.shape.dimensions.toList())
+    }
+
+    @Test
+    fun boolean_masks_match_the_documented_values() {
+        val ctx = DirectCpuExecutionContext.create()
+
+        assertContentEquals(booleanArrayOf(true, true, true, false), BooleanMask.padding(ctx).toBooleanArray())
+        assertContentEquals(booleanArrayOf(false, false, true, true, true), BooleanMask.fromNumbers(ctx))
+        assertContentEquals(floatArrayOf(1f, 1f, 1f, 0f), BooleanMask.asNumbers(ctx))
+        assertContentEquals(booleanArrayOf(false, true, false, true), BooleanMask.negatives(ctx))
     }
 }

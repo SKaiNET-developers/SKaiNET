@@ -1,6 +1,7 @@
 package sk.ainet.io.model
 
 import sk.ainet.lang.types.BF16
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
@@ -48,8 +49,7 @@ public object DTypeMapping {
         // Quantized types
         DataType.QUANT4 -> Int4  // Best approximation
         DataType.QUANT8 -> Int8  // Best approximation
-        // Types without direct SKaiNET mapping
-        DataType.BOOL -> null  // Could map to Int8 but semantically different
+        DataType.BOOL -> Bool
         DataType.STRING -> null
         DataType.UNKNOWN -> null
     }
@@ -75,6 +75,7 @@ public object DTypeMapping {
         UInt32 -> DataType.UINT32
         UInt16 -> DataType.UINT16
         UInt8 -> DataType.UINT8
+        Bool -> DataType.BOOL
     }
 
     /**
@@ -114,7 +115,8 @@ public object DTypeMapping {
     public fun allSkainetTypes(): List<DType> = listOf(
         FP64, FP32, FP16, BF16,
         Int64, Int32, Int16, Int8, Int4, Ternary,
-        UInt64, UInt32, UInt16, UInt8
+        UInt64, UInt32, UInt16, UInt8,
+        Bool
     )
 
     /**
@@ -139,7 +141,7 @@ public object DTypeMapping {
         DataType.UINT8 -> UInt8 to false
         DataType.QUANT4 -> Int4 to true  // Lossy: needs dequantization
         DataType.QUANT8 -> Int8 to true  // Lossy: needs dequantization
-        DataType.BOOL -> Int8 to true  // Lossy: bool -> int8
+        DataType.BOOL -> Bool to false
         DataType.STRING -> null
         DataType.UNKNOWN -> null
     }
