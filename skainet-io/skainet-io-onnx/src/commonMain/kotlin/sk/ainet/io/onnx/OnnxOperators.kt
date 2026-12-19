@@ -53,6 +53,10 @@ public object OnnxOperators {
         OnnxOperatorSupport("Gemm"),
         OnnxOperatorSupport("GlobalAveragePool", "4D input"),
         OnnxOperatorSupport("GlobalMaxPool", "4D input"),
+        OnnxOperatorSupport(
+            "GRU",
+            "`direction=forward`; `layout=0`; default activations; no `sequence_lens` or `clip`",
+        ),
         OnnxOperatorSupport("HardSigmoid"),
         OnnxOperatorSupport("HardSwish"),
         OnnxOperatorSupport("Identity"),
@@ -61,6 +65,7 @@ public object OnnxOperators {
             "the condition must be known at import, if need be through `OnnxImportOptions(pinnedInputs)`; " +
                 "the branch taken replaces the node",
         ),
+        OnnxOperatorSupport("InstanceNormalization"),
         OnnxOperatorSupport("LayerNormalization", "the `Y` output; `Mean` and `InvStdDev` are not provided"),
         OnnxOperatorSupport("LeakyRelu"),
         OnnxOperatorSupport("Log"),

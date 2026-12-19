@@ -28,9 +28,12 @@
 - **More ONNX operators** (`skainet-io-onnx`, #1698): `Expand` and `Tile` (constant shape and repeats), `ReduceMax`
   and `ReduceMin` (axes as attribute or constant input), `ArgMax`, `Sin`, `Cos` and `Sign` are imported and run,
   each checked against ONNX Runtime. `ArgMax` gives its indices as floating-point numbers.
+- **ONNX `GRU` and `InstanceNormalization`** (`skainet-io-onnx`, #1698): `GRU` (forward, both forms of
+  `linear_before_reset`, with or without bias and initial state) and `InstanceNormalization` (any number of spatial
+  axes) are imported and run, each checked against ONNX Runtime.
 - **ONNX operators checked against ONNX Runtime** (`skainet-io-onnx`, #1698): `OnnxOperatorsGroundTruthTest` imports
-  the 200 one-node models of ground truth suite TS-023, for opsets 13 to 20, and compares each result with the one
-  ONNX Runtime computed for the same file. 61 of the 70 supported operators have such cases.
+  the 212 one-node models of ground truth suite TS-023, for opsets 13 to 20, and compares each result with the one
+  ONNX Runtime computed for the same file. 63 of the 72 supported operators have such cases.
 - **The list of supported ONNX operators** (`skainet-io-onnx`): `OnnxOperators.supported` names the 57 operators the
   importer reads and the forms of each that run. The reference page "ONNX operators" is that list, kept in step by a
   test; the explanation page "How SKaiNET imports ONNX" describes the importer and the choice of versions.
