@@ -7,6 +7,7 @@ position is yes or no, and `Bool` is the element type that holds it. This page e
 booleans are a type of their own in SKaiNET, how a `Bool` tensor is stored, and how to get one.
 
 The code on this page is compiled and run by `skainet-docs-samples` (`BooleanMask.kt`).
+For all element types in one table see xref:reference/element-types.adoc[Element types].
 
 == Why a type of its own
 

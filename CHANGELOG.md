@@ -10,6 +10,8 @@
   `DTypeMapping` maps `BOOL` to `Bool` without loss, the SafeTensors reader describes a `BOOL` tensor as `Bool` and
   loads it as `Bool` on request, and the StableHLO export writes it as `i1`. Explained in
   `explanation/booleans.adoc`.
+- **Reference page for element types** (docs): `reference/element-types.adoc` lists the 15 element types with
+  storage width, signedness, StableHLO type and the type in a model file; a test keeps it in step with `DType.entries`.
 - **ONNX import on a stated version** (`skainet-io-onnx`, #1698): the importer is tested against opset 20, what PyTorch
   exports by default, and accepts opsets 13 to 20. `OnnxGraphView.opsetImports` carries the versions of the file,
   `OnnxOpset` the accepted range. Where an operator changed its form inside the range, both forms are read:

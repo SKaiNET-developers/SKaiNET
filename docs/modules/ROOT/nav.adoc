@@ -47,6 +47,7 @@
 ** xref:reference/kernel-support-matrix.adoc[Kernel × platform support]
 ** xref:reference/benchmark-baseline.adoc[Benchmark baseline]
 ** xref:reference/gguf-iq-block-layouts.adoc[GGUF block layouts: IQ and MXFP4]
+** xref:reference/element-types.adoc[Element types]
 ** xref:reference/onnx-operators.adoc[ONNX operators]
 ** xref:reference/vector-index.adoc[Vector index]
 ** xref:reference/api.adoc[API reference (Dokka)]

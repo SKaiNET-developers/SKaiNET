@@ -1,0 +1,153 @@
+= Element types
+:description: The element types (DType) of SKaiNET tensors: name, storage width, signedness, StableHLO type and the type in a model file.
+
+A tensor has one element type, a member of the sealed interface `sk.ainet.lang.types.DType`.
+SKaiNET has 15 element types. The table is the list `DType.entries`; a test keeps this page in
+step with it.
+
+For the design behind the types see xref:contributing/dtype-model.adoc[The SKaiNET DType model]; for
+booleans see xref:explanation/booleans.adoc[Booleans, masks and comparisons]; for working with
+several float widths see xref:explanation/mixed-precision.adoc[Mixed precision].
+
+== Types
+
+// tag::types[]
+[cols="2,2,1,1,1,2",options="header"]
+|===
+| Type | Name | Bits | Signed | StableHLO | In a file
+
+| `Ternary`
+| `Ternary`
+| 2
+| yes
+| none
+| `INT8`
+
+| `Int4`
+| `Int4`
+| 4
+| yes
+| `i4`
+| `INT8`
+
+| `Int8`
+| `Int8`
+| 8
+| yes
+| `i8`
+| `INT8`
+
+| `Int16`
+| `Int16`
+| 16
+| yes
+| `i16`
+| `INT16`
+
+| `Int32`
+| `Int32`
+| 32
+| yes
+| `i32`
+| `INT32`
+
+| `Int64`
+| `Int64`
+| 64
+| yes
+| `i64`
+| `INT64`
+
+| `UInt8`
+| `UInt8`
+| 8
+| no
+| `ui8`
+| `UINT8`
+
+| `UInt16`
+| `UInt16`
+| 16
+| no
+| `ui16`
+| `UINT16`
+
+| `UInt32`
+| `UInt32`
+| 32
+| no
+| `ui32`
+| `UINT32`
+
+| `UInt64`
+| `UInt64`
+| 64
+| no
+| `ui64`
+| `UINT64`
+
+| `FP16`
+| `Float16`
+| 16
+| yes
+| `f16`
+| `FLOAT16`
+
+| `BF16`
+| `BFloat16`
+| 16
+| yes
+| `bf16`
+| `BFLOAT16`
+
+| `FP32`
+| `Float32`
+| 32
+| yes
+| `f32`
+| `FLOAT32`
+
+| `FP64`
+| `Float64`
+| 64
+| yes
+| `f64`
+| `FLOAT64`
+
+| `Bool`
+| `Bool`
+| 8
+| no
+| `i1`
+| `BOOL`
+|===
+// end::types[]
+
+The columns:
+
+* *Type* is the Kotlin object, used as `FP32::class` when a tensor is created.
+* *Name* is `DType.name`, what `DType.findByName` takes.
+* *Bits* is the storage width of one element, `DType.sizeInBits`.
+* *StableHLO* is the element type the export writes. A type marked "none" has no element type
+  there and cannot be exported as it is.
+* *In a file* is the format-neutral `DataType` that model descriptions use
+  (`DTypeMapping.fromSkainetDType`).
+
+== Notes
+
+* `Ternary` holds -1, 0 and 1 in two bits and `Int4` a signed value in four. Neither has a
+  type of its own in model files, so both are described as `INT8`. `Ternary` has no StableHLO
+  type: dequantize it, or keep it as a packed storage encoding.
+* `Bool` takes one byte per element, 0 or 1. Its width in the table is that byte, not the one
+  bit of information.
+* `FP16` and `BF16` are both 16 bits wide and differ in how the bits are split between exponent
+  and significand.
+* The quantized block formats of GGUF (`Q4_K`, `Q8_0` and others) are not element types. They
+  are storage encodings of a tensor whose element type is a float.
+
+== Promotion
+
+When two types meet, `DType.promoteTo` gives the type that holds the values of both: the wider
+of two floats or two signed integers, and a float when a float meets an integer. A signed and
+an unsigned integer give a signed integer wide enough for both, or `FP64` when there is none.
+`Bool` with any other type gives the other type.

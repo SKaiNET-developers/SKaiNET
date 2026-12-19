@@ -55,5 +55,9 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmTest.dependencies {
+            // The element types page states the StableHLO type of each DType.
+            implementation(project(":skainet-compile:skainet-compile-hlo"))
+        }
     }
 }
