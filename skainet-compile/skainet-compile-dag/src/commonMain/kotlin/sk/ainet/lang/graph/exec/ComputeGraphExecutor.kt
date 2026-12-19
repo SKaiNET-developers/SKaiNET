@@ -509,6 +509,25 @@ public class ComputeGraphExecutor(
 
             // ── Operators of imported ONNX models ───────────────────────────────────────
             "abs" -> listOf(ops.abs(inputs[0]))
+            "logSoftmax" -> listOf(ops.logSoftmax(inputs[0], (params["dim"] as? Number)?.toInt() ?: -1))
+            "onnxReciprocal" -> listOf(ops.rdivScalar(1.0, inputs[0]))
+            // ONNX LayerNormalization: one mean and variance per position of the leading axes,
+            // taken over all axes from `axis` on; then an optional scale and bias, broadcast.
+            "onnxLayerNorm" -> {
+                val x = inputs[0]
+                val dims = x.shape.dimensions
+                val axis = ((params["axis"] as? Number)?.toInt() ?: -1).let { if (it < 0) it + dims.size else it }
+                val epsilon = (params["epsilon"] as? Number)?.toFloat() ?: 1e-5f
+                val lead = dims.take(axis)
+                val rows = ops.reshape(x, Shape((lead + dims.drop(axis).fold(1) { a, b -> a * b }).toIntArray()))
+                val column = Shape((lead + 1).toIntArray())
+                val centered = ops.subtract(rows, ops.reshape(ops.mean(rows, lead.size), column))
+                val variance = ops.reshape(ops.mean(ops.multiply(centered, centered), lead.size), column)
+                var y = ops.reshape(ops.divide(centered, ops.sqrt(ops.addScalar(variance, epsilon))), x.shape)
+                inputs.getOrNull(1)?.let { y = ops.multiply(y, it) }
+                inputs.getOrNull(2)?.let { y = ops.add(y, it) }
+                listOf(y)
+            }
             "log" -> listOf(ops.log(inputs[0]))
             "elu" -> listOf(ops.elu(inputs[0], (params["alpha"] as? Number)?.toFloat() ?: 1f))
             // 0 - x, not x * -1: a zero stays +0.
