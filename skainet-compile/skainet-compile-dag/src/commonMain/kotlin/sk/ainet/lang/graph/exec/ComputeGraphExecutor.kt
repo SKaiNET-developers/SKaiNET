@@ -319,7 +319,19 @@ public class ComputeGraphExecutor(
             }
 
             // Shape ops
-            "transpose", "transpose2d" -> listOf(ops.transpose(inputs[0]))
+            "transpose", "transpose2d" -> {
+                // An imported transpose names its axes ("perm"), or says that all of them are
+                // reversed; without either it is SKaiNET's own swap of the last two.
+                val perm = (params["perm"] as? List<*>)?.map { (it as Number).toInt() }
+                listOf(
+                    when {
+                        perm != null -> ops.permute(inputs[0], perm.toIntArray())
+                        params["reverseAxes"] == true ->
+                            ops.permute(inputs[0], IntArray(inputs[0].rank) { inputs[0].rank - 1 - it })
+                        else -> ops.transpose(inputs[0])
+                    }
+                )
+            }
             "permute" -> {
                 // The trace records axes as a List<Int> (axes.toList()) — same
                 // convention permuteBackward parses. Replaying permute as a
@@ -383,9 +395,13 @@ public class ComputeGraphExecutor(
                         }
                     }
                     else -> {
+                        // ONNX without sizes: as many parts as the node has outputs, equal in
+                        // size; when the axis does not divide, the last part is the smaller one.
+                        val parts = (params["numOutputs"] as? Number)?.toInt()
                         val splitSize = (params["splitSize"] as? Number)?.toInt()
                             ?: (params["split_size"] as? Number)?.toInt()
-                            ?: error("split requires 'splitSize' or 'split' parameter")
+                            ?: parts?.let { (inputs[0].shape[dim] + it - 1) / it }
+                            ?: error("split requires 'splitSize', 'split' or 'numOutputs' parameter")
                         ops.split(inputs[0], splitSize, dim)
                     }
                 }

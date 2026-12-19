@@ -177,13 +177,13 @@ fails when the two differ.
 | not an operator of the standard; some exporters write it
 
 | `Slice`
-| constant `starts` and `ends`
+| constant `starts` and `ends`; step 1
 
 | `Softmax`
 | every form
 
 | `Split`
-| constant `split` sizes
+| constant `split` sizes, or equal parts
 
 | `Sqrt`
 | every form

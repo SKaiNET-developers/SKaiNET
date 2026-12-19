@@ -945,12 +945,19 @@ public class OnnxToComputeGraphImporter {
                 // Opset < 10 attributes, or >= 10 constant inputs (starts, ends, axes, steps).
                 val starts = attrOrConstInputInts("starts", 1)
                 val ends = attrOrConstInputInts("ends", 2)
-                if (starts != null && ends != null) {
+                val steps = attrOrConstInputInts("steps", 4)
+                if (steps != null && steps.any { it != 1 }) {
+                    OnnxPlaceholderOperation(
+                        opType = opType,
+                        type = "onnx",
+                        parameters = mapOf("reason" to "Slice with a step other than 1 is not supported, got $steps")
+                    )
+                } else if (starts != null && ends != null) {
                     OnnxSliceOperation(
                         starts = starts,
                         ends = ends,
                         axes = attrOrConstInputInts("axes", 3),
-                        steps = attrOrConstInputInts("steps", 4),
+                        steps = steps,
                         consumedInputs = inputs.size > 1,
                     )
                 } else {
@@ -964,6 +971,8 @@ public class OnnxToComputeGraphImporter {
             "SPLIT" -> OnnxSplitOperation(
                 axis = attributes["axis"]?.ints?.firstOrNull()?.toSafeInt() ?: 0,
                 split = attrOrConstInputInts("split", 1),
+                // Without sizes the parts are equal: `num_outputs` from opset 18, else one per output.
+                numOutputs = attrInt("num_outputs") ?: outputs.size,
                 consumedInputs = inputs.size > 1,
             )
             // From opset 13 Softmax works on one axis, the last one unless `axis` says otherwise.
@@ -1050,10 +1059,41 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxAxesOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReflectPadOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is Conv2dOperation<*, *> -> conv2dShape(op, inputs)
-        is ReshapeOperation<*, *> -> (op.parameters["newShape"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
-        is TransposeOperation<*, *> -> inputs.firstOrNull()?.shape?.reversed()
+        is ReshapeOperation<*, *> -> reshapeShape(op, inputs)
+        is TransposeOperation<*, *> -> inputs.firstOrNull()?.shape?.let { shape ->
+            val perm = (op.parameters["perm"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+            if (perm != null && perm.size == shape.size) perm.map { shape[it] } else shape.reversed()
+        }
+        is MatmulOperation<*, *> -> matmulShape(inputs)
         else -> null
     }
+}
+
+/**
+ * The shape a `Reshape` gives: a 0 keeps the dimension of the input at that position and one
+ * -1 takes what is left. `null` when that needs the shape of the input and it is not known.
+ */
+private fun reshapeShape(op: Operation, inputs: List<TensorSpec>): List<Int>? {
+    val target = (op.parameters["newShape"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() } ?: return null
+    if (target.none { it == 0 || it == -1 }) return target
+    val input = inputs.firstOrNull()?.shape ?: return null
+    val resolved = target.mapIndexed { i, d -> if (d == 0) input.getOrNull(i) ?: return null else d }
+    val known = resolved.filter { it != -1 }.fold(1) { a, b -> a * b }
+    if (known == 0) return null
+    return resolved.map { if (it == -1) input.fold(1) { a, b -> a * b } / known else it }
+}
+
+/**
+ * The shape of a matrix product: the leading dimensions broadcast, the last two are multiplied.
+ * A vector on either side is a row or a column that does not appear in the result.
+ */
+private fun matmulShape(inputs: List<TensorSpec>): List<Int>? {
+    val a = inputs.getOrNull(0)?.shape?.takeIf { it.isNotEmpty() } ?: return null
+    val b = inputs.getOrNull(1)?.shape?.takeIf { it.isNotEmpty() } ?: return null
+    val left = if (a.size == 1) listOf(1) + a else a
+    val right = if (b.size == 1) b + listOf(1) else b
+    val batch = broadcastShape(listOf(left.dropLast(2), right.dropLast(2))) ?: return null
+    return batch + listOfNotNull(left[left.size - 2].takeIf { a.size > 1 }, right.last().takeIf { b.size > 1 })
 }
 
 /**
@@ -1700,11 +1740,12 @@ private class OnnxConcatOperation(
         val rank = baseShape?.size ?: return listOf(
             TensorSpec(name = "concat_output", shape = null, dtype = inputs.firstOrNull()?.dtype ?: "unknown")
         )
+        val at = if (axis < 0) axis + rank else axis
         val outDims = baseShape.toMutableList()
         inputs.drop(1).forEach { spec ->
             val shape = spec.shape ?: return@forEach
-            if (shape.size == rank && axis in shape.indices && axis in outDims.indices) {
-                outDims[axis] = outDims[axis] + shape[axis]
+            if (shape.size == rank && at in shape.indices) {
+                outDims[at] = outDims[at] + shape[at]
             }
         }
         return listOf(
@@ -1743,12 +1784,16 @@ private class OnnxSliceOperation(
         )
         val axesList = axes ?: (starts.indices).toList()
         val outDims = inputShape.toMutableList()
-        axesList.forEachIndexed { idx, axis ->
+        // As the executor does it: a negative bound counts from the end, and a bound outside
+        // the axis is moved to its edge (an exporter writes "to the end" as a huge number).
+        axesList.forEachIndexed { idx, rawAxis ->
+            val axis = if (rawAxis < 0) rawAxis + outDims.size else rawAxis
             if (axis in outDims.indices) {
-                val step = steps?.getOrNull(idx) ?: 1
-                val length = ((ends.getOrNull(idx) ?: outDims[axis]) - (starts.getOrNull(idx)
-                    ?: 0)) / step
-                outDims[axis] = length.coerceAtLeast(0)
+                val size = outDims[axis]
+                fun bound(value: Int) = (if (value < 0) value + size else value).coerceIn(0, size)
+                val start = bound(starts.getOrNull(idx) ?: 0)
+                val end = bound(ends.getOrNull(idx) ?: size)
+                outDims[axis] = (end - start).coerceAtLeast(0)
             }
         }
         return listOf(
@@ -1764,12 +1809,13 @@ private class OnnxSliceOperation(
 private class OnnxSplitOperation(
     private val axis: Int,
     private val split: List<Int>?,
+    private val numOutputs: Int,
     consumedInputs: Boolean = false,
 ) : BasePlaceholderOperation(
     "split",
     buildMap<String, Any> {
         put("axis", axis)
-        split?.let { put("split", it) }
+        if (split != null) put("split", split) else put("numOutputs", numOutputs)
         if (consumedInputs) put(ONNX_INPUTS_CONSUMED_AT_IMPORT, true)
     },
     "shape"
@@ -1780,15 +1826,16 @@ private class OnnxSplitOperation(
         if (inputShape == null) return listOf(
             TensorSpec(name = "split_output_0", shape = null, dtype = input.dtype)
         )
+        val at = if (axis < 0) axis + inputShape.size else axis
         val sizes = split ?: run {
-            val parts = 2
-            val dim = inputShape.getOrNull(axis)?.coerceAtLeast(0) ?: 0
-            List(parts) { dim / parts }
+            val dim = inputShape.getOrNull(at)?.coerceAtLeast(0) ?: 0
+            val size = (dim + numOutputs - 1) / numOutputs
+            List(numOutputs) { (dim - it * size).coerceIn(0, size) }
         }
         val outputs = mutableListOf<TensorSpec>()
         sizes.forEachIndexed { idx, size ->
             val dims = inputShape.toMutableList()
-            if (axis in dims.indices) dims[axis] = size
+            if (at in dims.indices) dims[at] = size
             outputs += TensorSpec(
                 name = "split_output_$idx",
                 shape = dims,

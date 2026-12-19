@@ -15,8 +15,8 @@
   but could not run; they run now, `MaxPool` with strides and padding, `Resize` and `Upsample` for nearest neighbour
   with whole-number scales.
 - **ONNX operators checked against ONNX Runtime** (`skainet-io-onnx`, #1698): `OnnxOperatorsGroundTruthTest` imports
-  the 98 one-node models of ground truth suite TS-023, for opsets 13 to 20, and compares each result with the one
-  ONNX Runtime computed for the same file. 36 of the 57 supported operators have such cases.
+  the 155 one-node models of ground truth suite TS-023, for opsets 13 to 20, and compares each result with the one
+  ONNX Runtime computed for the same file. 48 of the 57 supported operators have such cases.
 - **The list of supported ONNX operators** (`skainet-io-onnx`): `OnnxOperators.supported` names the 57 operators the
   importer reads and the forms of each that run. The reference page "ONNX operators" is that list, kept in step by a
   test; the explanation page "How SKaiNET imports ONNX" describes the importer and the choice of versions.
@@ -119,6 +119,17 @@
 
 ### Fixed
 
+- **An imported ONNX `Transpose` ignored its `perm`** (`skainet-compile-dag`, `skainet-io-onnx`, #1698): the graph
+  executor swapped the last two axes whatever the node said, so `perm = [0, 2, 3, 1]` or the ONNX default (all axes
+  reversed) gave a tensor of the wrong layout. The executor now applies the permutation. Found by the ONNX Runtime cases.
+- **ONNX `Split` without sizes** (`skainet-io-onnx`, #1698): a `Split` into equal parts (`num_outputs`, or one part
+  per output) failed when the graph ran. It is now imported and run.
+- **ONNX `Slice` with a step other than 1 is refused at import** (`skainet-io-onnx`, #1698); before, the import
+  passed and the graph failed when it ran.
+- **Shapes the ONNX importer declares** (`skainet-io-onnx`, #1698): for a model without value information the shape
+  was wrong for `Concat` and `Split` on a negative axis, `Reshape` with `0` or `-1`, `Slice` with negative or
+  out-of-range bounds, `Transpose` with `perm`, and `MatMul` by a vector or with broadcast batches. The values
+  were right; a later node that read the declared shape was given a wrong one.
 - **The shape an imported 2D `Conv` declares** (`skainet-io-onnx`): for a model without value information the importer
   declared the shape of the input as the shape of the output. It now computes the output shape from the weight,
   the strides, the padding and the dilations. The values were right; a later node that read the declared shape
