@@ -101,9 +101,12 @@ instead of computing a wrong permutation from it, and names the fix. It is a heu
 when the *first* dimension is block-aligned and the second is not — exactly what `ne` order
 produces — and stays quiet when both are aligned and it cannot tell.
 
-The two GGUF readers still disagree about this: the legacy `GGUFReader` reverses dimensions, the
-streaming one does not. `WeightForm.shape` (`WeightShapeOrientation`) is how a caller states which it wants rather than
-discovering it.
+A view of `StreamingGGUFReader.loadTensorView` already has the `[out, in]` shape, and so do the
+tensors of the legacy `GGUFReader`. Only the tensor directory (`StreamingTensorInfo.shape`) and
+the loader's `AS_STORED` default give the file's list. `WeightForm.shape`
+(`WeightShapeOrientation`) is how a caller of the loader states which it wants rather than
+discovering it. `GGUFWriter` takes `[out, in]` and writes the file's order; see
+xref:explanation/gguf-handling.adoc#dimension-order[Dimension order].
 
 == For a downstream repository
 

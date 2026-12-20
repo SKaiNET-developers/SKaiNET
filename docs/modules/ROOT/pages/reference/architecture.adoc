@@ -46,7 +46,8 @@ The framework's outer surface:
 imperative `TensorOps` / `ExecutionContext` API.
 * *I/O layer* — model loaders for GGUF, SafeTensors, ONNX in
 `skainet-io-*` modules. Reading is the common case, but `skainet-io-gguf`
-also writes: `GGUFWriter`/`GgufExportFacade` for arbitrary tensor export, and
+also writes: `GGUFWriter`/`GgufExportFacade` for arbitrary tensor export (files that llama.cpp
+and `gguf-py` read; see xref:explanation/gguf-handling.adoc[]), and
 `I2sAotConverter` for the ternary AOT conversion in
 xref:tutorials/ternary-getting-started.adoc[]. The IREE-facing counterpart
 (GGUF → `.irpa`) lives outside this repo, in the public

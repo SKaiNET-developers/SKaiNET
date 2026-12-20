@@ -46,6 +46,10 @@ produces the ternary ones, where every weight becomes -1, 0 or +1 times a scale 
 include::example$kotlin-jvm/sk/ainet/docs/samples/LowBitWeights.kt[tag=write]
 ----
 
+Each entry is given the weight's own shape, `[8, 256]`. The file lists it as `[256, 8]`, because
+GGUF stores the fastest-changing dimension first, and the views of the next step have `[8, 256]`
+again.
+
 == Step 2 — Read all six through one type
 
 `loadTensorView` reads a tensor's bytes and returns a view over them. It decodes nothing.

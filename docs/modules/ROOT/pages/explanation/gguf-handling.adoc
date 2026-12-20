@@ -1,5 +1,5 @@
 = How SKaiNET handles GGUF
-:description: What a GGUF file is to SKaiNET, the layered reading stack, metadata-only inspection, the streaming loader's policies for every quantization type, and how the tokenizer vocabulary travels inside the file.
+:description: What a GGUF file is to SKaiNET, the layered reading stack, metadata-only inspection, the streaming loader's policies for every quantization type, how the tokenizer vocabulary travels inside the file, and the files SKaiNET writes.
 
 A GGUF file is the llama.cpp ecosystem's way of shipping a model as *one* self-describing file:
 a small header, a key-value metadata store, and the tensor data as aligned blocks of whatever
@@ -8,8 +8,8 @@ and as of ggml 1.0 it loads **every tensor type a ggml writer can put into a fil
 FP32 down to the 1.5-bit `IQ1_S` codebook format.
 
 This page explains how that works: the layered reading stack, how to look at a file without
-loading it, what the streaming loader does with each quantization type, and how the tokenizer
-vocabulary travels inside the same file. The code on this page is compiled and run by
+loading it, what the streaming loader does with each quantization type, how the tokenizer
+vocabulary travels inside the same file, and what SKaiNET writes when it produces a GGUF file. The code on this page is compiled and run by
 `skainet-docs-samples` (`GgufHandling.kt`), against a toy GGUF file the sample writes itself:
 
 [source,kotlin]
@@ -72,10 +72,8 @@ include::example$kotlin-jvm/sk/ainet/docs/samples/GgufHandling.kt[tag=inspect]
 Four things are worth knowing about this level:
 
 * **`shape` is the file's dimension list.** GGUF lists dimensions fastest-changing first, so a
-  weight SKaiNET calls `[out, in]` is listed as `[in, out]`. `GGUFWriter` takes the tensor's own
-  shape in `GgufTensorEntry.shape` and writes it in the file's order, as llama.cpp and `gguf-py`
-  expect. To load a tensor with its own shape, pass
-  `WeightForm(shape = WeightShapeOrientation.OUT_IN)` to `StreamingGgufParametersLoader`.
+  weight SKaiNET calls `[out, in]` is listed as `[in, out]`. <<dimension-order>> explains what
+  each API returns.
 
 * **Unknown types do not stop the parse.** A tensor whose type id SKaiNET does not know comes
   back with `isUnknownType = true` and its raw id preserved, and its byte count is inferred from
@@ -108,6 +106,9 @@ it throws immediately — naming up to eight offending tensors, the supported se
 re-quantization suggestion — instead of failing twenty minutes into a large download. A tensor
 over 2 GiB, or a `WeightForm` asking for `WeightResidency.MAPPED`, is memory-mapped from the
 file instead of copied to the heap.
+
+The sample passes `WeightShapeOrientation.OUT_IN`, so every tensor arrives with its own shape.
+Without it the loader returns the file's dimension list; see <<dimension-order>>.
 
 == What happens to each quantization type
 
@@ -199,6 +200,76 @@ For a full model you rarely call `fromGguf` yourself: `reader.checkpointView()` 
 special tokens, stop ids and prompt renderer — the whole resolution pipeline, including the
 dispatch table and the golden tests against Hugging Face `tokenizers`, is documented in
 xref:reference/input-frontends.adoc[Input front ends and tokenizers].
+
+[#dimension-order]
+== Dimension order
+
+SKaiNET, NumPy and PyTorch write a shape with the slowest-changing dimension first: a weight is
+`[out, in]`, a convolution kernel `[out, in, kh, kw]`. GGUF lists the same dimensions the other
+way round, fastest-changing first (ggml calls the list `ne`). The bytes do not differ: both are
+the values in row-major order. Only the list is reversed.
+
+For a weight of 2 rows and 3 columns:
+
+[cols="2,1,3",options="header"]
+|===
+| Where | Shape | Note
+
+| `GgufTensorEntry.shape`, what you give the writer
+| `[2, 3]`
+| The tensor's own shape.
+
+| In the file; `StreamingTensorInfo.shape`
+| `[3, 2]`
+| The file's dimension list, as every GGUF tool stores it.
+
+| `StreamingGGUFReader.loadTensorView`, `loadTensorViewMapped`
+| `[2, 3]`
+| A view is row-major with packed blocks along its last dimension, so it has the tensor's own
+  shape.
+
+| `StreamingGgufParametersLoader` with `WeightShapeOrientation.OUT_IN`
+| `[2, 3]`
+| The tensor's own shape, for every rank.
+
+| `StreamingGgufParametersLoader` by default (`AS_STORED`)
+| `[3, 2]`
+| The file's dimension list. Kept as the default for code that already expects it; new code
+  should ask for `OUT_IN`.
+|===
+
+This holds for every GGUF file, whoever wrote it. SKaiNET gives its own files no other
+treatment.
+
+== Writing GGUF
+
+`GGUFWriter` writes a `GgufWriteRequest`: metadata and a list of `GgufTensorEntry`. An entry
+holds a tensor the writer encodes, or `rawBytes` that are already what the file should hold.
+`exportGraphToGguf` builds a request from a compute graph and its weights, and the
+`skainet-quantize` tool writes its output the same way.
+
+The files follow the GGUF specification, so llama.cpp, `gguf-py` and any other GGUF tool read
+them:
+
+* **Dimensions are stored fastest-changing first.** You give the tensor's own shape and the
+  writer reverses it. Shapes you read from another GGUF file with `StreamingTensorInfo.shape`
+  are already in the file's order: reverse them before you put them into an entry.
+* **`general.alignment` is a UINT32**, and every tensor is padded to it, the last one included.
+* **`skainet.writer.revision`** is added to every file (`GGUFWriter.WRITER_REVISION_KEY`). It
+  says which revision of the writer produced the file, in SKaiNET's own key namespace. It is a
+  note of provenance. No reader needs it, and SKaiNET's readers do not look at it.
+
+The dimension order and the padding are checked against the reference, not only against
+SKaiNET's own reader: the
+`checkGgufWriterReadback` task of `skainet-test-groundtruth` writes files with tensors of rank
+1 to 4 and has `gguf-py` and llama.cpp's own C reader read them back.
+
+[NOTE]
+====
+SKaiNET 0.68.0 and earlier stored the dimensions unreversed, so other tools saw the tensors of
+those files transposed. The files stay as they are. To correct one, load it with the version
+that wrote it and write it again with a current one.
+====
 
 == Where to go next
 

@@ -80,6 +80,14 @@ fun readLargeModel(filePath: String) {
 }
 ----
 
+`reader.tensors` lists each tensor with the file's dimension list, which GGUF stores
+fastest-changing dimension first: a weight of shape `[out, in]` is listed as `[in, out]`. The
+views above have the tensor's own shape. `StreamingGgufParametersLoader` returns the file's list
+by default and the tensor's own shape with
+`WeightForm(shape = WeightShapeOrientation.OUT_IN)`. The table in
+xref:explanation/gguf-handling.adoc#dimension-order[Dimension order] has every case, and the
+same page describes the files `GGUFWriter` writes.
+
 ==== Legacy GGUF Reading
 
 ____
