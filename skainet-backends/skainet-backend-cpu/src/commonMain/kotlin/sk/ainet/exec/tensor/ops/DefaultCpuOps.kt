@@ -324,6 +324,9 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, dtype, *inputs)
     }
 
+    /** From this many floats on, one `copyInto` beats the loop that moves them one by one. */
+    private val BLOCK_COPY_FROM = 16
+
     private inline fun <T : DType, V> floatUnaryFast(
         t: Tensor<T, V>,
         op: (Float) -> Float,
@@ -3850,6 +3853,35 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, tensor.dtype, tensor)
     }
 
+    // floor, ceil: the plain loop is the kernel on every tier but Apple. On the JVM HotSpot
+    // vectorises it to nearly the speed of a copy (measured on 1M floats: the loop 0.13 ms, a
+    // copy 0.10 ms); a Vector API kernel that rounds through an int was 2.5 times slower as an op.
+    @TensorOp()
+    override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> {
+        floatUnaryFast(tensor) { x -> kotlin.math.floor(x) }?.let { return it }
+        return wholeNumbers(tensor, up = false)
+    }
+
+    @TensorOp()
+    override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> {
+        floatUnaryFast(tensor) { x -> kotlin.math.ceil(x) }?.let { return it }
+        return wholeNumbers(tensor, up = true)
+    }
+
+    /** Floor or ceiling, one element at a time, for data the fast path does not read. An integer is whole already. */
+    private fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, up: Boolean): Tensor<T, V> {
+        val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->
+            val whole: Any? = when (val v = tensor.data.get(*idx)) {
+                is Float -> if (up) kotlin.math.ceil(v) else kotlin.math.floor(v)
+                is Double -> if (up) kotlin.math.ceil(v) else kotlin.math.floor(v)
+                else -> v
+            }
+            @Suppress("UNCHECKED_CAST")
+            whole as V
+        }
+        return newTensor(outData, tensor.dtype, tensor)
+    }
+
     @TensorOp()
     override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> {
         require(minVal <= maxVal) { "clamp: minVal ($minVal) must be <= maxVal ($maxVal)" }
@@ -4177,6 +4209,24 @@ public open class DefaultCpuOpsBase(
         val resultDims = tensor.shape.dimensions.copyOf()
         resultDims[actualDim] = length
         val outShape = Shape(resultDims)
+        floatWindowOf(tensor)?.let { src ->
+            // Dense floats: each run of `length` slices along the axis is one block of the source.
+            val dims = tensor.shape.dimensions
+            var inner = 1
+            for (i in actualDim + 1 until dims.size) inner *= dims[i]
+            var outer = 1
+            for (i in 0 until actualDim) outer *= dims[i]
+            val srcRun = dims[actualDim] * inner
+            val outRun = length * inner
+            val out = FloatArray(outer * outRun)
+            if (outRun > 0) {
+                val first = src.off + start * inner
+                for (o in 0 until outer) {
+                    src.arr.copyInto(out, o * outRun, first + o * srcRun, first + o * srcRun + outRun)
+                }
+            }
+            return floatResult(outShape, tensor.dtype, out, tensor)
+        }
         val outData = dataFactory.init<T, V>(outShape, tensor.dtype) { idx ->
             val srcIdx = idx.copyOf()
             srcIdx[actualDim] = srcIdx[actualDim] + start
@@ -4226,6 +4276,46 @@ public open class DefaultCpuOpsBase(
         }
         resultDims[tensor.shape.rank] = size
         val outShape = Shape(resultDims)
+        floatWindowOf(tensor)?.let { src ->
+            // Dense floats: walk the source by its strides instead of one index array per element.
+            val dims = tensor.shape.dimensions
+            var inner = 1
+            for (i in actualDim + 1 until dims.size) inner *= dims[i]
+            var outer = 1
+            for (i in 0 until actualDim) outer *= dims[i]
+            val srcRun = dimSize * inner
+            val out = FloatArray(outer * numWindows * inner * size)
+            val sa = src.arr
+            var o = 0
+            val windowStride = step * inner
+            for (block in 0 until outer) {
+                var windowBase = src.off + block * srcRun
+                when {
+                    // One element per window is a slice with a step: the rest of the axes in one block,
+                    size == 1 && inner >= BLOCK_COPY_FROM -> for (w in 0 until numWindows) {
+                        sa.copyInto(out, o, windowBase, windowBase + inner)
+                        o += inner
+                        windowBase += windowStride
+                    }
+                    // or, on the last axis, every step-th float.
+                    size == 1 && inner == 1 -> for (w in 0 until numWindows) {
+                        out[o++] = sa[windowBase]
+                        windowBase += step
+                    }
+                    else -> for (w in 0 until numWindows) {
+                        for (i in 0 until inner) {
+                            var p = windowBase + i
+                            for (k in 0 until size) {
+                                out[o++] = sa[p]
+                                p += inner
+                            }
+                        }
+                        windowBase += windowStride
+                    }
+                }
+            }
+            return floatResult(outShape, tensor.dtype, out, tensor)
+        }
         val outData = dataFactory.init<T, V>(outShape, tensor.dtype) { idx ->
             // idx has rank+1 dimensions. Last dimension is the window element index.
             val windowIdx = idx[tensor.shape.rank]

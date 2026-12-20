@@ -193,6 +193,8 @@ public open class DefaultExecutionTape(
                     "concat" -> listOf(ops.concat(typedInputs, params["dim"] as Int))
                     "abs" -> listOf(ops.abs(typedInputs[0]))
                     "sign" -> listOf(ops.sign(typedInputs[0]))
+                    "floor" -> listOf(ops.floor(typedInputs[0]))
+                    "ceil" -> listOf(ops.ceil(typedInputs[0]))
                     "clamp" -> listOf(ops.clamp(typedInputs[0], params["minVal"] as Float, params["maxVal"] as Float))
                     "lt" -> listOf(ops.lt(typedInputs[0], params["value"] as Float))
                     "ge" -> listOf(ops.ge(typedInputs[0], params["value"] as Float))

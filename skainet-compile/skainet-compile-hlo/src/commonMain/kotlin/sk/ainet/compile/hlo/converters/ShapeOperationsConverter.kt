@@ -164,16 +164,31 @@ public class ShapeOperationsConverter : StableHloOperationConverter {
         val inputShape = node.inputs.firstOrNull()?.shape ?: emptyList()
         val rank = inputShape.size
 
+        // The slice of an imported ONNX model names the axes it cuts (`starts`, `ends`, `axes`,
+        // `steps`); StableHLO wants a start, a limit and a stride for every axis.
+        val onnxBounds = if (node.operation.parameters["ends"] != null) {
+            onnxSliceBounds(node.operation.parameters, inputShape)
+                ?: return ConversionResult.Failure(
+                    "Slice with starts/ends needs a known input shape and steps of 1 or more",
+                    "Unsupported slice bounds for node ${node.id}"
+                )
+        } else {
+            null
+        }
+
         @Suppress("UNCHECKED_CAST")
-        val starts = (node.operation.parameters["start_indices"] as? List<Int>)
+        val starts = onnxBounds?.get(0)
+            ?: (node.operation.parameters["start_indices"] as? List<Int>)
             ?: (node.operation.parameters["starts"] as? List<Int>)
             ?: List(rank) { 0 }
         @Suppress("UNCHECKED_CAST")
-        val limits = (node.operation.parameters["limit_indices"] as? List<Int>)
+        val limits = onnxBounds?.get(1)
+            ?: (node.operation.parameters["limit_indices"] as? List<Int>)
             ?: (node.operation.parameters["limits"] as? List<Int>)
             ?: inputShape
         @Suppress("UNCHECKED_CAST")
-        val strides = (node.operation.parameters["strides"] as? List<Int>)
+        val strides = onnxBounds?.get(2)
+            ?: (node.operation.parameters["strides"] as? List<Int>)
             ?: List(rank) { 1 }
 
         // Elide a full-range (identity) slice: start 0, stride 1, and limit == the full extent on EVERY
@@ -199,6 +214,36 @@ public class ShapeOperationsConverter : StableHloOperationConverter {
         )
     }
     
+    /**
+     * Starts, limits and strides for every axis of [inputShape] from the `starts`, `ends`,
+     * `axes` and `steps` of an ONNX Slice: a negative bound counts from the end and a bound
+     * outside the axis is moved to its edge. `null` when an extent is not known or a step is
+     * below 1.
+     */
+    private fun onnxSliceBounds(parameters: Map<String, Any>, inputShape: List<Int>): List<List<Int>>? {
+        fun ints(key: String): List<Int>? = (parameters[key] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+        val starts = ints("starts") ?: return null
+        val ends = ints("ends") ?: return null
+        val axes = ints("axes") ?: starts.indices.toList()
+        val steps = ints("steps")
+        if (inputShape.isEmpty() || inputShape.any { it < 0 }) return null
+        val from = MutableList(inputShape.size) { 0 }
+        val to = inputShape.toMutableList()
+        val stride = MutableList(inputShape.size) { 1 }
+        axes.forEachIndexed { i, rawAxis ->
+            val axis = if (rawAxis < 0) rawAxis + inputShape.size else rawAxis
+            if (axis !in inputShape.indices) return null
+            val size = inputShape[axis]
+            val step = steps?.getOrNull(i) ?: 1
+            if (step < 1) return null
+            fun bound(value: Int) = (if (value < 0) value + size else value).coerceIn(0, size)
+            from[axis] = bound(starts.getOrNull(i) ?: return null)
+            to[axis] = bound(ends.getOrNull(i) ?: return null).coerceAtLeast(from[axis])
+            stride[axis] = step
+        }
+        return listOf(from, to, stride)
+    }
+
     /**
      * Convert narrow(dim, start, length) to a single-axis stablehlo.slice.
      *

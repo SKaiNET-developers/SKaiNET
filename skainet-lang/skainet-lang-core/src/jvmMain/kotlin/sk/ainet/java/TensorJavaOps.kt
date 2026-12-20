@@ -259,6 +259,22 @@ public object TensorJavaOps {
         return ta.ops.sign(ta)
     }
 
+    /** Element-wise floor: the largest whole number that is not above each value. */
+    @JvmStatic
+    public fun floor(a: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.floor(ta)
+    }
+
+    /** Element-wise ceiling: the smallest whole number that is not below each value. */
+    @JvmStatic
+    public fun ceil(a: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.ceil(ta)
+    }
+
     /** Clamp values to [minVal, maxVal]. */
     @JvmStatic
     public fun clamp(a: Tensor<*, *>, minVal: Float, maxVal: Float): Tensor<*, *> {
