@@ -143,7 +143,8 @@ kotlin {
         }
 
         jvmMain.dependencies {
-            // JVM-specific dependencies if needed
+            // QuantizeCliSamples writes the SafeTensors input of the skainet-quantize readback.
+            implementation(project(":skainet-io:skainet-io-safetensors"))
         }
 
         jvmTest.dependencies {
@@ -302,6 +303,66 @@ tasks.register<Exec>("checkGgufWriterReadback") {
     commandLine(
         "docker", "run", "--rm",
         "-v", "${ggufWriterSamplesDir.get().asFile}:/samples:ro",
+        dequantReferenceDockerImage,
+        "python", "-m", "llamaref.readback", "/samples"
+    )
+}
+
+// =============================================================================
+// llama.cpp readback of the files skainet-quantize writes
+// =============================================================================
+
+// The tool runs as its own process, on its own classpath: this module does not depend on an
+// application module. The readback quantizes the source tensors itself, with llama.cpp, and the
+// tool's output must hold exactly those bytes.
+val quantizeCli: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+dependencies {
+    quantizeCli(project(":skainet-apps:skainet-tensor-tools"))
+}
+
+val quantizeCliSamplesDir = layout.buildDirectory.dir("quantize-cli-samples")
+
+tasks.register<JavaExec>("writeQuantizeCliSamples") {
+    group = "ground truth"
+    description = "Write the input of the skainet-quantize readback, and the manifest of its output"
+    val jvmMain = kotlin.jvm().compilations.getByName("main")
+    classpath = files(jvmMain.output.allOutputs, jvmMain.runtimeDependencyFiles)
+    mainClass.set("sk.ainet.test.groundtruth.QuantizeCliSamples")
+    args(quantizeCliSamplesDir.get().asFile.absolutePath)
+}
+
+// output file -> the arguments of the run, as QuantizeCliSamples lists them in the manifest.
+val quantizeCliRuns = mapOf(
+    "quantized-q8_0.gguf" to listOf("--encoding", "q8_0"),
+    "quantized-q4_0.gguf" to listOf("--encoding", "q4_0"),
+    "quantized-q8_0-keep-f32.gguf" to listOf("--encoding", "q8_0", "--keep-f32"),
+)
+val runQuantizeCli = quantizeCliRuns.entries.mapIndexed { index, (output, runArgs) ->
+    tasks.register<JavaExec>("runQuantizeCli$index") {
+        group = "ground truth"
+        description = "Run skainet-quantize on the readback input: $output"
+        dependsOn("writeQuantizeCliSamples")
+        classpath = quantizeCli
+        mainClass.set("sk.ainet.apps.tool.quantize.QuantizeCliKt")
+        jvmArgs("--add-modules=jdk.incubator.vector")
+        val dir = quantizeCliSamplesDir.get().asFile
+        args(
+            listOf("--in", dir.resolve("source.safetensors").absolutePath, "--out", dir.resolve(output).absolutePath, "--keep", "tok_embeddings") + runArgs
+        )
+    }
+}
+
+/** Needs buildDequantReferenceDocker (the same image). Fails when a reader disagrees. */
+tasks.register<Exec>("checkQuantizeCliReadback") {
+    group = "ground truth"
+    description = "Read the skainet-quantize output back with gguf-py and llama.cpp's C reader in Docker"
+    dependsOn(runQuantizeCli)
+    commandLine(
+        "docker", "run", "--rm",
+        "-v", "${quantizeCliSamplesDir.get().asFile}:/samples:ro",
         dequantReferenceDockerImage,
         "python", "-m", "llamaref.readback", "/samples"
     )

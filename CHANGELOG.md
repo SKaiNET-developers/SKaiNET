@@ -194,6 +194,13 @@
 
 ### Fixed
 
+- **F16 tensors in a GGUF file written by SKaiNET** (`skainet-io-gguf`): `GGUFWriter` converts FP32 values to half
+  floats rounded to nearest, a tie to the even neighbour, as ggml does. Before, it rounded a tie up, and a value
+  whose mantissa rounded up into the next power of two lost the carry: the float just below 2 was written as 1.
+  This reached every tensor `skainet-quantize` keeps dense as F16. `checkQuantizeCliReadback`
+  (`skainet-test-groundtruth`) now runs `skainet-quantize` and has llama.cpp quantize the same input; the
+  tool's output must hold the same bytes for every tensor.
+
 - **Quantizers write the bytes llama.cpp writes** (`skainet-lang-core`): `Q8_0Quantizer`, `TernaryCodec.encodeTq1_0`
   and `encodeTq2_0` round a value halfway between two codes away from zero, as C's `roundf` does. Before, such a
   value went towards positive infinity (Q8_0) or to the even neighbour (ternary), which gave another code than

@@ -14,6 +14,7 @@ import sk.ainet.io.gguf.GGML_QUANT_SIZES
 import sk.ainet.io.gguf.GGUF_VERSION
 import sk.ainet.io.gguf.GGUFValueType
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.types.Fp16Codec
 import kotlin.math.max
 
 /** Options for writing GGUF bytes. */
@@ -263,7 +264,8 @@ public object GGUFWriter {
     private fun materializeF16(tensor: Tensor<*, *>): ByteArray {
         val floatData = TensorFlatten.flattenFloats(tensor)
         val out = ByteWriter()
-        floatData.forEach { out.writeUInt16(floatToHalfBits(it).toUShort()) }
+        // Round to nearest, ties to even: the half floats ggml writes for the same values.
+        floatData.forEach { out.writeUInt16(Fp16Codec.encode(it).toUShort()) }
         return out.toByteArray()
     }
 
@@ -556,33 +558,6 @@ private object TensorFlatten {
             idx[i]++
             if (idx[i] < dims[i]) return
             idx[i] = 0
-        }
-    }
-}
-
-private fun floatToHalfBits(value: Float): UShort {
-    val bits = value.toRawBits()
-    val sign = (bits ushr 16) and 0x8000
-    val exponent = (bits ushr 23) and 0xFF
-    val mantissa = bits and 0x7FFFFF
-
-    return when (exponent) {
-        0xFF -> (sign or 0x7C00 or (mantissa ushr 13)).toUShort()
-        0 -> {
-            val rounded = (mantissa + 0x1000) ushr 13
-            (sign or rounded).toUShort()
-        }
-        else -> {
-            val halfExp = exponent - 127 + 15
-            if (halfExp >= 0x1F) return (sign or 0x7C00).toUShort()
-            if (halfExp <= 0) {
-                val shift = 1 - halfExp
-                val mant = (0x800000 or mantissa)
-                val rounded = (mant shr (shift + 13)) + (((mant shr (shift + 12)) and 1))
-                return (sign or rounded).toUShort()
-            }
-            val roundedMant = (mantissa + 0x1000) shr 13
-            (sign or (halfExp shl 10) or roundedMant).toUShort()
         }
     }
 }
