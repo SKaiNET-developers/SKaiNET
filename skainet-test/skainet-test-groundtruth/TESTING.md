@@ -216,8 +216,9 @@ This needs a validator created with a `TrainingExecutionContext` whose tape comp
 for example a `DefaultGraphExecutionContext` of `skainet-compile-dag` with a
 `DefaultGradientTape` (see `gradientContext()` in `GradientValidationTest`). A case without
 gradients is validated as before. Suites `TS-013` (scaled dot-product attention), `TS-018`
-(activations), `TS-015` (global and 1D pooling), `TS-016` (the losses MSLE and MAPE) and `TS-017` (zero
-padding and cropping) are checked this way. A loss case (`msle_loss`, `mape_loss`) has the predictions as `input_0`, the
+(activations), `TS-015` (global and 1D pooling), `TS-016` (the losses MSLE and MAPE), `TS-017` (zero
+padding and cropping) and `TS-024` (the `where` cases; its condition is `input_0`, stored as 1 and 0, and has
+no gradient) are checked this way. A loss case (`msle_loss`, `mape_loss`) has the predictions as `input_0`, the
 targets as `input_1` and `op.reduction`; it needs an execution context, like `group_norm`. `GradientValidationTest` builds cases by hand and needs neither Docker nor generated
 fixtures. Suite `TS-021` (softmax, log-softmax and cross-entropy where one
 logit dominates) compares values of `1e-8` and smaller, so its test passes a relative tolerance of `1e-4` and an
@@ -262,6 +263,7 @@ two differ.
 | `TS-010` transposed convolution | PyTorch | `ConvTranspose2dGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `ConvTranspose2dOpsTest`, every target |
 | `TS-011` group normalization | PyTorch | `GroupNormGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `GroupNormalizationTest`, every target |
 | `TS-018` activations | PyTorch | `ActivationsGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `ComposedActivationsTest`, every target |
+| `TS-024` comparisons, logic and `where` | PyTorch | `BoolOpsGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `BoolOpsGroundTruthTest`, every target |
 | `TS-015` global and 1D pooling | PyTorch | `PoolingGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `PoolingTest`, every target |
 | `TS-016` MSLE and MAPE losses | PyTorch formulas, asserted against scikit-learn | `RegressionLossesGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `RegressionLossesTest`, every target |
 | `TS-017` zero padding and cropping | PyTorch | `PadCropGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `PadCropTest`, every target |
@@ -367,7 +369,8 @@ skainet-ground-truth/pytorch/
 │   ├── TS-017/            # Zero padding and cropping, forward and backward (cases with gradients)
 │   ├── TS-018/            # Activations, forward and backward (cases with gradients)
 │   ├── TS-021/            # Softmax and cross-entropy where one logit dominates (cases with gradients)
-│   └── TS-022/            # Distillation from teacher logits (cases with gradients)
+│   ├── TS-022/            # Distillation from teacher logits (cases with gradients)
+│   └── TS-024/            # Comparisons, logic and where (where with gradients)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
     │   ├── TS_001_UC_001.basic_2D_convolution.gguf

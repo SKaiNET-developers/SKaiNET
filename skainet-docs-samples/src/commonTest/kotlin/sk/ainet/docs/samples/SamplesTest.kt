@@ -182,4 +182,32 @@ class SamplesTest {
         assertContentEquals(floatArrayOf(1f, 1f, 1f, 0f), BooleanMask.asNumbers(ctx))
         assertContentEquals(booleanArrayOf(false, true, false, true), BooleanMask.negatives(ctx))
     }
+
+    @Test
+    fun comparisons_and_logic_match_the_documented_values() {
+        val ctx = DirectCpuExecutionContext.create()
+
+        val comparisons = BooleanMask.comparisons(ctx)
+        assertContentEquals(booleanArrayOf(true, false, false, false), comparisons.getValue("greater"))
+        assertContentEquals(booleanArrayOf(true, false, true, false), comparisons.getValue("greaterEqual"))
+        assertContentEquals(booleanArrayOf(false, true, false, false), comparisons.getValue("less"))
+        assertContentEquals(booleanArrayOf(false, true, true, false), comparisons.getValue("lessEqual"))
+        assertContentEquals(booleanArrayOf(false, false, true, false), comparisons.getValue("equal"))
+        assertContentEquals(booleanArrayOf(true, true, false, true), comparisons.getValue("notEqual"))
+
+        val (inside, outside) = BooleanMask.insideUnitRange(ctx)
+        assertContentEquals(booleanArrayOf(false, true, true, true, false), inside)
+        assertContentEquals(booleanArrayOf(true, false, false, false, true), outside)
+    }
+
+    @Test
+    fun a_mask_with_minus_infinity_is_the_same_eagerly_and_in_stablehlo() {
+        val masked = BooleanMask.maskScoresEagerly(DirectCpuExecutionContext.create())
+        assertContentEquals(floatArrayOf(0.5f, Float.NEGATIVE_INFINITY, 2f, Float.NEGATIVE_INFINITY), masked)
+
+        val module = BooleanMask.maskScoresAsStableHlo()
+        assertTrue("stablehlo.compare GT" in module, module)
+        assertTrue("tensor<4xi1>" in module, module)
+        assertTrue("stablehlo.select" in module, module)
+    }
 }

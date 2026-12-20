@@ -9,6 +9,7 @@ import sk.ainet.lang.tensor.hasDynamic
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.ShapeOnlyTensorData
 import sk.ainet.lang.tensor.data.TensorData
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.tensor.data.views.UnsqueezedTensorData
 import kotlin.reflect.KClass
@@ -477,6 +478,49 @@ public class VoidTensorOps : TensorOps {
     override fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
         return VoidOpsTensor(resultData, tensor.dtype)
+    }
+
+    private fun boolResult(shape: Shape): Tensor<Bool, Boolean> =
+        VoidOpsTensor(dataFactory.zeros<Bool, Boolean>(shape, Bool::class), Bool::class)
+
+    private fun <T : DType, V> comparison(a: Tensor<T, V>, b: Tensor<T, V>, name: String): Tensor<Bool, Boolean> {
+        require(a.dtype == b.dtype) { "$name: the operands differ in element type, ${a.dtype.simpleName} and ${b.dtype.simpleName}" }
+        validateElementWiseShapes(a.shape, b.shape, name)
+        return boolResult(calculateBroadcastShape(a.shape, b.shape))
+    }
+
+    private fun logic(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>, name: String): Tensor<Bool, Boolean> {
+        validateElementWiseShapes(a.shape, b.shape, name)
+        return boolResult(calculateBroadcastShape(a.shape, b.shape))
+    }
+
+    override fun <T : DType, V> greater(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = comparison(a, b, "greater")
+
+    override fun <T : DType, V> greaterEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = comparison(a, b, "greaterEqual")
+
+    override fun <T : DType, V> less(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = comparison(a, b, "less")
+
+    override fun <T : DType, V> lessEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = comparison(a, b, "lessEqual")
+
+    override fun <T : DType, V> equal(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = comparison(a, b, "equal")
+
+    override fun <T : DType, V> notEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = comparison(a, b, "notEqual")
+
+    override fun logicalNot(tensor: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = boolResult(tensor.shape)
+
+    override fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = logic(a, b, "logicalAnd")
+
+    override fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = logic(a, b, "logicalOr")
+
+    override fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = logic(a, b, "logicalXor")
+
+    override fun <T : DType, V> where(condition: Tensor<Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        require(a.dtype == b.dtype) { "where: the two branches differ in element type, ${a.dtype.simpleName} and ${b.dtype.simpleName}" }
+        validateElementWiseShapes(a.shape, b.shape, "where")
+        val branches = calculateBroadcastShape(a.shape, b.shape)
+        validateElementWiseShapes(condition.shape, branches, "where")
+        val resultData = dataFactory.zeros<T, V>(calculateBroadcastShape(condition.shape, branches), a.dtype)
+        return VoidOpsTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> narrow(tensor: Tensor<T, V>, dim: Int, start: Int, length: Int): Tensor<T, V> {

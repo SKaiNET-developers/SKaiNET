@@ -3,6 +3,7 @@ package sk.ainet.compile.hlo
 import sk.ainet.compile.hlo.converters.ActivationOperationsConverter
 import sk.ainet.compile.hlo.converters.ArgMaxOperationsConverter
 import sk.ainet.compile.hlo.converters.BlockQuantMatmulConverter
+import sk.ainet.compile.hlo.converters.BooleanOperationsConverter
 import sk.ainet.compile.hlo.converters.AttentionOperationsConverter
 import sk.ainet.compile.hlo.converters.ConstantOperationsConverter
 import sk.ainet.compile.hlo.converters.GatherOperationsConverter
@@ -95,6 +96,9 @@ public object StableHloConverterFactory {
         // LLM front-door op for token-id \u2192 embedding lookups.
         registry.register(GatherOperationsConverter())
 
+        // Comparisons, logic and `where` on Bool tensors (#1705)
+        registry.register(BooleanOperationsConverter())
+
         return StableHloConverter(registry, typeMapper, validator, policy, target, granularity, errorPolicy)
     }
 
@@ -159,6 +163,9 @@ public object StableHloConverterFactory {
         // LLM front-door op for token-id \u2192 embedding lookups.
         registry.register(GatherOperationsConverter())
 
+        // Comparisons, logic and `where` on Bool tensors (#1705)
+        registry.register(BooleanOperationsConverter())
+
         return StableHloConverter(registry, typeMapper, validator, policy, errorPolicy = errorPolicy)
     }
 
@@ -192,6 +199,8 @@ public object StableHloConverterFactory {
         registry.register(ConstantOperationsConverter())
         // block_quant_matmul exists only where BlockQuantMatmulFusionPass ran; packed weights stay packed
         registry.register(BlockQuantMatmulConverter())
+        // Comparisons, logic and `where` on Bool tensors (#1705)
+        registry.register(BooleanOperationsConverter())
 
         return StableHloConverter(registry, typeMapper, null, policy, errorPolicy = errorPolicy)
     }

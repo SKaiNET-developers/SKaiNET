@@ -260,6 +260,17 @@ private class TestTensorOps : TensorOps {
     override fun <T : DType, V> unfold(tensor: Tensor<T, V>, dim: Int, size: Int, step: Int): Tensor<T, V> = tensor
     override fun <T : DType, V> lt(tensor: Tensor<T, V>, value: Float): Tensor<T, V> = tensor
     override fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V> = tensor
+    override fun <T : DType, V> greater(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a as Tensor<sk.ainet.lang.types.Bool, Boolean>
+    override fun <T : DType, V> greaterEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a as Tensor<sk.ainet.lang.types.Bool, Boolean>
+    override fun <T : DType, V> less(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a as Tensor<sk.ainet.lang.types.Bool, Boolean>
+    override fun <T : DType, V> lessEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a as Tensor<sk.ainet.lang.types.Bool, Boolean>
+    override fun <T : DType, V> equal(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a as Tensor<sk.ainet.lang.types.Bool, Boolean>
+    override fun <T : DType, V> notEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a as Tensor<sk.ainet.lang.types.Bool, Boolean>
+    override fun logicalNot(tensor: Tensor<sk.ainet.lang.types.Bool, Boolean>): Tensor<sk.ainet.lang.types.Bool, Boolean> = tensor
+    override fun logicalAnd(a: Tensor<sk.ainet.lang.types.Bool, Boolean>, b: Tensor<sk.ainet.lang.types.Bool, Boolean>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a
+    override fun logicalOr(a: Tensor<sk.ainet.lang.types.Bool, Boolean>, b: Tensor<sk.ainet.lang.types.Bool, Boolean>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a
+    override fun logicalXor(a: Tensor<sk.ainet.lang.types.Bool, Boolean>, b: Tensor<sk.ainet.lang.types.Bool, Boolean>): Tensor<sk.ainet.lang.types.Bool, Boolean> = a
+    override fun <T : DType, V> where(condition: Tensor<sk.ainet.lang.types.Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = a
     override fun <T : DType, V> tril(tensor: Tensor<T, V>, k: Int): Tensor<T, V> = tensor
     override fun <TFrom : DType, TTo : DType, V> convert(tensor: Tensor<TFrom, V>, targetType: TTo): Tensor<TTo, V> = tensor as Tensor<TTo, V>
     override fun <T : DType, V> gather(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> = input

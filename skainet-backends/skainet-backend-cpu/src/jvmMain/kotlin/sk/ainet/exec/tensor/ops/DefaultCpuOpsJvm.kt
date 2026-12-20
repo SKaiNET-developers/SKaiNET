@@ -109,6 +109,26 @@ internal class DefaultCpuOpsJvm(
             ?: ScalarFp16MatmulKernel
     }
 
+    // Logic and where (#1705): the Vector API kernels of JvmBoolKernels. The comparisons keep the
+    // scalar kernels, which are faster here; see JvmBoolKernels.
+
+    override fun logicRun(op: Logic, a: ByteArray, ao: Int, b: ByteArray, bo: Int, out: ByteArray, oo: Int, n: Int) {
+        JvmBoolKernels.logic(op, a, ao, b, bo, out, oo, n)
+    }
+
+    override fun notRun(a: ByteArray, ao: Int, out: ByteArray, oo: Int, n: Int) {
+        JvmBoolKernels.not(a, ao, out, oo, n)
+    }
+
+    override fun selectFloatRun(
+        condition: ByteArray, co: Int,
+        a: FloatArray, ao: Int, sa: Int,
+        b: FloatArray, bo: Int, sb: Int,
+        out: FloatArray, oo: Int, n: Int,
+    ) {
+        JvmBoolKernels.selectFloats(condition, co, a, ao, sa, b, bo, sb, out, oo, n)
+    }
+
     override fun <T : DType, V> add(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         vectorFloatBinary(a, b, { x, y -> x.add(y) }) { x, y -> x + y }?.let { return it }
         return super.add(a, b)

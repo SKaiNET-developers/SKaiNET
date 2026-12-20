@@ -251,6 +251,34 @@ class GroundTruthIntegrationTest {
     }
 
     // =========================================================================
+    // TS-024: Comparisons, logic and where
+    // =========================================================================
+
+    @Test
+    fun `TS-024 - validate comparisons, logic and where against PyTorch`() {
+        // A boolean result is 1 or 0 and where copies its values, so nothing is rounded.
+        val results = validateOperationSuite(
+            "TS-024", GroundTruthValidator(gradientContext()), validateGradients = true, tolerance = 0f, rtol = 0f,
+        )
+
+        val operations = results.map { it.testCase.operationName }.toSet()
+        assertEquals(
+            setOf(
+                "greater", "greater_equal", "less", "less_equal", "equal", "not_equal",
+                "logical_not", "logical_and", "logical_or", "logical_xor", "where",
+            ),
+            operations,
+        )
+        // Every where case checks the gradient of both branches; the condition has none.
+        val where = results.filter { it.testCase.operationName == "where" }
+        assertTrue(where.isNotEmpty())
+        for (result in where) {
+            assertEquals(setOf("input_1", "input_2"), result.gradientComparisons?.keys, result.testCase.sourcePath)
+        }
+        assertTrue(where.any { r -> r.testCase.expectedOutput.data.any { it == Float.NEGATIVE_INFINITY } }, "a case with minus infinity")
+    }
+
+    // =========================================================================
     // TS-015: Global pooling and 1D pooling, forward and backward
     // =========================================================================
 

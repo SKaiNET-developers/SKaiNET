@@ -10,6 +10,21 @@
   `DTypeMapping` maps `BOOL` to `Bool` without loss, the SafeTensors reader describes a `BOOL` tensor as `Bool` and
   loads it as `Bool` on request, and the StableHLO export writes it as `i1`. Explained in
   `explanation/booleans.adoc`.
+- **Comparisons, logic and `where` on `Bool` tensors** (`skainet-lang-core`, `skainet-backend-cpu`,
+  `skainet-compile-dag`, `skainet-compile-hlo`, #1705): `greater`, `greaterEqual`, `less`, `lessEqual`, `equal` and
+  `notEqual` compare two tensors of one element type and return a `Bool` tensor; `logicalNot`, `logicalAnd`,
+  `logicalOr` and `logicalXor` combine `Bool` tensors; `where(condition, a, b)` takes each element from `a` or `b`.
+  All of them broadcast. A comparison with NaN is false, except `notEqual`. `where` is differentiable in both
+  branches, so `where(mask, x, minusInfinity)` masks scores without the NaN that `0 * -inf` gives. In Kotlin also
+  `a greater b`, `p and q`, `!p` and `mask.where(a, b)`; in Java on `TensorJavaOps`; in the graph DSL as nodes with
+  a `Bool` output. They are recorded on the tape, replayed by the graph executor and exported to StableHLO as
+  `compare`, `not`, `and`, `or`, `xor` and `select` on `i1`. Checked against PyTorch by ground truth suite TS-024
+  (26 cases, on every target) and against IREE for the exported modules. `lt` and `ge` are unchanged.
+  On FP32, Int32 and `Bool` operands they run as kernels over plain arrays, whatever the shapes: operands that
+  broadcast are cut into runs, so no element loop computes an index. On the JVM the logic operations and `where`
+  use the Vector API; the comparisons keep the scalar kernel there, which measured faster. A million FP32 elements
+  on an Apple M-series core: `greater` 0.25 ms, `logicalAnd` 0.03 ms, `where` 0.13 ms, the last as fast as `add`
+  (`BoolOps1MBench` in the JMH module). The browser SIMD pack has no kernel for them yet and runs the scalar ones.
 - **Reference page for element types** (docs): `reference/element-types.adoc` lists the 15 element types with
   storage width, signedness and StableHLO type, and a second table with the name of each type in ONNX, SafeTensors
   and GGUF files; a test keeps both in step with `DType.entries` and the readers. `onnxDataType` and `ggufDataType`
@@ -113,6 +128,8 @@
 
 ### Changed
 
+- **`TensorOps` has eleven new members** (#1705): the comparisons, the logic operations and `where`. A class that
+  implements `TensorOps` itself needs them; one that extends `DefaultCpuOps` or `VoidTensorOps` does not.
 - **`DType` has a fifteenth member, `Bool`** (#1705): code with an exhaustive `when` over `DType` needs a `Bool`
   branch. `DType.entries` and `DTypeMapping.allSkainetTypes()` have 15 entries. `DTypeMapping.toSkainetDType(BOOL)`
   returns `Bool` (was `null`), `findBestMatch(BOOL)` returns `Bool` without loss (was `Int8`, lossy), and
@@ -142,6 +159,10 @@
 
 ### Fixed
 
+- **A loss that is infinite or NaN gave a NaN gradient everywhere** (`skainet-compile-dag`, #1705): the backward pass
+  built its seed as `loss * 0 + 1`, which is NaN for a loss that is not finite, although the gradient does not depend
+  on the value of the loss. The seed is now 1 whatever the loss holds, as in PyTorch. Found by the TS-024 case that
+  masks with minus infinity.
 - **An imported ONNX `Transpose` ignored its `perm`** (`skainet-compile-dag`, `skainet-io-onnx`, #1698): the graph
   executor swapped the last two axes whatever the node said, so `perm = [0, 2, 3, 1]` or the ONNX default (all axes
   reversed) gave a tensor of the wrong layout. The executor now applies the permutation. Found by the ONNX Runtime cases.

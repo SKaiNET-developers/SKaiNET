@@ -7,6 +7,7 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.globalAvgPool2d
 import sk.ainet.lang.tensor.globalMaxPool2d
 import sk.ainet.lang.tensor.ops.TensorOps
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 
 /**
@@ -799,6 +800,20 @@ public class ComputeGraphExecutor(
                 listOf(ops.gather(inputs[0], indices, dim))
             }
 
+            // Comparisons return a Bool tensor, logic takes and returns one, `where` takes one as
+            // its first input. A node's inputs share one static type here, hence the casts.
+            "greater" -> listOf(ops.greater(inputs[0], inputs[1]) as Tensor<T, V>)
+            "greaterEqual" -> listOf(ops.greaterEqual(inputs[0], inputs[1]) as Tensor<T, V>)
+            "less" -> listOf(ops.less(inputs[0], inputs[1]) as Tensor<T, V>)
+            "lessEqual" -> listOf(ops.lessEqual(inputs[0], inputs[1]) as Tensor<T, V>)
+            "equal" -> listOf(ops.equal(inputs[0], inputs[1]) as Tensor<T, V>)
+            "notEqual" -> listOf(ops.notEqual(inputs[0], inputs[1]) as Tensor<T, V>)
+            "logicalNot" -> listOf(ops.logicalNot(boolInput(node, inputs, 0)) as Tensor<T, V>)
+            "logicalAnd" -> listOf(ops.logicalAnd(boolInput(node, inputs, 0), boolInput(node, inputs, 1)) as Tensor<T, V>)
+            "logicalOr" -> listOf(ops.logicalOr(boolInput(node, inputs, 0), boolInput(node, inputs, 1)) as Tensor<T, V>)
+            "logicalXor" -> listOf(ops.logicalXor(boolInput(node, inputs, 0), boolInput(node, inputs, 1)) as Tensor<T, V>)
+            "where" -> listOf(ops.where(boolInput(node, inputs, 0), inputs[1], inputs[2]))
+
             // Dtype cast. The target is the node's output dtype, which is what tracing
             // records and what the StableHLO converter reads.
             "convert", "cast", "to" -> {
@@ -834,6 +849,16 @@ public class ComputeGraphExecutor(
                 }
             }
         }
+    }
+
+    /** Input [index] of [node] as a Bool tensor; fails with the node and the type it got instead. */
+    @Suppress("UNCHECKED_CAST")
+    private fun boolInput(node: GraphNode, inputs: List<Tensor<*, *>>, index: Int): Tensor<Bool, Boolean> {
+        val input = inputs[index]
+        require(input.dtype == Bool::class) {
+            "${node.operationName} node '${node.id}': input $index must be a Bool tensor, got ${input.dtype.simpleName}"
+        }
+        return input as Tensor<Bool, Boolean>
     }
 
     /**

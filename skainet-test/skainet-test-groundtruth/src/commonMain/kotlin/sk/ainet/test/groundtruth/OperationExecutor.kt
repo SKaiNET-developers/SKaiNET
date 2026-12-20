@@ -26,6 +26,7 @@ import sk.ainet.lang.tensor.selu
 import sk.ainet.lang.tensor.softplus
 import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.ops.TensorOps
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -266,11 +267,37 @@ public class OperationExecutor(
                 ops.variance(a, params.dim)
             }
 
+            // Comparisons, logic and where (TS-024). A fixture stores a boolean tensor as 1 and
+            // 0, so a boolean operand is cast to Bool on the way in and a result on the way out.
+            "greater" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.greater(a, b)) }
+            "greater_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.greaterEqual(a, b)) }
+            "less" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.less(a, b)) }
+            "less_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.lessEqual(a, b)) }
+            "equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.equal(a, b)) }
+            "not_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.notEqual(a, b)) }
+            "logical_not" -> asNumber(ops.logicalNot(asBool(getSingleInput(inputs))))
+            "logical_and" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalAnd(asBool(a), asBool(b))) }
+            "logical_or" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalOr(asBool(a), asBool(b))) }
+            "logical_xor" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalXor(asBool(a), asBool(b))) }
+            "where" -> ops.where(
+                asBool(getInput(inputs, "condition", "input_0")),
+                getInput(inputs, "input_1"),
+                getInput(inputs, "input_2"),
+            )
+
             else -> throw UnsupportedOperationException(
                 "Operation '$operationName' (normalized: '$normalizedName') is not supported"
             )
         }
     }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun asBool(tensor: Tensor<FP32, Float>): Tensor<Bool, Boolean> =
+        ops.convert(tensor, Bool) as Tensor<Bool, Boolean>
+
+    @Suppress("UNCHECKED_CAST")
+    private fun asNumber(mask: Tensor<Bool, Boolean>): Tensor<FP32, Float> =
+        ops.convert(mask, FP32) as Tensor<FP32, Float>
 
     /**
      * Create a SKaiNET tensor from a ground truth tensor.

@@ -223,6 +223,27 @@ public class DagBuilder {
                     dtype = "Int32",
                 )
             }
+            "greater", "greaterequal", "less", "lessequal", "equal", "notequal",
+            "logicalnot", "logicaland", "logicalor", "logicalxor" -> {
+                // A comparison or a logic operation: the broadcast shape of its operands and the
+                // element type Bool, not the type of operand 0. No gradient. (#1705)
+                return listOf(
+                    TensorSpec(name = "${nodeId}_out0", shape = broadcastShape(inputs.map { it.spec.shape }), dtype = "Bool"),
+                )
+            }
+            "where" -> {
+                // (condition, a, b): the broadcast shape of all three, in the type of the branches;
+                // operand 0 is the Bool condition. (#1705)
+                val branch = inputs.getOrNull(1)?.spec ?: return null
+                return listOf(
+                    TensorSpec(
+                        name = "${nodeId}_out0",
+                        shape = broadcastShape(inputs.map { it.spec.shape }),
+                        dtype = branch.dtype,
+                        requiresGrad = inputs.drop(1).any { it.spec.requiresGrad },
+                    ),
+                )
+            }
             "reshape", "view" -> {
                 val target = reshapeTargetShape(operation) ?: return null
                 return spec(target)
@@ -322,6 +343,23 @@ public class DagBuilder {
             is IntArray -> raw.toList()
             is List<*> -> raw.filterIsInstance<Int>().takeIf { it.size == raw.size }
             else -> null
+        }
+    }
+
+    /** The shape [shapes] broadcast to, trailing dimensions aligned; `null` when one is unknown or they do not broadcast. */
+    private fun broadcastShape(shapes: List<List<Int>?>): List<Int>? {
+        if (shapes.isEmpty() || shapes.any { it == null }) return null
+        val rank = shapes.maxOf { it!!.size }
+        return List(rank) { axis ->
+            var extent = 1
+            for (shape in shapes) {
+                val i = axis - (rank - shape!!.size)
+                val own = if (i < 0) 1 else shape[i]
+                if (own == 1) continue
+                if (extent != 1 && extent != own) return null
+                extent = own
+            }
+            extent
         }
     }
 
