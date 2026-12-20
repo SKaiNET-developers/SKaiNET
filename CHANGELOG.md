@@ -20,6 +20,11 @@
   a `Bool` output. They are recorded on the tape, replayed by the graph executor and exported to StableHLO as
   `compare`, `not`, `and`, `or`, `xor` and `select` on `i1`. Checked against PyTorch by ground truth suite TS-024
   (26 cases, on every target) and against IREE for the exported modules. `lt` and `ge` are unchanged.
+  On FP32, Int32 and `Bool` operands they run as kernels over plain arrays, whatever the shapes: operands that
+  broadcast are cut into runs, so no element loop computes an index. On the JVM the logic operations and `where`
+  use the Vector API; the comparisons keep the scalar kernel there, which measured faster. A million FP32 elements
+  on an Apple M-series core: `greater` 0.25 ms, `logicalAnd` 0.03 ms, `where` 0.13 ms, the last as fast as `add`
+  (`BoolOps1MBench` in the JMH module). The browser SIMD pack has no kernel for them yet and runs the scalar ones.
 - **Reference page for element types** (docs): `reference/element-types.adoc` lists the 15 element types with
   storage width, signedness and StableHLO type, and a second table with the name of each type in ONNX, SafeTensors
   and GGUF files; a test keeps both in step with `DType.entries` and the readers. `onnxDataType` and `ggufDataType`

@@ -3911,57 +3911,133 @@ public open class DefaultCpuOpsBase(
     }
 
     // ---- comparisons, logic and where on Bool tensors (#1705) ----
+    //
+    // FP32 and Int32 operands, and Bool ones, are read in place and handed to a kernel one run at
+    // a time (see BroadcastRuns): a loop over plain arrays with no index arithmetic in it. The
+    // kernels are those of BoolKernels; the `...Run` functions below are the ones a platform
+    // with wider instructions replaces. Every other element type takes the reference path at the
+    // end of each operation.
 
-    /** The values of [tensor] as doubles, in row-major order, in a new array. */
-    private fun copyTensorValuesAsDoubleArray(tensor: Tensor<*, *>): DoubleArray {
-        val data = tensor.data
-        val count = tensor.shape.volume
-        if (tensor.dtype == Bool::class) return data.copyToFloatArray().let { bits -> DoubleArray(count) { bits[it].toDouble() } }
-        val floats = heapFloatWindow(data)
-        if (floats != null) return DoubleArray(count) { floats.arr[floats.off + it].toDouble() }
-        val ints = heapIntWindow(data)
-        if (ints != null) return DoubleArray(count) { ints.arr[ints.off + it].toDouble() }
-        val strides = rowMajorStrides(tensor.shape)
-        return DoubleArray(count) { elementAsDouble(data.get(*flatIndexToIndices(it, strides))) }
+    private class ByteWindow(val arr: ByteArray, val off: Int)
+
+    /** The bytes behind [tensor], read in place when they are on the heap and gap-free. */
+    private fun boolWindow(tensor: Tensor<Bool, Boolean>): ByteWindow {
+        val view = tensor.data.view
+        if (view != null && view.isContiguous) {
+            val heap = view.storage as? Storage.Heap
+            val bytes = heap?.bytes
+            if (heap != null && bytes != null) return ByteWindow(bytes, heap.arrayOffset + view.layout.offsetElements.toInt())
+        }
+        val values = tensor.data.copyToFloatArray()
+        return ByteWindow(ByteArray(values.size) { if (values[it] != 0f) 1 else 0 }, 0)
     }
+
+    private fun int32Window(tensor: Tensor<*, *>): IntWindow? =
+        if (tensor.dtype == sk.ainet.lang.types.Int32::class) heapIntWindow(tensor.data) else null
 
     private fun boolTensor(shape: Shape, bits: ByteArray): Tensor<Bool, Boolean> =
         CpuTensor(dataFactory.wrapByteArray<Bool, Boolean>(shape, Bool::class, bits), this, Bool::class)
 
-    /**
-     * Compares [a] with [b] element by element. Values are compared as doubles, which hold the
-     * value of every element type the dense data stores (floats and integers up to 32 bits)
-     * exactly.
-     */
+    /** The kernel of a logic operation on two runs. */
+    internal open fun logicRun(op: Logic, a: ByteArray, ao: Int, b: ByteArray, bo: Int, out: ByteArray, oo: Int, n: Int) {
+        BoolKernels.logic(op, a, ao, b, bo, out, oo, n)
+    }
+
+    /** The kernel of `logicalNot`. */
+    internal open fun notRun(a: ByteArray, ao: Int, out: ByteArray, oo: Int, n: Int) {
+        BoolKernels.not(a, ao, out, oo, n)
+    }
+
+    /** The kernel of `where` on floats; a step is 1 for a run and 0 for one value. */
+    internal open fun selectFloatRun(
+        condition: ByteArray, co: Int,
+        a: FloatArray, ao: Int, sa: Int,
+        b: FloatArray, bo: Int, sb: Int,
+        out: FloatArray, oo: Int, n: Int,
+    ) {
+        BoolKernels.selectFloats(condition, co, a, ao, sa, b, bo, sb, out, oo, n)
+    }
+
     private fun <T : DType, V> compare(a: Tensor<T, V>, b: Tensor<T, V>, name: String, comparison: Comparison): Tensor<Bool, Boolean> {
         require(a.dtype == b.dtype) {
             "$name: the operands differ in element type, ${a.dtype.simpleName} and ${b.dtype.simpleName}"
         }
         val outShape = broadcastShapes(a.shape, b.shape)
+        val bits = ByteArray(outShape.volume)
+
+        val fa = heapFloatWindow(a.data)
+        val fb = heapFloatWindow(b.data)
+        if (fa != null && fb != null) {
+            val runs = BroadcastRuns(outShape, a.shape, b.shape)
+            val n = runs.length
+            val rowA = runs.step(0) == 1 || n == 1
+            val rowB = runs.step(1) == 1 || n == 1
+            for (r in 0 until runs.count) {
+                val ao = fa.off + runs.start(0, r)
+                val bo = fb.off + runs.start(1, r)
+                when {
+                    rowA && rowB -> BoolKernels.compareFloats(comparison, fa.arr, ao, fb.arr, bo, bits, r * n, n)
+                    rowA -> BoolKernels.compareFloatsWithValue(comparison, fa.arr, ao, fb.arr[bo], bits, r * n, n)
+                    else -> BoolKernels.compareFloatsWithValue(comparison.mirrored, fb.arr, bo, fa.arr[ao], bits, r * n, n)
+                }
+            }
+            return boolTensor(outShape, bits)
+        }
+
+        val ia = int32Window(a)
+        val ib = int32Window(b)
+        if (ia != null && ib != null) {
+            val runs = BroadcastRuns(outShape, a.shape, b.shape)
+            val n = runs.length
+            val rowA = runs.step(0) == 1 || n == 1
+            val rowB = runs.step(1) == 1 || n == 1
+            for (r in 0 until runs.count) {
+                val ao = ia.off + runs.start(0, r)
+                val bo = ib.off + runs.start(1, r)
+                when {
+                    rowA && rowB -> BoolKernels.compareInts(comparison, ia.arr, ao, ib.arr, bo, bits, r * n, n)
+                    rowA -> BoolKernels.compareIntsWithValue(comparison, ia.arr, ao, ib.arr[bo], bits, r * n, n)
+                    else -> BoolKernels.compareIntsWithValue(comparison.mirrored, ib.arr, bo, ia.arr[ao], bits, r * n, n)
+                }
+            }
+            return boolTensor(outShape, bits)
+        }
+
+        // Reference path. Doubles hold every value the remaining element types store exactly.
         val pa = broadcastPositions(a.shape, outShape)
         val pb = broadcastPositions(b.shape, outShape)
-        val x = copyTensorValuesAsDoubleArray(a)
-        val y = copyTensorValuesAsDoubleArray(b)
-        val bits = ByteArray(outShape.volume)
+        val x = elementsAsDoubles(a)
+        val y = elementsAsDoubles(b)
         for (i in bits.indices) {
             if (comparison.holds(x[pa?.get(i) ?: i], y[pb?.get(i) ?: i])) bits[i] = 1
         }
         return boolTensor(outShape, bits)
     }
 
-    private inline fun logic(
-        a: Tensor<Bool, Boolean>,
-        b: Tensor<Bool, Boolean>,
-        op: (Boolean, Boolean) -> Boolean,
-    ): Tensor<Bool, Boolean> {
+    /** The values of [tensor] as doubles, in row-major order, in a new array. */
+    private fun elementsAsDoubles(tensor: Tensor<*, *>): DoubleArray {
+        val data = tensor.data
+        val strides = rowMajorStrides(tensor.shape)
+        return DoubleArray(tensor.shape.volume) { elementAsDouble(data.get(*flatIndexToIndices(it, strides))) }
+    }
+
+    private fun logic(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>, op: Logic): Tensor<Bool, Boolean> {
         val outShape = broadcastShapes(a.shape, b.shape)
-        val pa = broadcastPositions(a.shape, outShape)
-        val pb = broadcastPositions(b.shape, outShape)
-        val x = a.data.copyToFloatArray()
-        val y = b.data.copyToFloatArray()
         val bits = ByteArray(outShape.volume)
-        for (i in bits.indices) {
-            if (op(x[pa?.get(i) ?: i] != 0f, y[pb?.get(i) ?: i] != 0f)) bits[i] = 1
+        val wa = boolWindow(a)
+        val wb = boolWindow(b)
+        val runs = BroadcastRuns(outShape, a.shape, b.shape)
+        val n = runs.length
+        val rowA = runs.step(0) == 1 || n == 1
+        val rowB = runs.step(1) == 1 || n == 1
+        for (r in 0 until runs.count) {
+            val ao = wa.off + runs.start(0, r)
+            val bo = wb.off + runs.start(1, r)
+            when {
+                rowA && rowB -> logicRun(op, wa.arr, ao, wb.arr, bo, bits, r * n, n)
+                rowA -> BoolKernels.logicWithValue(op, wa.arr, ao, wb.arr[bo] != ZERO_BYTE, bits, r * n, n)
+                else -> BoolKernels.logicWithValue(op, wb.arr, bo, wa.arr[ao] != ZERO_BYTE, bits, r * n, n)
+            }
         }
         return boolTensor(outShape, bits)
     }
@@ -3992,21 +4068,20 @@ public open class DefaultCpuOpsBase(
 
     @TensorOp()
     override fun logicalNot(tensor: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> {
-        val x = tensor.data.copyToFloatArray()
-        return boolTensor(tensor.shape, ByteArray(x.size) { if (x[it] != 0f) 0 else 1 })
+        val window = boolWindow(tensor)
+        val bits = ByteArray(tensor.shape.volume)
+        notRun(window.arr, window.off, bits, 0, bits.size)
+        return boolTensor(tensor.shape, bits)
     }
 
     @TensorOp()
-    override fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
-        logic(a, b) { x, y -> x && y }
+    override fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = logic(a, b, Logic.AND)
 
     @TensorOp()
-    override fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
-        logic(a, b) { x, y -> x || y }
+    override fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = logic(a, b, Logic.OR)
 
     @TensorOp()
-    override fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
-        logic(a, b) { x, y -> x != y }
+    override fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = logic(a, b, Logic.XOR)
 
     @TensorOp()
     override fun <T : DType, V> where(condition: Tensor<Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
@@ -4014,24 +4089,74 @@ public open class DefaultCpuOpsBase(
             "where: the two branches differ in element type, ${a.dtype.simpleName} and ${b.dtype.simpleName}"
         }
         val outShape = broadcastShapes(condition.shape, broadcastShapes(a.shape, b.shape))
-        val chosen = condition.data.copyToFloatArray()
-        val aw = floatWindowOf(a)
-        val bw = floatWindowOf(b)
-        if (aw != null && bw != null) {
-            val pc = broadcastPositions(condition.shape, outShape)
-            val pa = broadcastPositions(a.shape, outShape)
-            val pb = broadcastPositions(b.shape, outShape)
-            val out = FloatArray(outShape.volume) { i ->
-                if (chosen[pc?.get(i) ?: i] != 0f) aw.arr[aw.off + (pa?.get(i) ?: i)] else bw.arr[bw.off + (pb?.get(i) ?: i)]
+        val chosen = boolWindow(condition)
+
+        val fa = heapFloatWindow(a.data)
+        val fb = heapFloatWindow(b.data)
+        if (fa != null && fb != null) {
+            val out = FloatArray(outShape.volume)
+            val runs = BroadcastRuns(outShape, condition.shape, a.shape, b.shape)
+            val n = runs.length
+            val sa = runs.step(1)
+            val sb = runs.step(2)
+            val oneCondition = runs.step(0) == 0 && n > 1
+            for (r in 0 until runs.count) {
+                val co = chosen.off + runs.start(0, r)
+                val ao = fa.off + runs.start(1, r)
+                val bo = fb.off + runs.start(2, r)
+                val oo = r * n
+                if (oneCondition) {
+                    // One condition for the whole run: a copy of one branch.
+                    val taken = chosen.arr[co] != ZERO_BYTE
+                    val from = if (taken) fa.arr else fb.arr
+                    val start = if (taken) ao else bo
+                    if ((if (taken) sa else sb) == 1) from.copyInto(out, oo, start, start + n) else out.fill(from[start], oo, oo + n)
+                } else {
+                    selectFloatRun(chosen.arr, co, fa.arr, ao, sa, fb.arr, bo, sb, out, oo, n)
+                }
             }
             return floatResult(outShape, a.dtype, out, a, b)
         }
+
+        val ia = int32Window(a)
+        val ib = int32Window(b)
+        if (ia != null && ib != null) {
+            val out = IntArray(outShape.volume)
+            val runs = BroadcastRuns(outShape, condition.shape, a.shape, b.shape)
+            val n = runs.length
+            val sa = runs.step(1)
+            val sb = runs.step(2)
+            val oneCondition = runs.step(0) == 0 && n > 1
+            for (r in 0 until runs.count) {
+                val co = chosen.off + runs.start(0, r)
+                val ao = ia.off + runs.start(1, r)
+                val bo = ib.off + runs.start(2, r)
+                val oo = r * n
+                if (oneCondition) {
+                    val taken = chosen.arr[co] != ZERO_BYTE
+                    val from = if (taken) ia.arr else ib.arr
+                    val start = if (taken) ao else bo
+                    if ((if (taken) sa else sb) == 1) from.copyInto(out, oo, start, start + n) else out.fill(from[start], oo, oo + n)
+                } else {
+                    BoolKernels.selectInts(chosen.arr, co, ia.arr, ao, sa, ib.arr, bo, sb, out, oo, n)
+                }
+            }
+            @Suppress("UNCHECKED_CAST")
+            val outData = dataFactory.wrapIntArray<T, Int>(outShape, a.dtype, out) as TensorData<T, V>
+            return newTensor(outData, a.dtype, a, b)
+        }
+
+        // Reference path, for the element types without a kernel.
         val conditionStrides = rowMajorStrides(condition.shape)
         val outData = dataFactory.init<T, V>(outShape, a.dtype) { idx ->
             val ci = mapIndex(idx, condition.shape)
             var position = 0
             for (i in ci.indices) position += ci[i] * conditionStrides[i]
-            if (chosen[position] != 0f) a.data.get(*mapIndex(idx, a.shape)) else b.data.get(*mapIndex(idx, b.shape))
+            if (chosen.arr[chosen.off + position] != ZERO_BYTE) {
+                a.data.get(*mapIndex(idx, a.shape))
+            } else {
+                b.data.get(*mapIndex(idx, b.shape))
+            }
         }
         return newTensor(outData, a.dtype, a, b)
     }
@@ -4683,3 +4808,6 @@ internal fun denseRowDotTiled(
  * a region costs more than it saves (SKEEP-005).
  */
 private const val BATCHED_PARALLEL_MIN_WORK: Long = 1L shl 18
+
+/** A false `Bool` element. */
+private const val ZERO_BYTE: Byte = 0
