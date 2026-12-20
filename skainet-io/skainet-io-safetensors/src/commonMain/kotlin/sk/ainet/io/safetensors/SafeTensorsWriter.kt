@@ -3,6 +3,7 @@ package sk.ainet.io.safetensors
 import kotlinx.io.Sink
 import kotlinx.io.buffered
 import kotlinx.io.writeString
+import sk.ainet.lang.types.Fp16Codec
 
 /**
  * Writer for creating SafeTensors format files.
@@ -403,12 +404,13 @@ public class SafeTensorsWriter private constructor() {
         }
 
         /**
-         * Convert FloatArray to Float16 (half-precision) little-endian bytes.
+         * Convert FloatArray to Float16 (half-precision) little-endian bytes: each value rounded
+         * to the nearest half float, a tie to the even neighbour, as NumPy and PyTorch convert.
          */
         public fun floatArrayToF16Bytes(data: FloatArray): ByteArray {
             val result = ByteArray(data.size * 2)
             for (i in data.indices) {
-                val half = floatToHalf(data[i])
+                val half = Fp16Codec.encode(data[i])
                 val offset = i * 2
                 result[offset] = (half and 0xFF).toByte()
                 result[offset + 1] = ((half shr 8) and 0xFF).toByte()
@@ -442,44 +444,6 @@ public class SafeTensorsWriter private constructor() {
                 result[i] = if (data[i]) 1 else 0
             }
             return result
-        }
-
-        /**
-         * Convert Float32 to Float16 (IEEE 754 binary16).
-         * Returns the 16-bit representation as Int.
-         */
-        private fun floatToHalf(f: Float): Int {
-            val bits = f.toRawBits()
-            val sign = (bits ushr 16) and 0x8000
-            val exp = ((bits ushr 23) and 0xFF) - 127 + 15
-            val mant = bits and 0x7FFFFF
-
-            return when {
-                // Handle special cases: NaN and Infinity
-                (bits and 0x7FFFFFFF) > 0x7F800000 -> {
-                    // NaN - preserve sign and set mantissa
-                    sign or 0x7E00
-                }
-                exp >= 31 -> {
-                    // Overflow to infinity
-                    sign or 0x7C00
-                }
-                exp <= 0 -> {
-                    // Subnormal or zero
-                    if (exp < -10) {
-                        // Too small, return signed zero
-                        sign
-                    } else {
-                        // Subnormal
-                        val m = (mant or 0x800000) shr (1 - exp)
-                        sign or (m shr 13)
-                    }
-                }
-                else -> {
-                    // Normal number
-                    sign or (exp shl 10) or (mant shr 13)
-                }
-            }
         }
     }
 }

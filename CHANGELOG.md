@@ -194,6 +194,11 @@
 
 ### Fixed
 
+- **F16 tensors in a SafeTensors file written by SKaiNET** (`skainet-io-safetensors`): `SafeTensorsWriter.tensorF16`
+  and `floatArrayToF16Bytes` round each FP32 value to the nearest half float, a tie to the even neighbour, as NumPy
+  and PyTorch do. Before, the value was truncated, so about every second weight was one step too low: 0.1 was
+  written as `0x2E65` where NumPy writes `0x2E66`, and the float just below 2 as the half float below 2.
+
 - **Quantizers write the bytes llama.cpp writes** (`skainet-lang-core`): `Q8_0Quantizer`, `TernaryCodec.encodeTq1_0`
   and `encodeTq2_0` round a value halfway between two codes away from zero, as C's `roundf` does. Before, such a
   value went towards positive infinity (Q8_0) or to the even neighbour (ternary), which gave another code than
