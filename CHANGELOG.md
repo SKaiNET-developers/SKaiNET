@@ -172,6 +172,14 @@
 
 ### Fixed
 
+- **Broadcasting with a tensor without elements** (`skainet-backend-cpu`): an extent of 0 against 1 gave 1, so
+  `add` of a `[0, 3]` and a `[1, 3]` tensor returned three elements. It is now 0, as in NumPy and PyTorch, for every
+  operation of the CPU backend that broadcasts. On Apple targets an operation on a tensor without elements failed
+  in the Accelerate kernels with an index error; it now takes the common path.
+- **Graph inputs matched by a part of a node id** (`skainet-compile-dag`): `ComputeGraphExecutor` gave an input to
+  every input node whose id contained the key, so a tensor fed as `a` also replaced a constant called `init_mask`.
+  A node now takes the key that is its id or the name of its output; only a node no key names is still matched by
+  a part of its id.
 - **A loss that is infinite or NaN gave a NaN gradient everywhere** (`skainet-compile-dag`, #1705): the backward pass
   built its seed as `loss * 0 + 1`, which is NaN for a loss that is not finite, although the gradient does not depend
   on the value of the loss. The seed is now 1 whatever the loss holds, as in PyTorch. Found by the TS-024 case that

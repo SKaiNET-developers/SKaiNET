@@ -74,12 +74,16 @@ public class ComputeGraphExecutor(
         // Pre-populate with external inputs
         for ((key, tensor) in inputs) {
             nodeOutputs[key] = listOf(tensor)
-            // Also try matching by node ID patterns
-            for (node in topoOrder) {
-                if (isInputNode(node) && matchesInput(node, key)) {
-                    nodeOutputs[node.id] = listOf(tensor)
-                }
-            }
+        }
+        // Each input node takes the key that names it: its id or the name of its output. Only a
+        // node no key names is matched loosely, by a key that is a part of its id. Otherwise an
+        // input called "a" would also replace the value of a node called "init_mask".
+        for (node in topoOrder) {
+            if (!isInputNode(node)) continue
+            val key = inputs.keys.firstOrNull { namesInput(node, it) }
+                ?: inputs.keys.lastOrNull { node.id.contains(it) }
+                ?: continue
+            nodeOutputs[node.id] = listOf(inputs.getValue(key))
         }
 
         // Execute in topological order
@@ -909,10 +913,8 @@ public class ComputeGraphExecutor(
     private fun isInputNode(node: GraphNode): Boolean =
         node.operationName in INPUT_OPS
 
-    private fun matchesInput(node: GraphNode, key: String): Boolean =
-        node.id == key ||
-            node.id.contains(key) ||
-            node.outputs.any { it.name == key }
+    private fun namesInput(node: GraphNode, key: String): Boolean =
+        node.id == key || node.outputs.any { it.name == key }
 
     private fun computeLastUseIndex(): Map<String, Int> {
         val out = mutableMapOf<String, Int>()
