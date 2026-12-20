@@ -198,6 +198,11 @@
 
 ### Fixed
 
+- **Int32 operands reach their kernels** (`skainet-backend-cpu`): the helper that hands the array of a dense Int32
+  tensor to a kernel had a condition that was always true, so it gave no array for any tensor. Comparisons, `where`
+  and `convert` on Int32 tensors gave the right results but read one element at a time. Measured on the JVM for a
+  million elements: `greater` 0.5 ms (was 21 ms), `where` 0.8 ms (was 68 ms), `convert` to FP32 0.09 ms (was 8.8 ms).
+  The changelog entry for the comparisons said that Int32 operands ran as kernels over plain arrays; they do now.
 - **Quantizers write the bytes llama.cpp writes** (`skainet-lang-core`): `Q8_0Quantizer`, `TernaryCodec.encodeTq1_0`
   and `encodeTq2_0` round a value halfway between two codes away from zero, as C's `roundf` does. Before, such a
   value went towards positive infinity (Q8_0) or to the even neighbour (ternary), which gave another code than
