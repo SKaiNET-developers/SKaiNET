@@ -2,6 +2,7 @@ package sk.ainet.compile.json
 
 import sk.ainet.compile.json.model.SkJsonExport
 
+/** Writes the file into a directory the WASI host has preopened. Without one this throws UnsupportedOperationException. */
 public actual suspend fun writeExportToFile(export: SkJsonExport, path: String, pretty: Boolean) {
-    throw NotImplementedError("writeExportToFile is not supported on Wasm WASI. Use toJsonString() and transfer via WASI I/O.")
+    writeExportToSystemFile(export, path, pretty)
 }

@@ -55,11 +55,13 @@ kotlin {
             implementation(project(":skainet-compile:skainet-compile-dag"))
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines)
-
+            implementation(libs.kotlinx.io.core)
         }
 
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.kotlinx.io.core)
         }
 
         jvmTest.dependencies {

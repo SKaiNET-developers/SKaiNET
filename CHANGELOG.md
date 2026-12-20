@@ -4,6 +4,11 @@
 
 ### Added
 
+- **`writeExportToFile` outside the JVM** (`skainet-compile-json`, #1420): the JSON export is written to a file on
+  every Kotlin/Native target (Apple, Linux, Android native), under Node.js for JS and Wasm, and under WASI into a
+  preopened directory. Directories above the file are created. In a browser, which has no files, it throws
+  `UnsupportedOperationException` and names `toJsonString()`; before, every target but JVM and Android threw
+  `NotImplementedError`.
 - **`Bool` element type** (`skainet-lang-core`, #1705): `Bool` is the type of a mask, one byte per element. Create
   one with `ctx.fromBooleanArray`, `zeros` or `ones`, read it with `toBooleanArray()`, and cast with `convert`:
   to `Bool`, every value except zero is true (NaN included); from `Bool`, true is 1. `DType.bool()` for Java.
