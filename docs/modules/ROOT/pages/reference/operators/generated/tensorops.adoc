@@ -1242,6 +1242,226 @@ fun ge(tensor:Tensor, value:Float): Tensor
 
 `Tensor`
 
+== greater
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun greater(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== greaterEqual
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun greaterEqual(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== less
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun less(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== lessEqual
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun lessEqual(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== equal
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun equal(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== notEqual
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun notEqual(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== logicalNot
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun logicalNot(tensor:Tensor): Tensor
+----
+
+=== Parameters
+
+* `tensor: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== logicalAnd
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun logicalAnd(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== logicalOr
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun logicalOr(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== logicalXor
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun logicalXor(a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
+== where
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun where(condition:Tensor, a:Tensor, b:Tensor): Tensor
+----
+
+=== Parameters
+
+* `condition: Tensor`
+* `a: Tensor`
+* `b: Tensor`
+
+=== Return Type
+
+`Tensor`
+
 == tril
 
 [.darc-none]#✖ Generated facts only (no human prose)#

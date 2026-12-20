@@ -1,10 +1,11 @@
 = Booleans, masks and comparisons
-:description: Why SKaiNET has a boolean element type, how a Bool tensor is stored, created and cast, and how it relates to masks and comparisons.
+:description: Why SKaiNET has a boolean element type, how a Bool tensor is stored, created and cast, and how comparisons, logic and where use it, eagerly and compiled to StableHLO.
 
 A *mask* says for every position of a tensor whether it counts: which tokens are padding, which
 values passed a threshold, which entries of an attention matrix may be seen. The answer for one
 position is yes or no, and `Bool` is the element type that holds it. This page explains why
-booleans are a type of their own in SKaiNET, how a `Bool` tensor is stored, and how to get one.
+booleans are a type of their own in SKaiNET, how a `Bool` tensor is stored, how to get one from
+a comparison, and how to choose values with it.
 
 The code on this page is compiled and run by `skainet-docs-samples` (`BooleanMask.kt`).
 For all element types in one table see xref:reference/element-types.adoc[Element types].
@@ -66,20 +67,113 @@ PyTorch.
 
 == Comparisons
 
-`lt` and `ge` compare a tensor with one number. They return 1.0 and 0.0 in the type of their
-input, which is what a loss or a gradient needs. A cast turns that result into a mask:
+Six operations compare two tensors of one element type and return a `Bool` tensor: `greater`,
+`greaterEqual`, `less`, `lessEqual`, `equal` and `notEqual`. The operands broadcast against each
+other, so a tensor is compared with one value by giving that value as a tensor of one element.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=comparisons]
+----
+
+The last element shows the rule for NaN: every comparison with NaN is false, except `notEqual`,
+which is true. Negative zero equals zero. `equal` and `notEqual` also take two `Bool` tensors.
+
+None of the comparisons has a gradient: a mask does not change smoothly with its inputs.
+
+`lt` and `ge` are older and different. They compare a tensor with one number and return 1.0
+and 0.0 in the type of their input, which a loss can multiply with directly. A cast turns that
+result into a mask:
 
 [source,kotlin]
 ----
 include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=compare]
 ----
 
+== Logic
+
+`logicalAnd`, `logicalOr`, `logicalXor` and `logicalNot` combine `Bool` tensors element by
+element. In Kotlin they are also written `and`, `or`, `xor` and `!`. The two-operand forms
+broadcast.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=logic]
+----
+
+Both sides of `and` and `or` are always computed; there is no short circuit over tensors.
+
+== Choosing with where
+
+`where(condition, a, b)` takes the element of `a` where the condition is true and the element
+of `b` where it is false. The three shapes broadcast. This is the operation the type exists
+for: the value that is not chosen is not read, so it may be infinite.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=where]
+----
+
+`where` is differentiable in `a` and `b`. The gradient goes to `a` where the condition is true
+and to `b` where it is false; the condition has none.
+
+== One mask, three ways
+
+The function above is ordinary Kotlin over `TensorOps`. The same lines run eagerly, compile to
+StableHLO, and describe what an imported ONNX model does.
+
+=== Computed eagerly
+
+On the CPU backend every call computes its result at once:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=eager]
+----
+
+=== Compiled to StableHLO
+
+On a tape nothing is computed. The calls are recorded with their shapes and types, and the
+recording is converted to a module:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=stablehlo]
+----
+
+This is the module. The comparison is one `stablehlo.compare` whose result has the element type
+`i1`, and `where` is one `stablehlo.select`. The two tensors of one element are widened to the
+shape of the scores first, because StableHLO does not broadcast by itself:
+
+// tag::stablehlo-module[]
+[source,mlir]
+----
+module {
+  func.func @mask_scores(%arg0: tensor<4xf32>, %arg1: tensor<1xf32>, %arg2: tensor<1xf32>) -> (tensor<4xf32>) {
+    // input n2_input: t0 : tensor<4xf32>
+    // input n3_input: t1 : tensor<1xf32>
+    // input n4_input: t2 : tensor<1xf32>
+    %v0 = stablehlo.broadcast_in_dim %arg1, dims = [0] : (tensor<1xf32>) -> tensor<4xf32>
+    %v1 = stablehlo.compare GT, %arg0, %v0 : (tensor<4xf32>, tensor<4xf32>) -> tensor<4xi1>
+    %v2 = stablehlo.broadcast_in_dim %arg2, dims = [0] : (tensor<1xf32>) -> tensor<4xf32>
+    %v3 = stablehlo.select %v1, %arg0, %v2 : tensor<4xi1>, tensor<4xf32>
+    return %v3 : tensor<4xf32>
+  }
+}
+----
+// end::stablehlo-module[]
+
+Compiled and run with IREE 3.15 (the `llvm-cpu` backend) on the scores of the eager example,
+this module returns the same four values: `0.5 -INF 2 -INF`.
+
+=== Imported from ONNX
+
 [NOTE]
 ====
-Comparisons of two tensors that return `Bool` directly, the logic operations, and a `where` that
-chooses by a `Bool` mask are the next steps of
-https://github.com/SKaiNET-developers/SKaiNET/issues/1705[#1705]. This page will then show one
-mask three ways: computed eagerly, compiled to StableHLO, and imported from an ONNX file.
+The ONNX operators `Greater`, `Less`, `Equal`, `Not`, `And`, `Or`, `Xor` and `Where` are the
+last step of https://github.com/SKaiNET-developers/SKaiNET/issues/1705[#1705]. An imported
+graph will then run on the operations of this page, and this section will show the same mask
+read from an `.onnx` file.
 ====
 
 == In files and in compiled code

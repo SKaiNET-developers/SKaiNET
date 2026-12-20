@@ -30,6 +30,8 @@ kotlin {
                 implementation(project(":skainet-lang:skainet-lang-core"))
                 implementation(project(":skainet-backends:skainet-backend-cpu"))
                 implementation(project(":skainet-compile:skainet-compile-dag"))
+                // The booleans page compiles a mask to StableHLO.
+                implementation(project(":skainet-compile:skainet-compile-hlo"))
                 implementation(project(":skainet-data:skainet-data-api"))
                 implementation(project(":skainet-data:skainet-data-simple"))
                 implementation(project(":skainet-index:skainet-index-turbovec"))
@@ -54,10 +56,6 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
-        }
-        jvmTest.dependencies {
-            // The element types page states the StableHLO type of each DType.
-            implementation(project(":skainet-compile:skainet-compile-hlo"))
         }
     }
 }

@@ -3910,6 +3910,132 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, tensor.dtype, tensor)
     }
 
+    // ---- comparisons, logic and where on Bool tensors (#1705) ----
+
+    /** The values of [tensor] as doubles, in row-major order, in a new array. */
+    private fun copyTensorValuesAsDoubleArray(tensor: Tensor<*, *>): DoubleArray {
+        val data = tensor.data
+        val count = tensor.shape.volume
+        if (tensor.dtype == Bool::class) return data.copyToFloatArray().let { bits -> DoubleArray(count) { bits[it].toDouble() } }
+        val floats = heapFloatWindow(data)
+        if (floats != null) return DoubleArray(count) { floats.arr[floats.off + it].toDouble() }
+        val ints = heapIntWindow(data)
+        if (ints != null) return DoubleArray(count) { ints.arr[ints.off + it].toDouble() }
+        val strides = rowMajorStrides(tensor.shape)
+        return DoubleArray(count) { elementAsDouble(data.get(*flatIndexToIndices(it, strides))) }
+    }
+
+    private fun boolTensor(shape: Shape, bits: ByteArray): Tensor<Bool, Boolean> =
+        CpuTensor(dataFactory.wrapByteArray<Bool, Boolean>(shape, Bool::class, bits), this, Bool::class)
+
+    /**
+     * Compares [a] with [b] element by element. Values are compared as doubles, which hold the
+     * value of every element type the dense data stores (floats and integers up to 32 bits)
+     * exactly.
+     */
+    private fun <T : DType, V> compare(a: Tensor<T, V>, b: Tensor<T, V>, name: String, comparison: Comparison): Tensor<Bool, Boolean> {
+        require(a.dtype == b.dtype) {
+            "$name: the operands differ in element type, ${a.dtype.simpleName} and ${b.dtype.simpleName}"
+        }
+        val outShape = broadcastShapes(a.shape, b.shape)
+        val pa = broadcastPositions(a.shape, outShape)
+        val pb = broadcastPositions(b.shape, outShape)
+        val x = copyTensorValuesAsDoubleArray(a)
+        val y = copyTensorValuesAsDoubleArray(b)
+        val bits = ByteArray(outShape.volume)
+        for (i in bits.indices) {
+            if (comparison.holds(x[pa?.get(i) ?: i], y[pb?.get(i) ?: i])) bits[i] = 1
+        }
+        return boolTensor(outShape, bits)
+    }
+
+    private inline fun logic(
+        a: Tensor<Bool, Boolean>,
+        b: Tensor<Bool, Boolean>,
+        op: (Boolean, Boolean) -> Boolean,
+    ): Tensor<Bool, Boolean> {
+        val outShape = broadcastShapes(a.shape, b.shape)
+        val pa = broadcastPositions(a.shape, outShape)
+        val pb = broadcastPositions(b.shape, outShape)
+        val x = a.data.copyToFloatArray()
+        val y = b.data.copyToFloatArray()
+        val bits = ByteArray(outShape.volume)
+        for (i in bits.indices) {
+            if (op(x[pa?.get(i) ?: i] != 0f, y[pb?.get(i) ?: i] != 0f)) bits[i] = 1
+        }
+        return boolTensor(outShape, bits)
+    }
+
+    @TensorOp()
+    override fun <T : DType, V> greater(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        compare(a, b, "greater", Comparison.GREATER)
+
+    @TensorOp()
+    override fun <T : DType, V> greaterEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        compare(a, b, "greaterEqual", Comparison.GREATER_EQUAL)
+
+    @TensorOp()
+    override fun <T : DType, V> less(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        compare(a, b, "less", Comparison.LESS)
+
+    @TensorOp()
+    override fun <T : DType, V> lessEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        compare(a, b, "lessEqual", Comparison.LESS_EQUAL)
+
+    @TensorOp()
+    override fun <T : DType, V> equal(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        compare(a, b, "equal", Comparison.EQUAL)
+
+    @TensorOp()
+    override fun <T : DType, V> notEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        compare(a, b, "notEqual", Comparison.NOT_EQUAL)
+
+    @TensorOp()
+    override fun logicalNot(tensor: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> {
+        val x = tensor.data.copyToFloatArray()
+        return boolTensor(tensor.shape, ByteArray(x.size) { if (x[it] != 0f) 0 else 1 })
+    }
+
+    @TensorOp()
+    override fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
+        logic(a, b) { x, y -> x && y }
+
+    @TensorOp()
+    override fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
+        logic(a, b) { x, y -> x || y }
+
+    @TensorOp()
+    override fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
+        logic(a, b) { x, y -> x != y }
+
+    @TensorOp()
+    override fun <T : DType, V> where(condition: Tensor<Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        require(a.dtype == b.dtype) {
+            "where: the two branches differ in element type, ${a.dtype.simpleName} and ${b.dtype.simpleName}"
+        }
+        val outShape = broadcastShapes(condition.shape, broadcastShapes(a.shape, b.shape))
+        val chosen = condition.data.copyToFloatArray()
+        val aw = floatWindowOf(a)
+        val bw = floatWindowOf(b)
+        if (aw != null && bw != null) {
+            val pc = broadcastPositions(condition.shape, outShape)
+            val pa = broadcastPositions(a.shape, outShape)
+            val pb = broadcastPositions(b.shape, outShape)
+            val out = FloatArray(outShape.volume) { i ->
+                if (chosen[pc?.get(i) ?: i] != 0f) aw.arr[aw.off + (pa?.get(i) ?: i)] else bw.arr[bw.off + (pb?.get(i) ?: i)]
+            }
+            return floatResult(outShape, a.dtype, out, a, b)
+        }
+        val conditionStrides = rowMajorStrides(condition.shape)
+        val outData = dataFactory.init<T, V>(outShape, a.dtype) { idx ->
+            val ci = mapIndex(idx, condition.shape)
+            var position = 0
+            for (i in ci.indices) position += ci[i] * conditionStrides[i]
+            if (chosen[position] != 0f) a.data.get(*mapIndex(idx, a.shape)) else b.data.get(*mapIndex(idx, b.shape))
+        }
+        return newTensor(outData, a.dtype, a, b)
+    }
+
     // ---- narrow, pad2d, unfold ----
 
     @TensorOp()

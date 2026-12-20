@@ -2,6 +2,7 @@ package sk.ainet.tape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.ops.*
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 
 /**
@@ -469,6 +470,17 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
     override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> = base.clamp(tensor, minVal, maxVal)
     override fun <T : DType, V> lt(tensor: Tensor<T, V>, value: Float): Tensor<T, V> = base.lt(tensor, value)
     override fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V> = base.ge(tensor, value)
+    override fun <T : DType, V> greater(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.greater(a, b)
+    override fun <T : DType, V> greaterEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.greaterEqual(a, b)
+    override fun <T : DType, V> less(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.less(a, b)
+    override fun <T : DType, V> lessEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.lessEqual(a, b)
+    override fun <T : DType, V> equal(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.equal(a, b)
+    override fun <T : DType, V> notEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.notEqual(a, b)
+    override fun logicalNot(tensor: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = base.logicalNot(tensor)
+    override fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = base.logicalAnd(a, b)
+    override fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = base.logicalOr(a, b)
+    override fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = base.logicalXor(a, b)
+    override fun <T : DType, V> where(condition: Tensor<Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = base.where(condition, a, b)
     override fun <T : DType, V> narrow(tensor: Tensor<T, V>, dim: Int, start: Int, length: Int): Tensor<T, V> = base.narrow(tensor, dim, start, length)
     override fun <T : DType, V> pad2d(tensor: Tensor<T, V>, padLeft: Int, padRight: Int, padTop: Int, padBottom: Int): Tensor<T, V> = base.pad2d(tensor, padLeft, padRight, padTop, padBottom)
     override fun <T : DType, V> unfold(tensor: Tensor<T, V>, dim: Int, size: Int, step: Int): Tensor<T, V> = base.unfold(tensor, dim, size, step)

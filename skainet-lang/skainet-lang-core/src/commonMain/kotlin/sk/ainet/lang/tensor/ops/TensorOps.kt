@@ -2,6 +2,7 @@ package sk.ainet.lang.tensor.ops
 
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.Shape
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.trace.GenerateTracingWrapper
 import sk.ainet.lang.trace.Diff
@@ -337,13 +338,64 @@ public interface TensorOps {
     @Diff
     public fun <T : DType, V> unfold(tensor: Tensor<T, V>, dim: Int, size: Int, step: Int): Tensor<T, V>
 
-    // Comparison operations (return mask tensors with 1.0 where true, 0.0 where false)
+    // Comparisons with a scalar that return a numeric mask in the type of the input (1 where
+    // true, 0 where false). The comparisons further down return a `Bool` tensor.
 
     /** Element-wise less than: x < value → 1.0, else 0.0. Non-differentiable by design (boolean mask). */
     public fun <T : DType, V> lt(tensor: Tensor<T, V>, value: Float): Tensor<T, V>
 
     /** Element-wise greater than or equal: x >= value → 1.0, else 0.0. Non-differentiable by design (boolean mask). */
     public fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V>
+
+    // Comparisons with a boolean result. Both operands have the same element type and broadcast
+    // against each other; the result is a `Bool` tensor of the broadcast shape. None of them has
+    // a gradient. A comparison with NaN is false, except `notEqual`, which is true.
+
+    /** Element-wise `a > b` as a `Bool` tensor. */
+    public fun <T : DType, V> greater(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
+
+    /** Element-wise `a >= b` as a `Bool` tensor. */
+    public fun <T : DType, V> greaterEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
+
+    /** Element-wise `a < b` as a `Bool` tensor. */
+    public fun <T : DType, V> less(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
+
+    /** Element-wise `a <= b` as a `Bool` tensor. */
+    public fun <T : DType, V> lessEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
+
+    /** Element-wise `a == b` as a `Bool` tensor. Also defined for two `Bool` tensors. */
+    public fun <T : DType, V> equal(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
+
+    /** Element-wise `a != b` as a `Bool` tensor. Also defined for two `Bool` tensors. */
+    public fun <T : DType, V> notEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
+
+    // Logic on `Bool` tensors. The two-operand forms broadcast.
+
+    /** Element-wise negation: true where [tensor] is false. */
+    public fun logicalNot(tensor: Tensor<Bool, Boolean>): Tensor<Bool, Boolean>
+
+    /** Element-wise conjunction: true where both [a] and [b] are true. */
+    public fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean>
+
+    /** Element-wise disjunction: true where [a] or [b] is true. */
+    public fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean>
+
+    /** Element-wise exclusive or: true where exactly one of [a] and [b] is true. */
+    public fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean>
+
+    /**
+     * Element-wise choice: the element of [a] where [condition] is true, the element of [b]
+     * where it is false. The three shapes broadcast against each other.
+     *
+     * The element that is not chosen is never read into the result, so `where` is how a mask
+     * with an infinite value is applied: `where(mask, x, minusInfinity)` holds no NaN, while
+     * `x + mask * minusInfinity` does wherever the mask is 0.
+     *
+     * Differentiable in [a] and [b]: the gradient flows to [a] where [condition] is true and to
+     * [b] where it is false. [condition] has no gradient.
+     */
+    @Diff
+    public fun <T : DType, V> where(condition: Tensor<Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 
     // Matrix utilities
     @Diff

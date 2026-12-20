@@ -48,4 +48,29 @@ class GraphDslEnhancementsTest {
         // input + (param + const + matmul + add) = 5 nodes
         assertEquals(5, program.nodes.size)
     }
+
+    @Test
+    fun boolean_operations_declare_bool_and_the_broadcast_shape() {
+        lateinit var mask: GraphValue<*>
+        lateinit var inside: GraphValue<*>
+        lateinit var chosen: GraphValue<*>
+        dag {
+            val x = input<FP32>("x", TensorSpec("x", listOf(2, 3), "FP32", requiresGrad = true))
+            val limit = input<FP32>("limit", TensorSpec("limit", listOf(3), "FP32"))
+            val fill = input<FP32>("fill", TensorSpec("fill", listOf(1), "FP32"))
+            mask = greater(x, limit)
+            inside = logicalAnd(mask, logicalNot(equal(x, limit)))
+            chosen = where(inside, x, fill)
+            output(chosen)
+        }
+
+        assertEquals("Bool", mask.spec.dtype)
+        assertEquals(listOf(2, 3), mask.spec.shape)
+        assertEquals("Bool", inside.spec.dtype)
+        assertEquals(false, inside.spec.requiresGrad)
+        // The type of the branches, not of the Bool condition that is operand 0.
+        assertEquals("FP32", chosen.spec.dtype)
+        assertEquals(listOf(2, 3), chosen.spec.shape)
+        assertEquals(true, chosen.spec.requiresGrad)
+    }
 }

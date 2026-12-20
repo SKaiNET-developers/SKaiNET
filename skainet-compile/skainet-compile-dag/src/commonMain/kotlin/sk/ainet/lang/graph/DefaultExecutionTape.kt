@@ -8,6 +8,7 @@ import sk.ainet.lang.tensor.ops.TensorSpec
 import sk.ainet.lang.tensor.ops.withTensorEncoding
 import sk.ainet.lang.tensor.ops.withBlockOrder
 import sk.ainet.lang.tensor.ops.withTensorId
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.trace.OpTrace
 import sk.ainet.lang.trace.TraceToGraphBuilder
@@ -195,6 +196,17 @@ public open class DefaultExecutionTape(
                     "clamp" -> listOf(ops.clamp(typedInputs[0], params["minVal"] as Float, params["maxVal"] as Float))
                     "lt" -> listOf(ops.lt(typedInputs[0], params["value"] as Float))
                     "ge" -> listOf(ops.ge(typedInputs[0], params["value"] as Float))
+                    "greater" -> listOf(ops.greater(typedInputs[0], typedInputs[1]))
+                    "greaterEqual" -> listOf(ops.greaterEqual(typedInputs[0], typedInputs[1]))
+                    "less" -> listOf(ops.less(typedInputs[0], typedInputs[1]))
+                    "lessEqual" -> listOf(ops.lessEqual(typedInputs[0], typedInputs[1]))
+                    "equal" -> listOf(ops.equal(typedInputs[0], typedInputs[1]))
+                    "notEqual" -> listOf(ops.notEqual(typedInputs[0], typedInputs[1]))
+                    "logicalNot" -> listOf(ops.logicalNot(inputs[0] as Tensor<Bool, Boolean>))
+                    "logicalAnd" -> listOf(ops.logicalAnd(inputs[0] as Tensor<Bool, Boolean>, inputs[1] as Tensor<Bool, Boolean>))
+                    "logicalOr" -> listOf(ops.logicalOr(inputs[0] as Tensor<Bool, Boolean>, inputs[1] as Tensor<Bool, Boolean>))
+                    "logicalXor" -> listOf(ops.logicalXor(inputs[0] as Tensor<Bool, Boolean>, inputs[1] as Tensor<Bool, Boolean>))
+                    "where" -> listOf(ops.where(inputs[0] as Tensor<Bool, Boolean>, typedInputs[1], typedInputs[2]))
                     "narrow" -> listOf(ops.narrow(typedInputs[0], params["dim"] as Int, params["start"] as Int, params["length"] as Int))
                     "pad2d" -> listOf(ops.pad2d(typedInputs[0], params["padLeft"] as Int, params["padRight"] as Int, params["padTop"] as Int, params["padBottom"] as Int))
                     "unfold" -> listOf(ops.unfold(typedInputs[0], params["dim"] as Int, params["size"] as Int, params["step"] as Int))
@@ -1182,6 +1194,20 @@ public class DefaultGradientTape(
         return listOf(upstream.ops.tril(upstream, k))
     }
 
+    override fun whereBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        // The gradient goes to the branch that was chosen and is zero in the other one. The
+        // condition is boolean and has none.
+        @Suppress("UNCHECKED_CAST")
+        val condition = inputs[0] as Tensor<Bool, Boolean>
+        val ops = upstream.ops
+        val zeros = zerosWhateverIn(upstream)
+        return listOf(
+            null,
+            matchShape(ops.where(condition, upstream, zeros), inputs[1]),
+            matchShape(ops.where(condition, zeros, upstream), inputs[2]),
+        )
+    }
+
     override fun convertBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(convert)/dx is taken as the identity: the rounding of a narrowing cast is passed
         // straight through. The gradient goes back in the source dtype, so a gradient entering
@@ -1532,6 +1558,7 @@ public class DefaultGradientTape(
             "cos" to ::cosBackward,
             "tril" to ::trilBackward,
             "convert" to ::convertBackward,
+            "where" to ::whereBackward,
             "fakeQuantize" to ::fakeQuantizeBackward,
             "gather" to ::gatherBackward,
             "indexSelect" to ::indexSelectBackward,
@@ -1656,10 +1683,14 @@ public class DefaultGradientTape(
         }
     }
 
-    private fun <T : DType, V> onesLike(tensor: Tensor<T, V>): Tensor<T, V> {
-        val zeros = tensor.ops.mulScalar(tensor, 0.0)
-        return tensor.ops.addScalar(zeros, 1.0)
-    }
+    // Zeros whatever [tensor] holds: `x < -inf` is false for every value, NaN included, so the
+    // mask is 0 (never -0) in the type of the tensor. `tensor * 0` is NaN at ±inf and at NaN.
+    private fun <T : DType, V> zerosWhateverIn(tensor: Tensor<T, V>): Tensor<T, V> =
+        tensor.ops.lt(tensor, Float.NEGATIVE_INFINITY)
+
+    // A target that is not finite must still seed its backward pass with 1.
+    private fun <T : DType, V> onesLike(tensor: Tensor<T, V>): Tensor<T, V> =
+        tensor.ops.addScalar(zerosWhateverIn(tensor), 1.0)
 
     // Clamped first: 0 * ±inf is NaN, so a tensor holding an infinity (a masked logit, its
     // log-probability of -inf) would give NaN "zeros" and a NaN gradient for the whole row.

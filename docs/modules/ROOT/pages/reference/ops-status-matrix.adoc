@@ -1,7 +1,7 @@
 = Operator Coverage Matrix
 :description: Cross-backend status for every operator function in SKaiNET.
 
-Generated from `operators.json` version `0.68.0` on 2026-12-18.
+Generated from `operators.json` version `0.68.0` on 2026-12-20.
 
 Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemented(reason = …, issue = …)` (or `@InProgress`) and shows up here as ❌ (or 🚧) linked to its tracking issue; the PR that closes the gap removes the annotation. See xref:contributing/issue-taxonomy.adoc[Issue taxonomy] to pick one up.
 
@@ -71,6 +71,17 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.unfold` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.lt` | ✖ | — | ✅ | — | — | ✅ | — 
 | `TensorOps.ge` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.greater` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.greaterEqual` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.less` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.lessEqual` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.equal` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.notEqual` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.logicalNot` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.logicalAnd` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.logicalOr` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.logicalXor` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.where` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.tril` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.convert` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.fakeQuantize` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
@@ -86,7 +97,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 70* | *4 / 70* | *67 / 70* | *63 / 63* | *1 / 70* | *70 / 70* | *1 / 70* 
+| *Done* | *2 / 81* | *4 / 81* | *78 / 81* | *64 / 64* | *1 / 81* | *81 / 81* | *1 / 81* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].

@@ -6,6 +6,7 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.FakeQuantMode
 import sk.ainet.lang.tensor.ops.UpsampleMode
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 
 /**
@@ -325,6 +326,115 @@ public object TensorJavaOps {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         return ta.ops.ge(ta, value)
+    }
+
+    // ---- Comparisons and logic on Bool tensors ----
+
+    /** Element-wise `a > b` as a Bool tensor. The operands have one element type and broadcast. */
+    @JvmStatic
+    public fun greater(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.greater(ta, tb)
+    }
+
+    /** Element-wise `a >= b` as a Bool tensor. The operands have one element type and broadcast. */
+    @JvmStatic
+    public fun greaterEqual(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.greaterEqual(ta, tb)
+    }
+
+    /** Element-wise `a < b` as a Bool tensor. The operands have one element type and broadcast. */
+    @JvmStatic
+    public fun less(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.less(ta, tb)
+    }
+
+    /** Element-wise `a <= b` as a Bool tensor. The operands have one element type and broadcast. */
+    @JvmStatic
+    public fun lessEqual(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.lessEqual(ta, tb)
+    }
+
+    /** Element-wise `a == b` as a Bool tensor. The operands have one element type and broadcast. */
+    @JvmStatic
+    public fun equal(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.equal(ta, tb)
+    }
+
+    /** Element-wise `a != b` as a Bool tensor. The operands have one element type and broadcast. */
+    @JvmStatic
+    public fun notEqual(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.notEqual(ta, tb)
+    }
+
+    /** Element-wise negation of a Bool tensor. */
+    @JvmStatic
+    public fun logicalNot(a: Tensor<*, *>): Tensor<*, *> {
+        val ta = boolTensor(a, "logicalNot")
+        return ta.ops.logicalNot(ta)
+    }
+
+    /** Element-wise conjunction of two Bool tensors. The operands broadcast. */
+    @JvmStatic
+    public fun logicalAnd(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        val ta = boolTensor(a, "logicalAnd")
+        return ta.ops.logicalAnd(ta, boolTensor(b, "logicalAnd"))
+    }
+
+    /** Element-wise disjunction of two Bool tensors. The operands broadcast. */
+    @JvmStatic
+    public fun logicalOr(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        val ta = boolTensor(a, "logicalOr")
+        return ta.ops.logicalOr(ta, boolTensor(b, "logicalOr"))
+    }
+
+    /** Element-wise exclusive or of two Bool tensors. The operands broadcast. */
+    @JvmStatic
+    public fun logicalXor(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        val ta = boolTensor(a, "logicalXor")
+        return ta.ops.logicalXor(ta, boolTensor(b, "logicalXor"))
+    }
+
+    /**
+     * The element of [a] where [condition] is true and the element of [b] where it is false.
+     * [condition] is a Bool tensor; the three shapes broadcast.
+     */
+    @JvmStatic
+    public fun where(condition: Tensor<*, *>, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.where(boolTensor(condition, "where"), ta, tb)
+    }
+
+    private fun boolTensor(tensor: Tensor<*, *>, operation: String): Tensor<Bool, Boolean> {
+        require(tensor.dtype == Bool::class) { "$operation needs a Bool tensor, got ${tensor.dtype.simpleName}" }
+        @Suppress("UNCHECKED_CAST")
+        return tensor as Tensor<Bool, Boolean>
     }
 
     // ---- Lower triangular ----

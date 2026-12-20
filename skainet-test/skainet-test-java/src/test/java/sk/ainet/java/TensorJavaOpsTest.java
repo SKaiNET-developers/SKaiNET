@@ -204,4 +204,47 @@ class TensorJavaOpsTest {
         float[] result = m.getData().copyToFloatArray();
         assertEquals(5f, result[0], 1e-5f, "Mean of {2,4,6,8} should be 5");
     }
+
+    // ---- Comparisons and logic on Bool tensors ----
+
+    @Test
+    void comparisonsReturnBoolTensors() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{3}, DType.fp32(), new float[]{1f, 2f, 3f});
+        Tensor<?, ?> b = SKaiNET.tensor(ctx, new int[]{3}, DType.fp32(), new float[]{2f, 2f, 2f});
+
+        assertEquals("Bool", TensorJavaOps.greater(a, b).getDtype().getSimpleName());
+        assertArrayEquals(new float[]{0f, 0f, 1f}, TensorJavaOps.greater(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{0f, 1f, 1f}, TensorJavaOps.greaterEqual(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, 0f, 0f}, TensorJavaOps.less(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, 1f, 0f}, TensorJavaOps.lessEqual(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{0f, 1f, 0f}, TensorJavaOps.equal(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, 0f, 1f}, TensorJavaOps.notEqual(a, b).getData().copyToFloatArray(), 0f);
+    }
+
+    @Test
+    void logicOnBoolTensors() {
+        Tensor<?, ?> a = SKaiNET.tensorFromInts(ctx, new int[]{4}, DType.bool(), new int[]{1, 1, 0, 0});
+        Tensor<?, ?> b = SKaiNET.tensorFromInts(ctx, new int[]{4}, DType.bool(), new int[]{1, 0, 1, 0});
+
+        assertArrayEquals(new float[]{0f, 0f, 1f, 1f}, TensorJavaOps.logicalNot(a).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, 0f, 0f, 0f}, TensorJavaOps.logicalAnd(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, 1f, 1f, 0f}, TensorJavaOps.logicalOr(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{0f, 1f, 1f, 0f}, TensorJavaOps.logicalXor(a, b).getData().copyToFloatArray(), 0f);
+    }
+
+    @Test
+    void whereChoosesByABoolTensor() {
+        Tensor<?, ?> x = SKaiNET.tensor(ctx, new int[]{4}, DType.fp32(), new float[]{0.5f, -1f, 2f, 0f});
+        Tensor<?, ?> zero = SKaiNET.tensor(ctx, new int[]{1}, DType.fp32(), new float[]{0f});
+        Tensor<?, ?> minusInfinity = SKaiNET.tensor(ctx, new int[]{1}, DType.fp32(), new float[]{Float.NEGATIVE_INFINITY});
+
+        Tensor<?, ?> masked = TensorJavaOps.where(TensorJavaOps.greater(x, zero), x, minusInfinity);
+
+        assertArrayEquals(
+                new float[]{0.5f, Float.NEGATIVE_INFINITY, 2f, Float.NEGATIVE_INFINITY},
+                masked.getData().copyToFloatArray(), 0f);
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> TensorJavaOps.where(x, x, x));
+        assertEquals("where needs a Bool tensor, got FP32", error.getMessage());
+    }
 }
