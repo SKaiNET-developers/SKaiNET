@@ -10,17 +10,6 @@
 # --- Docs generator ----------------------------------------------------------------------
 build-logic/convention/src/main/kotlin/GenerateDocumentationTask.kt|1|#1418 HTML output format (AsciiDoc and Markdown done)
 
-# --- Compile / export: writeExportToFile has only a JVM actual ---------------------------
-skainet-compile/skainet-compile-json/src/androidNativeMain/kotlin/sk/ainet/compile/json/Serialization.androidNative.kt|1|#1420 writeExportToFile on non-JVM targets
-skainet-compile/skainet-compile-json/src/iosArm64Main/kotlin/sk/ainet/compile/json/Serialization.ios.kt|1|#1420 writeExportToFile on non-JVM targets
-skainet-compile/skainet-compile-json/src/iosSimulatorArm64Main/kotlin/sk/ainet/compile/json/Serialization.iossim.kt|1|#1420 writeExportToFile on non-JVM targets
-skainet-compile/skainet-compile-json/src/jsMain/kotlin/sk/ainet/compile/json/Serialization.js.kt|1|#1420 writeExportToFile on non-JVM targets
-skainet-compile/skainet-compile-json/src/linuxArm64Main/kotlin/sk/ainet/compile/json/Serialization.linuxarm64.kt|1|#1420 writeExportToFile on non-JVM targets
-skainet-compile/skainet-compile-json/src/linuxX64Main/kotlin/sk/ainet/compile/json/Serialization.linuxx64.kt|1|#1420 writeExportToFile on non-JVM targets
-skainet-compile/skainet-compile-json/src/macosArm64Main/kotlin/sk/ainet/compile/json/Serialization.macos.kt|1|#1420 writeExportToFile on non-JVM targets
-skainet-compile/skainet-compile-json/src/wasmJsMain/kotlin/sk/ainet/compile/json/Serialization.wasm.kt|1|#1420 writeExportToFile on non-JVM targets
-skainet-compile/skainet-compile-json/src/wasmWasiMain/kotlin/sk/ainet/compile/json/Serialization.wasmWasi.kt|1|#1420 writeExportToFile on non-JVM targets
-
 # --- IO ------------------------------------------------------------------------------------
 skainet-io/skainet-io-iree-params/src/nativeMain/kotlin/sk/ainet/io/irpa/FileBackedTransfer.native.kt|1|#1423 IRPA FileBacked transfer on Kotlin/Native
 skainet-io/skainet-io-iree-params/src/wasmJsMain/kotlin/sk/ainet/io/irpa/FileBackedTransfer.wasmjs.kt|1|platform limitation: no file mapping in the browser
