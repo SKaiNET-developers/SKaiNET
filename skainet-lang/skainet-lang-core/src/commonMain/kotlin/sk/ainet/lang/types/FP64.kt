@@ -17,6 +17,7 @@ public object FP64 : DType {
             Ternary, Int4, Int8, Int16, Int32, Int64 -> true
             UInt8, UInt16, UInt32, UInt64 -> true
             FP16, BF16, FP32, FP64 -> true
+            Bool -> true
         }
     }
 

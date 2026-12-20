@@ -26,6 +26,7 @@ import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.ops.FakeQuantMode
 import sk.ainet.lang.tensor.ops.UpsampleMode
 import sk.ainet.lang.types.BF16
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.Bf16Codec
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
@@ -108,6 +109,8 @@ public open class DefaultCpuOpsBase(
     private fun <T : DType, V> copyTensorValuesAsFloatArray(tensor: Tensor<T, V>): FloatArray {
         val data = tensor.data
         val count = tensor.shape.volume
+        // A Bool element is not a Number: true reads as 1, false as 0.
+        if (tensor.dtype == Bool::class) return data.copyToFloatArray()
         val floats = heapFloatWindow(data)
         if (floats != null) return floats.arr.copyOfRange(floats.off, floats.off + count)
         val ints = heapIntWindow(data)
@@ -128,6 +131,7 @@ public open class DefaultCpuOpsBase(
     private fun copyTensorValuesAsIntArray(tensor: Tensor<*, *>): IntArray {
         val data = tensor.data
         val count = tensor.shape.volume
+        if (tensor.dtype == Bool::class) return data.copyToFloatArray().let { bits -> IntArray(count) { bits[it].toInt() } }
         val ints = heapIntWindow(data)
         if (ints != null) return ints.arr.copyOfRange(ints.off, ints.off + count)
         val floats = heapFloatWindow(data)
@@ -4023,8 +4027,14 @@ public open class DefaultCpuOpsBase(
                 targetClass,
                 copyTensorValuesAsIntArray(tensor)
             ) as TensorData<TTo, V>
+            // Any value other than zero is true, NaN included.
+            Bool::class -> dataFactory.fromFloatArray<TTo, Boolean>(
+                tensor.shape,
+                targetClass,
+                copyTensorValuesAsFloatArray(tensor)
+            ) as TensorData<TTo, V>
             else -> throw IllegalArgumentException(
-                "convert supports FP32, FP16, BF16, Int32, and Int8 targets, got ${targetType.name}"
+                "convert supports FP32, FP16, BF16, Int32, Int8 and Bool targets, got ${targetType.name}"
             )
         }
         return CpuTensor(outData, this, targetClass, GradState(requiresGrad = tensor.requiresGrad))

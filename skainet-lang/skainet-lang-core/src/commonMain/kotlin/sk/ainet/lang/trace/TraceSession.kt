@@ -45,6 +45,7 @@ public open class TraceSession {
                 Int8::class -> Int8
                 Int4::class -> Int4
                 Ternary::class -> Ternary
+                Bool::class -> Bool
                 else -> FP32 // default fallback
             }
             val ref = TensorRef(

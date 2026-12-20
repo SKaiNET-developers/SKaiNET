@@ -6,7 +6,7 @@ import kotlin.reflect.KClass
 /**
  * The logical element type of a tensor: what a value *means* when you read it.
  *
- * `DType` is sealed with exactly fourteen `object` members, so it is switchable like an enum
+ * `DType` is sealed with exactly fifteen `object` members, so it is switchable like an enum
  * (`when (dtype) { FP32 -> … }`) while each member still serves as the generic witness of
  * `Tensor<T : DType, V>` through [witness]. SKEEP-003 (decision #13): this single type replaced
  * the storage-side `LogicalDType` enum (removed in #1502); `Format = (DType, TensorEncoding)` has exactly one dtype
@@ -66,6 +66,7 @@ public sealed interface DType {
          * Registry of all available data types.
          */
         private val typeRegistry: Map<String, DType> by lazy { mapOf(
+            "Bool" to Bool,
             "Ternary" to Ternary,
             "Int4" to Int4,
             "Int8" to Int8,
@@ -90,14 +91,15 @@ public sealed interface DType {
         public fun getAllTypes(): Map<String, DType> = typeRegistry
 
         /**
-         * All fourteen dtypes in a stable order (the storage-layer order: ternary, signed ints,
-         * unsigned ints, floats) — the enum-like `entries` of this sealed type.
+         * All fifteen dtypes in a stable order (the storage-layer order: ternary, signed ints,
+         * unsigned ints, floats, and last the boolean type) — the enum-like `entries` of this sealed type.
          */
         public val entries: List<DType> by lazy {
             listOf(
                 Ternary, Int4, Int8, Int16, Int32, Int64,
                 UInt8, UInt16, UInt32, UInt64,
                 FP16, BF16, FP32, FP64,
+                Bool,
             )
         }
 
@@ -107,7 +109,7 @@ public sealed interface DType {
 
         /**
          * The [DType] whose [witness] is [kclass], or `null` if [kclass] is not one of the
-         * fourteen dtype classes (e.g. `DType::class` itself).
+         * fifteen dtype classes (e.g. `DType::class` itself).
          */
         @JvmStatic
         public fun fromWitnessOrNull(kclass: KClass<out DType>): DType? = byWitness[kclass]
@@ -160,6 +162,8 @@ public sealed interface DType {
         @kotlin.jvm.JvmStatic public fun uint64(): DType = UInt64
         /** @return The Ternary data type. */
         @kotlin.jvm.JvmStatic public fun ternary(): DType = Ternary
+        /** @return The Bool (boolean) data type. */
+        @kotlin.jvm.JvmStatic public fun bool(): DType = Bool
 
     }
 

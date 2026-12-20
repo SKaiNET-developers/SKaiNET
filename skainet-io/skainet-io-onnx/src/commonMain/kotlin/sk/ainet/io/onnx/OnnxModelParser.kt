@@ -262,28 +262,7 @@ public class OnnxModelParser : BaseModelParser(), AutoCloseable {
         }
     }
 
-    /**
-     * Map ONNX data type value to unified DataType enum.
-     */
-    private fun mapOnnxDataType(onnxType: Int): DataType {
-        return when (onnxType) {
-            1 -> DataType.FLOAT32    // FLOAT
-            2 -> DataType.UINT8      // UINT8
-            3 -> DataType.INT8       // INT8
-            4 -> DataType.UINT16     // UINT16
-            5 -> DataType.INT16      // INT16
-            6 -> DataType.INT32      // INT32
-            7 -> DataType.INT64      // INT64
-            8 -> DataType.STRING     // STRING
-            9 -> DataType.BOOL       // BOOL
-            10 -> DataType.FLOAT16   // FLOAT16
-            11 -> DataType.FLOAT64   // DOUBLE
-            12 -> DataType.UINT32    // UINT32
-            13 -> DataType.UINT64    // UINT64
-            16 -> DataType.BFLOAT16  // BFLOAT16
-            else -> DataType.UNKNOWN // Complex types, quantized types, etc.
-        }
-    }
+    private fun mapOnnxDataType(onnxType: Int): DataType = onnxDataType(onnxType)
 
     // ========== Lazy Loading API ==========
 
@@ -368,5 +347,30 @@ public class OnnxModelParser : BaseModelParser(), AutoCloseable {
         } finally {
             _streamingReader = null
         }
+    }
+}
+
+/**
+ * The format-neutral [DataType] of an ONNX element type, given as the number of
+ * `TensorProto.DataType` (1 is `FLOAT`, 9 is `BOOL`). A type SKaiNET does not read, such as a
+ * complex type, gives [DataType.UNKNOWN].
+ */
+public fun onnxDataType(onnxType: Int): DataType {
+    return when (onnxType) {
+        1 -> DataType.FLOAT32    // FLOAT
+        2 -> DataType.UINT8      // UINT8
+        3 -> DataType.INT8       // INT8
+        4 -> DataType.UINT16     // UINT16
+        5 -> DataType.INT16      // INT16
+        6 -> DataType.INT32      // INT32
+        7 -> DataType.INT64      // INT64
+        8 -> DataType.STRING     // STRING
+        9 -> DataType.BOOL       // BOOL
+        10 -> DataType.FLOAT16   // FLOAT16
+        11 -> DataType.FLOAT64   // DOUBLE
+        12 -> DataType.UINT32    // UINT32
+        13 -> DataType.UINT64    // UINT64
+        16 -> DataType.BFLOAT16  // BFLOAT16
+        else -> DataType.UNKNOWN // Complex types, quantized types, etc.
     }
 }

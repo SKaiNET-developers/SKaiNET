@@ -12,6 +12,7 @@ import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.data.IntArrayTensorData
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int16
@@ -95,5 +96,32 @@ class DefaultCpuOpsConvertTest {
         assertFailsWith<IllegalArgumentException> {
             ops.convert(input, Int16)
         }
+    }
+
+    @Test
+    fun convertToBoolTreatsEveryValueOtherThanZeroAsTrue() {
+        val input = fp32Tensor(Shape(5), floatArrayOf(0f, -0f, 2.5f, Float.NaN, Float.NEGATIVE_INFINITY))
+        val converted = ops.convert(input, Bool)
+        assertEquals(Bool::class, converted.dtype)
+        assertContentEquals(floatArrayOf(0f, 0f, 1f, 1f, 1f), converted.data.copyToFloatArray())
+
+        val fromInts = ops.convert(int32Tensor(Shape(3), intArrayOf(0, -4, 1)), Bool)
+        assertContentEquals(floatArrayOf(0f, 1f, 1f), fromInts.data.copyToFloatArray())
+    }
+
+    @Test
+    fun convertFromBoolGivesOneForTrueAndZeroForFalse() {
+        val data = dataFactory.fromIntArray<Bool, Boolean>(Shape(2, 2), Bool::class, intArrayOf(1, 0, 0, 1))
+        val mask = VoidOpsTensor(data, Bool::class)
+
+        val floats = ops.convert(mask, FP32)
+        assertEquals(FP32::class, floats.dtype)
+        assertEquals(Shape(2, 2), floats.shape)
+        assertContentEquals(floatArrayOf(1f, 0f, 0f, 1f), floats.data.copyToFloatArray())
+
+        val ints = ops.convert(mask, Int32)
+        assertContentEquals(intArrayOf(1, 0, 0, 1), (ints.data as IntArrayTensorData<*>).buffer)
+
+        assertSame(mask, ops.convert(mask, Bool))
     }
 }

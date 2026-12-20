@@ -18,6 +18,7 @@ import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.tensor.data.Fp16DenseTensorData
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.BF16
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.DTypePolicy
 import sk.ainet.lang.types.FP16
@@ -50,7 +51,8 @@ internal object SafeTensorsMaterializer {
      * - F16 → FP32 dequant, or native [Fp16DenseTensorData] under KEEP_NATIVE
      * - BF16 → FP32 dequant, or native [Bf16DenseTensorData] under KEEP_NATIVE
      * - I32/I64 → Int32 (I64 downcast with warning)
-     * - I8/U8/I16/U16/U32/U64/BOOL/UNKNOWN → Int8 raw bytes
+     * - I8/U8/I16/U16/U32/U64/UNKNOWN → Int8 raw bytes
+     * - BOOL → Bool, or Int8 raw bytes when Int8 is requested
      *
      * Each arm `require`s the matching requested [dtype] and throws otherwise.
      */
@@ -240,10 +242,11 @@ internal object SafeTensorsMaterializer {
         }
 
         DataType.BOOL -> {
-            require(dtype == Int8::class) {
-                "SafeTensors BOOL tensor '$name' requires Int8 dtype, got ${dtype.simpleName}"
+            require(dtype == Bool::class || dtype == Int8::class) {
+                "SafeTensors BOOL tensor '$name' requires Bool or Int8 dtype, got ${dtype.simpleName}"
             }
-            ctx.fromByteArray<T, Byte>(shape, dtype, bytes) as Tensor<T, V>
+            // As Bool, a byte other than zero is true; as Int8, the raw bytes as before.
+            ctx.fromByteArray<T, V>(shape, dtype, bytes)
         }
 
         DataType.UNKNOWN -> {

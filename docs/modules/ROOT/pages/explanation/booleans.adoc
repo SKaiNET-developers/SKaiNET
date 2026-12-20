@@ -1,0 +1,91 @@
+= Booleans, masks and comparisons
+:description: Why SKaiNET has a boolean element type, how a Bool tensor is stored, created and cast, and how it relates to masks and comparisons.
+
+A *mask* says for every position of a tensor whether it counts: which tokens are padding, which
+values passed a threshold, which entries of an attention matrix may be seen. The answer for one
+position is yes or no, and `Bool` is the element type that holds it. This page explains why
+booleans are a type of their own in SKaiNET, how a `Bool` tensor is stored, and how to get one.
+
+The code on this page is compiled and run by `skainet-docs-samples` (`BooleanMask.kt`).
+For all element types in one table see xref:reference/element-types.adoc[Element types].
+
+== Why a type of its own
+
+A mask can be written as numbers: 1.0 for yes, 0.0 for no. It works until the mask is used to
+choose between two values. Choosing by arithmetic is `mask * a + (1 - mask) * b`, and that
+breaks when the value that is *not* chosen is infinite: `0 * -∞` is NaN. A transformer hides
+positions by filling them with minus infinity, so this is the common case, not a corner.
+
+A boolean type removes the problem at its root. A choice by a `Bool` mask copies one of the two
+values and never multiplies. The type also says what a tensor means: a function that takes a
+`Tensor<Bool, Boolean>` cannot be handed weights by mistake.
+
+It is also what other frameworks and formats do. PyTorch, JAX, LiteRT, ONNX, SafeTensors and
+StableHLO each have a boolean type, and a comparison in each of them returns it. A tensor that
+comes from one of them, or goes to one of them, keeps its meaning.
+
+== How it is stored
+
+One element takes one byte: 0 for `false`, 1 for `true`. This is the layout of NumPy,
+SafeTensors and the raw data of an ONNX file, so a boolean tensor from a file is used as it is.
+Bits are not packed; a mask is small next to the data it masks, and one byte per element can be
+addressed, sliced and viewed like any other dense tensor.
+
+`Bool.sizeInBits` is 8: the width of the storage, not the one bit of information in it.
+
+== Creating a mask
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=create]
+----
+
+`zeros` and `ones` work as for other types: `zeros` is all `false`, `ones` all `true`.
+`toBooleanArray()` reads a `Bool` tensor back.
+
+== Casting
+
+From a number to a boolean, everything except zero is `true`. That includes NaN and the
+infinities; negative zero is zero.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=to-bool]
+----
+
+From a boolean to a number, `true` is 1 and `false` is 0:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=to-float]
+----
+
+Arithmetic is not defined on `Bool`. To count the `true` elements, cast first and then sum.
+When types are promoted, `Bool` with any other type gives the other type, as in NumPy and
+PyTorch.
+
+== Comparisons
+
+`lt` and `ge` compare a tensor with one number. They return 1.0 and 0.0 in the type of their
+input, which is what a loss or a gradient needs. A cast turns that result into a mask:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=compare]
+----
+
+[NOTE]
+====
+Comparisons of two tensors that return `Bool` directly, the logic operations, and a `where` that
+chooses by a `Bool` mask are the next steps of
+https://github.com/SKaiNET-developers/SKaiNET/issues/1705[#1705]. This page will then show one
+mask three ways: computed eagerly, compiled to StableHLO, and imported from an ONNX file.
+====
+
+== In files and in compiled code
+
+* *SafeTensors:* a `BOOL` tensor is described as `Bool`. A loader that asks for `Bool` gets a
+  mask; one that asks for `Int8` gets the raw bytes, as before.
+* *StableHLO:* `Bool` is the element type `i1`.
+* *Model descriptions:* `DTypeMapping` maps the format-neutral `BOOL` to `Bool` and back without
+  loss.

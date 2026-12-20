@@ -14,6 +14,7 @@ public object BF16 : DType {
 
     override fun isCompatible(other: DType): Boolean {
         return when (other) {
+            is Bool -> true
             Ternary, Int4, Int8 -> true  // Small integers can promote to BF16
             Int16, Int32, Int64 -> true  // Larger integers promote to higher precision
             UInt8 -> true
@@ -25,6 +26,7 @@ public object BF16 : DType {
 
     override fun promoteTo(other: DType): DType {
         return when (other) {
+            is Bool -> BF16 // true counts as 1
             Ternary, Int4, Int8, UInt8 -> BF16
             Int16, UInt16 -> FP32         // Larger integers need FP32
             Int32, UInt32 -> FP32

@@ -38,7 +38,6 @@ class DTypeMappingTest {
 
     @Test
     fun testToSkainetDTypeUnsupportedTypes() {
-        assertNull(DTypeMapping.toSkainetDType(DataType.BOOL))
         assertNull(DTypeMapping.toSkainetDType(DataType.STRING))
         assertNull(DTypeMapping.toSkainetDType(DataType.UNKNOWN))
     }
@@ -115,7 +114,7 @@ class DTypeMappingTest {
 
     @Test
     fun testIsNativelySupportedForNonNumericTypes() {
-        assertFalse(DTypeMapping.isNativelySupported(DataType.BOOL))
+        assertTrue(DTypeMapping.isNativelySupported(DataType.BOOL))
         assertFalse(DTypeMapping.isNativelySupported(DataType.STRING))
         assertFalse(DTypeMapping.isNativelySupported(DataType.UNKNOWN))
     }
@@ -147,7 +146,7 @@ class DTypeMappingTest {
     @Test
     fun testNativelySupportedTypesCount() {
         val supported = DTypeMapping.nativelySupportedTypes()
-        assertEquals(14, supported.size, "Should have 14 natively supported types")
+        assertEquals(15, supported.size, "Should have 15 natively supported types")
     }
 
     @Test
@@ -157,7 +156,7 @@ class DTypeMappingTest {
         assertTrue(supported.contains(DataType.FLOAT32))
         assertTrue(supported.contains(DataType.INT8))
         assertTrue(supported.contains(DataType.UINT8))
-        assertFalse(supported.contains(DataType.BOOL))
+        assertTrue(supported.contains(DataType.BOOL))
         assertFalse(supported.contains(DataType.STRING))
         assertFalse(supported.contains(DataType.UNKNOWN))
     }
@@ -167,7 +166,7 @@ class DTypeMappingTest {
     @Test
     fun testAllSkainetTypesCount() {
         val allTypes = DTypeMapping.allSkainetTypes()
-        assertEquals(14, allTypes.size, "Should have 14 SKaiNET types including Int4 and Ternary")
+        assertEquals(15, allTypes.size, "Should have 15 SKaiNET types including Int4, Ternary and Bool")
     }
 
     @Test
@@ -187,6 +186,7 @@ class DTypeMappingTest {
         assertTrue(allTypes.contains(UInt32))
         assertTrue(allTypes.contains(UInt16))
         assertTrue(allTypes.contains(UInt8))
+        assertTrue(allTypes.contains(Bool))
     }
 
     // ========== findBestMatch Tests ==========
@@ -201,11 +201,12 @@ class DTypeMappingTest {
 
     @Test
     fun testFindBestMatchForBool() {
-        // BOOL maps to Int8 with loss
         val result = DTypeMapping.findBestMatch(DataType.BOOL)
         assertNotNull(result)
-        assertEquals(Int8, result.first)
-        assertTrue(result.second, "BOOL -> Int8 should be lossy")
+        assertEquals(Bool, result.first)
+        assertFalse(result.second, "BOOL -> Bool keeps every value")
+        assertEquals(Bool, DTypeMapping.toSkainetDType(DataType.BOOL))
+        assertEquals(DataType.BOOL, DTypeMapping.fromSkainetDType(Bool))
     }
 
     @Test

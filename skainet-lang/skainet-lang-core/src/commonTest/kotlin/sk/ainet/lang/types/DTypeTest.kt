@@ -364,7 +364,7 @@ class DTypeTest {
     @Test
     fun testAllTypesRegistered() {
         val allTypes = DType.getAllTypes()
-        assertEquals(14, allTypes.size, "Should have 14 registered types")
+        assertEquals(15, allTypes.size, "Should have 15 registered types")
 
         // Verify all types are present
         val expectedTypes = listOf(

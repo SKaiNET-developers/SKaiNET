@@ -4,6 +4,16 @@
 
 ### Added
 
+- **`Bool` element type** (`skainet-lang-core`, #1705): `Bool` is the type of a mask, one byte per element. Create
+  one with `ctx.fromBooleanArray`, `zeros` or `ones`, read it with `toBooleanArray()`, and cast with `convert`:
+  to `Bool`, every value except zero is true (NaN included); from `Bool`, true is 1. `DType.bool()` for Java.
+  `DTypeMapping` maps `BOOL` to `Bool` without loss, the SafeTensors reader describes a `BOOL` tensor as `Bool` and
+  loads it as `Bool` on request, and the StableHLO export writes it as `i1`. Explained in
+  `explanation/booleans.adoc`.
+- **Reference page for element types** (docs): `reference/element-types.adoc` lists the 15 element types with
+  storage width, signedness and StableHLO type, and a second table with the name of each type in ONNX, SafeTensors
+  and GGUF files; a test keeps both in step with `DType.entries` and the readers. `onnxDataType` and `ggufDataType`
+  give the format-neutral `DataType` of an ONNX or GGUF tensor type.
 - **ONNX import on a stated version** (`skainet-io-onnx`, #1698): the importer is tested against opset 20, what PyTorch
   exports by default, and accepts opsets 13 to 20. `OnnxGraphView.opsetImports` carries the versions of the file,
   `OnnxOpset` the accepted range. Where an operator changed its form inside the range, both forms are read:
@@ -103,6 +113,10 @@
 
 ### Changed
 
+- **`DType` has a fifteenth member, `Bool`** (#1705): code with an exhaustive `when` over `DType` needs a `Bool`
+  branch. `DType.entries` and `DTypeMapping.allSkainetTypes()` have 15 entries. `DTypeMapping.toSkainetDType(BOOL)`
+  returns `Bool` (was `null`), `findBestMatch(BOOL)` returns `Bool` without loss (was `Int8`, lossy), and
+  `StreamingSafeTensorsReader` reports `Bool` for a `BOOL` tensor (was `UInt8`).
 - **An ONNX model that can not run is refused at import** (`skainet-io-onnx`, #1698):
   `OnnxToComputeGraphImporter.import` throws `OnnxImportException` with every reason in one message: an opset outside
   13 to 20, each node of an operator that is not imported, and each node outside the limits of its operator. Before,

@@ -195,6 +195,7 @@ public final class sk/ainet/context/DefaultDataExecutionContext : sk/ainet/conte
 	public fun <init> ()V
 	public fun <init> (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;)V
 	public synthetic fun <init> (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -231,6 +232,7 @@ public final class sk/ainet/context/DefaultDataExecutionContext : sk/ainet/conte
 }
 
 public abstract interface class sk/ainet/context/ExecutionContext {
+	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -267,6 +269,7 @@ public abstract interface class sk/ainet/context/ExecutionContext {
 }
 
 public final class sk/ainet/context/ExecutionContext$DefaultImpls {
+	public static fun fromBooleanArray (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromByteArray (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromData (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromFloatArray (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -373,6 +376,7 @@ public final class sk/ainet/context/Phase : java/lang/Enum {
 
 public final class sk/ainet/context/PhaseOverridingExecutionContext : sk/ainet/context/ExecutionContext {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/Phase;)V
+	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -426,6 +430,7 @@ public final class sk/ainet/context/ResettableExecutionObserver$DefaultImpls {
 
 public final class sk/ainet/context/ScheduledExecutionContext : sk/ainet/context/ExecutionContext {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/schedule/Schedule;)V
+	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -467,6 +472,7 @@ public final class sk/ainet/context/ScheduledExecutionContextKt {
 
 public final class sk/ainet/context/ScopedExecutionContext : sk/ainet/context/ExecutionContext {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/memory/Scope;)V
+	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -508,6 +514,7 @@ public final class sk/ainet/context/ScopedExecutionContextKt {
 
 public final class sk/ainet/context/SeededExecutionContext : sk/ainet/context/ExecutionContext {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;J)V
+	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -552,6 +559,7 @@ public abstract interface class sk/ainet/context/TrainingExecutionContext : sk/a
 
 public final class sk/ainet/context/TrainingExecutionContext$DefaultImpls {
 	public static fun endStep (Lsk/ainet/context/TrainingExecutionContext;)V
+	public static fun fromBooleanArray (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromByteArray (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromData (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromFloatArray (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -2750,6 +2758,7 @@ public final class sk/ainet/lang/nn/DefaultNeuralNetworkExecutionContext : sk/ai
 	public fun <init> ()V
 	public fun <init> (Lsk/ainet/context/Phase;)V
 	public synthetic fun <init> (Lsk/ainet/context/Phase;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -3127,6 +3136,7 @@ public abstract interface class sk/ainet/lang/nn/NeuralNetworkExecutionContext :
 }
 
 public final class sk/ainet/lang/nn/NeuralNetworkExecutionContext$DefaultImpls {
+	public static fun fromBooleanArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromByteArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromData (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromFloatArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
@@ -5096,6 +5106,10 @@ public class sk/ainet/lang/tensor/BitPackerBenchmark {
 	public final fun unpack_4bit_1024 ()[B
 }
 
+public final class sk/ainet/lang/tensor/BoolTensorsKt {
+	public static final fun toBooleanArray (Lsk/ainet/lang/tensor/Tensor;)[Z
+}
+
 public final class sk/ainet/lang/tensor/ConvTranspose3dKt {
 	public static final fun convTranspose3d (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;I)Lsk/ainet/lang/tensor/Tensor;
 	public static synthetic fun convTranspose3d$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
@@ -5668,6 +5682,23 @@ public final class sk/ainet/lang/tensor/data/BufferPackedTensorData : sk/ainet/l
 	public fun set ([IF)V
 	public synthetic fun set ([ILjava/lang/Object;)V
 	public fun toFloatArray ()[F
+}
+
+public final class sk/ainet/lang/tensor/data/DenseBoolTensorData : sk/ainet/lang/tensor/data/TensorData {
+	public fun <init> (Lsk/ainet/lang/tensor/Shape;[B)V
+	public final fun copyToBooleanArray ()[Z
+	public fun copyToFloatArray ()[F
+	public fun get ([I)Ljava/lang/Boolean;
+	public synthetic fun get ([I)Ljava/lang/Object;
+	public final fun getBuffer ()[B
+	public fun getEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public fun getHeapFloats ()[F
+	public fun getHeapFloatsOffset ()I
+	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getTransposeOf ()Lsk/ainet/lang/tensor/data/TensorData;
+	public fun getView ()Lsk/ainet/lang/memory/TensorView;
+	public synthetic fun set ([ILjava/lang/Object;)V
+	public fun set ([IZ)V
 }
 
 public final class sk/ainet/lang/tensor/data/DenseFloatArrayTensorData : sk/ainet/lang/tensor/data/FloatArrayTensorData {
@@ -8518,9 +8549,21 @@ public final class sk/ainet/lang/types/Bf16Codec : sk/ainet/lang/types/NarrowFlo
 	public fun getDtype ()Lsk/ainet/lang/types/DType;
 }
 
+public final class sk/ainet/lang/types/Bool : sk/ainet/lang/types/DType {
+	public static final field INSTANCE Lsk/ainet/lang/types/Bool;
+	public fun getName ()Ljava/lang/String;
+	public fun getSizeInBits ()I
+	public fun getSizeInBytes ()I
+	public fun getWitness ()Lkotlin/reflect/KClass;
+	public fun isCompatible (Lsk/ainet/lang/types/DType;)Z
+	public fun isSigned ()Z
+	public fun promoteTo (Lsk/ainet/lang/types/DType;)Lsk/ainet/lang/types/DType;
+}
+
 public abstract interface class sk/ainet/lang/types/DType {
 	public static final field Companion Lsk/ainet/lang/types/DType$Companion;
 	public static fun bf16 ()Lsk/ainet/lang/types/DType;
+	public static fun bool ()Lsk/ainet/lang/types/DType;
 	public static fun fp16 ()Lsk/ainet/lang/types/DType;
 	public static fun fp32 ()Lsk/ainet/lang/types/DType;
 	public static fun fp64 ()Lsk/ainet/lang/types/DType;
@@ -8547,6 +8590,7 @@ public abstract interface class sk/ainet/lang/types/DType {
 
 public final class sk/ainet/lang/types/DType$Companion {
 	public final fun bf16 ()Lsk/ainet/lang/types/DType;
+	public final fun bool ()Lsk/ainet/lang/types/DType;
 	public final fun findByName (Ljava/lang/String;)Lsk/ainet/lang/types/DType;
 	public final fun fp16 ()Lsk/ainet/lang/types/DType;
 	public final fun fp32 ()Lsk/ainet/lang/types/DType;

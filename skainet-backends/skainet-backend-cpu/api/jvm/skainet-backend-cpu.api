@@ -12,6 +12,7 @@ public final class sk/ainet/context/DirectCpuExecutionContext : sk/ainet/context
 	public static final fun create (J)Lsk/ainet/context/DirectCpuExecutionContext;
 	public static final fun create (JLsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
 	public static final fun create (Lsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
+	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;

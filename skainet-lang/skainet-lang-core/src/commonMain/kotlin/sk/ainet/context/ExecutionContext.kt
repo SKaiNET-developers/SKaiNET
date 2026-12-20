@@ -9,6 +9,7 @@ import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.tensor.scratch.NoopScratchPool
 import sk.ainet.lang.tensor.scratch.ScratchPool
 import sk.ainet.lang.tensor.storage.MemoryTracker
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -261,6 +262,13 @@ public interface ExecutionContext {
     ): Tensor<T, V> {
         val data = tensorDataFactory.fromByteArray<T, V>(shape, dtype, data)
         return fromData(data, dtype)
+    }
+
+    /** A [Bool] tensor of [shape] holding a copy of [data] in row-major order. */
+    public fun fromBooleanArray(shape: Shape, data: BooleanArray): Tensor<Bool, Boolean> {
+        require(data.size == shape.volume) { "Data size ${data.size} doesn't match shape volume ${shape.volume}" }
+        val bytes = ByteArray(data.size) { if (data[it]) 1 else 0 }
+        return fromData(tensorDataFactory.wrapByteArray<Bool, Boolean>(shape, Bool::class, bytes), Bool::class)
     }
 
     /**

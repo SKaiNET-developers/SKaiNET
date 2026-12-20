@@ -13,6 +13,7 @@ public object UInt8 : DType {
 
     override fun isCompatible(other: DType): Boolean {
         return when (other) {
+            is Bool -> true
             Ternary, Int4, Int8 -> true
             Int16, Int32, Int64 -> true
             UInt8, UInt16, UInt32, UInt64 -> true
@@ -22,6 +23,7 @@ public object UInt8 : DType {
 
     override fun promoteTo(other: DType): DType {
         return when (other) {
+            is Bool -> UInt8 // true counts as 1
             Ternary, Int4 -> UInt8
             Int8 -> Int16                 // Need larger to hold both ranges
             Int16 -> Int16

@@ -9,6 +9,7 @@ public object FP16 : DType {
 
     override fun isCompatible(other: DType): Boolean {
         return when (other) {
+            is Bool -> true
             is Ternary -> true  // Ternary can promote to FP16
             is Int4 -> true     // Int4 can promote to FP16
             is Int8 -> true     // Int8 can promote to FP16
@@ -21,6 +22,7 @@ public object FP16 : DType {
 
     override fun promoteTo(other: DType): DType {
         return when (other) {
+            is Bool -> FP16 // true counts as 1
             is Ternary -> FP16  // FP16 + Ternary → FP16
             is Int4 -> FP16     // FP16 + Int4 → FP16
             is Int8 -> FP16     // FP16 + Int8 → FP16

@@ -15,11 +15,11 @@ import kotlin.test.assertTrue
 class DTypeWitnessTest {
 
     @Test
-    fun entriesAreTheFourteenRegisteredTypesInStorageOrder() {
-        assertEquals(14, DType.entries.size)
+    fun entriesAreTheFifteenRegisteredTypesInStorageOrder() {
+        assertEquals(15, DType.entries.size)
         assertEquals(DType.getAllTypes().values.toSet(), DType.entries.toSet())
         assertEquals(
-            listOf(Ternary, Int4, Int8, Int16, Int32, Int64, UInt8, UInt16, UInt32, UInt64, FP16, BF16, FP32, FP64),
+            listOf(Ternary, Int4, Int8, Int16, Int32, Int64, UInt8, UInt16, UInt32, UInt64, FP16, BF16, FP32, FP64, Bool),
             DType.entries,
         )
     }
@@ -51,7 +51,7 @@ class DTypeWitnessTest {
         }
         assertSame(FP32, DType.fromWitness(FP32::class))
         // all witnesses are distinct
-        assertEquals(14, DType.entries.map { it.witness }.toSet().size)
+        assertEquals(15, DType.entries.map { it.witness }.toSet().size)
     }
 
     @Test
@@ -77,6 +77,7 @@ class DTypeWitnessTest {
             Int4, Int8, Int16, Int32, Int64 -> "int"
             UInt8, UInt16, UInt32, UInt64 -> "uint"
             Ternary -> "ternary"
+            Bool -> "bool"
         }
         assertEquals("float", label(BF16)); assertEquals("uint", label(UInt64)); assertEquals("ternary", label(Ternary))
     }
