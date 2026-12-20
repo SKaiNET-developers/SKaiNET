@@ -65,7 +65,7 @@ class GraphExportContractsTest {
     @Test
     fun contextCollectsDiagnosticsAndArtifacts() {
         val context = GraphExportContext(
-            backendName = "minerva",
+            backendName = "secure-mcu",
             targetName = "atmega328p",
             metadata = mapOf("quantization" to "q8")
         )
@@ -77,15 +77,15 @@ class GraphExportContractsTest {
         )
         context.addArtifact(
             GraphExportArtifact(
-                path = "build/minerva/model.npz",
+                path = "build/secure-mcu/model.npz",
                 role = GraphExportArtifactRole.INTERMEDIATE,
-                description = "Minerva compiler input"
+                description = "compiler input"
             )
         )
 
         val snapshot = context.snapshot()
 
-        assertEquals("minerva", snapshot.backendName)
+        assertEquals("secure-mcu", snapshot.backendName)
         assertEquals("atmega328p", snapshot.targetName)
         assertEquals(1, snapshot.diagnostics.size)
         assertEquals(1, snapshot.artifacts.size)
@@ -115,7 +115,7 @@ class GraphExportContractsTest {
     @Test
     fun resultRequireSuccessThrowsForFailure() {
         val result = GraphExportResult.failure(
-            backendName = "minerva",
+            backendName = "secure-mcu",
             diagnostics = GraphExportDiagnosticReport(
                 listOf(
                     GraphExportDiagnostic(

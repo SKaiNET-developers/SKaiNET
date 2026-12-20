@@ -25,7 +25,6 @@ matches what you want to try first.
 | Run tensor operations | [Quickstart](#quickstart) (below) | 2–5 min |
 | Build and train a neural net | [Hello Neural Net](#hello-neural-net) (below) | 5 min |
 | Run a local GGUF model | [SKaiNET Transformers starter](https://github.com/SKaiNET-developers/SKaiNET-transformers#start-in-5-minutes) | 5 min after model setup |
-| Export a secure MCU bundle | [Minerva getting started](docs/modules/ROOT/pages/tutorials/minerva-getting-started.adoc) | 10 min without firmware flashing |
 | Read low-bit weights (4-bit, ternary) | [Weights at 1.7 bits](docs/modules/ROOT/pages/tutorials/low-bit-weights-getting-started.adoc) | 10 min |
 
 Working in Java? SKaiNET ships first-class Java support — see the
@@ -186,13 +185,11 @@ then either compiled or executed eagerly — without rewriting it.**
      - **StableHLO / MLIR** (`HloGenerator`) → IREE-compilable, for native / edge /
        accelerator targets and the wider MLIR ecosystem.
      - **Arduino / C99** → standalone, statically-allocated C for microcontrollers.
-     - **Minerva** → a secure-MCU bundle (weights + firmware skeleton + fingerprinted
-       manifest).
    - **Eager** — execute directly on an available backend. On the **JVM this is
      the primary, go-to path.**
 
 StableHLO/MLIR is therefore **one code-generation backend among siblings** — the
-IREE/native path next to the C99/Arduino and Minerva MCU paths — not a separate
+IREE/native path next to the C99/Arduino MCU path — not a separate
 pipeline.
 
 ```mermaid
@@ -201,35 +198,15 @@ flowchart LR
     Graph --> Eager["Eager backend (JVM, …)"]
     Graph -->|code generation| HLO["StableHLO / MLIR"]
     Graph -->|code generation| C99["Arduino / C99"]
-    Graph -->|code generation| Minerva["Minerva"]
     HLO --> Native["IREE → native / edge / accelerator"]
     C99 --> MCU["Microcontroller"]
-    Minerva --> SecMCU["Secure-MCU bundle"]
 ```
 
 The same DSL model feeds every path: eager execution for development and JVM
-deployment, and the code-generation backends — StableHLO/MLIR (→ IREE), Arduino/C99,
-and Minerva — as **sibling alternatives** for native, edge, and secure-MCU targets.
-
----
-
-## Important Addition: Minerva Secure MCU Export
-
-SKaiNET now includes a Minerva export backend for secure MCU deployment. It is a sibling to StableHLO and Arduino/C99 export: it starts from a supported `ComputeGraph`, lowers static MLPs to a Minerva compiler input, invokes libminerva when configured, and packages generated weights, host fixtures, firmware skeletons, and a fingerprinted `manifest.json`.
-
-Start here:
-
-- [Minerva getting started](docs/modules/ROOT/pages/tutorials/minerva-getting-started.adoc) — run the maintained tiny MLP dry sample, then the real libminerva runtime profile.
-- [Minerva export how-to](docs/modules/ROOT/pages/how-to/minerva-export.adoc) — configure compiler paths, keys, calibration, CMake/CTest host verification, and troubleshooting.
-- [How Minerva secure MCU export fits](docs/modules/ROOT/pages/explanation/minerva-secure-mcu-export.adoc) — understand why Minerva is not an Arduino replacement and when to choose StableHLO instead.
-
-Runnable examples:
-
-```bash
-./gradlew :skainet-compile:skainet-compile-minerva:runMinervaSecureMcuExamples
-./gradlew :skainet-compile:skainet-compile-minerva:runMinervaSecureMcuExamples \
-  -Pminerva.example=sensor-classifier
-```
+deployment, and the code-generation backends — StableHLO/MLIR (→ IREE) and
+Arduino/C99 — as **sibling alternatives** for native, edge, and MCU targets. A third
+backend, Minerva secure-MCU export, is incubating outside core in
+[SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva).
 
 ---
 
@@ -297,12 +274,6 @@ val withoutLabel = dataPipeline<RawDataset>()
 - Export trained models to standalone, optimized C99 with static memory allocation
 - Ready-to-use Arduino library output
 
-### Edge AI: Minerva Secure MCU Export
-
-- Export supported static MLP graphs to Minerva project bundles for secure MCU inference
-- Emits compiler NPZ input, libminerva weights, a fingerprinted manifest, host harness, firmware example, and host verification results
-- Start with the [Minerva getting started guide](docs/modules/ROOT/pages/tutorials/minerva-getting-started.adoc)
-
 ### Compiler: MLIR / StableHLO
 
 - Lower Kotlin DSL to MLIR StableHLO dialect
@@ -312,7 +283,7 @@ val withoutLabel = dataPipeline<RawDataset>()
 ### Choosing an Export Path
 
 - Use **StableHLO** when you want portable MLIR/IREE-compatible graphs for native, accelerator, or ecosystem compiler flows.
-- Use **Arduino / C99 export / Minerva export** when you want standalone generated C with static memory allocation or external secure runtime.
+- Use **Arduino / C99 export** when you want standalone generated C with static memory allocation.
 
 ---
 

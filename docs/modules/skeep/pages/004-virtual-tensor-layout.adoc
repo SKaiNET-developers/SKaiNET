@@ -7,6 +7,8 @@ Created: 2026-08-25 +
 Tracking issue: _to be filed_ +
 Origin: investigation of develop @ `cc2ecc5e` against ML Drift (https://arxiv.org/abs/2505.00232[arXiv:2505.00232], "tensor virtualization"); full stage-by-stage evidence with file:line citations in the companion research notes (`driftML/virtual-layout-pipeline-findings.md`).
 
+NOTE: `MinervaGraphCanonicalizer.kt`, cited below, moved with the Minerva export backend to https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva[SKaiNET-labs] after 0.68.0. The line numbers refer to the file as it was in this repository.
+
 == Summary
 
 SKEEP-003 gave SKaiNET a complete logical/physical tensor split on the eager

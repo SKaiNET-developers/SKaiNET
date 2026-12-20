@@ -17,11 +17,11 @@ source model or imported model
   -> optional verification
 ----
 
-Backends can skip stages that do not apply. For example, StableHLO does not need a project packager, while Minerva does.
+Backends can skip stages that do not apply. For example, StableHLO does not need a project packager, while the Minerva backend in SKaiNET-labs does.
 
 == Backend writers
 
-StableHLO and Minerva should not be forced into one writer abstraction beyond the common result and diagnostic model.
+StableHLO and external backends such as Minerva should not be forced into one writer abstraction beyond the common result and diagnostic model.
 
 [cols="1,2,2", options="header"]
 |===
@@ -33,7 +33,7 @@ StableHLO and Minerva should not be forced into one writer abstraction beyond th
 | Individual graph operations are lowered through operation converters.
 | MLIR module text represented by `StableHloModule`.
 
-| Minerva
+| Minerva (external, in SKaiNET-labs)
 | Supported graph patterns are lowered into sequential layer descriptors.
 | Minerva intermediate model, `.npz` compiler input, generated C artifacts, packaged host and firmware project.
 |===
@@ -79,23 +79,26 @@ The current StableHLO implementation already follows most of this shape:
 
 StableHLO should keep its public API and MLIR output stable while adopting shared diagnostics where useful.
 
-== Minerva direction
+== External backends: Minerva
 
-Minerva should start as a sibling backend, not as a hidden mode of the Arduino/C99 exporter.
+The Minerva secure MCU backend is a sibling backend, not a mode of the Arduino/C99 exporter. It was
+developed in this repository up to 0.68.0 and now lives in
+https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva[SKaiNET-labs] (see
+xref:how-to/minerva-export.adoc[Minerva export]). It depends only on the public contracts in
+`sk.ainet.compile.export`, which makes those contracts an API that code outside this repository
+consumes.
 
-The first Minerva implementation should use this shape:
+Its pipeline has this shape:
 
 [source,text]
 ----
 ComputeGraph
-  -> MinervaCompatibilityValidator
-  -> MinervaLayerPatternRegistry
-  -> MinervaLayerPatternConverter
-  -> MinervaIntermediate
-  -> MinervaNpzWriter
-  -> PythonMinervaCompilerAdapter
-  -> MinervaProjectPackager
-  -> MinervaHostVerifier
+  -> compatibility validation
+  -> lowering to a sequential intermediate model
+  -> .npz compiler input
+  -> external compiler
+  -> project packaging
+  -> host verification
 ----
 
-Minerva should fail fast for unsupported graphs. StableHLO may keep comments or fallback paths where that behavior is already part of its compatibility story, but Minerva export should not invoke the compiler after a compatibility error.
+A backend of this kind fails fast for unsupported graphs: it does not invoke the external compiler after a compatibility error.

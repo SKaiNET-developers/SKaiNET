@@ -3,8 +3,8 @@ package sk.ainet.compile.export
 /**
  * Stage of a graph export workflow.
  *
- * Backends do not need to implement every stage. The enum exists so StableHLO,
- * Minerva, and later exporters can report comparable diagnostics while keeping
+ * Backends do not need to implement every stage. The enum exists so StableHLO
+ * and other exporters, including ones outside this repository, can report comparable diagnostics while keeping
  * their writer implementations separate.
  */
 public enum class GraphExportStage {
@@ -142,7 +142,7 @@ public enum class GraphExportStatus {
  * Shared result envelope for export backends.
  *
  * The [output] type is backend-specific: StableHLO can use a module object,
- * Minerva can use an export bundle, and future backends can choose their own
+ * a packaging backend can use an export bundle, and other backends can choose their own
  * writer result while sharing diagnostics and artifact metadata.
  */
 public data class GraphExportResult<T>(

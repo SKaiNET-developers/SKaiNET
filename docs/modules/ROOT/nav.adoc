@@ -10,7 +10,6 @@
 ** xref:tutorials/image-data-getting-started.adoc[Image and data API]
 ** xref:tutorials/grayscale-getting-started.adoc[256 shades of grey: your first convolution]
 ** xref:tutorials/hlo-getting-started.adoc[StableHLO getting started]
-** xref:tutorials/minerva-getting-started.adoc[Minerva getting started]
 ** xref:tutorials/graph-dsl.adoc[Graph DSL]
 ** xref:tutorials/schedule-getting-started.adoc[Schedules: parallel ops, same results]
 ** xref:tutorials/android-classifier-getting-started.adoc[Train a classifier on Android]
@@ -37,7 +36,7 @@
 ** xref:how-to/vector-index-with-rust.adoc[Share an index file with Rust turbovec]
 ** xref:how-to/metrics-and-perf-testing.adoc[Metrics and performance testing]
 ** xref:how-to/arduino-c-codegen.adoc[Generate C for Arduino]
-** xref:how-to/minerva-export.adoc[Export secure MCU bundles with Minerva]
+** xref:how-to/minerva-export.adoc[Minerva export (moved to SKaiNET-labs)]
 * Reference
 ** xref:reference/architecture.adoc[Architecture]
 ** xref:reference/input-frontends.adoc[Input front ends and tokenizers]
@@ -54,7 +53,6 @@
 * Explanation
 ** xref:explanation/skainet-for-ai.adoc[SKaiNET for AI/ML]
 ** xref:explanation/dsl-principles.adoc[The DSL is compute]
-** xref:explanation/minerva-secure-mcu-export.adoc[How Minerva secure MCU export fits]
 ** xref:explanation/operator-design.adoc[Operator documentation system]
 ** xref:explanation/memory-model.adoc[The memory model]
 ** xref:explanation/virtual-tensors.adoc[Virtual tensors: one logical tensor, many physical forms]
