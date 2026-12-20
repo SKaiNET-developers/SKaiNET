@@ -115,12 +115,12 @@ class OnnxOperatorsGroundTruthTest {
         const val RTOL = 1e-5f
 
         /** Cases ONNX Runtime runs and SKaiNET refuses, with a part of the reason it gives. */
-        val REFUSED = mapOf("slice_step_2" to "step other than 1")
+        val REFUSED = mapOf("slice_backwards" to "steps of 1 or more")
 
         /** Supported operators TS-023 has no case for yet, with the reason. */
         val WITHOUT_A_CASE = setOf(
             // Computed at import only; there is no node to run.
-            "Constant", "ConstantOfShape", "Shape", "If",
+            "Constant", "ConstantOfShape", "Range", "Shape", "If",
             // Not an operator of the standard: ONNX Runtime does not run it.
             "Silu",
             // Deprecated since opset 10: ONNX Runtime does not run it in a model of opset 13 or later.

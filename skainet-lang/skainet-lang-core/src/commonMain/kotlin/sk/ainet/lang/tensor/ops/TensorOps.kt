@@ -315,6 +315,20 @@ public interface TensorOps {
     /** Element-wise sign: -1 for negative, 0 for zero, +1 for positive. Non-differentiable. */
     public fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V>
 
+    /**
+     * Element-wise floor: the largest whole number that is not above x. A whole number, an
+     * infinity and NaN stay as they are, and so does a tensor of an integer type.
+     * Non-differentiable.
+     */
+    public fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V>
+
+    /**
+     * Element-wise ceiling: the smallest whole number that is not below x. A whole number, an
+     * infinity and NaN stay as they are, and so does a tensor of an integer type.
+     * Non-differentiable.
+     */
+    public fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V>
+
     /** Element-wise clamp: min(max(x, minVal), maxVal) */
     @Diff
     public fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V>

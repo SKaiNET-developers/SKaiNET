@@ -284,6 +284,8 @@ private class TestTensorOps : TensorOps {
     override fun <T : DType, V> log10(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> abs(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> = tensor
+    override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> = tensor
+    override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> = tensor
     override fun <T : DType, V> reshape(tensor: Tensor<T, V>, newShape: sk.ainet.lang.tensor.Shape): Tensor<T, V> = tensor
     override fun <T : DType, V> flatten(tensor: Tensor<T, V>, startDim: Int, endDim: Int): Tensor<T, V> = tensor

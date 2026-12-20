@@ -423,15 +423,16 @@ public class ComputeGraphExecutor(
                 }
             }
             "slice" -> {
-                // ONNX Slice with import-time starts/ends/axes, lowered to narrows (step 1 only).
+                // ONNX Slice with import-time starts/ends/axes/steps: a narrow per axis, then every
+                // step-th element of it (steps of 1 or more).
                 fun intList(key: String): List<Int>? =
                     (params[key] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
                 val starts = intList("starts") ?: error("slice requires 'starts' parameter")
                 val ends = intList("ends") ?: error("slice requires 'ends' parameter")
                 val axes = intList("axes") ?: starts.indices.toList()
                 val steps = intList("steps")
-                require(steps == null || steps.all { it == 1 }) {
-                    "slice supports step 1 only, got $steps"
+                require(steps == null || steps.all { it >= 1 }) {
+                    "slice supports steps of 1 or more, got $steps"
                 }
                 var result = inputs[0]
                 axes.forEachIndexed { idx, axisRaw ->
@@ -441,7 +442,15 @@ public class ComputeGraphExecutor(
                         .coerceIn(0, dimSize)
                     val end = (ends[idx].let { if (it < 0) it + dimSize else it })
                         .coerceIn(0, dimSize)
-                    result = ops.narrow(result, axis, start, (end - start).coerceAtLeast(0))
+                    val length = (end - start).coerceAtLeast(0)
+                    result = ops.narrow(result, axis, start, length)
+                    val step = steps?.getOrNull(idx) ?: 1
+                    if (step > 1 && length > 1) {
+                        // Windows of one element, `step` apart, are every step-th element; the
+                        // axis of size 1 that unfold appends for the window goes again.
+                        val windows = ops.unfold(result, axis, 1, step)
+                        result = ops.reshape(windows, Shape(windows.shape.dimensions.copyOf(result.rank)))
+                    }
                 }
                 listOf(result)
             }
@@ -565,6 +574,8 @@ public class ComputeGraphExecutor(
             "sin" -> listOf(ops.sin(inputs[0]))
             "cos" -> listOf(ops.cos(inputs[0]))
             "sign" -> listOf(ops.sign(inputs[0]))
+            "floor" -> listOf(ops.floor(inputs[0]))
+            "ceil" -> listOf(ops.ceil(inputs[0]))
             "onnxArgMax" -> {
                 val dims = inputs[0].shape.dimensions.toList()
                 val axis = ((params["axis"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + dims.size else it }
