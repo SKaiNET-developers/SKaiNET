@@ -156,7 +156,8 @@ public open class DefaultCpuOpsBase(
             if (asz != bsz && asz != 1 && bsz != 1) {
                 throw IllegalArgumentException("Shapes ${a.dimensions.contentToString()} and ${b.dimensions.contentToString()} cannot be broadcasted")
             }
-            out[oi] = maxOf(asz, bsz)
+            // Not the larger of the two: 0 against 1 is 0, a tensor without elements.
+            out[oi] = if (asz == 1) bsz else asz
             ai--; bi--
         }
         return Shape(out)
@@ -246,9 +247,12 @@ public open class DefaultCpuOpsBase(
     /**
      * The whole array of dense FP32 heap data — element 0 at index 0, as long as the tensor — or
      * `null`. For kernels that take an array without an offset (the conv kernels, Accelerate).
+     * Also `null` for a tensor without elements: such a kernel is handed the address of element
+     * 0, which an empty array does not have, and there is nothing for it to compute.
      */
     protected fun floatsFromZero(data: TensorData<*, *>): FloatArray? {
         val floats = data.heapFloats ?: return null
+        if (floats.isEmpty()) return null
         return if (data.heapFloatsOffset == 0 && floats.size == data.shape.volume) floats else null
     }
 
