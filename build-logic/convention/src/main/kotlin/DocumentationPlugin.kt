@@ -20,6 +20,7 @@ class DocumentationPlugin : Plugin<Project> {
                 task.backendStatusFiles.from(extension.backendStatusFiles)
                 task.hloCoverageFile.set(extension.hloCoverageFile)
                 task.backwardCoverageFile.set(extension.backwardCoverageFile)
+                task.onnxCoverageFile.set(extension.onnxCoverageFile)
                 task.issueBaseUrl.set(extension.issueBaseUrl)
             }
         })

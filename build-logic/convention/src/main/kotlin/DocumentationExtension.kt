@@ -29,6 +29,9 @@ open class DocumentationExtension(project: Project) {
     /** backward-coverage.json (op name → implemented / stubbed / missing), from BackwardCoverageDumpTest. */
     val backwardCoverageFile: RegularFileProperty = project.objects.fileProperty()
 
+    /** onnx-coverage.json (ONNX operator → limits, operations it runs as, ground-truth cases), from OnnxCoverageDumpTest. */
+    val onnxCoverageFile: RegularFileProperty = project.objects.fileProperty()
+
     /** Base URL issue references like `#123` resolve against in rendered matrix cells. */
     val issueBaseUrl: Property<String> = project.objects.property(String::class.java)
         .convention("https://github.com/SKaiNET-developers/SKaiNET/issues/")

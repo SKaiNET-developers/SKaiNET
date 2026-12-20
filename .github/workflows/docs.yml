@@ -90,13 +90,14 @@ jobs:
       # bundle it; running both here means commit 6 is a pure
       # workflow-step + Gradle-task-registration change with no
       # Gradle re-run cost.
-      # The StableHLO / Backward matrix columns come from two jvmTest dumps
-      # (HloCoverageDumpTest, BackwardCoverageDumpTest); run just those first.
+      # The StableHLO / Backward / ONNX matrix columns come from three jvmTest dumps
+      # (HloCoverageDumpTest, BackwardCoverageDumpTest, OnnxCoverageDumpTest); run just those first.
       - name: Generate operator docs and Dokka
         run: >-
           ./gradlew --no-daemon
           :skainet-compile:skainet-compile-hlo:jvmTest --tests '*HloCoverageDumpTest'
           :skainet-compile:skainet-compile-dag:jvmTest --tests '*BackwardCoverageDumpTest'
+          :skainet-io:skainet-io-onnx:jvmTest --tests '*OnnxCoverageDumpTest'
           generateDocs dokkaGenerate
 
       # The committed coverage matrix and operator pages must match the code:
