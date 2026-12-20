@@ -38,6 +38,21 @@
   inputs: the initializers and the values folded at import, a `BOOL` one as a `Bool` tensor.
   `ComputeGraphExecutor.executeMixed` runs a graph whose inputs and results have more than one element type.
   Checked against ONNX Runtime by 39 new cases of ground truth suite TS-023, at opsets 13 and 20.
+- **`floor` and `ceil`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`, #1698): element-wise
+  rounding down and up to a whole number, as `ops.floor(x)`, `x.floor()` and `TensorJavaOps.floor(x)`, and the same
+  for `ceil`. A whole number, an infinity and NaN stay as they are, zeros keep their sign, and a tensor of an integer
+  type is returned unchanged. Neither has a gradient. They are recorded on the tape, replayed by the graph executor
+  and exported to StableHLO as `floor` and `ceil`. On dense FP32 data they run as a loop over the array, which the
+  JVM vectorises (a million elements in 0.24 ms as an op, against 0.10 ms for a plain copy), and through vForce on
+  Apple targets. The browser SIMD pack has no kernel of its own for them yet and uses the loop.
+- **ONNX `Floor`, `Ceil`, `Range` and `Slice` with a step** (`skainet-io-onnx`, `skainet-compile-dag`,
+  `skainet-compile-hlo`, #1698): `Floor` and `Ceil` are imported as nodes that run. `Range` is computed at import
+  when its three inputs are known then, as they are for the positions of a model exported with fixed shapes. `Slice`
+  accepts `steps` of 1 or more on a run-time input, and any step on an input known at import; before, a step other
+  than 1 was refused. The StableHLO export of an imported `Slice` now writes its `starts`, `ends`, `axes` and
+  `steps`; before, it wrote a slice of the whole tensor. The importer reads 83 operators. Checked against ONNX
+  Runtime by 18 new cases of ground truth suite TS-023. A check of a whole transformer encoder against ONNX Runtime
+  is tracked in SKaiNET-transformers#580.
 - **Reference page for element types** (docs): `reference/element-types.adoc` lists the 15 element types with
   storage width, signedness and StableHLO type, and a second table with the name of each type in ONNX, SafeTensors
   and GGUF files; a test keeps both in step with `DType.entries` and the readers. `onnxDataType` and `ggufDataType`
@@ -141,6 +156,13 @@
 
 ### Changed
 
+- **`TensorOps` has two more new members, `floor` and `ceil`** (#1698): a class that implements `TensorOps` itself
+  needs them; one that extends `DefaultCpuOps` or `VoidTensorOps` does not.
+- **`narrow` and `unfold` copy blocks** (`skainet-backend-cpu`): on dense FP32 data both copy runs of the source
+  array instead of reading one element at a time through an index. Measured on the JVM for an 8 x 128 x 1024
+  tensor: `narrow` of half an axis takes 0.09 ms and `unfold` with windows of 16 every 8 elements 2 ms; the
+  element-by-element path, which other element types still take, needs about 15 ms and 110 ms for the same shapes.
+  Results are unchanged. An imported ONNX `Slice` and a `Gather` of one index run on `narrow`.
 - **`TensorOps` has eleven new members** (#1705): the comparisons, the logic operations and `where`. A class that
   implements `TensorOps` itself needs them; one that extends `DefaultCpuOps` or `VoidTensorOps` does not.
 - **`DType` has a fifteenth member, `Bool`** (#1705): code with an exhaustive `when` over `DType` needs a `Bool`

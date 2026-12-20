@@ -807,6 +807,8 @@ public class OnnxToComputeGraphImporter {
             "SIN" -> OnnxMappedOperation(opName = "sin", type = "math")
             "COS" -> OnnxMappedOperation(opName = "cos", type = "math")
             "SIGN" -> OnnxMappedOperation(opName = "sign", type = "math")
+            "FLOOR" -> OnnxMappedOperation(opName = "floor", type = "math")
+            "CEIL" -> OnnxMappedOperation(opName = "ceil", type = "math")
             "ARGMAX" -> if ((attrInt("select_last_index") ?: 0) != 0) {
                 unsupported("ArgMax with select_last_index is not supported")
             } else {
@@ -1020,7 +1022,7 @@ public class OnnxToComputeGraphImporter {
             "OR" -> OnnxLogicOperation("logicalOr")
             "XOR" -> OnnxLogicOperation("logicalXor")
             "WHERE" -> OnnxLogicOperation("where", resultDtype = null, dtypeInput = 1)
-            "CONSTANT", "SHAPE", "CONSTANTOFSHAPE" -> OnnxPlaceholderOperation(
+            "CONSTANT", "SHAPE", "CONSTANTOFSHAPE", "RANGE" -> OnnxPlaceholderOperation(
                 // These fold at import when their inputs are import-time constants; reaching
                 // the converter means they depend on runtime values.
                 opType = opType,
@@ -1051,11 +1053,15 @@ public class OnnxToComputeGraphImporter {
                 val starts = attrOrConstInputInts("starts", 1)
                 val ends = attrOrConstInputInts("ends", 2)
                 val steps = attrOrConstInputInts("steps", 4)
-                if (steps != null && steps.any { it != 1 }) {
+                if (steps != null && steps.any { it < 1 }) {
+                    // Backwards needs the elements of an axis in reverse; with a constant input
+                    // the node is computed at import and does not get here.
                     OnnxPlaceholderOperation(
                         opType = opType,
                         type = "onnx",
-                        parameters = mapOf("reason" to "Slice with a step other than 1 is not supported, got $steps")
+                        parameters = mapOf(
+                            "reason" to "Slice of a run-time input needs steps of 1 or more, got $steps",
+                        )
                     )
                 } else if (starts != null && ends != null) {
                     OnnxSliceOperation(
@@ -1964,7 +1970,9 @@ private class OnnxSliceOperation(
                 fun bound(value: Int) = (if (value < 0) value + size else value).coerceIn(0, size)
                 val start = bound(starts.getOrNull(idx) ?: 0)
                 val end = bound(ends.getOrNull(idx) ?: size)
-                outDims[axis] = (end - start).coerceAtLeast(0)
+                val step = steps?.getOrNull(idx) ?: 1
+                // Every step-th element of the run: its length divided by the step, rounded up.
+                outDims[axis] = ((end - start).coerceAtLeast(0) + step - 1) / step
             }
         }
         return listOf(

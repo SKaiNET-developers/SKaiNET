@@ -65,6 +65,8 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.log10` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.abs` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.sign` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.floor` | ✖ | — | ✅ | — | — | ✅ | — 
+| `TensorOps.ceil` | ✖ | — | ✅ | — | — | ✅ | — 
 | `TensorOps.clamp` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.narrow` | ✖ | — | ✅ | ✅ | — | ✅ | — 
 | `TensorOps.pad2d` | ✖ | — | ✅ | ✅ | — | ✅ | — 
@@ -97,7 +99,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 81* | *4 / 81* | *78 / 81* | *64 / 64* | *1 / 81* | *81 / 81* | *1 / 81* 
+| *Done* | *2 / 83* | *4 / 83* | *80 / 83* | *64 / 64* | *1 / 83* | *83 / 83* | *1 / 83* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].

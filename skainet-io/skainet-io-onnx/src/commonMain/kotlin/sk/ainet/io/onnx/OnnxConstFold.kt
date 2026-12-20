@@ -304,6 +304,37 @@ internal class OnnxConstantFolder(
                     OnnxConstTensor.ofFloats(a.dims, FloatArray(a.count) { i -> if (mask[i] != 0L) a.floats!![i] else b.floats!![i] })
                 }
             }
+            "RANGE" -> {
+                // start, start + delta, ... up to but not including limit; all three are single values.
+                val start = need(0) ?: return null
+                val limit = need(1) ?: return null
+                val delta = need(2) ?: return null
+                if (start.count != 1 || limit.count != 1 || delta.count != 1) return null
+                if (start.isInt && limit.isInt && delta.isInt) {
+                    val s = start.longs!![0]
+                    val d = delta.longs!![0]
+                    if (d == 0L) return null
+                    val n = kotlin.math.ceil((limit.longs!![0] - s).toDouble() / d).coerceAtLeast(0.0)
+                    if (n > MAX_RANGE_ELEMENTS) return null
+                    OnnxConstTensor.ofLongs(listOf(n.toInt()), LongArray(n.toInt()) { s + it * d })
+                } else {
+                    val s = start.floatList()[0]
+                    val d = delta.floatList()[0]
+                    if (d == 0f) return null
+                    val n = kotlin.math.ceil((limit.floatList()[0] - s).toDouble() / d).coerceAtLeast(0.0)
+                    if (n.isNaN() || n > MAX_RANGE_ELEMENTS) return null
+                    OnnxConstTensor.ofFloats(listOf(n.toInt()), FloatArray(n.toInt()) { s + it * d })
+                }
+            }
+            "FLOOR", "CEIL" -> {
+                val x = need(0) ?: return null
+                val values = x.floats ?: return null
+                val up = node.opType.uppercase() == "CEIL"
+                OnnxConstTensor.ofFloats(
+                    x.dims,
+                    FloatArray(values.size) { if (up) kotlin.math.ceil(values[it]) else kotlin.math.floor(values[it]) },
+                )
+            }
             "ADD", "SUB", "MUL", "DIV" -> {
                 val a = need(0) ?: return null
                 val b = need(1) ?: return null
@@ -328,6 +359,9 @@ internal class OnnxConstantFolder(
             else -> null
         }
     }
+
+    /** A Range longer than this is not computed at import. */
+    private val MAX_RANGE_ELEMENTS = 16_000_000.0
 
     /** ONNX Reshape dim resolution: 0 copies the input dim (allowzero=0), one -1 is inferred. */
     private fun resolveReshape(inDims: List<Int>, target: List<Int>): List<Int>? {

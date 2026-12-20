@@ -467,6 +467,8 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
     override fun <T : DType, V> log10(tensor: Tensor<T, V>): Tensor<T, V> = base.log10(tensor)
     override fun <T : DType, V> abs(tensor: Tensor<T, V>): Tensor<T, V> = base.abs(tensor)
     override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> = base.sign(tensor)
+    override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> = base.floor(tensor)
+    override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> = base.ceil(tensor)
     override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> = base.clamp(tensor, minVal, maxVal)
     override fun <T : DType, V> lt(tensor: Tensor<T, V>, value: Float): Tensor<T, V> = base.lt(tensor, value)
     override fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V> = base.ge(tensor, value)

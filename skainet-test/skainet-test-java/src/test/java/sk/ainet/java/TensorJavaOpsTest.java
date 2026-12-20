@@ -247,4 +247,15 @@ class TensorJavaOpsTest {
                 () -> TensorJavaOps.where(x, x, x));
         assertEquals("where needs a Bool tensor, got FP32", error.getMessage());
     }
+
+    @Test
+    void floorAndCeil() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{4}, DType.fp32(),
+                new float[]{-1.5f, -0.25f, 0.25f, 2f});
+
+        assertArrayEquals(new float[]{-2f, -1f, 0f, 2f},
+                TensorJavaOps.floor(a).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{-1f, -0f, 1f, 2f},
+                TensorJavaOps.ceil(a).getData().copyToFloatArray(), 0f);
+    }
 }
