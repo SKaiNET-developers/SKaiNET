@@ -32,6 +32,7 @@ import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Fp16Codec
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.types.Int8
 import kotlin.math.floor
 import kotlin.math.ln
@@ -115,10 +116,51 @@ public open class DefaultCpuOpsBase(
         if (floats != null) return floats.arr.copyOfRange(floats.off, floats.off + count)
         val ints = heapIntWindow(data)
         if (ints != null) return FloatArray(count) { ints.arr[ints.off + it].toFloat() }
+        // A 64-bit integer beyond 2^24 is rounded to the nearest float.
+        val longs = heapLongWindow(data)
+        if (longs != null) return FloatArray(count) { longs.arr[longs.off + it].toFloat() }
         val strides = rowMajorStrides(tensor.shape)
         return FloatArray(count) { flatIndex ->
             val indices = flatIndexToIndices(flatIndex, strides)
             (data.get(*indices) as Number).toFloat()
+        }
+    }
+
+    /** A `LongArray` and the index of element 0 in it. */
+    internal class LongWindow(val arr: LongArray, val off: Int)
+
+    /**
+     * The heap `LongArray` behind dense, gap-free Int64 data and the index of its element 0, or
+     * `null`. Asked of the view, as [heapIntWindow] is.
+     */
+    internal fun heapLongWindow(data: TensorData<*, *>): LongWindow? {
+        if (data.heapFloats != null) return null
+        val view = data.view ?: return null
+        if (!view.format.isDense || !view.isContiguous) return null
+        val heap = view.storage as? Storage.Heap ?: return null
+        val longs = heap.longs ?: return null
+        return LongWindow(longs, heap.arrayOffset + view.layout.offsetElements.toInt())
+    }
+
+    /**
+     * The values of [tensor] as 64-bit integers, in row-major order, in a new array. An integer
+     * is taken exactly and `true` is 1. A float loses its fraction (toward zero); one outside
+     * the range of a 64-bit integer becomes the nearest end of that range, and NaN becomes 0.
+     */
+    private fun copyTensorValuesAsLongArray(tensor: Tensor<*, *>): LongArray {
+        val data = tensor.data
+        val count = tensor.shape.volume
+        if (tensor.dtype == Bool::class) return data.copyToFloatArray().let { bits -> LongArray(count) { bits[it].toLong() } }
+        val longs = heapLongWindow(data)
+        if (longs != null) return longs.arr.copyOfRange(longs.off, longs.off + count)
+        val ints = heapIntWindow(data)
+        if (ints != null) return LongArray(count) { ints.arr[ints.off + it].toLong() }
+        val floats = heapFloatWindow(data)
+        if (floats != null) return LongArray(count) { floats.arr[floats.off + it].toLong() }
+        val strides = rowMajorStrides(tensor.shape)
+        return LongArray(count) { flatIndex ->
+            val indices = flatIndexToIndices(flatIndex, strides)
+            (data.get(*indices) as Number).toLong()
         }
     }
 
@@ -134,6 +176,9 @@ public open class DefaultCpuOpsBase(
         if (tensor.dtype == Bool::class) return data.copyToFloatArray().let { bits -> IntArray(count) { bits[it].toInt() } }
         val ints = heapIntWindow(data)
         if (ints != null) return ints.arr.copyOfRange(ints.off, ints.off + count)
+        // A 64-bit integer outside the range of an Int keeps its low 32 bits, as a cast in C does.
+        val longs = heapLongWindow(data)
+        if (longs != null) return IntArray(count) { longs.arr[longs.off + it].toInt() }
         val floats = heapFloatWindow(data)
         if (floats != null) return IntArray(count) { floats.arr[floats.off + it].toInt() }
         val strides = rowMajorStrides(tensor.shape)
@@ -4373,14 +4418,20 @@ public open class DefaultCpuOpsBase(
                 targetClass,
                 copyTensorValuesAsIntArray(tensor)
             ) as TensorData<TTo, V>
-            // Any value other than zero is true, NaN included.
-            Bool::class -> dataFactory.fromFloatArray<TTo, Boolean>(
+            Int64::class -> dataFactory.wrapLongArray<TTo, Long>(
                 tensor.shape,
                 targetClass,
-                copyTensorValuesAsFloatArray(tensor)
+                copyTensorValuesAsLongArray(tensor)
             ) as TensorData<TTo, V>
+            // Any value other than zero is true, NaN included. Not through floats for 64-bit
+            // integers: every one of them but zero is true, whatever a float makes of it.
+            Bool::class -> if (tensor.dtype == Int64::class) {
+                dataFactory.wrapLongArray<TTo, Boolean>(tensor.shape, targetClass, copyTensorValuesAsLongArray(tensor))
+            } else {
+                dataFactory.fromFloatArray<TTo, Boolean>(tensor.shape, targetClass, copyTensorValuesAsFloatArray(tensor))
+            } as TensorData<TTo, V>
             else -> throw IllegalArgumentException(
-                "convert supports FP32, FP16, BF16, Int32, Int8 and Bool targets, got ${targetType.name}"
+                "convert supports FP32, FP16, BF16, Int64, Int32, Int8 and Bool targets, got ${targetType.name}"
             )
         }
         return CpuTensor(outData, this, targetClass, GradState(requiresGrad = tensor.requiresGrad))

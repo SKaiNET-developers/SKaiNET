@@ -115,4 +115,17 @@ class SKaiNETTest {
         assertArrayEquals(new float[]{1f, 1f}, SKaiNET.ones(ctx, new int[]{2}, DType.bool()).getData().copyToFloatArray(), 0f);
         assertArrayEquals(new float[]{0f, 0f}, SKaiNET.zeros(ctx, new int[]{2}, DType.bool()).getData().copyToFloatArray(), 0f);
     }
+
+    @Test
+    void tensorFromLongsKeepsEveryBit() {
+        ExecutionContext ctx = SKaiNET.context();
+        long[] values = {0L, -1L, 16_777_217L, 9_007_199_254_740_993L, Long.MIN_VALUE, Long.MAX_VALUE};
+        Tensor<?, ?> t = SKaiNET.tensorFromLongs(ctx, new int[]{2, 3}, values);
+
+        assertArrayEquals(new int[]{2, 3}, t.getShape().getDimensions());
+        assertArrayEquals(values, SKaiNET.toLongArray(t));
+        assertSame(DType.int64(), DType.int64());
+        assertThrows(IllegalArgumentException.class,
+                () -> SKaiNET.toLongArray(SKaiNET.zeros(ctx, new int[]{2})));
+    }
 }

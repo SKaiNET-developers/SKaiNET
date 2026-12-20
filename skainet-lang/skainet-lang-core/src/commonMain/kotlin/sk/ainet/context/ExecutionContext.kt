@@ -10,6 +10,7 @@ import sk.ainet.lang.tensor.scratch.NoopScratchPool
 import sk.ainet.lang.tensor.scratch.ScratchPool
 import sk.ainet.lang.tensor.storage.MemoryTracker
 import sk.ainet.lang.types.Bool
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -263,6 +264,10 @@ public interface ExecutionContext {
         val data = tensorDataFactory.fromByteArray<T, V>(shape, dtype, data)
         return fromData(data, dtype)
     }
+
+    /** An [Int64] tensor of [shape] holding a copy of the 64-bit integers [data] in row-major order. */
+    public fun fromLongArray(shape: Shape, data: LongArray): Tensor<Int64, Long> =
+        fromData(tensorDataFactory.fromLongArray<Int64, Long>(shape, Int64::class, data), Int64::class)
 
     /** A [Bool] tensor of [shape] holding a copy of [data] in row-major order. */
     public fun fromBooleanArray(shape: Shape, data: BooleanArray): Tensor<Bool, Boolean> {

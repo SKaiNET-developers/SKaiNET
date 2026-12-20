@@ -4,6 +4,14 @@
 
 ### Added
 
+- **`Int64` tensors hold exact 64-bit integers** (`skainet-lang-core`, `skainet-backend-cpu`, #1719, step 1 of 4):
+  an `Int64` tensor has storage of its own, a `LongArray` (`DenseLongArrayTensorData`, `Storage.Heap.longs`).
+  Create one with `ctx.fromLongArray(shape, longs)`, `zeros`, `ones`, `full` or the tensor DSL's generators, read it
+  with `toLongArray()`; from Java `SKaiNET.tensorFromLongs` and `SKaiNET.toLongArray`. `convert` goes to and from
+  `Int64`: an integer or a boolean is kept exactly, a float loses its fraction toward zero and is held inside the
+  range (NaN gives 0), and `Int64` to `Int32` keeps the low 32 bits. Before, no factory could create an `Int64`
+  tensor. Arithmetic, comparisons and the model formats follow in the next steps; the rules are in
+  `reference/element-types.adoc`.
 - **`writeExportToFile` outside the JVM** (`skainet-compile-json`, #1420): the JSON export is written to a file on
   every Kotlin/Native target (Apple, Linux, Android native), under Node.js for JS and Wasm, and under WASI into a
   preopened directory. Directories above the file are created. In a browser, which has no files, it throws
