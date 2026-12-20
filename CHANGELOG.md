@@ -25,6 +25,14 @@
   use the Vector API; the comparisons keep the scalar kernel there, which measured faster. A million FP32 elements
   on an Apple M-series core: `greater` 0.25 ms, `logicalAnd` 0.03 ms, `where` 0.13 ms, the last as fast as `add`
   (`BoolOps1MBench` in the JMH module). The browser SIMD pack has no kernel for them yet and runs the scalar ones.
+- **ONNX import of comparisons, logic, `Where` and `Cast` to bool** (`skainet-io-onnx`, `skainet-compile-dag`,
+  #1705, #1698): `Greater`, `GreaterOrEqual`, `Less`, `LessOrEqual`, `Equal`, `Not`, `And`, `Or`, `Xor` and `Where`
+  are imported as nodes that run on the `Bool` operations, and `Cast` accepts `BOOL` as its target. `Equal` and
+  `Where` were computed at import only; a node with a run-time input was refused. The importer now reads 80
+  operators. `OnnxWeightLoader.loadConstants(graph, ctx)` returns everything an imported graph needs besides its
+  inputs: the initializers and the values folded at import, a `BOOL` one as a `Bool` tensor.
+  `ComputeGraphExecutor.executeMixed` runs a graph whose inputs and results have more than one element type.
+  Checked against ONNX Runtime by 39 new cases of ground truth suite TS-023, at opsets 13 and 20.
 - **Reference page for element types** (docs): `reference/element-types.adoc` lists the 15 element types with
   storage width, signedness and StableHLO type, and a second table with the name of each type in ONNX, SafeTensors
   and GGUF files; a test keeps both in step with `DType.entries` and the readers. `onnxDataType` and `ggufDataType`

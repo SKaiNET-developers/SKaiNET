@@ -51,6 +51,17 @@ public class ComputeGraphExecutor(
     private val lastUseIndex: Map<String, Int> = computeLastUseIndex()
 
     /**
+     * [execute] for a graph whose values have more than one element type, such as a float input
+     * and a Bool mask: the inputs and the results are tensors of any type.
+     *
+     * @param inputs Map of input node ID (or tensor name) → tensor value
+     * @return Map of output node ID → result tensor
+     */
+    @Suppress("UNCHECKED_CAST")
+    public fun executeMixed(inputs: Map<String, Tensor<*, *>>): Map<String, Tensor<*, *>> =
+        execute(inputs as Map<String, Tensor<DType, Any?>>)
+
+    /**
      * Execute the graph with the given external inputs.
      *
      * @param inputs Map of input node ID (or tensor name) → tensor value

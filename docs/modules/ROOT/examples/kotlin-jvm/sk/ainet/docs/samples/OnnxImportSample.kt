@@ -96,6 +96,40 @@ object OnnxImportSample {
     }
     // end::run[]
 
+    // tag::mask-model[]
+    /** Keeps the positive scores and fills the rest with minus infinity. */
+    fun maskScores(): ModelProto = ModelProto(
+        opsetImport = listOf(OperatorSetIdProto(version = 20)),
+        graph = GraphProto(
+            input = listOf(image("scores", 4)),
+            initializer = listOf(
+                floats("zero", floatArrayOf(0f), 1),
+                floats("minus_infinity", floatArrayOf(Float.NEGATIVE_INFINITY), 1),
+            ),
+            node = listOf(
+                NodeProto(name = "keep", opType = "Greater", input = listOf("scores", "zero"), output = listOf("keep")), // <1>
+                NodeProto(
+                    name = "masked", opType = "Where", input = listOf("keep", "scores", "minus_infinity"), output = listOf("masked"),
+                ),
+            ),
+        ),
+    )
+    // end::mask-model[]
+
+    // tag::mask-run[]
+    fun runMaskScores(scores: FloatArray): FloatArray {
+        val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+        val graph = import(maskScores())
+
+        val constants: Map<String, Tensor<*, *>> = OnnxWeightLoader.loadConstants(graph, ctx) // <1>
+        val input = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, scores)
+
+        val results = ComputeGraphExecutor(graph, DefaultCpuOps(DenseTensorDataFactory()))
+            .executeMixed(constants + ("scores" to input)) // <2>
+        return results.getValue("masked").data.copyToFloatArray()
+    }
+    // end::mask-run[]
+
     // tag::refused[]
     /** The same model with a node the importer has no operation for, written at opset 9. */
     fun modelThatCanNotRun(): ModelProto = classifierHead(
