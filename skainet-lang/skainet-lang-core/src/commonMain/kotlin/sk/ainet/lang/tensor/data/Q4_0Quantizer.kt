@@ -1,6 +1,7 @@
 package sk.ainet.lang.tensor.data
 
 import sk.ainet.lang.tensor.Shape
+import sk.ainet.lang.types.Fp16Codec
 import kotlin.math.abs
 
 /**
@@ -58,7 +59,7 @@ public object Q4_0Quantizer {
 
             val outBase = b * BYTES_PER_BLOCK
             // FP16 scale, little-endian.
-            val half = floatToHalf(d)
+            val half = Fp16Codec.encode(d)
             out[outBase] = (half and 0xFF).toByte()
             out[outBase + 1] = ((half ushr 8) and 0xFF).toByte()
 
@@ -88,32 +89,5 @@ public object Q4_0Quantizer {
         // ggml: (int)(x * id + 8.5f), clamped to [0, 15].
         val q = (x * id + 8.5f).toInt()
         return if (q < 0) 0 else if (q > 15) 15 else q
-    }
-
-    /** Round-to-nearest FP32 → FP16 bits. */
-    private fun floatToHalf(value: Float): Int {
-        val bits = value.toRawBits()
-        val sign = (bits ushr 16) and 0x8000
-        var exp = ((bits ushr 23) and 0xFF) - 127 + 15
-        val mant = bits and 0x7FFFFF
-        return when {
-            exp >= 0x1F -> sign or 0x7C00 // overflow → ±inf
-            exp <= 0 -> {
-                // Subnormal / underflow to zero (scales here are well within
-                // normal FP16 range, so this branch is the safe floor).
-                if (exp < -10) {
-                    sign
-                } else {
-                    val m = (mant or 0x800000) ushr (1 - exp + 13)
-                    sign or m
-                }
-            }
-            else -> {
-                // Round to nearest, ties to even.
-                val half = sign or (exp shl 10) or (mant ushr 13)
-                val roundBit = (mant ushr 12) and 1
-                half + roundBit
-            }
-        }
     }
 }

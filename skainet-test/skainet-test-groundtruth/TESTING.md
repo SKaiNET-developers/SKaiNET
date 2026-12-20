@@ -425,6 +425,20 @@ graph TB
 ./gradlew :skainet-test:skainet-test-groundtruth:cleanGroundTruth
 ```
 
+## Quantizers against llama.cpp
+
+Suite TS-102 of the `llamacpp` module holds the blocks llama.cpp's own `quantize_*` writes for
+seven fixed signals, for every type a GGUF file can hold quantized. `checkQuantizeReference`
+quantizes the same floats with SKaiNET and compares the bytes; no tolerance applies. It covers
+the types SKaiNET has a quantizer for (Q4_0, Q8_0, TQ1_0, TQ2_0) and prints the others. A new
+quantizer is added to `QuantizeReferenceCheck.QUANTIZERS` and is then held to the reference.
+
+```bash
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:buildDequantReferenceDocker
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:generateDequantFixtures
+./gradlew :skainet-test:skainet-test-groundtruth:checkQuantizeReference
+```
+
 ## Reading SKaiNET's GGUF files back
 
 The checks above go one way: a reference writes, SKaiNET reads. For `GGUFWriter` it is the

@@ -27,6 +27,10 @@ on:
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/dequant/GgufIqTables.kt"
+      # The quantizers are held to llama.cpp's blocks by the TS-102 cases.
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/data/*Quantizer.kt"
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/data/CRounding.kt"
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/memory/TernaryCodec.kt"
       # The GGUF writer is read back by gguf-py and llama.cpp's own reader.
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/export/**"
       - ".github/workflows/ground-truth.yml"
@@ -56,6 +60,10 @@ on:
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/dequant/GgufIqTables.kt"
+      # The quantizers are held to llama.cpp's blocks by the TS-102 cases.
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/data/*Quantizer.kt"
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/tensor/data/CRounding.kt"
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/memory/TernaryCodec.kt"
       # The GGUF writer is read back by gguf-py and llama.cpp's own reader.
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/export/**"
       - ".github/workflows/ground-truth.yml"
@@ -160,6 +168,13 @@ jobs:
           ./gradlew --no-daemon --stacktrace --no-configuration-cache \
             -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
             :skainet-test:skainet-test-groundtruth:checkDequantReference
+
+      # SKaiNET's quantizers against the blocks llama.cpp writes for the same floats (TS-102).
+      - name: Check quantization reference
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:checkQuantizeReference
 
       # The opposite direction: SKaiNET writes GGUF files, gguf-py and llama.cpp's own reader
       # read them back (the `readback` command of the llamacpp module, same image).
