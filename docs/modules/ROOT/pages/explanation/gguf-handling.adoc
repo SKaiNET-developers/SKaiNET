@@ -69,7 +69,13 @@ shape, quantization type and byte count:
 include::example$kotlin-jvm/sk/ainet/docs/samples/GgufHandling.kt[tag=inspect]
 ----
 
-Three things are worth knowing about this level:
+Four things are worth knowing about this level:
+
+* **`shape` is the file's dimension list.** GGUF lists dimensions fastest-changing first, so a
+  weight SKaiNET calls `[out, in]` is listed as `[in, out]`. `GGUFWriter` takes the tensor's own
+  shape in `GgufTensorEntry.shape` and writes it in the file's order, as llama.cpp and `gguf-py`
+  expect. To load a tensor with its own shape, pass
+  `WeightForm(shape = WeightShapeOrientation.OUT_IN)` to `StreamingGgufParametersLoader`.
 
 * **Unknown types do not stop the parse.** A tensor whose type id SKaiNET does not know comes
   back with `isUnknownType = true` and its raw id preserved, and its byte count is inferred from

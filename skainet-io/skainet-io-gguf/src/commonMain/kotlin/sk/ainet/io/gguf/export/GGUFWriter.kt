@@ -47,6 +47,19 @@ public object GGUFWriter {
         return report to bytes
     }
 
+    /**
+     * Metadata key this writer puts into every file: which revision of the writer produced it.
+     * It is a note about where the file came from, in SKaiNET's own `skainet.` namespace. The
+     * file follows the GGUF specification without it, and no reader has to know the key.
+     */
+    public const val WRITER_REVISION_KEY: String = "skainet.writer.revision"
+
+    /**
+     * The value of [WRITER_REVISION_KEY]. Files without the key and with other `skainet.` keys
+     * come from SKaiNET 0.68.0 or earlier, which stored tensor dimensions unreversed (#1672).
+     */
+    public const val WRITER_REVISION: UInt = 2u
+
     /** Stream GGUF bytes to a [Sink] without buffering the whole file in memory. */
     public fun writeToSink(
         request: GgufWriteRequest,
@@ -97,6 +110,9 @@ public object GGUFWriter {
             val payload = materializeTensor(entry, expectedSizes[idx])
             writer.writeBytes(payload)
         }
+        // The last tensor is padded like every other one: llama.cpp reads the data section as the
+        // sum of the padded tensor sizes and rejects a file that ends before that.
+        writer.align(options.alignment)
 
         buffered.flush()
         return GGUFWriteReport(
@@ -112,10 +128,11 @@ public object GGUFWriter {
         // GGUF defines general.alignment as UINT32, and readers (ours included) ignore or reject
         // any other type. An Int from the caller would be encoded as INT32, so it is replaced too.
         val value = alignment.toUInt()
-        if (request.metadata["general.alignment"] == value) return request
-        val enriched = LinkedHashMap<String, Any>(request.metadata.size + 1)
+        val enriched = LinkedHashMap<String, Any>(request.metadata.size + 2)
         enriched.putAll(request.metadata)
         enriched["general.alignment"] = value
+        // Provenance only. The file is plain GGUF and no reader, ours included, needs this key.
+        enriched[WRITER_REVISION_KEY] = WRITER_REVISION
         return request.copy(metadata = enriched)
     }
 
@@ -200,7 +217,9 @@ public object GGUFWriter {
         writer.writeUInt64(nameBytes.size.toULong())
         writer.writeBytes(nameBytes)
 
-        val dims = entry.shape
+        // GGUF stores dimensions fastest-changing first (ggml's `ne`), the reverse of the
+        // tensor's own shape. The payload is row-major either way, so only the list is reversed.
+        val dims = entry.shape.asReversed()
         writer.writeUInt32(dims.size.toUInt())
         dims.forEach { d ->
             require(d >= 0) { "Negative dimension in tensor ${entry.ggufName}" }

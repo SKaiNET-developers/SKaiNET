@@ -49,6 +49,11 @@ public data class GgufExportOptions(
  * (e.g. an I2_S `BITNET_B1_58` buffer with its trailing FP32 scale). When set, [tensor] is
  * ignored, [TensorFlatten] is bypassed, and the entry's written size is exactly
  * `rawBytes.size` — not derived from [quantization]/[shape] at all.
+ *
+ * [shape] is the tensor's own shape, slowest-changing dimension first, as SKaiNET, NumPy and
+ * PyTorch write it: `[out, in]` for a weight. The writer stores it reversed, because GGUF lists
+ * dimensions fastest-changing first (#1672). Shapes read from a GGUF file with
+ * [sk.ainet.io.gguf.StreamingGGUFReader] are in the file's order and must be reversed first.
  */
 public data class GgufTensorEntry(
     val ggufName: String,

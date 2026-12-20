@@ -92,7 +92,8 @@ Only the label is wrong, and the label is what the relayout reads: driven by `[i
 permutes the wrong grid, or refuses because `out` is not a multiple of the block size.
 
 * `StreamingGgufParametersLoader(weightForm = WeightForm(shape = WeightShapeOrientation.OUT_IN))` fixes the label at
-the boundary, reversing 2-D weights only. Nothing about the bytes changes. It defaults to
+the boundary: it reverses the dimension list of every tensor, so a convolution kernel comes back
+as `[out, in, kh, kw]`. Nothing about the bytes changes. It defaults to
 `AS_STORED` — the historical behaviour — because reversing shapes changes what every consumer
 sees; new code should ask for `OUT_IN`.
 * `PackedWeights.requireOutIn(rows, inputDim, encoding)` refuses a weight that looks transposed

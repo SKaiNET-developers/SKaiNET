@@ -262,3 +262,34 @@ tasks.register<JavaExec>("checkDequantReference") {
     description = "Check that the dequantization reference in skainet-io-gguf matches its suite"
     dequantReference("check")
 }
+
+// =============================================================================
+// llama.cpp readback of the files GGUFWriter writes
+// =============================================================================
+
+// The opposite direction of the checks above: SKaiNET writes, the reference reads. The
+// `readback` command of the `llamacpp` module opens every file with gguf-py and with
+// llama.cpp's own C reader and holds both to the manifest (#1672).
+val ggufWriterSamplesDir = layout.buildDirectory.dir("gguf-writer-samples")
+
+tasks.register<JavaExec>("writeGgufWriterSamples") {
+    group = "ground truth"
+    description = "Write GGUF files with GGUFWriter, and the manifest of what a reader must find"
+    val jvmMain = kotlin.jvm().compilations.getByName("main")
+    classpath = files(jvmMain.output.allOutputs, jvmMain.runtimeDependencyFiles)
+    mainClass.set("sk.ainet.test.groundtruth.GgufWriterSamples")
+    args(ggufWriterSamplesDir.get().asFile.absolutePath)
+}
+
+/** Needs buildDequantReferenceDocker (the same image). Fails when a reader disagrees. */
+tasks.register<Exec>("checkGgufWriterReadback") {
+    group = "ground truth"
+    description = "Read the GGUFWriter samples back with gguf-py and llama.cpp's C reader in Docker"
+    dependsOn("writeGgufWriterSamples")
+    commandLine(
+        "docker", "run", "--rm",
+        "-v", "${ggufWriterSamplesDir.get().asFile}:/samples:ro",
+        dequantReferenceDockerImage,
+        "python", "-m", "llamaref.readback", "/samples"
+    )
+}

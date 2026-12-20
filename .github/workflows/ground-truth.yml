@@ -27,6 +27,8 @@ on:
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/dequant/GgufIqTables.kt"
+      # The GGUF writer is read back by gguf-py and llama.cpp's own reader.
+      - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/export/**"
       - ".github/workflows/ground-truth.yml"
   pull_request:
     branches: [ main, develop ]
@@ -54,6 +56,8 @@ on:
       - "skainet-io/skainet-io-onnx/src/jvmTest/kotlin/**/*GroundTruth.kt"
       - "skainet-io/skainet-io-gguf/src/*/kotlin/sk/ainet/io/gguf/dequant/Gguf*Reference.kt"
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/dequant/GgufIqTables.kt"
+      # The GGUF writer is read back by gguf-py and llama.cpp's own reader.
+      - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/export/**"
       - ".github/workflows/ground-truth.yml"
   # skainet-ground-truth's PyTorch fixtures can change independently of any commit here —
   # a weekly run catches that drift even when nothing in this repo touched the module.
@@ -156,6 +160,14 @@ jobs:
           ./gradlew --no-daemon --stacktrace --no-configuration-cache \
             -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
             :skainet-test:skainet-test-groundtruth:checkDequantReference
+
+      # The opposite direction: SKaiNET writes GGUF files, gguf-py and llama.cpp's own reader
+      # read them back (the `readback` command of the llamacpp module, same image).
+      - name: Read GGUFWriter files back with llama.cpp
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:checkGgufWriterReadback
 
       - name: Upload test reports
         if: always()

@@ -172,6 +172,21 @@
 
 ### Fixed
 
+- **GGUF files written by SKaiNET follow the dimension order of the format** (`skainet-io-gguf`, #1672):
+  `GGUFWriter` stores a tensor's dimensions fastest-changing first, as llama.cpp and `gguf-py` expect. Before, it
+  stored them unreversed, so other tools saw every tensor of rank 2 and above transposed; this included the
+  output of `skainet-quantize`. `GgufTensorEntry.shape` is the tensor's own shape (`[out, in]`), and the writer
+  reverses it. The last tensor is now padded to the alignment; without that, llama.cpp refused a file whose last
+  tensor did not end on a boundary. Every file carries `skainet.writer.revision`, a note of provenance that no
+  reader needs. `checkGgufWriterReadback` (`skainet-test-groundtruth`) reads the writer's files back with
+  `gguf-py` and with llama.cpp's own reader.
+  **Behaviour change:** `StreamingGgufParametersLoader` returns the file's dimension list by default, so a file
+  written by this version loads with reversed shapes unless you pass
+  `WeightForm(shape = WeightShapeOrientation.OUT_IN)`. `OUT_IN` now reverses tensors of every rank, not only 2-D
+  ones, and the views of `StreamingGGUFReader.loadTensorView` and `loadTensorViewMapped` have the tensor's own
+  shape, where they had the file's dimension list. Files written by 0.68.0 and earlier keep their unreversed
+  dimensions; write them again to correct them.
+
 - **A loss that is infinite or NaN gave a NaN gradient everywhere** (`skainet-compile-dag`, #1705): the backward pass
   built its seed as `loss * 0 + 1`, which is NaN for a loss that is not finite, although the gradient does not depend
   on the value of the loss. The seed is now 1 whatever the loss holds, as in PyTorch. Found by the TS-024 case that

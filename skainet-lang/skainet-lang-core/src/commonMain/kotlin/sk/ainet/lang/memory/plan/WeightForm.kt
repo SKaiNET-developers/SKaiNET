@@ -122,6 +122,8 @@ public enum class WeightShapeOrientation {
     /**
      * Logical `[out, in]`: the convention the engine, HF checkpoints and every kernel assume. The
      * bytes are untouched, because they already are `[out, in]` row-major; only the label changes.
+     * The file's dimension list is reversed for every rank, so a convolution kernel comes back as
+     * `[out, in, kh, kw]`.
      */
     OUT_IN,
 }
