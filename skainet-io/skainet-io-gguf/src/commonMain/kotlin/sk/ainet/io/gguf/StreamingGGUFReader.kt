@@ -119,6 +119,8 @@ public class StreamingGGUFReader private constructor(
      * Load a tensor into a heap array and return a [TensorView] over it.
      *
      * The view holds the file's bytes as they are: nothing is decoded or copied after the read.
+     * Its shape is the tensor's own, `[out, in]` for a weight: [StreamingTensorInfo.shape], the
+     * file's dimension list, reversed.
      * `view.format` says what they are (dtype and encoding), `view.get` decodes on read, and a
      * kernel takes `view.storage`. The storage is read-only.
      *
@@ -164,7 +166,13 @@ public class StreamingGGUFReader private constructor(
         }
     }
 
-    private fun shapeOf(tensor: StreamingTensorInfo): Shape = Shape(*tensor.shape.map { it.toInt() }.toIntArray())
+    /**
+     * The shape of a view: the file's dimension list reversed. GGUF lists dimensions
+     * fastest-changing first, and a view is row-major with packed blocks along its last
+     * dimension, so the fastest-changing dimension has to come last (#1672).
+     */
+    private fun shapeOf(tensor: StreamingTensorInfo): Shape =
+        Shape(*IntArray(tensor.shape.size) { tensor.shape[tensor.shape.size - 1 - it].toInt() })
 
     /**
      * What the tensor's bytes are: its logical dtype and its physical encoding. Nothing is loaded.

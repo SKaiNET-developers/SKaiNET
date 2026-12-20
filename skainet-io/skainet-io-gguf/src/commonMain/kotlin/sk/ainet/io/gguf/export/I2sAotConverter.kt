@@ -54,7 +54,7 @@ public object I2sAotConverter {
                         entries += GgufTensorEntry(
                             ggufName = info.name,
                             quantization = GGMLQuantizationType.I2_S,
-                            shape = info.shape.map { it.toInt() },
+                            shape = info.shape.map { it.toInt() }.asReversed(),
                             rawBytes = I2sRepack.withScale(sequential, scale),
                         )
                     }
@@ -66,7 +66,7 @@ public object I2sAotConverter {
                     else -> entries += GgufTensorEntry(
                         ggufName = info.name,
                         quantization = info.tensorType,
-                        shape = info.shape.map { it.toInt() },
+                        shape = info.shape.map { it.toInt() }.asReversed(),
                         rawBytes = reader.loadTensorData(info),
                     )
                 }

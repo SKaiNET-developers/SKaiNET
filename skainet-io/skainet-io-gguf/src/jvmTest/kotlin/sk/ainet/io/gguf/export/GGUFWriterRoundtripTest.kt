@@ -57,7 +57,8 @@ class GGUFWriterRoundtripTest {
         assertEquals(1, reader.tensors.size)
         val tensor = reader.tensors.first()
         assertEquals("layer0.weight", tensor.name)
-        assertEquals(listOf(1u, 2u), tensor.shape)
+        // The file's dimension list: the [1, 2] tensor, fastest-changing dimension first.
+        assertEquals(listOf(2u, 1u), tensor.shape)
         assertNotNull(reader.fields["skainet.dtype.default"])
     }
 

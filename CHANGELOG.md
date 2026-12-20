@@ -172,6 +172,20 @@
 
 ### Fixed
 
+- **GGUF files written by SKaiNET follow the dimension order of the format** (`skainet-io-gguf`, #1672):
+  `GGUFWriter` stores a tensor's dimensions fastest-changing first, as llama.cpp and `gguf-py` expect. Before, it
+  stored them unreversed, so other tools saw every tensor of rank 2 and above transposed; this included the
+  output of `skainet-quantize`. `GgufTensorEntry.shape` is the tensor's own shape (`[out, in]`), and the writer
+  reverses it. The last tensor is now padded to the alignment; without that, llama.cpp refused a file whose last
+  tensor did not end on a boundary. Every file carries `skainet.writer.revision`, a note of provenance that no
+  reader needs. `checkGgufWriterReadback` (`skainet-test-groundtruth`) reads the writer's files back with
+  `gguf-py` and with llama.cpp's own reader.
+  **Behaviour change:** `StreamingGgufParametersLoader` returns the file's dimension list by default, so a file
+  written by this version loads with reversed shapes unless you pass
+  `WeightForm(shape = WeightShapeOrientation.OUT_IN)`. `OUT_IN` now reverses tensors of every rank, not only 2-D
+  ones, and the views of `StreamingGGUFReader.loadTensorView` and `loadTensorViewMapped` have the tensor's own
+  shape, where they had the file's dimension list. Files written by 0.68.0 and earlier keep their unreversed
+  dimensions; write them again to correct them.
 - **Broadcasting with a tensor without elements** (`skainet-backend-cpu`): an extent of 0 against 1 gave 1, so
   `add` of a `[0, 3]` and a `[1, 3]` tensor returned three elements. It is now 0, as in NumPy and PyTorch, for every
   operation of the CPU backend that broadcasts. On Apple targets an operation on a tensor without elements failed

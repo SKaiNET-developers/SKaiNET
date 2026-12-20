@@ -10,6 +10,8 @@ import sk.ainet.io.gguf.StreamingGgufParametersLoader
 import sk.ainet.io.gguf.export.GGUFWriter
 import sk.ainet.io.gguf.export.GgufTensorEntry
 import sk.ainet.io.gguf.export.GgufWriteRequest
+import sk.ainet.lang.memory.plan.WeightForm
+import sk.ainet.lang.memory.plan.WeightShapeOrientation
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
 // end::imports[]
@@ -32,6 +34,9 @@ object GgufHandling {
      * A toy model file: an FP32 embedding, a Q8_0 weight (34 bytes per 32 values; all-zero
      * blocks decode to 0.0) and the metadata a GGUF reader cares about, including a minimal
      * byte-level BPE vocabulary under `tokenizer.ggml.*`.
+     *
+     * `shape` is the tensor's own shape, `[rows, cols]`. The writer stores it in the file's
+     * order, fastest-changing dimension first.
      */
     fun writeToyModel(file: File) {
         val embedding = FloatArray(ROWS * COLS) { i -> i * 0.5f }
@@ -101,6 +106,8 @@ object GgufHandling {
         val loaded = mutableMapOf<String, Tensor<FP32, Float>>()
         val loader = StreamingGgufParametersLoader(
             sourceProvider = { JvmRandomAccessSource.open(file) },
+            // The tensor's own shape, [rows, cols]. The default is the file's dimension list.
+            weightForm = WeightForm(shape = WeightShapeOrientation.OUT_IN),
         )
         loader.load<FP32, Float>(DefaultDataExecutionContext(), FP32::class) { name, tensor ->
             loaded[name] = tensor

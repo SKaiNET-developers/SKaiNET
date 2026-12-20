@@ -255,14 +255,15 @@ public class StreamingGgufParametersLoader(
     }
 
     /**
-     * The shape this loader reports for [tensorInfo], honouring [weightOrientation]: a 2-D weight
-     * is reversed for `OUT_IN`, everything else is passed through as the file has it. Only 2-D
-     * tensors are touched — a 1-D bias or norm has no orientation to get wrong.
+     * The shape this loader reports for [tensorInfo]. `AS_STORED` is the file's dimension list
+     * (ggml's `ne`, fastest-changing first). `OUT_IN` is that list reversed, for every rank: the
+     * tensor's own shape, `[out, in]` for a weight and `[out, in, kh, kw]` for a convolution
+     * kernel (#1672). The bytes are the same for both.
      */
     private fun shapeOf(tensorInfo: StreamingTensorInfo, form: WeightForm): Shape {
         val dims = tensorInfo.shape.map { it.toInt() }
         val reverses = form.shape == WeightShapeOrientation.OUT_IN
-        val ordered = if (reverses && dims.size == 2) dims.reversed() else dims
+        val ordered = if (reverses) dims.reversed() else dims
         return Shape(*ordered.toIntArray())
     }
 

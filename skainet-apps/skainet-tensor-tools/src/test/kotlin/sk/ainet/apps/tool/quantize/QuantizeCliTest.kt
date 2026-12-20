@@ -7,6 +7,8 @@ import sk.ainet.context.DefaultDataExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.StreamingGgufParametersLoader
 import sk.ainet.io.safetensors.SafeTensorsWriter
+import sk.ainet.lang.memory.plan.WeightForm
+import sk.ainet.lang.memory.plan.WeightShapeOrientation
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Fp16DenseTensorData
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
@@ -52,7 +54,11 @@ class QuantizeCliTest {
         val ctx = DefaultDataExecutionContext()
         val loaded = LinkedHashMap<String, Tensor<FP32, Float>>()
         runBlocking {
-            StreamingGgufParametersLoader(sourceProvider = { JvmRandomAccessSource.open(output.path) }, keepF16Native = true)
+            StreamingGgufParametersLoader(
+                sourceProvider = { JvmRandomAccessSource.open(output.path) },
+                keepF16Native = true,
+                weightForm = WeightForm(shape = WeightShapeOrientation.OUT_IN),
+            )
                 .load<FP32, Float>(ctx, FP32::class) { name, tensor -> loaded[name] = tensor }
         }
         assertEquals(setOf("layers.0.weight", "tok_embeddings.weight", "layers.0.bias"), loaded.keys)

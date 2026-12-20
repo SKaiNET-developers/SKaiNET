@@ -425,6 +425,19 @@ graph TB
 ./gradlew :skainet-test:skainet-test-groundtruth:cleanGroundTruth
 ```
 
+## Reading SKaiNET's GGUF files back
+
+The checks above go one way: a reference writes, SKaiNET reads. For `GGUFWriter` it is the
+other way round. `writeGgufWriterSamples` writes GGUF files with tensors of rank 1 to 4 and an
+`expected.json` into `build/gguf-writer-samples`. `checkGgufWriterReadback` hands that folder to
+the `readback` command of skainet-ground-truth's `llamacpp` module, which opens every file with
+`gguf-py` and with llama.cpp's own C reader and fails when a type, a shape or a value differs.
+
+```bash
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:buildDequantReferenceDocker
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:checkGgufWriterReadback
+```
+
 ## Adding New Test Cases
 
 ### 1. Create Python Test (in skainet-ground-truth)
