@@ -265,6 +265,15 @@
   compile. The export now uses `stablehlo.select` of 1 and 0, as the comparison operations already do. The values
   are the same in every bit.
 
+### Removed
+
+- **`skainet-compile-minerva` moved to SKaiNET-labs** (#1716): the Minerva secure MCU export backend is no longer
+  part of this repository or of the SKaiNET BOM. `sk.ainet.core:skainet-compile-minerva:0.68.0` is the last version
+  on Maven Central. The code, its documentation and its history continue as a standalone Gradle project at
+  https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva, which depends on SKaiNET from Maven Central;
+  package and task names are unchanged. There is no deprecation release: pin `0.68.0` of the artifact, or build from
+  SKaiNET-labs. The export contracts in `sk.ainet.compile.export` are unchanged.
+
 ## [0.68.0] - 2026-12-08
 
 Headline: **more of the training toolbox, and a vector index.** A training run is a lazy sequence of reports, with
