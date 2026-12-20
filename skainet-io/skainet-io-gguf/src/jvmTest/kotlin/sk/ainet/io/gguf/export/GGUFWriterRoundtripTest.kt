@@ -7,6 +7,7 @@ import kotlinx.io.readByteArray
 import org.junit.Test
 import sk.ainet.io.gguf.GGMLQuantizationType
 import sk.ainet.io.gguf.GGUFReader
+import sk.ainet.io.gguf.GGUFValueType
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.GraphEdge
 import sk.ainet.lang.graph.GraphNode
@@ -58,6 +59,41 @@ class GGUFWriterRoundtripTest {
         assertEquals("layer0.weight", tensor.name)
         assertEquals(listOf(1u, 2u), tensor.shape)
         assertNotNull(reader.fields["skainet.dtype.default"])
+    }
+
+    @Test
+    fun alignment_isWrittenAsUInt32() {
+        val (_, bytes) = GGUFWriter.writeToByteArray(buildSimpleRequest())
+        val reader = GGUFReader(bytes.inputStream().asSource().buffered(), loadTensorData = true)
+
+        val field = assertNotNull(reader.fields["general.alignment"])
+        assertEquals(listOf(GGUFValueType.UINT32), field.types)
+        assertEquals(32, reader.alignment)
+    }
+
+    @Test
+    fun alignment_passedAsInt_isWrittenAsUInt32() {
+        val base = buildSimpleRequest()
+        val request = base.copy(metadata = base.metadata + ("general.alignment" to 32))
+        val (_, bytes) = GGUFWriter.writeToByteArray(request)
+        val reader = GGUFReader(bytes.inputStream().asSource().buffered(), loadTensorData = true)
+
+        val field = assertNotNull(reader.fields["general.alignment"])
+        assertEquals(listOf(GGUFValueType.UINT32), field.types)
+        assertEquals(32, reader.alignment)
+    }
+
+    @Test
+    fun alignment_nonDefault_isReadBack() {
+        val (_, bytes) = GGUFWriter.writeToByteArray(buildSimpleRequest(), GGUFWriteOptions(alignment = 64))
+        val reader = GGUFReader(bytes.inputStream().asSource().buffered(), loadTensorData = true)
+
+        val field = assertNotNull(reader.fields["general.alignment"])
+        assertEquals(listOf(GGUFValueType.UINT32), field.types)
+        assertEquals(64, reader.alignment)
+        val tensor = reader.tensors.single()
+        assertEquals("layer0.weight", tensor.name)
+        assertEquals(listOf(1.0f, 2.0f), tensor.data.map { (it as Number).toFloat() })
     }
 
     @Test

@@ -109,11 +109,13 @@ public object GGUFWriter {
     // --- Helpers ---
 
     private fun ensureAlignmentMetadata(request: GgufWriteRequest, alignment: Int): GgufWriteRequest {
-        val current = request.metadata["general.alignment"]
-        if (current == alignment) return request
+        // GGUF defines general.alignment as UINT32, and readers (ours included) ignore or reject
+        // any other type. An Int from the caller would be encoded as INT32, so it is replaced too.
+        val value = alignment.toUInt()
+        if (request.metadata["general.alignment"] == value) return request
         val enriched = LinkedHashMap<String, Any>(request.metadata.size + 1)
         enriched.putAll(request.metadata)
-        enriched["general.alignment"] = alignment
+        enriched["general.alignment"] = value
         return request.copy(metadata = enriched)
     }
 
