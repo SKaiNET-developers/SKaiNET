@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.lang.tensor.data.roundHalfAwayFromZero
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.Fp16Codec
 import kotlin.math.abs
@@ -46,7 +47,7 @@ public object TernaryCodec {
                 for (m in 0 until 32) {
                     var q = 0
                     for (n in 0 until 4) {
-                        val xi = round(values[base + chunk * 128 + m + n * 32] * id).toInt() + 1
+                        val xi = roundHalfAwayFromZero(values[base + chunk * 128 + m + n * 32] * id) + 1
                         q = q or ((xi and 3) shl (2 * n))
                     }
                     out[off + chunk * 32 + m] = q.toByte()
@@ -344,7 +345,7 @@ public object TernaryCodec {
     private fun base3Byte(values: FloatArray, first: Int, stride: Int, digits: Int, id: Float, extraTriple: Boolean): Byte {
         var q = 0
         for (n in 0 until digits) {
-            val xi = round(values[first + n * stride] * id).toInt() + 1
+            val xi = roundHalfAwayFromZero(values[first + n * stride] * id) + 1
             q = q * 3 + xi
         }
         if (extraTriple) q *= 3

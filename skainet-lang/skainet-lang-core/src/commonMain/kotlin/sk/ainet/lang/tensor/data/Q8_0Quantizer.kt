@@ -3,7 +3,6 @@ package sk.ainet.lang.tensor.data
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.Fp16Codec
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * FP32 → Q8_0 quantizer — the encode side of [Q8_0TensorData], in pure `commonMain` (SKEEP-007 §T2).
@@ -14,7 +13,8 @@ import kotlin.math.roundToInt
  *
  *  1. `amax = max |x|` over the block.
  *  2. `d = amax / 127`, stored as the block's FP16 scale (round to nearest even).
- *  3. `code = round(x / d)`, clamped to `[-127, 127]`, one signed byte per element.
+ *  3. `code = roundf(x / d)` (a halfway value goes away from zero), clamped to `[-127, 127]`,
+ *     one signed byte per element.
  *
  * Output is row-major blocks: 34 bytes per block (2 scale + 32 codes), blocks in element order, so
  * a `[rows, cols]` tensor's blocks run along `cols` — the orientation [Q8_0BlockTensorData] decodes
@@ -45,7 +45,7 @@ public object Q8_0Quantizer {
             out[outBase] = (half and 0xFF).toByte()
             out[outBase + 1] = ((half ushr 8) and 0xFF).toByte()
             for (i in 0 until BLOCK_SIZE) {
-                val q = (values[base + i] * id).roundToInt()
+                val q = roundHalfAwayFromZero(values[base + i] * id)
                 out[outBase + 2 + i] = (if (q < -127) -127 else if (q > 127) 127 else q).toByte()
             }
         }

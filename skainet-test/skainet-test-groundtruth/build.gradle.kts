@@ -263,6 +263,19 @@ tasks.register<JavaExec>("checkDequantReference") {
     dequantReference("check")
 }
 
+/**
+ * Hold SKaiNET's quantizers to the blocks llama.cpp writes for the same floats (suite TS-102).
+ * Run after generateDequantFixtures, which generates every suite of the llamacpp module.
+ */
+tasks.register<JavaExec>("checkQuantizeReference") {
+    group = "ground truth"
+    description = "Check SKaiNET's quantizers against llama.cpp's blocks, byte for byte"
+    val jvmMain = kotlin.jvm().compilations.getByName("main")
+    classpath = files(jvmMain.output.allOutputs, jvmMain.runtimeDependencyFiles)
+    mainClass.set("sk.ainet.test.groundtruth.QuantizeReferenceCheck")
+    args(dequantReferenceResultsDir.absolutePath)
+}
+
 // =============================================================================
 // llama.cpp readback of the files GGUFWriter writes
 // =============================================================================

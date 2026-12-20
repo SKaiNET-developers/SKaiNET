@@ -194,6 +194,14 @@
 
 ### Fixed
 
+- **Quantizers write the bytes llama.cpp writes** (`skainet-lang-core`): `Q8_0Quantizer`, `TernaryCodec.encodeTq1_0`
+  and `encodeTq2_0` round a value halfway between two codes away from zero, as C's `roundf` does. Before, such a
+  value went towards positive infinity (Q8_0) or to the even neighbour (ternary), which gave another code than
+  llama.cpp for the same weight. `Q4_0Quantizer` writes a block scale below the normal half-float range rounded to
+  nearest even, where it truncated. Both only show for particular values: weights on an exact half step, and
+  blocks whose largest weight is below about 5e-4. `checkQuantizeReference` (`skainet-test-groundtruth`) holds the
+  four quantizers to llama.cpp's own blocks, byte for byte, on suite TS-102 of skainet-ground-truth.
+
 - **GGUF files written by SKaiNET follow the dimension order of the format** (`skainet-io-gguf`, #1672):
   `GGUFWriter` stores a tensor's dimensions fastest-changing first, as llama.cpp and `gguf-py` expect. Before, it
   stored them unreversed, so other tools saw every tensor of rank 2 and above transposed; this included the
