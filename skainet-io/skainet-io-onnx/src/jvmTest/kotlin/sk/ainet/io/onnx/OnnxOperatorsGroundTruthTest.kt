@@ -9,6 +9,7 @@ import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
 import kotlin.test.Test
@@ -25,8 +26,13 @@ class OnnxOperatorsGroundTruthTest {
     private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
     private val ops = DefaultCpuOps(DenseTensorDataFactory())
 
-    private fun tensor(t: OnnxOperatorsGroundTruth.Tensor): Tensor<FP32, Float> =
-        ctx.fromFloatArray(Shape(*t.shape), FP32::class, t.data)
+    /** A case stores a boolean value as 1 or 0; a graph input the model declares as BOOL is fed as Bool. */
+    private fun tensor(t: OnnxOperatorsGroundTruth.Tensor, dtype: String?): Tensor<*, *> =
+        if (dtype == "BOOL") {
+            ctx.fromBooleanArray(Shape(*t.shape), BooleanArray(t.data.size) { t.data[it] != 0f })
+        } else {
+            ctx.fromFloatArray<FP32, Float>(Shape(*t.shape), FP32::class, t.data)
+        }
 
     private fun String.hexToBytes(): ByteArray =
         ByteArray(length / 2) { substring(2 * it, 2 * it + 2).toInt(16).toByte() }
@@ -45,9 +51,11 @@ class OnnxOperatorsGroundTruthTest {
         // result of a Split or an LSTM case can be another one.
         val probe = OnnxNodeView("probe", "Identity", listOf("result"), listOf("probe_result"), emptyMap())
         val graph = OnnxToComputeGraphImporter().import(view.copy(nodes = view.nodes + probe, outputs = emptyList()))
-        val weights = OnnxWeightLoader.loadInitializers(model, ctx).tensors.associate { it.name to it.tensor }
-        val feeds = case.inputs.mapIndexed { i, input -> "input_$i" to tensor(input) }
-        val result = ComputeGraphExecutor(graph, ops).execute(weights + feeds).getValue("probe")
+        val weights = OnnxWeightLoader.loadConstants(graph, ctx)
+        val declared = view.inputs.associate { it.name to it.dtype }
+        val feeds = case.inputs.mapIndexed { i, input -> "input_$i" to tensor(input, declared["input_$i"]) }
+        val result = ComputeGraphExecutor(graph, ops).executeMixed(weights + feeds).getValue("probe")
+        val resultType = view.outputs.single { it.name == "result" }.dtype
 
         val shape = result.shape.dimensions.toList()
         val inferred = graph.nodes.first { it.id == "node" }.outputs.first { it.name == "result" }.shape
@@ -55,6 +63,8 @@ class OnnxOperatorsGroundTruthTest {
         val expected = case.result.data
         val worst = expected.indices.maxByOrNull { abs(expected[it] - values.getOrElse(it) { Float.NaN }) }
         when {
+            (resultType == "BOOL") != (result.dtype == Bool::class) ->
+                "the result is ${result.dtype.simpleName}, the model declares $resultType"
             shape != case.result.shape.toList() -> "shape $shape, ONNX Runtime ${case.result.shape.toList()}"
             inferred != null && inferred != shape -> "the importer declares the shape $inferred, the result has $shape"
             worst != null && !(abs(expected[worst] - values[worst]) <= ATOL + RTOL * abs(expected[worst])) ->
@@ -110,9 +120,7 @@ class OnnxOperatorsGroundTruthTest {
         /** Supported operators TS-023 has no case for yet, with the reason. */
         val WITHOUT_A_CASE = setOf(
             // Computed at import only; there is no node to run.
-            "Constant", "ConstantOfShape", "Equal", "Shape", "Where", "If",
-            // Their results are not float32, or they need more than one node to be of use.
-            "Cast",
+            "Constant", "ConstantOfShape", "Shape", "If",
             // Not an operator of the standard: ONNX Runtime does not run it.
             "Silu",
             // Deprecated since opset 10: ONNX Runtime does not run it in a model of opset 13 or later.

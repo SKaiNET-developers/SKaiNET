@@ -168,13 +168,32 @@ this module returns the same four values: `0.5 -INF 2 -INF`.
 
 === Imported from ONNX
 
-[NOTE]
-====
-The ONNX operators `Greater`, `Less`, `Equal`, `Not`, `And`, `Or`, `Xor` and `Where` are the
-last step of https://github.com/SKaiNET-developers/SKaiNET/issues/1705[#1705]. An imported
-graph will then run on the operations of this page, and this section will show the same mask
-read from an `.onnx` file.
-====
+The same function as an ONNX model, written in code here so that the page needs no file. An
+exporter writes these two nodes for a masked fill:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=mask-model]
+----
+<1> `Greater` has a `BOOL` output in ONNX. The importer maps it to `greater`, so the value
+between the two nodes is a `Bool` tensor, and `Where` is mapped to `where`.
+
+The imported graph runs on the operations of this page:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=mask-run]
+----
+<1> The constants of the graph by name. A `BOOL` initializer of the model, such as a stored
+attention mask, comes back as a `Bool` tensor, the others as `FP32`.
+<2> `executeMixed` takes and returns tensors of any element type. A model with a `BOOL` input
+is fed a `Bool` tensor here, and a `BOOL` output comes back as one.
+
+For the scores of the eager example the result is again `0.5 -INF 2 -INF`.
+
+The importer maps `Greater`, `GreaterOrEqual`, `Less`, `LessOrEqual`, `Equal`, `Not`, `And`,
+`Or`, `Xor` and `Where` this way, and `Cast` with the target `BOOL` to `convert`. See
+xref:reference/onnx-operators.adoc[ONNX operators] for the whole list.
 
 == In files and in compiled code
 

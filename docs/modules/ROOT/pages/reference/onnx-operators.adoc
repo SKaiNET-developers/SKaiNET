@@ -33,7 +33,7 @@ Only the version of the default domain is checked. A node of another domain, suc
 
 == Operators
 
-The importer reads 72 operators. The table is the list `OnnxOperators.supported`; a test
+The importer reads 80 operators. The table is the list `OnnxOperators.supported`; a test
 fails when the two differ.
 
 // tag::operators[]
@@ -47,6 +47,9 @@ fails when the two differ.
 | `Add`
 | every form
 
+| `And`
+| every form
+
 | `ArgMax`
 | `select_last_index=0`; the indices are floating-point numbers
 
@@ -57,7 +60,7 @@ fails when the two differ.
 | inference form: one output, the stored mean and variance are used
 
 | `Cast`
-| to a float or signed integer type
+| to a float, signed integer or Bool type
 
 | `Clip`
 | `min` and `max` as attributes or constant inputs
@@ -90,7 +93,7 @@ fails when the two differ.
 | every form
 
 | `Equal`
-| only when every input is known at import; the node is then computed at import
+| an integer constant of the model is compared as a 32-bit float
 
 | `Erf`
 | every form
@@ -119,6 +122,12 @@ fails when the two differ.
 | `GlobalMaxPool`
 | 4D input
 
+| `Greater`
+| an integer constant of the model is compared as a 32-bit float
+
+| `GreaterOrEqual`
+| an integer constant of the model is compared as a 32-bit float
+
 | `GRU`
 | `direction=forward`; `layout=0`; default activations; no `sequence_lens` or `clip`
 
@@ -142,6 +151,12 @@ fails when the two differ.
 
 | `LeakyRelu`
 | every form
+
+| `Less`
+| an integer constant of the model is compared as a 32-bit float
+
+| `LessOrEqual`
+| an integer constant of the model is compared as a 32-bit float
 
 | `Log`
 | every form
@@ -168,6 +183,12 @@ fails when the two differ.
 | every form
 
 | `Neg`
+| every form
+
+| `Not`
+| every form
+
+| `Or`
 | every form
 
 | `Pad`
@@ -255,7 +276,10 @@ fails when the two differ.
 | `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C
 
 | `Where`
-| only when every input is known at import; the node is then computed at import
+| every form
+
+| `Xor`
+| every form
 |===
 // end::operators[]
 

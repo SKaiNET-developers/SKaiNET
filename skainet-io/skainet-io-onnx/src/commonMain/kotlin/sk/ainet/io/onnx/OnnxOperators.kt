@@ -20,16 +20,19 @@ public object OnnxOperators {
 
     private const val CONSTANT_ONLY = "only when every input is known at import; the node is then computed at import"
 
+    private const val NUMBERS_AS_FLOATS = "an integer constant of the model is compared as a 32-bit float"
+
     public val supported: List<OnnxOperatorSupport> = listOf(
         OnnxOperatorSupport("Abs"),
         OnnxOperatorSupport("Add"),
+        OnnxOperatorSupport("And"),
         OnnxOperatorSupport("ArgMax", "`select_last_index=0`; the indices are floating-point numbers"),
         OnnxOperatorSupport(
             "AveragePool",
             "2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1",
         ),
         OnnxOperatorSupport("BatchNormalization", "inference form: one output, the stored mean and variance are used"),
-        OnnxOperatorSupport("Cast", "to a float or signed integer type"),
+        OnnxOperatorSupport("Cast", "to a float, signed integer or Bool type"),
         OnnxOperatorSupport("Clip", "`min` and `max` as attributes or constant inputs"),
         OnnxOperatorSupport("Concat"),
         OnnxOperatorSupport("Constant", CONSTANT_ONLY),
@@ -43,7 +46,7 @@ public object OnnxOperators {
         OnnxOperatorSupport("Div"),
         OnnxOperatorSupport("Dropout", "inference: the data passes through; the `mask` output is not provided"),
         OnnxOperatorSupport("Elu"),
-        OnnxOperatorSupport("Equal", CONSTANT_ONLY),
+        OnnxOperatorSupport("Equal", NUMBERS_AS_FLOATS),
         OnnxOperatorSupport("Erf"),
         OnnxOperatorSupport("Exp"),
         OnnxOperatorSupport("Expand", "constant `shape`"),
@@ -53,6 +56,8 @@ public object OnnxOperators {
         OnnxOperatorSupport("Gemm"),
         OnnxOperatorSupport("GlobalAveragePool", "4D input"),
         OnnxOperatorSupport("GlobalMaxPool", "4D input"),
+        OnnxOperatorSupport("Greater", NUMBERS_AS_FLOATS),
+        OnnxOperatorSupport("GreaterOrEqual", NUMBERS_AS_FLOATS),
         OnnxOperatorSupport(
             "GRU",
             "`direction=forward`; `layout=0`; default activations; no `sequence_lens` or `clip`",
@@ -68,6 +73,8 @@ public object OnnxOperators {
         OnnxOperatorSupport("InstanceNormalization"),
         OnnxOperatorSupport("LayerNormalization", "the `Y` output; `Mean` and `InvStdDev` are not provided"),
         OnnxOperatorSupport("LeakyRelu"),
+        OnnxOperatorSupport("Less", NUMBERS_AS_FLOATS),
+        OnnxOperatorSupport("LessOrEqual", NUMBERS_AS_FLOATS),
         OnnxOperatorSupport("Log"),
         OnnxOperatorSupport("LogSoftmax"),
         OnnxOperatorSupport(
@@ -84,6 +91,8 @@ public object OnnxOperators {
         OnnxOperatorSupport("Min"),
         OnnxOperatorSupport("Mul"),
         OnnxOperatorSupport("Neg"),
+        OnnxOperatorSupport("Not"),
+        OnnxOperatorSupport("Or"),
         OnnxOperatorSupport(
             "Pad",
             "constant mode with value 0 on H and W of a 4D input, or reflect mode on the last axis; constant `pads`",
@@ -122,7 +131,8 @@ public object OnnxOperators {
             "Upsample",
             "`mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C",
         ),
-        OnnxOperatorSupport("Where", CONSTANT_ONLY),
+        OnnxOperatorSupport("Where"),
+        OnnxOperatorSupport("Xor"),
     )
 
     private val byUpperName: Map<String, OnnxOperatorSupport> = supported.associateBy { it.name.uppercase() }

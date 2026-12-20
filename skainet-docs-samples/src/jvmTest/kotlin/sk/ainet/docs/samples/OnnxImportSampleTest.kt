@@ -29,6 +29,15 @@ class OnnxImportSampleTest {
     }
 
     @Test
+    fun the_mask_of_the_booleans_page_runs_from_onnx() {
+        val masked = OnnxImportSample.runMaskScores(floatArrayOf(0.5f, -1f, 2f, 0f))
+
+        // The values the eager and the StableHLO example of the page give.
+        assertEquals(BooleanMask.maskScoresEagerly(sk.ainet.context.DirectCpuExecutionContext.create()).toList(), masked.toList())
+        assertEquals(listOf(0.5f, Float.NEGATIVE_INFINITY, 2f, Float.NEGATIVE_INFINITY), masked.toList())
+    }
+
+    @Test
     fun the_refusal_names_the_version_and_the_node() {
         val message = OnnxImportSample.whyNot(OnnxImportSample.modelThatCanNotRun())
 

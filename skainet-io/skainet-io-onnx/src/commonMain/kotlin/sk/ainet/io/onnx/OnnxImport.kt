@@ -397,7 +397,7 @@ public class OnnxToComputeGraphImporter {
             val spec = TensorSpec(
                 name = inputName,
                 shape = const.dims,
-                dtype = if (const.isInt) "INT64" else "FLOAT",
+                dtype = if (const.isBool) "BOOL" else if (const.isInt) "INT64" else "FLOAT",
                 metadata = mapOf("initializer" to true),
             )
             val node = GraphNode(
@@ -448,9 +448,13 @@ public class OnnxToComputeGraphImporter {
         val info = tensorInfo[outputName]
         // A cast's own target wins: the value-info (or the input spec) carries the ONNX
         // spelling ("FLOAT"), which the executor's dtype lookup does not know.
+        // So does the Bool result of a comparison or a logic operation. `Where` takes its type
+        // from a branch, not from the condition, which is its first input.
+        val logic = op as? OnnxLogicOperation
         val dtype = (op as? OnnxCastOperation)?.targetDtype
+            ?: logic?.resultDtype
             ?: info?.dtype
-            ?: inputSpecs.firstOrNull()?.dtype
+            ?: inputSpecs.getOrNull(logic?.dtypeInput ?: 0)?.dtype
             ?: op.parameters["dtype"] as? String
             ?: "unknown"
         val shape = info?.shape
@@ -864,6 +868,7 @@ public class OnnxToComputeGraphImporter {
                     TensorProto.DataType.INT16.value -> "Int16"
                     TensorProto.DataType.INT32.value -> "Int32"
                     TensorProto.DataType.INT64.value -> "Int64"
+                    TensorProto.DataType.BOOL.value -> "Bool"
                     else -> null
                 }
                 if (target != null) {
@@ -1004,7 +1009,18 @@ public class OnnxToComputeGraphImporter {
                         "(condition: '${inputs.firstOrNull() ?: ""}')",
                 )
             )
-            "CONSTANT", "SHAPE", "CONSTANTOFSHAPE", "EQUAL", "WHERE" -> OnnxPlaceholderOperation(
+            // A comparison gives a Bool tensor; the logic operators take and give one.
+            "GREATER" -> OnnxLogicOperation("greater")
+            "GREATEROREQUAL" -> OnnxLogicOperation("greaterEqual")
+            "LESS" -> OnnxLogicOperation("less")
+            "LESSOREQUAL" -> OnnxLogicOperation("lessEqual")
+            "EQUAL" -> OnnxLogicOperation("equal")
+            "NOT" -> OnnxLogicOperation("logicalNot")
+            "AND" -> OnnxLogicOperation("logicalAnd")
+            "OR" -> OnnxLogicOperation("logicalOr")
+            "XOR" -> OnnxLogicOperation("logicalXor")
+            "WHERE" -> OnnxLogicOperation("where", resultDtype = null, dtypeInput = 1)
+            "CONSTANT", "SHAPE", "CONSTANTOFSHAPE" -> OnnxPlaceholderOperation(
                 // These fold at import when their inputs are import-time constants; reaching
                 // the converter means they depend on runtime values.
                 opType = opType,
@@ -1336,6 +1352,16 @@ private class OnnxMappedOperation(
     type: String,
     parameters: Map<String, Any> = emptyMap(),
 ) : BasePlaceholderOperation(opName, parameters, type)
+
+/**
+ * A comparison, a logic operation or `where`, under the name the executor dispatches on. The
+ * result is of [resultDtype]; `null` means it has the type of input [dtypeInput].
+ */
+private class OnnxLogicOperation(
+    opName: String,
+    val resultDtype: String? = "Bool",
+    val dtypeInput: Int = 0,
+) : BasePlaceholderOperation(opName, emptyMap(), "logic")
 
 /**
  * ONNX `Pad` folded to SKaiNET `pad2d` (constant mode, zero fill, 4D, spatial-only pads).

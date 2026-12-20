@@ -328,13 +328,15 @@ class OnnxConstFoldExecuteTest {
     }
 
     @Test
-    fun equal_onRuntimeInput_staysPlaceholder() {
+    fun equal_onRuntimeInput_isANodeThatRuns() {
         val nodes = listOf(
             constantNode("c0", "ref", int64Tensor("", longArrayOf(16000))),
             NodeProto(name = "eq0", opType = "Equal", input = listOf("sr", "ref"), output = listOf("is16k")),
         )
         val graph = importGraph(nodes, inputs = listOf(valueInfo("sr")), lenient = true)
 
-        assertEquals("Equal", graph.nodes.first { it.id == "eq0" }.operation.name)
+        val equal = graph.nodes.first { it.id == "eq0" }
+        assertEquals("equal", equal.operation.name)
+        assertEquals("Bool", equal.outputs.single().dtype)
     }
 }

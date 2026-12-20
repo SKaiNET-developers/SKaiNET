@@ -4,6 +4,7 @@ import onnx.TensorProto
 
 /**
  * A small constant materialized at import time: int64 or float32 values with explicit dims.
+ * A Bool constant holds its values as the integers 1 and 0 and says so with [isBool].
  * This is the working currency of [OnnxConstantFolder] — big enough for shape math, pad
  * vectors, split sizes and gather indices, deliberately not a general tensor.
  */
@@ -11,6 +12,7 @@ internal class OnnxConstTensor private constructor(
     val dims: List<Int>,
     val longs: LongArray?,
     val floats: FloatArray?,
+    val isBool: Boolean = false,
 ) {
     val count: Int get() = longs?.size ?: floats!!.size
     val isInt: Boolean get() = longs != null
@@ -21,9 +23,16 @@ internal class OnnxConstTensor private constructor(
     fun scalarLong(): Long? = if (count == 1) longList()[0] else null
     fun scalarFloat(): Float? = if (count == 1) floatList()[0] else null
 
-    fun withDims(newDims: List<Int>): OnnxConstTensor = OnnxConstTensor(newDims, longs, floats)
+    fun withDims(newDims: List<Int>): OnnxConstTensor = OnnxConstTensor(newDims, longs, floats, isBool)
 
-    fun toProto(name: String): TensorProto = if (isInt) {
+    fun toProto(name: String): TensorProto = if (isBool) {
+        TensorProto(
+            name = name,
+            dims = dims.map { it.toLong() },
+            dataType = TensorProto.DataType.BOOL.value,
+            int32Data = longs!!.map { if (it != 0L) 1 else 0 },
+        )
+    } else if (isInt) {
         TensorProto(
             name = name,
             dims = dims.map { it.toLong() },
@@ -45,6 +54,10 @@ internal class OnnxConstTensor private constructor(
 
         fun ofFloats(dims: List<Int>, values: FloatArray): OnnxConstTensor =
             OnnxConstTensor(dims, null, values)
+
+        /** A Bool constant: element i is true when [isTrue] says so. */
+        fun ofBools(dims: List<Int>, count: Int, isTrue: (Int) -> Boolean): OnnxConstTensor =
+            OnnxConstTensor(dims, LongArray(count) { if (isTrue(it)) 1L else 0L }, null, isBool = true)
 
         /** Decodes FLOAT, INT64, INT32 and BOOL tensors (typed fields or little-endian raw data). */
         fun fromProto(proto: TensorProto): OnnxConstTensor? {
@@ -68,8 +81,8 @@ internal class OnnxConstTensor private constructor(
                     else -> null
                 }
                 TensorProto.DataType.BOOL.value -> when {
-                    proto.int32Data.isNotEmpty() -> ofLongs(dims, proto.int32Data.map { it.toLong() }.toLongArray())
-                    raw.size == count -> ofLongs(dims, LongArray(count) { raw[it].toLong() })
+                    proto.int32Data.isNotEmpty() -> ofBools(dims, proto.int32Data.size) { proto.int32Data[it] != 0 }
+                    raw.size == count -> ofBools(dims, count) { raw[it].toInt() != 0 }
                     else -> null
                 }
                 else -> null
@@ -175,9 +188,12 @@ internal class OnnxConstantFolder(
                 when (node.attributes["to"]?.ints?.firstOrNull()?.toSafeIntValue()) {
                     TensorProto.DataType.FLOAT.value ->
                         OnnxConstTensor.ofFloats(x.dims, x.floatList().toFloatArray())
-                    TensorProto.DataType.INT64.value, TensorProto.DataType.INT32.value,
-                    TensorProto.DataType.BOOL.value ->
+                    TensorProto.DataType.INT64.value, TensorProto.DataType.INT32.value ->
                         OnnxConstTensor.ofLongs(x.dims, x.longList().toLongArray())
+                    // Any value other than zero is true, a fraction and NaN included.
+                    TensorProto.DataType.BOOL.value ->
+                        if (x.isInt) OnnxConstTensor.ofBools(x.dims, x.count) { x.longs!![it] != 0L }
+                        else OnnxConstTensor.ofBools(x.dims, x.count) { x.floats!![it] != 0f }
                     else -> null
                 }
             }
@@ -274,10 +290,7 @@ internal class OnnxConstantFolder(
                 val av = a.longList()
                 val bv = b.longList()
                 val dims = if (a.count >= b.count) a.dims else b.dims
-                OnnxConstTensor.ofLongs(
-                    dims,
-                    LongArray(n) { i -> if (av[i % av.size] == bv[i % bv.size]) 1L else 0L }
-                )
+                OnnxConstTensor.ofBools(dims, n) { i -> av[i % av.size] == bv[i % bv.size] }
             }
             "WHERE" -> {
                 val cond = need(0) ?: return null

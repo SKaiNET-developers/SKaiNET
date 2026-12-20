@@ -8,8 +8,10 @@ import sk.ainet.io.weights.WeightLoadResult
 import sk.ainet.io.weights.WeightMapper
 import sk.ainet.io.weights.WeightTensor
 import sk.ainet.lang.nn.Module
+import sk.ainet.lang.graph.ComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import kotlin.math.max
@@ -116,6 +118,45 @@ public object OnnxWeightLoader {
             tensors = result.tensors.map { InitTensor(it.name, it.isBias, it.shape, it.tensor) },
             skipped = result.skipped
         )
+    }
+
+    /**
+     * The constants an imported [graph] needs to run, by name: the initializers of the model
+     * and the values the importer computed for the nodes it folded away. Add the graph inputs
+     * and pass the map to `ComputeGraphExecutor.executeMixed`.
+     *
+     * A BOOL constant becomes a [Bool] tensor. A FLOAT, INT32 or INT64 constant becomes an
+     * [FP32] tensor, as with [loadInitializers]. A constant of another type, or one without
+     * elements, is left out.
+     */
+    public fun loadConstants(graph: ComputeGraph, ctx: ExecutionContext): Map<String, Tensor<*, *>> = buildMap {
+        for (node in graph.nodes) {
+            if (node.operationName != "onnx_initializer") continue
+            val proto = node.metadata["initializer"] as? TensorProto ?: continue
+            val name = node.operation.parameters["name"] as? String ?: continue
+            // Nothing reads a constant without elements when the graph runs: it is the empty
+            // `axes` of a reduction or the like, which the importer has already used.
+            if (proto.dims.any { it == 0L }) continue
+            val tensor: Tensor<*, *> = if (proto.dataType == TensorProto.DataType.BOOL.value) {
+                proto.toBoolTensor(ctx)
+            } else {
+                proto.toFloatTensorMultiDtype(ctx)
+            } ?: continue
+            put(name, tensor)
+        }
+    }
+
+    /** A BOOL tensor as ONNX stores it: one byte an element, or one int32 an element. */
+    private fun TensorProto.toBoolTensor(ctx: ExecutionContext): Tensor<Bool, Boolean>? {
+        val shape = Shape(*dims.map { it.toInt() }.toIntArray())
+        val raw = rawData.array
+        val values = when {
+            int32Data.isNotEmpty() -> BooleanArray(int32Data.size) { int32Data[it] != 0 }
+            raw.isNotEmpty() -> BooleanArray(raw.size) { raw[it].toInt() != 0 }
+            else -> return null
+        }
+        if (values.size != shape.volume) return null
+        return ctx.fromBooleanArray(shape, values)
     }
 
     /**
