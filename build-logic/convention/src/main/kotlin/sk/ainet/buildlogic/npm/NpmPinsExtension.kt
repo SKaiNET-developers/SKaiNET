@@ -55,6 +55,16 @@ abstract class NpmPinsExtension {
     abstract val wasmPins: MapProperty<String, String>
 
     /**
+     * Yarn resolution key (`**&#47;<requester>/<package>`) -> exact version for
+     * `kotlin-js-store/yarn.lock`. Filled by [pinUnder]; see there for when a pin has to
+     * be scoped to its requester.
+     */
+    abstract val jsScopedPins: MapProperty<String, String>
+
+    /** Scoped pins for `kotlin-js-store/wasm/yarn.lock`. See [jsScopedPins]. */
+    abstract val wasmScopedPins: MapProperty<String, String>
+
+    /**
      * Whether `verifyNpmPins` fails when a pinned package is absent from the lockfile
      * it is scoped to. Defaults to `false`: a pin that outlives its package (because
      * the Kotlin toolchain dropped the dependency) is stale rather than broken, and
@@ -87,6 +97,40 @@ abstract class NpmPinsExtension {
         scopeOf(targets).forEach { target -> mapFor(target).put(name, checked) }
     }
 
+    /**
+     * Pins [packageName] only where [requester] depends on it, leaving every other
+     * requester's resolution alone.
+     *
+     * A plain [pin] is global within a Yarn root. That is wrong when the graph holds two
+     * incompatible major lines of one package and only one of them has to move — forcing
+     * `glob` to 14.x for mocha (which asks `^10`) must not also hand 14.x to karma, which
+     * asks `^7` and uses the callback API that 14.x no longer has:
+     *
+     * ```kotlin
+     * pinUnder("mocha", "glob", libs.versions.npm.glob.mocha, NpmPinTarget.JS)
+     * ```
+     *
+     * The same catalog version may back several requesters. `verifyNpmPins` checks that
+     * the lockfile holds [packageName] at the pinned version; other versions of it may
+     * coexist.
+     */
+    fun pinUnder(requester: String, packageName: String, version: Provider<String>, vararg targets: NpmPinTarget) {
+        val key = scopedKey(requester, packageName)
+        val checked = version.map { validateVersion(key, it) }
+        scopeOf(targets).forEach { target -> scopedMapFor(target).put(key, checked) }
+    }
+
+    private fun scopedKey(requester: String, packageName: String): String {
+        val key = "**/${checkName(requester)}/${checkName(packageName)}"
+        require(declared.add(key)) { "[npm-pins] '$key' is pinned twice." }
+        return key
+    }
+
+    private fun scopedMapFor(target: NpmPinTarget): MapProperty<String, String> = when (target) {
+        NpmPinTarget.JS -> jsScopedPins
+        NpmPinTarget.WASM -> wasmScopedPins
+    }
+
     private fun scopeOf(targets: Array<out NpmPinTarget>): Set<NpmPinTarget> =
         if (targets.isEmpty()) NpmPinTarget.ALL else targets.toSet()
 
@@ -95,12 +139,17 @@ abstract class NpmPinsExtension {
         NpmPinTarget.WASM -> wasmPins
     }
 
-    private fun validatePackageName(packageName: String): String {
+    private fun checkName(packageName: String): String {
         val name = packageName.trim()
         require(name.isNotEmpty()) { "[npm-pins] Package name must not be blank" }
         require(name.none { it.isWhitespace() }) {
             "[npm-pins] Package name '$packageName' must not contain whitespace"
         }
+        return name
+    }
+
+    private fun validatePackageName(packageName: String): String {
+        val name = checkName(packageName)
         require(declared.add(name)) {
             "[npm-pins] '$name' is pinned twice — a Yarn resolution is global within a " +
                     "Yarn root, so the second declaration would silently win. Declare it " +
@@ -126,7 +175,18 @@ abstract class NpmPinsExtension {
         return exact
     }
 
-    private companion object {
+    internal companion object {
+        /**
+         * `**&#47;mocha/glob` -> `glob`, `**&#47;mocha/@types/node` -> `@types/node`: the package
+         * a scoped resolution key pins, keeping an npm scope attached.
+         */
+        internal fun packageOfScopedKey(key: String): String {
+            val segments = key.split('/')
+            val last = segments.last()
+            val before = segments.getOrNull(segments.size - 2)
+            return if (before != null && before.startsWith("@")) "$before/$last" else last
+        }
+
         private val RANGE_CHARACTERS = setOf('^', '~', '>', '<', '=', '*', '|', ' ')
     }
 }

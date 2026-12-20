@@ -64,6 +64,12 @@ ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser \
 # transitive package by integrity hash, and `npm ci` installs exactly that. To change a version:
 # edit package.json, regenerate the lockfile in this same base image
 # (`npm install --package-lock-only`), and commit both files.
+#
+# package.json "overrides" force transitive packages past a security advisory when the
+# package that requests them has not caught up. css-what 8 and glob 14 are ESM-first
+# majors loaded here through require(): that needs Node >= 22.12 and the CommonJS entry
+# of @asciidoctor/opal-runtime (its ESM entry default-imports glob, which 14 lacks).
+# Antora loads the CommonJS one. Drop an override once its requester asks for the fix.
 WORKDIR /opt/antora
 COPY package.json package-lock.json ./
 RUN npm ci && npm cache clean --force
