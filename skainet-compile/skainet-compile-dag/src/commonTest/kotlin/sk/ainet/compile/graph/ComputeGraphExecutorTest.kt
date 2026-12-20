@@ -55,6 +55,42 @@ class ComputeGraphExecutorTest {
     }
 
     @Test
+    fun aKeyThatNamesAnotherNodeDoesNotReplaceAnInputWhoseIdContainsIt() {
+        // "a" is a part of the id "init_mask". Each node has a key of its own and keeps it,
+        // whatever the order of the keys.
+        val graph = DefaultComputeGraph()
+        val a = graph.addNode(inputNode("a"))
+        val mask = graph.addNode(GraphNode("init_mask", InputOperation<FP32, Float>(), emptyList(), listOf(spec("mask"))))
+        // The operations of this test return their input, so each result is the tensor its node read.
+        val readsA = graph.addNode(opNode("reads_a", "relu"))
+        val readsMask = graph.addNode(opNode("reads_mask", "relu"))
+        graph.addEdge(GraphEdge("e1", a, readsA, tensorSpec = spec()))
+        graph.addEdge(GraphEdge("e2", mask, readsMask, tensorSpec = spec()))
+        val executor = ComputeGraphExecutor(graph, TestTensorOps())
+        val one = TestTensor(floatArrayOf(1f, 1f, 1f, 1f))
+        val hundred = TestTensor(floatArrayOf(100f, 100f, 100f, 100f))
+
+        for (inputs in listOf(mapOf("a" to one, "mask" to hundred), mapOf("mask" to hundred, "a" to one))) {
+            val results = executor.execute<FP32, Float>(inputs)
+            assertTrue(results.getValue("reads_a") === one, "keys ${inputs.keys}: the node that reads a")
+            assertTrue(results.getValue("reads_mask") === hundred, "keys ${inputs.keys}: the node that reads the mask")
+        }
+    }
+
+    @Test
+    fun anInputNoKeyNamesIsStillFoundByAPartOfItsId() {
+        val graph = DefaultComputeGraph()
+        val input = graph.addNode(inputNode("n2_input_x"))
+        val relu = graph.addNode(opNode("relu", "relu"))
+        graph.addEdge(GraphEdge("e1", input, relu, tensorSpec = spec()))
+
+        val results = ComputeGraphExecutor(graph, TestTensorOps())
+            .execute<FP32, Float>(mapOf("input_x" to TestTensor(floatArrayOf(-1f, 2f, -3f, 4f))))
+
+        assertNotNull(results["relu"])
+    }
+
+    @Test
     fun executesGraphWithTwoInputs() {
         // input_a, input_b → add → output
         val graph = DefaultComputeGraph()
