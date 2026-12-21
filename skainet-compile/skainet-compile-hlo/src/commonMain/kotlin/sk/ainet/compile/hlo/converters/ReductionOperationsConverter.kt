@@ -116,7 +116,7 @@ public class ReductionOperationsConverter : StableHloOperationConverter {
         )
 
         val countValue = context.nextTempValue()
-        val countOp = "$countValue = stablehlo.constant dense<$count> : $outputType"
+        val countOp = "$countValue = stablehlo.constant dense<${countLiteral(count, outputSpec, context)}> : $outputType"
         ops += countOp
         context.emitOperation(countOp)
 
@@ -183,7 +183,7 @@ public class ReductionOperationsConverter : StableHloOperationConverter {
         )
 
         val countValue = context.nextTempValue()
-        val countOp = "$countValue = stablehlo.constant dense<$count> : $outputType"
+        val countOp = "$countValue = stablehlo.constant dense<${countLiteral(count, outputSpec, context)}> : $outputType"
         ops += countOp
         context.emitOperation(countOp)
 
@@ -227,6 +227,13 @@ public class ReductionOperationsConverter : StableHloOperationConverter {
     }
 
     /** Number of elements collapsed into one output element. */
+    /** The number of reduced elements as a literal of the result's type: `4.0` for floats, `4` for integers. */
+    private fun countLiteral(count: Double, outputSpec: TensorSpec, context: ConversionContext): String {
+        val typeMapper = context.getTypeMapper()
+        val element = typeMapper.mapDType(outputSpec.dtype)
+        return if (typeMapper.isFloatElement(element)) count.toString() else typeMapper.splatLiteral(count, element)
+    }
+
     private fun reductionCount(inputSpec: TensorSpec, dims: List<Int>): Double {
         val shape = inputSpec.shape ?: return 1.0
         var n = 1L
@@ -258,7 +265,10 @@ public class ReductionOperationsConverter : StableHloOperationConverter {
         val outputType = typeMapper.mapTensorType(outputSpec)
 
         val initValue = context.nextTempValue()
-        val initOp = "$initValue = stablehlo.constant dense<$initLiteral> : tensor<$elementType>"
+        // The start value of an integer reduction is an integer: `dense<0.0>` is not a constant of i64.
+        val init = initLiteral.toDoubleOrNull()?.takeUnless { typeMapper.isFloatElement(elementType) }
+            ?.let { typeMapper.splatLiteral(it, elementType) } ?: initLiteral
+        val initOp = "$initValue = stablehlo.constant dense<$init> : tensor<$elementType>"
         outOps += initOp
         context.emitOperation(initOp)
 

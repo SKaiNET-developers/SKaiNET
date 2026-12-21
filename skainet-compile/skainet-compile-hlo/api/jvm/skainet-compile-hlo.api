@@ -390,10 +390,13 @@ public final class sk/ainet/compile/hlo/TypeMapper {
 	public final fun formatShape (Ljava/util/List;)Ljava/lang/String;
 	public final fun getScalarType (Ljava/lang/String;)Ljava/lang/String;
 	public final fun inferBroadcastType (Lsk/ainet/lang/tensor/ops/TensorSpec;Lsk/ainet/lang/tensor/ops/TensorSpec;)Lsk/ainet/lang/tensor/ops/TensorSpec;
+	public final fun isFloatElement (Ljava/lang/String;)Z
+	public final fun lowestLiteral (Ljava/lang/String;)Ljava/lang/String;
 	public final fun mapDType (Ljava/lang/String;)Ljava/lang/String;
 	public final fun mapFunctionSignature (Ljava/util/List;Ljava/util/List;)Ljava/lang/String;
 	public final fun mapTensorType (Lsk/ainet/lang/tensor/ops/TensorSpec;)Ljava/lang/String;
 	public final fun negInfBits (Ljava/lang/String;)Ljava/lang/String;
+	public final fun splatLiteral (Ljava/lang/Number;Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class sk/ainet/compile/hlo/TypeMapper$Companion {

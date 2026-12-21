@@ -83,7 +83,11 @@ public class ScalarOperationsConverter : StableHloOperationConverter {
         }
 
         val constValue = context.nextTempValue()
-        val constOp = "$constValue = stablehlo.constant dense<$scalar> : $outputType"
+        val scalarElement = outputSpec?.let { context.getTypeMapper().mapDType(it.dtype) } ?: "f32"
+        // In an integer tensor the scalar is an integer: `dense<3.0>` is not a constant of i64,
+        // and a Long written through a float loses its low bits.
+        val literal = scalarLiteral(node.operation.parameters, scalarElement, context) ?: scalar
+        val constOp = "$constValue = stablehlo.constant dense<$literal> : $outputType"
         context.emitOperation(constOp)
 
         val resultValue = context.nextTempValue()
@@ -111,8 +115,10 @@ public class ScalarOperationsConverter : StableHloOperationConverter {
         context: ConversionContext
     ): ConversionResult {
         val params = node.operation.parameters
-        val minVal = (params["minVal"] as? Number)?.let { formatFloat(it.toDouble()) }
-        val maxVal = (params["maxVal"] as? Number)?.let { formatFloat(it.toDouble()) }
+        val clampElement = node.outputs.firstOrNull()?.let { context.getTypeMapper().mapDType(it.dtype) } ?: "f32"
+        // The bounds of an integer tensor are the integers the floats hold, as the CPU backend takes them.
+        val minVal = (params["minVal"] as? Number)?.let { context.getTypeMapper().splatLiteral(it.toDouble(), clampElement) }
+        val maxVal = (params["maxVal"] as? Number)?.let { context.getTypeMapper().splatLiteral(it.toDouble(), clampElement) }
         if (minVal == null || maxVal == null) {
             return ConversionResult.Failure(
                 "clamp requires minVal/maxVal parameters on node ${node.id}, got ${params.keys}",
@@ -151,6 +157,19 @@ public class ScalarOperationsConverter : StableHloOperationConverter {
             is String -> raw.toDoubleOrNull()?.let { formatFloat(it) } ?: raw
             else -> raw.toString()
         }
+    }
+
+    /**
+     * The scalar of the node as a literal of [element], or `null` when it was not recorded as a
+     * number. For a float tensor this is the literal [extractScalar] gives.
+     */
+    private fun scalarLiteral(params: Map<String, Any>, element: String, context: ConversionContext): String? {
+        if (context.getTypeMapper().isFloatElement(element)) return null
+        val raw = params["b"] ?: params["scalar"] ?: params["n"] ?: return null
+        val number: Number = raw as? Number
+            ?: (raw as? String)?.let { it.toLongOrNull() ?: it.toDoubleOrNull() }
+            ?: return null
+        return context.getTypeMapper().splatLiteral(number, element)
     }
 
     private fun formatFloat(v: Double): String {
