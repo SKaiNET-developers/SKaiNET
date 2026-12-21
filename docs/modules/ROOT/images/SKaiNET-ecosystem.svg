@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1239" viewBox="0 0 1680 1239"
+     role="img" aria-labelledby="map-title map-desc" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif">
+  <title id="map-title">SKaiNET ecosystem and deployment</title>
+  <desc id="map-desc">SKaiNET Core supports Transformers, direct applications and cartridge blueprints. StableHLO feeds IREE for CPU and GPU targets, the Synaptics Torq toolchain and the Coral NPU simulator. Arduino VENTUNO Q is a Linux Arm64 board integration in progress. Separately, Minerva is in Labs and the Arduino C/C++ exporter is moving there. The proposed Apple Core AI exporter has a macOS prototype. Blueprints can package eager or compiled models for a host application.</desc>
+  <defs>
+    <linearGradient id="core-fill" x1="0" y1="0" x2="0.75" y2="1">
+      <stop stop-color="#23224e"/>
+      <stop offset="1" stop-color="#111d39"/>
+    </linearGradient>
+    <linearGradient id="network" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#b796ff"/>
+      <stop offset=".53" stop-color="#fc93c2"/>
+      <stop offset="1" stop-color="#ffbf70"/>
+    </linearGradient>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+      <path d="M0 0 14 7 0 14 3 7Z" fill="#3264b2"/>
+    </marker>
+    <marker id="eager-arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+      <path d="M0 0 14 7 0 14 3 7Z" fill="#7047bc"/>
+    </marker>
+    <marker id="export-arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+      <path d="M0 0 14 7 0 14 3 7Z" fill="#626982"/>
+    </marker>
+    <marker id="pack-arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+      <path d="M0 0 14 7 0 14 3 7Z" fill="#168177"/>
+    </marker>
+    <style>
+      text { fill: #13223d; }
+      .name { font-size: 26px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .detail { font-size: 21px; fill: #40516a; }
+      .badge { font-size: 16px; font-weight: 700; letter-spacing: 1.3px; }
+      .light { fill: #fff; }
+      .muted-light { fill: #d3dcf5; }
+      .route { fill: none; stroke: #3264b2; stroke-width: 3; stroke-linejoin: round; }
+      .trial { fill: none; stroke: #626982; stroke-width: 2.8; stroke-dasharray: 8 6; }
+      .tool { fill: #f0f6ff; stroke: #b6ceef; stroke-width: 1.8; }
+      .target { fill: #fff; stroke: #b6ceef; stroke-width: 1.8; }
+      .icon { fill: none; stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
+      .pack { fill: none; stroke: #168177; stroke-width: 3; marker-end: url(#pack-arrow); }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="1678" height="1237" rx="26" fill="#fff" stroke="#d7dfeb" stroke-width="2"/>
+  <g id="heading">
+    <text x="48" y="68" font-size="41" font-weight="700" letter-spacing="-.9">SKaiNET ecosystem</text>
+    <rect x="49" y="85" width="100" height="5" rx="2.5" fill="#c81e1e"/>
+    <path d="M1000 55H1054" class="route" marker-end="url(#arrow)"/>
+    <text class="detail" x="1074" y="62">Integration paths</text>
+    <path d="M1296 55H1350" class="trial" marker-end="url(#export-arrow)"/>
+    <text class="detail" x="1366" y="62">Experimental exports</text>
+  </g>
+
+  <!-- The engine, model libraries and applications are independently versioned. -->
+  <g id="model" text-anchor="middle">
+    <title>SKaiNET Core provides the Kotlin model API, eager execution and compute graph export</title>
+    <rect x="48" y="120" width="336" height="843" rx="24" fill="url(#core-fill)"/>
+    <text class="light" font-weight="700" font-size="32" x="216" y="185">SKaiNET Core</text>
+    <text class="detail muted-light" x="216" y="224">Kotlin DSL · TensorOps</text>
+    <path d="M80 270H352M80 406H352" stroke="#435478" stroke-width="1.8"/>
+    <text class="light" font-size="25" font-weight="700" x="216" y="326">Eager execution</text>
+    <text class="detail muted-light" x="216" y="365">JVM · Native · JS · Wasm</text>
+    <g transform="translate(0 159)">
+      <text class="detail muted-light" x="216" y="313">Tape or explicit DAG</text>
+      <g id="graph" stroke-width="3">
+        <title>Inputs, operations and outputs of a recorded graph</title>
+        <path d="M110 358 183 385 258 385 322 417M110 417 183 385 258 449 322 417M110 476 183 449 258 449M110 417 183 449 258 385"
+              fill="none" stroke="url(#network)" opacity=".96" stroke-linejoin="round"/>
+        <g fill="#242451" stroke="#c2a0ff">
+          <circle cx="110" cy="358" r="13"/>
+          <circle cx="110" cy="417" r="13"/>
+          <circle cx="110" cy="476" r="13"/>
+        </g>
+        <g fill="#362541" stroke="#ff98c8">
+          <circle cx="183" cy="385" r="13"/>
+          <circle cx="183" cy="449" r="13"/>
+          <circle cx="258" cy="385" r="13"/>
+          <circle cx="258" cy="449" r="13"/>
+        </g>
+        <circle cx="322" cy="417" r="14" fill="#342b3a" stroke="#ffbb74"/>
+      </g>
+      <text class="light" font-size="30" font-weight="700" x="216" y="540">ComputeGraph</text>
+      <path stroke="#435478" stroke-width="1.8" d="M80 577H352"/>
+      <text class="badge muted-light" x="216" y="625">MODEL I/O</text>
+      <g fill="#27395c" stroke="#4d6386" stroke-width="1.4">
+        <rect x="78" y="650" width="132" height="48" rx="12"/>
+        <rect x="222" y="650" width="132" height="48" rx="12"/>
+        <rect x="78" y="712" width="170" height="48" rx="12"/>
+        <rect x="260" y="712" width="94" height="48" rx="12"/>
+      </g>
+      <g font-size="20" font-weight="600">
+        <text class="light" x="144" y="681">ONNX</text>
+        <text class="light" x="288" y="681">GGUF</text>
+        <text class="light" x="163" y="743">SafeTensors</text>
+        <text class="light" x="307" y="743">JSON</text>
+      </g>
+    </g>
+  </g>
+
+  <g id="transformers">
+    <title>Applications can use SKaiNET-transformers directly. A blueprint can also reuse model implementations and APIs.</title>
+    <path d="M384 197H454" fill="none" stroke="#7047bc" stroke-width="3" marker-end="url(#eager-arrow)"/>
+    <rect x="460" y="120" width="522" height="154" rx="19" fill="#f3efff" stroke="#c9bbf0" stroke-width="2"/>
+    <g class="icon" stroke="#7047bc" transform="translate(493 174)">
+      <path d="M0 11 23 0 46 11 23 22Z M0 22 23 33 46 22 M0 33 23 44 46 33"/>
+    </g>
+    <text class="name" x="565" y="178">SKaiNET-transformers</text>
+    <text class="detail" x="565" y="214">Model families and tokenizers</text>
+    <text class="detail" x="565" y="245">Chat and inference APIs</text>
+    <path d="M982 197H1024M1024 154V240" stroke="#7047bc" fill="none" stroke-width="3"/>
+    <circle cx="1024" cy="197" r="5" fill="#7047bc"/>
+    <path d="M1024 154H1060" stroke="#7047bc" fill="none" stroke-width="3" marker-end="url(#eager-arrow)"/>
+    <path d="M1024 240H1060" stroke="#7047bc" fill="none" stroke-width="3" marker-end="url(#eager-arrow)"/>
+    <rect x="1066" y="120" width="566" height="68" rx="15" fill="#fbfaff" stroke="#c9bbf0" stroke-width="1.8"/>
+    <text class="label" x="1092" y="162">Direct use</text>
+    <text class="detail" x="1260" y="162">Apps and CLI tools</text>
+    <rect x="1066" y="206" width="566" height="68" rx="15" fill="#fbfaff" stroke="#c9bbf0" stroke-width="1.8"/>
+    <text class="label" x="1092" y="248">Blueprints</text>
+    <text class="detail" x="1260" y="248">Eager or compiled cartridges</text>
+  </g>
+
+  <g id="deployment" transform="translate(0 159)">
+  <!-- StableHLO is the Core export. Each toolchain consumes MLIR independently. -->
+    <g id="stablehlo">
+      <title>HloGenerator emits a StableHLO module in MLIR</title>
+      <path d="M384 417H454" class="route" marker-end="url(#arrow)"/>
+      <rect x="460" y="309" width="298" height="216" rx="20" fill="#e1edff" stroke="#88aee5" stroke-width="2"/>
+      <g class="icon" stroke="#285da6" transform="translate(584 334)">
+        <path d="M6 0H34L48 14V53H6Z M34 0V14H48 M21 23 14 30 21 37M33 23 40 30 33 37M29 21 25 39"/>
+      </g>
+      <g text-anchor="middle">
+        <text class="name" x="609" y="427">StableHLO / MLIR</text>
+        <text class="detail" x="609" y="461">Core graph export</text>
+        <text x="609" y="494" font-size="21" font-family="Menlo, Consolas, monospace" style="fill:#224f91">model.mlir</text>
+      </g>
+      <path class="route" d="M758 417H797 M797 246V531"/>
+      <circle cx="797" cy="417" r="5" fill="#3264b2"/>
+      <g class="route" marker-end="url(#arrow)">
+        <path d="M797 246H828"/>
+        <path d="M797 417H828"/>
+        <path d="M797 531H828"/>
+        <path d="M1234 417H1286"/>
+        <path d="M1234 531H1286"/>
+      </g>
+    </g>
+
+    <g id="iree">
+      <title>The IREE compiler emits VMFB modules. The parameter archive is a separate, optional weight file.</title>
+      <rect class="tool" x="834" y="171" width="400" height="150" rx="16"/>
+      <text class="name" x="859" y="216">SKaiNET-IREE-tools</text>
+      <text class="detail" x="859" y="257">Compile MLIR to .vmfb</text>
+      <text class="detail" x="859" y="290">Store external weights in .irpa</text>
+      <path d="M1234 246H1262 M1262 189V303" class="route"/>
+      <circle cx="1262" cy="246" r="4.7" fill="#3264b2"/>
+      <path d="M1262 189H1286" class="route" marker-end="url(#arrow)"/>
+      <path d="M1262 303H1286" class="route" marker-end="url(#arrow)"/>
+      <g transform="translate(0 -114)">
+        <rect class="target" x="1292" y="255" width="340" height="96" rx="16"/>
+        <g class="icon" stroke="#3264b2" transform="translate(1316 281)">
+          <rect x="6" y="6" width="32" height="32" rx="5"/>
+          <rect x="15" y="15" width="14" height="14" rx="2"/>
+          <path d="M15 0V6M29 0V6M15 38V44M29 38V44M0 15H6M0 29H6M38 15H44M38 29H44"/>
+        </g>
+        <text class="label" x="1376" y="296">IREE runtime</text>
+        <text class="detail" style="font-size:19.5px" x="1376" y="328">LLVM CPU · Vulkan GPU</text>
+      </g>
+      <g id="ventuno">
+        <title>Arduino VENTUNO Q on Linux Arm64. CPU integration is in progress. This path is independent of Arduino microcontroller source generation.</title>
+        <rect class="target" x="1292" y="255" width="340" height="96" rx="16"/>
+        <g class="icon" stroke="#3264b2" transform="translate(1315 282)">
+          <rect x="1" y="3" width="42" height="37" rx="5"/>
+          <path d="M7 10H36M7 33H36M8 16V26H17V16ZM25 20H34M25 25H30"/>
+        </g>
+        <text x="1374" y="296" font-weight="700" font-size="21.5">Arduino VENTUNO Q</text>
+        <text x="1374" y="328" class="detail" style="font-size:19.5px">Arm64 CPU · In progress</text>
+      </g>
+    </g>
+
+    <g id="torq">
+      <title>SKaiNET-embedded-vendors supplies graph passes and compiler flags. Synaptics Torq uses a fork of IREE and its own matching runtime.</title>
+      <rect class="tool" x="834" y="369" width="400" height="96" rx="16"/>
+      <text font-weight="700" font-size="21.5" x="859" y="410">SKaiNET-embedded-vendors</text>
+      <text class="detail" x="859" y="442">Torq plugin + IREE compiler fork</text>
+      <rect class="target" x="1292" y="369" width="340" height="96" rx="16"/>
+      <g class="icon" stroke="#3264b2" transform="translate(1316 395)">
+        <rect x="1" y="3" width="42" height="38" rx="5"/>
+        <path d="M10 12H26V28H10ZM34 12V17M34 23V26M10 34H18M25 34H34"/>
+      </g>
+      <text class="label" x="1376" y="410">Synaptics SL2610</text>
+      <text class="detail" x="1376" y="442">Torq NPU · On device</text>
+    </g>
+
+    <g id="coral">
+      <title>SKaiNET-embedded ships a separate Coral iree-tools transpiler and an MPACT simulation workflow</title>
+      <rect class="tool" x="834" y="483" width="400" height="96" rx="16"/>
+      <text class="name" x="859" y="524">SKaiNET-embedded</text>
+      <text class="detail" x="859" y="556">iree-tools · C to RISC-V ELF</text>
+      <rect class="target" x="1292" y="483" width="340" height="96" rx="16"/>
+      <g class="icon" stroke="#3264b2" transform="translate(1316 509)">
+        <rect x="0" y="3" width="44" height="32" rx="5"/>
+        <path d="M15 42H29M22 35V42M7 20H13L18 11 25 27 30 18H37"/>
+      </g>
+      <text class="label" x="1376" y="524">Coral NPU</text>
+      <text class="detail" x="1376" y="556">MPACT simulator</text>
+    </g>
+
+    <!-- These adapters consume the graph directly. They are outside the Core beta. -->
+    <g id="experimental-exports">
+      <path d="M422 417V592Q422 608 438 608H1400Q1416 608 1416 624V637" class="trial" marker-end="url(#export-arrow)"/>
+      <path d="M808 608V637" class="trial" marker-end="url(#export-arrow)"/>
+      <circle cx="422" cy="417" r="5" fill="#3264b2"/>
+      <circle cx="808" cy="608" r="4.7" fill="#626982"/>
+      <g id="labs">
+        <title>Minerva exports static sequential MLPs through libminerva in SKaiNET Labs. The Arduino exporter is excluded from Core and its transfer to Labs is in progress.</title>
+        <rect x="460" y="644" width="704" height="160" rx="18" fill="#fff8eb" stroke="#c36b04" stroke-width="2.6" stroke-dasharray="10 6"/>
+        <g class="icon" stroke="#a95700" transform="translate(490 665)">
+          <path d="M7 0H23M11 0V10L1 27Q-1 32 5 32H25Q31 32 29 27L19 10V0M7 18H23"/>
+        </g>
+        <text class="name" x="536" y="691" style="fill:#633607">SKaiNET Labs</text>
+        <rect x="970" y="663" width="165" height="35" rx="17.5" fill="#ffbe55"/>
+        <text class="badge" x="1053" y="686.5" text-anchor="middle" style="fill:#4a2905">INCUBATOR</text>
+        <path d="M800 716V781" stroke="#edcd93" stroke-width="2"/>
+        <text class="label" x="490" y="743">Minerva</text>
+        <text class="detail" x="490" y="776">MCU export via libminerva</text>
+        <text class="label" x="830" y="743">Arduino C/C++</text>
+        <text class="detail" x="830" y="776">Exporter moving to Labs</text>
+      </g>
+      <g id="core-ai">
+        <title>Proposed SKaiNET exporter for Apple Core AI. A small model has run as an .aimodel on macOS.</title>
+        <rect x="1192" y="644" width="440" height="160" rx="18" fill="#f6f7fb" stroke="#737b97" stroke-width="2.5" stroke-dasharray="4 6"/>
+        <text class="name" x="1218" y="691">Apple Core AI</text>
+        <rect x="1451" y="663" width="155" height="35" rx="17.5" fill="#e0e4f0"/>
+        <text class="badge" x="1529" y="686.5" text-anchor="middle" style="fill:#3f4866">PROTOTYPE</text>
+        <text class="label" x="1220" y="743">Proposed SKaiNET exporter</text>
+        <text class="detail" x="1220" y="776">.aimodel files tested on macOS</text>
+      </g>
+    </g>
+
+    <!-- Packaging is optional for both eager and compiled models. -->
+    <g id="cartridge-packaging">
+      <title>SKaiNET-cartridge-blueprints implements the build process. SKaiNET-cartridge defines the package, task profiles and runtime ABI.</title>
+      <path d="M2 834H1678V1054Q1678 1078 1654 1078H26Q2 1078 2 1054Z" fill="#eef9f7"/>
+      <path d="M2 834H1678" stroke="#abdcd4" stroke-width="2"/>
+      <text font-weight="700" font-size="29" x="48" y="887">Cartridge packaging</text>
+      <rect x="396" y="860" width="136" height="34" rx="17" fill="#c6eee7"/>
+      <text x="464" y="883" class="badge" text-anchor="middle" style="fill:#105c56">OPTIONAL</text>
+      <text class="detail" x="568" y="886">SKaiNET-cartridge-blueprints builds the packages defined by SKaiNET-cartridge.</text>
+      <g class="icon" stroke="#11796f">
+        <g transform="translate(49 928)">
+          <path d="M6 4H41V45H6Q0 45 0 39V10Q0 4 6 4ZM0 39Q0 33 6 33H41M8 4V33M16 13H32V24H24V19H16Z"/>
+        </g>
+        <g transform="translate(471 928)">
+          <path d="M22 1 44 12 22 23 0 12ZM0 22 22 33 44 22M0 32 22 43 44 32"/>
+        </g>
+        <g transform="translate(886 928)">
+          <path d="M1 12 22 1 43 12V34L22 45 1 34ZM1 12 22 23 43 12M22 23V45M12 6 33 17V25"/>
+        </g>
+        <g transform="translate(1310 928)">
+          <rect x="7" y="0" width="30" height="47" rx="6"/>
+          <path d="M18 6H26M19 40H25M14 23 20 29 31 16"/>
+        </g>
+      </g>
+      <path class="pack" d="M363 950H440"/>
+      <path class="pack" d="M781 950H854"/>
+      <path class="pack" d="M1202 950H1279"/>
+      <g id="blueprint">
+        <text class="name" x="111" y="958">Blueprint</text>
+        <text class="detail" x="49" y="1005">Model recipe and code</text>
+        <text class="detail" x="49" y="1035">plus a target profile</text>
+      </g>
+      <g id="materialize">
+        <text class="name" x="533" y="958">Build</text>
+        <text class="detail" x="471" y="1005">Fetch weights, compile</text>
+        <text class="detail" x="471" y="1035">if needed, pack and sign</text>
+      </g>
+      <g id="cartridge">
+        <text class="name" x="949" y="958">Cartridge</text>
+        <text class="detail" x="886" y="1005">Model, runtime, descriptor</text>
+        <text class="detail" x="886" y="1035">and signed manifest</text>
+      </g>
+      <g id="app">
+        <text class="name" x="1371" y="958">Host app</text>
+        <text class="detail" x="1310" y="1005">Verify the package,</text>
+        <text class="detail" x="1310" y="1035">load the model and run</text>
+      </g>
+    </g>
+  </g>
+</svg>

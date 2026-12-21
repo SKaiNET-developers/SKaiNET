@@ -39,6 +39,7 @@
 ** xref:how-to/minerva-export.adoc[Minerva export (moved to SKaiNET-labs)]
 * Reference
 ** xref:reference/architecture.adoc[Architecture]
+** xref:reference/ecosystem.adoc[SKaiNET ecosystem]
 ** xref:reference/input-frontends.adoc[Input front ends and tokenizers]
 ** xref:reference/graph-export-architecture.adoc[Graph export architecture]
 ** xref:reference/operators/generated/index.adoc[Operator reference]
