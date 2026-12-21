@@ -116,12 +116,15 @@ public class MlirValidator {
             // definition when an op with a region is emitted on a single line
             // (e.g. `reduce_window … ({ ^bb0(%a, %b): %r = … })`), so register every
             // `%name =` result, not just the leading assignment.
-            Regex("(%[a-zA-Z0-9_]+)\\s*=").findAll(trimmed).forEach { m ->
-                val valueName = m.groupValues[1]
-                if (definedValues.contains(valueName)) {
-                    errors.add("Line ${lineNum + 1}: SSA value $valueName redefined")
+            // An op with several results names them all in front of the `=`
+            // (`%values, %positions = chlo.top_k(…)`).
+            Regex("((?:%[a-zA-Z0-9_]+\\s*,\\s*)*%[a-zA-Z0-9_]+)\\s*=").findAll(trimmed).forEach { m ->
+                for (valueName in m.groupValues[1].split(",").map { it.trim() }) {
+                    if (definedValues.contains(valueName)) {
+                        errors.add("Line ${lineNum + 1}: SSA value $valueName redefined")
+                    }
+                    definedValues.add(valueName)
                 }
-                definedValues.add(valueName)
             }
 
             // Register block-argument definitions from region entry blocks
