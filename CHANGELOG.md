@@ -4,6 +4,11 @@
 
 ### Added
 
+- **SafeTensors is checked against the `safetensors` library** (`skainet-test-groundtruth`), in both directions.
+  `checkSafeTensorsWriterReadback` has the `safetensors` library and PyTorch read files `SafeTensorsWriter` wrote:
+  every dtype, a scalar, an empty tensor, names and metadata that need escaping, and an F16 tensor converted from
+  FP32. `checkSafeTensorsReference` has `StreamingSafeTensorsReader` read files `safetensors` wrote from PyTorch
+  tensors and NumPy arrays. Both run in the Ground Truth Validation workflow.
 - **`Int64` tensors hold exact 64-bit integers** (`skainet-lang-core`, `skainet-backend-cpu`, #1719, step 1 of 4):
   an `Int64` tensor has storage of its own, a `LongArray` (`DenseLongArrayTensorData`, `Storage.Heap.longs`).
   Create one with `ctx.fromLongArray(shape, longs)`, `zeros`, `ones`, `full` or the tensor DSL's generators, read it
@@ -214,6 +219,15 @@
   tracing wrapper of a graph context records them. And a `record { }` block inside another one no longer ends the
   outer recording: `DefaultGraphExecutionContext.record` stopped twice on success, which took the tape of the block
   around it as well. The stack of tapes is now as deep after a block as before it, also when the block throws.
+- **`WeightMapper` gave equal-shaped weights to the wrong layers when the order of the tensors changed**
+  (`skainet-io-core`, #1729). Two layers of one shape got each other's weights when the checkpoint listed them in
+  another order, and `validateAllParametersMapped` passed. Now every parameter is matched by name before any is
+  matched by shape, and a tensor named like the parameter (`alpha.weight`, or the only one ending with it, such as
+  `model.alpha.weight`) goes to it. Under a `model.*` layer with several parameters of one shape, the name decides
+  as well. The shape fallback only acts when one tensor and one parameter share a shape and role. **Behaviour change:** when several do and no name tells them apart, no parameter is changed,
+  `MappingResult.ambiguousParams` lists each parameter with its candidates, and `validateAllParametersMapped`
+  throws. A file whose tensors have no usable names but are known to be in the order of the parameters loads as
+  before with `MappingConfig(ambiguousShapeMatch = AmbiguousShapeMatch.IN_ORDER)`.
 - **F16 tensors in a SafeTensors file written by SKaiNET** (`skainet-io-safetensors`): `SafeTensorsWriter.tensorF16`
   and `floatArrayToF16Bytes` round each FP32 value to the nearest half float, a tie to the even neighbour, as NumPy
   and PyTorch do. Before, the value was truncated, so about every second weight was one step too low: 0.1 was
