@@ -190,7 +190,8 @@ detector, which takes the box column of the rows and reads those boxes with a `G
 What cannot follow such a node is one whose form the importer fixes from a shape at import, for
 example a `Reshape` to a shape computed from the number of kept boxes. A graph with a
 `NonMaxSuppression` runs in the graph executor; it cannot be compiled to StableHLO, where every
-tensor has a static shape.
+tensor has a static shape. To compile a detector, export the network up to its boxes and scores,
+where every shape is fixed, and run `nonMaxSuppression` on the result in Kotlin.
 
 The three limits of the operator (`max_output_boxes_per_class`, `iou_threshold`,
 `score_threshold`) have to be constants of the model. When `max_output_boxes_per_class` is left

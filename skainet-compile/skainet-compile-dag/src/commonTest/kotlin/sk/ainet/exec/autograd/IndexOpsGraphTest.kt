@@ -6,7 +6,13 @@ import kotlin.test.assertEquals
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.dag.add
+import sk.ainet.lang.dag.gatherElements
+import sk.ainet.lang.dag.gatherNd
+import sk.ainet.lang.dag.nonMaxSuppression
+import sk.ainet.lang.dag.reshape
 import sk.ainet.lang.dag.scatterNd
+import sk.ainet.lang.dag.topK
 import sk.ainet.lang.graph.dsl.toComputeGraph
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
@@ -128,5 +134,46 @@ class IndexOpsGraphTest {
         ) as Map<String, Tensor<DType, Any>>
         val outputs = ComputeGraphExecutor(graph, DefaultCpuOps(dataFactory)).execute<DType, Any>(inputs)
         assertContentEquals(floatArrayOf(1f, 32f, 3f, 4f), outputs.getValue("written").data.copyToFloatArray())
+    }
+
+    @Test
+    fun a_detector_tail_built_with_the_graph_dsl_runs_in_the_executor() {
+        // Suppress, take the box column of the rows, and read the scores of the kept boxes;
+        // next to it, the two best scores and their positions.
+        val program = sk.ainet.lang.dag.dag {
+            val boxes = input<FP32>("boxes", sk.ainet.lang.tensor.ops.TensorSpec("boxes", listOf(1, 3, 4), "FP32"))
+            val scores = input<FP32>("scores", sk.ainet.lang.tensor.ops.TensorSpec("scores", listOf(1, 1, 3), "FP32"))
+            val rows = nonMaxSuppression(boxes, scores, maxOutputBoxesPerClass = 3, iouThreshold = 0.5f, id = "kept")
+            val picked = gatherNd(scores, rows, batchDims = 0, id = "picked")
+            val list = reshape(scores, Shape(3))
+            val top = topK(list, k = 2, largest = false, id = "top")
+            // The positions read the values back.
+            output(picked, add(top.values, gatherElements(list, top.indices, 0), id = "twice"))
+        }
+        val kept = program.nodes.single { it.id == "kept" }.outputs.single().spec
+        assertEquals(null, kept.shape)
+        assertEquals("Int64", kept.dtype)
+        val top = program.nodes.single { it.id == "top" }.outputs.map { it.spec }
+        assertEquals(listOf("FP32", "Int64"), top.map { it.dtype })
+        assertEquals(listOf(listOf(2), listOf(2)), top.map { it.shape })
+        // A value behind the suppression has no shape either.
+        assertEquals(null, program.nodes.single { it.id == "picked" }.outputs.single().spec.shape)
+
+        val graph = program.toComputeGraph()
+        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        @Suppress("UNCHECKED_CAST")
+        val inputs = mapOf(
+            // The first two boxes overlap, the third is alone.
+            "boxes" to ctx.fromFloatArray<FP32, Float>(
+                Shape(1, 3, 4), FP32::class, floatArrayOf(0f, 0f, 2f, 2f, 0f, 0.5f, 2f, 2.5f, 5f, 5f, 6f, 6f),
+            ),
+            "scores" to ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 3), FP32::class, floatArrayOf(0.5f, 0.9f, 0.7f)),
+        ) as Map<String, Tensor<DType, Any>>
+        val executor = ComputeGraphExecutor(graph, DefaultCpuOps(dataFactory))
+        val outputs = executor.execute<DType, Any>(inputs)
+        // Boxes 1 and 2 are kept; the executor returns the nodes nothing reads.
+        assertContentEquals(floatArrayOf(0.9f, 0.7f), outputs.getValue("picked").data.copyToFloatArray())
+        // The two smallest scores, each added to itself.
+        assertContentEquals(floatArrayOf(1f, 1.4f), outputs.getValue("twice").data.copyToFloatArray())
     }
 }

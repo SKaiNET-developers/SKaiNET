@@ -231,6 +231,35 @@ public class DagBuilder {
                     TensorSpec(name = "${nodeId}_out0", shape = broadcastShape(inputs.map { it.spec.shape }), dtype = "Bool"),
                 )
             }
+            "gatherelements" -> {
+                // One element for every index: the shape of the indices, the type of the data.
+                return spec(inputs.getOrNull(1)?.spec?.shape)
+            }
+            "gathernd" -> {
+                // An element or a slice for every index row.
+                val data = input?.shape
+                val index = inputs.getOrNull(1)?.spec?.shape
+                val batchDims = operation.parameters["batchDims"] as? Int ?: 0
+                val fits = data != null && index != null && index.isNotEmpty() && batchDims + index.last() <= data.size
+                return spec(if (fits) index!!.dropLast(1) + data!!.drop(batchDims + index.last()) else null)
+            }
+            "topk" -> {
+                // Two outputs of one shape: the values, and their positions as Int64. No gradient.
+                val k = operation.parameters["k"] as? Int
+                val shape = input?.shape?.let { data ->
+                    val dim = (operation.parameters["dim"] as? Int ?: -1).let { if (it < 0) it + data.size else it }
+                    if (k != null && dim in data.indices) data.mapIndexed { i, d -> if (i == dim) k else d } else null
+                }
+                return listOf(
+                    TensorSpec(name = "${nodeId}_out0", shape = shape, dtype = input?.dtype ?: "unknown"),
+                    TensorSpec(name = "${nodeId}_out1", shape = shape, dtype = "Int64"),
+                )
+            }
+            "nonmaxsuppression" -> {
+                // Rows [batch, class, box]: how many there are depends on the values, so the
+                // value has no shape before the graph runs.
+                return listOf(TensorSpec(name = "${nodeId}_out0", shape = null, dtype = "Int64"))
+            }
             "where" -> {
                 // (condition, a, b): the broadcast shape of all three, in the type of the branches;
                 // operand 0 is the Bool condition. (#1705)
