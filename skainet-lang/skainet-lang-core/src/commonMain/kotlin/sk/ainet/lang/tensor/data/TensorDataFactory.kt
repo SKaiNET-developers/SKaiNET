@@ -82,6 +82,37 @@ public interface TensorDataFactory {
     ): TensorData<T, V>
 
     /**
+     * Tensor data of [shape] holding a copy of the 64-bit integers [data] in row-major order,
+     * for an `Int64` tensor. The default goes through [init], one element at a time; a factory
+     * with `LongArray` storage overrides it.
+     */
+    public fun <T : DType, V> fromLongArray(
+        shape: Shape,
+        dtype: KClass<T>,
+        data: LongArray
+    ): TensorData<T, V> {
+        require(data.size == shape.volume) { "Data size ${data.size} doesn't match shape volume ${shape.volume}" }
+        val dims = shape.dimensions
+        return init(shape, dtype) { indices ->
+            var flat = 0
+            for (d in dims.indices) flat = flat * dims[d] + indices[d]
+            @Suppress("UNCHECKED_CAST")
+            data[flat] as V
+        }
+    }
+
+    /**
+     * Wraps a LongArray without copying. The caller must ensure the array
+     * is not mutated while the returned TensorData is in use.
+     * Default implementation falls back to [fromLongArray] (which copies).
+     */
+    public fun <T : DType, V> wrapLongArray(
+        shape: Shape,
+        dtype: KClass<T>,
+        data: LongArray
+    ): TensorData<T, V> = fromLongArray(shape, dtype, data)
+
+    /**
      * Adopts a freshly computed FloatArray as tensor data — the op-output entry point (#1146).
      *
      * Unlike [wrapFloatArray], [data] is *owned by nobody else*: the caller computed it, hands it

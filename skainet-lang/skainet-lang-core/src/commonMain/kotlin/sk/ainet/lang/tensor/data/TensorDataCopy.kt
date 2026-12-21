@@ -15,6 +15,8 @@ internal fun <T : DType, V> TensorData<T, V>.copyUnlessQuantized(dtype: KClass<T
             DenseFloatArrayTensorData<T>(data.shape, data.buffer.copyOf(data.shape.volume)) as TensorData<T, V>
         data is IntArrayTensorData<*> ->
             DenseIntArrayTensorData<T>(data.shape, data.buffer.copyOf(data.shape.volume)) as TensorData<T, V>
+        data is LongArrayTensorData<*> ->
+            DenseLongArrayTensorData<T>(data.shape, data.buffer.copyOf(data.shape.volume)) as TensorData<T, V>
         data is Bf16DenseTensorData -> Bf16DenseTensorData(data.shape, data.packedData.copyOf()) as TensorData<T, V>
         data is Fp16DenseTensorData -> Fp16DenseTensorData(data.shape, data.packedData.copyOf()) as TensorData<T, V>
         data is NarrowFloatDenseTensorData ->

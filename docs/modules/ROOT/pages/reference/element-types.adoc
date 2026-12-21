@@ -232,10 +232,43 @@ has no such type, or SKaiNET does not read it into this element type.
   type: dequantize it, or keep it as a packed storage encoding.
 * `Bool` takes one byte per element, 0 or 1. Its width in the table is that byte, not the one
   bit of information.
+* `Int64` has storage of its own, one `Long` per element, so every 64-bit integer is exact.
+  Create one with `ctx.fromLongArray(shape, longs)`, `zeros`, `ones` or `full`, and read it with
+  `toLongArray()`. `copyToFloatArray()` and a `TensorView` read floats: an integer beyond 2^24
+  is rounded there, not in the tensor. For now `convert` is the one operation on `Int64`
+  (see below); arithmetic and comparisons follow in issue #1719.
 * `FP16` and `BF16` are both 16 bits wide and differ in how the bits are split between exponent
   and significand.
 * The quantized block formats of GGUF (`Q4_K`, `Q8_0` and others) are not element types. They
   are storage encodings of a tensor whose element type is a float.
+
+== Converting to and from Int64
+
+`ops.convert(tensor, Int64)` and `ops.convert(int64Tensor, target)` follow these rules.
+
+[cols="2,5",options="header"]
+|===
+| Conversion | Rule
+
+| `Int32`, `Int8` to `Int64`
+| Every value is kept.
+
+| `Bool` to `Int64`
+| True is 1, false is 0.
+
+| A float to `Int64`
+| The fraction is dropped, toward zero. A value outside the range of a 64-bit integer becomes
+the nearest end of the range. NaN becomes 0.
+
+| `Int64` to `Int32`
+| The low 32 bits are kept, as a cast in C or `Long.toInt()` does. 2^31 becomes -2^31.
+
+| `Int64` to a float
+| The nearest value of the float type.
+
+| `Int64` to `Bool`
+| Every value except 0 is true.
+|===
 
 == Promotion
 

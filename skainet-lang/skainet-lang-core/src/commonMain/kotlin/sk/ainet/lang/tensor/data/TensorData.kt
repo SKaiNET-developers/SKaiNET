@@ -183,3 +183,25 @@ public interface IntArrayTensorData<T : DType> : TensorData<T, Int> {
             sk.ainet.lang.types.Int32,
         )
 }
+
+/**
+ * Marker interface for tensor data backed by a contiguous `LongArray`: the data of an
+ * [Int64][sk.ainet.lang.types.Int64] tensor, one 64-bit integer per element in row-major order.
+ */
+public interface LongArrayTensorData<T : DType> : TensorData<T, Long> {
+    public val buffer: LongArray
+
+    /** Every element in row-major order, exactly. */
+    public fun copyToLongArray(): LongArray = buffer.copyOf(shape.volume)
+
+    /** Every element as a float; an integer beyond 2^24 is rounded to the nearest float. */
+    override fun copyToFloatArray(): FloatArray = FloatArray(shape.volume) { buffer[it].toFloat() }
+
+    /** A dense Int64 view borrowing [buffer] — zero-copy, the same integers this data reads and writes. */
+    override val view: sk.ainet.lang.memory.TensorView
+        get() = sk.ainet.lang.memory.TensorView.dense(
+            sk.ainet.lang.memory.Storage.Heap.wrap(buffer),
+            shape,
+            sk.ainet.lang.types.Int64,
+        )
+}
