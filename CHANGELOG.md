@@ -386,13 +386,15 @@
 
 ### Removed
 
-- **`skainet-compile-c` is no longer built or published** (#1735): Arduino C/C++ generation leaves core and moves
-  to SKaiNET-labs. `sk.ainet.core:skainet-compile-c:0.68.0` is the last version on Maven Central and stays there;
-  later releases and the SKaiNET BOM do not contain the artifact. There is no deprecation release: pin `0.68.0` of
-  the artifact. Its source stays in this repository, outside the build, until the import into SKaiNET-labs is
-  merged. Limitation of 0.68.0: for a dense layer with ReLU the generated C++ returned 15 wrong scores of 27 on a
-  host while the JVM CPU backend and IREE were right, so check the numbers of generated code before relying on
-  them. The export contracts in `sk.ainet.compile.export` and the StableHLO backend are unchanged.
+- **`skainet-compile-c` moved to SKaiNET-labs** (#1735): Arduino C/C++ generation is no longer part of this
+  repository or of the SKaiNET BOM. `sk.ainet.core:skainet-compile-c:0.68.0` is the last version on Maven Central
+  and stays there. The code and its history continue as a standalone Gradle project at
+  https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/arduino, which depends on SKaiNET from Maven Central;
+  the package is unchanged. There is no deprecation release: pin `0.68.0` of the artifact, or build from
+  SKaiNET-labs. Limitation of 0.68.0: for a dense layer with ReLU the generated C++ returned 15 wrong scores of 27
+  on a host while the JVM CPU backend was right, so check the numbers of generated code before relying on them;
+  in SKaiNET-labs an export is refused unless the caller opts in. The export contracts in `sk.ainet.compile.export`
+  and the StableHLO backend are unchanged.
 - **`skainet-compile-minerva` moved to SKaiNET-labs** (#1716): the Minerva secure MCU export backend is no longer
   part of this repository or of the SKaiNET BOM. `sk.ainet.core:skainet-compile-minerva:0.68.0` is the last version
   on Maven Central. The code, its documentation and its history continue as a standalone Gradle project at

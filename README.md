@@ -204,7 +204,7 @@ The same DSL model feeds every path: eager execution for development and JVM
 deployment, and StableHLO/MLIR (→ IREE) for native and edge targets. Two
 microcontroller backends are incubating outside core in SKaiNET-labs:
 [Minerva secure-MCU export](https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva)
-and Arduino C/C++ generation, which is [moving there](https://github.com/SKaiNET-developers/SKaiNET/issues/1735). Its last
+and [Arduino C/C++ generation](https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/arduino). Its last
 release in core is `sk.ainet.core:skainet-compile-c:0.68.0`.
 
 ---
@@ -277,7 +277,7 @@ val withoutLabel = dataPipeline<RawDataset>()
 ### Choosing an Export Path
 
 - Use **StableHLO** when you want portable MLIR/IREE-compatible graphs for native, accelerator, or ecosystem compiler flows.
-- Generated C for microcontrollers is not part of core: Arduino C/C++ generation is [moving to SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET/issues/1735).
+- Generated C for microcontrollers is not part of core: Arduino C/C++ generation [moved to SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/arduino).
 
 ---
 
