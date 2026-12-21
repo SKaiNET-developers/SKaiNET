@@ -14,8 +14,19 @@
 
 set -euo pipefail
 
-REPO_ROOT="${HOME}/.m2/repository/sk/ainet/core"
-BOM_ROOT="${HOME}/.m2/repository/sk/ainet/skainet-bom"
+# SKAINET_M2_ROOT names another Maven repository, for example a fresh directory that
+# `./gradlew -Dmaven.repo.local=<dir> publishToMavenLocal` filled.
+M2_ROOT="${SKAINET_M2_ROOT:-${HOME}/.m2/repository}"
+REPO_ROOT="${M2_ROOT}/sk/ainet/core"
+BOM_ROOT="${M2_ROOT}/sk/ainet/skainet-bom"
+
+# Modules that left core. The version being published must not contain them: no artifact
+# directory, and no POM or Gradle .module file that names one as a dependency. A name stands
+# for the module and its platform variants (`<name>-jvm`, ...), not for modules that merely
+# start alike (`skainet-compile-core`). Older versions in the repository are left alone.
+REMOVED_MODULES=(skainet-compile-c skainet-compile-minerva)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CANDIDATE_VERSION="${SKAINET_CANDIDATE_VERSION:-$(sed -n 's/^VERSION_NAME=//p' "${SCRIPT_DIR}/../../gradle.properties")}"
 
 if [[ ! -d "${REPO_ROOT}" ]]; then
   echo "ERROR: no published artifacts found under ${REPO_ROOT}" >&2
@@ -75,6 +86,24 @@ for pom in "${POMS[@]}"; do
     } >> "${report_file}"
   fi
 done
+
+if [[ -z "${CANDIDATE_VERSION}" ]]; then
+  echo "ERROR: no candidate version: set SKAINET_CANDIDATE_VERSION or VERSION_NAME in gradle.properties" >&2
+  exit 1
+fi
+for removed in "${REMOVED_MODULES[@]}"; do
+  for dir in "${REPO_ROOT}/${removed}" "${REPO_ROOT}/${removed}"-*; do
+    if [[ -d "${dir}/${CANDIDATE_VERSION}" ]]; then
+      echo "FAIL  ${dir#${REPO_ROOT}/}/${CANDIDATE_VERSION}: ${removed} left core and must not be published" >> "${report_file}"
+    fi
+  done
+  while IFS= read -r file; do
+    if grep -Eq "<artifactId>${removed}(-[a-z0-9-]+)?</artifactId>|\"module\": *\"${removed}(-[a-z0-9-]+)?\"" "${file}"; then
+      echo "FAIL  ${file#${M2_ROOT}/}: names ${removed}, which left core" >> "${report_file}"
+    fi
+  done < <(find "${REPO_ROOT}" "${BOM_ROOT}" -type f \( -name "*-${CANDIDATE_VERSION}.pom" -o -name "*-${CANDIDATE_VERSION}.module" \) | sort)
+done
+echo "Checked version ${CANDIDATE_VERSION} for removed modules: ${REMOVED_MODULES[*]}"
 
 if [[ -s "${report_file}" ]]; then
   cat "${report_file}" >&2

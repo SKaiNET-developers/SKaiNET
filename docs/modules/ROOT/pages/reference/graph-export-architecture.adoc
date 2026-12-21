@@ -81,7 +81,8 @@ StableHLO should keep its public API and MLIR output stable while adopting share
 
 == External backends: Minerva
 
-The Minerva secure MCU backend is a sibling backend, not a mode of the Arduino/C99 exporter. It was
+The Minerva secure MCU backend is a sibling backend, not a mode of the Arduino C exporter (which is leaving core too, see
+xref:how-to/arduino-c-codegen.adoc[Arduino C generation (moved)]). It was
 developed in this repository up to 0.68.0 and now lives in
 https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva[SKaiNET-labs] (see
 xref:how-to/minerva-export.adoc[Minerva export]). It depends only on the public contracts in

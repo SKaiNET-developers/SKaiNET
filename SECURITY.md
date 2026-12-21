@@ -31,7 +31,7 @@ In scope:
 - The SKaiNET libraries published from this repository.
 - Memory-safety, parsing, and deserialization issues in the model I/O readers
   (GGUF, SafeTensors, ONNX) when handling untrusted model files.
-- Issues in generated export artifacts (e.g. StableHLO, Arduino/C99) that could lead to
+- Issues in generated export artifacts (e.g. StableHLO) that could lead to
   unsafe code on a consumer's device.
 
 Out of scope:

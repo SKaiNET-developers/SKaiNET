@@ -15,4 +15,5 @@ Later SKaiNET releases and the SKaiNET BOM do not contain the artifact.
 
 The shared export contracts the backend builds on (`sk.ainet.compile.export`) stay in
 `skainet-compile-core`; see xref:reference/graph-export-architecture.adoc[Graph export architecture].
-For MCU targets inside SKaiNET core, see xref:how-to/arduino-c-codegen.adoc[Generate C for Arduino].
+SKaiNET core has no MCU backend: Arduino C generation is leaving core as well, see
+xref:how-to/arduino-c-codegen.adoc[Arduino C generation (moved)].
