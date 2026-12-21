@@ -4,6 +4,15 @@
 
 ### Added
 
+- **Operations on `Int64`** (`skainet-backend-cpu`, #1719, step 3 of 4): `add`, `subtract`, `multiply` and `divide`,
+  the six comparisons, `where` and `sum` compute on the 64-bit integers themselves, with broadcasting, and
+  `indexSelect` and `gather` take `Int64` indices and `Int64` tables. `reshape`, `concat`, `split`, `narrow`,
+  `transpose` and `permute` move `Int64` elements as blocks. A result past the end of the range wraps around, a
+  quotient is cut toward zero, and dividing by 0 gives 0 as for `Int32`. 31 of the 32 cases of ground truth suite
+  TS-025 match PyTorch exactly on JVM, JS, Wasm, WASI and macOS; the one left is `argMax`, which still returns its
+  positions in the type of its input. A million elements take 0.3 to 1.2 ms per operation on the JVM, within three
+  times FP32; on Kotlin/JS, where a `Long` is an object, `add` takes about 18 ms. The rules are in
+  `reference/element-types.adoc`.
 - **Ground truth with exact integers** (`skainet-test-groundtruth`, #1719, step 2 of 4): a case of
   `skainet-ground-truth` can hold a tensor of 64-bit or 32-bit integers as integers. `GroundTruthTensor.longs` has
   the exact values and `integerBits` their width; an exported Kotlin fixture writes them as `longArrayOf(...)`.
@@ -179,6 +188,10 @@
 
 ### Changed
 
+- **`indexSelect` and `gather` check their indices and copy blocks** (`skainet-backend-cpu`, #1719): an index
+  below 0 or past the end of the axis throws `IndexOutOfBoundsException` that names the index, on every target.
+  From a dense FP32 or Int64 table the selected runs are copied as blocks: a thousand rows of a thousand elements
+  take 0.2 ms on the JVM for FP32, where the element-by-element path, still used for an Int32 table, takes 15 ms.
 - **`TensorOps` has two more new members, `floor` and `ceil`** (#1698): a class that implements `TensorOps` itself
   needs them; one that extends `DefaultCpuOps` or `VoidTensorOps` does not.
 - **`narrow` and `unfold` copy blocks** (`skainet-backend-cpu`): on dense FP32 data both copy runs of the source

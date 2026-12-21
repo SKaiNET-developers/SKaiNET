@@ -193,6 +193,30 @@ internal object BoolKernels {
         }
     }
 
+    /** [compareFloats] for 64-bit integers. */
+    fun compareLongs(c: Comparison, a: LongArray, ao: Int, b: LongArray, bo: Int, out: ByteArray, oo: Int, n: Int) {
+        when (c) {
+            Comparison.GREATER -> for (i in 0 until n) out[oo + i] = if (a[ao + i] > b[bo + i]) 1 else 0
+            Comparison.GREATER_EQUAL -> for (i in 0 until n) out[oo + i] = if (a[ao + i] >= b[bo + i]) 1 else 0
+            Comparison.LESS -> for (i in 0 until n) out[oo + i] = if (a[ao + i] < b[bo + i]) 1 else 0
+            Comparison.LESS_EQUAL -> for (i in 0 until n) out[oo + i] = if (a[ao + i] <= b[bo + i]) 1 else 0
+            Comparison.EQUAL -> for (i in 0 until n) out[oo + i] = if (a[ao + i] == b[bo + i]) 1 else 0
+            Comparison.NOT_EQUAL -> for (i in 0 until n) out[oo + i] = if (a[ao + i] != b[bo + i]) 1 else 0
+        }
+    }
+
+    /** [compareFloatsWithValue] for 64-bit integers. */
+    fun compareLongsWithValue(c: Comparison, a: LongArray, ao: Int, y: Long, out: ByteArray, oo: Int, n: Int) {
+        when (c) {
+            Comparison.GREATER -> for (i in 0 until n) out[oo + i] = if (a[ao + i] > y) 1 else 0
+            Comparison.GREATER_EQUAL -> for (i in 0 until n) out[oo + i] = if (a[ao + i] >= y) 1 else 0
+            Comparison.LESS -> for (i in 0 until n) out[oo + i] = if (a[ao + i] < y) 1 else 0
+            Comparison.LESS_EQUAL -> for (i in 0 until n) out[oo + i] = if (a[ao + i] <= y) 1 else 0
+            Comparison.EQUAL -> for (i in 0 until n) out[oo + i] = if (a[ao + i] == y) 1 else 0
+            Comparison.NOT_EQUAL -> for (i in 0 until n) out[oo + i] = if (a[ao + i] != y) 1 else 0
+        }
+    }
+
     /** 1 for a true element and 0 for a false one, without a branch: any byte but 0 is true. */
     @Suppress("NOTHING_TO_INLINE")
     private inline fun bit(element: Byte): Int = ((element.toInt() and 0xFF) + 0xFF) ushr 8
@@ -262,6 +286,29 @@ internal object BoolKernels {
         a: IntArray, ao: Int, sa: Int,
         b: IntArray, bo: Int, sb: Int,
         out: IntArray, oo: Int, n: Int,
+    ) {
+        if (n <= 0) return
+        if (sa == 1 && sb == 1) {
+            for (i in 0 until n) out[oo + i] = if (condition[co + i] != ZERO) a[ao + i] else b[bo + i]
+        } else if (sa == 1) {
+            val y = b[bo]
+            for (i in 0 until n) out[oo + i] = if (condition[co + i] != ZERO) a[ao + i] else y
+        } else if (sb == 1) {
+            val x = a[ao]
+            for (i in 0 until n) out[oo + i] = if (condition[co + i] != ZERO) x else b[bo + i]
+        } else {
+            val x = a[ao]
+            val y = b[bo]
+            for (i in 0 until n) out[oo + i] = if (condition[co + i] != ZERO) x else y
+        }
+    }
+
+    /** [selectFloats] for 64-bit integers. */
+    fun selectLongs(
+        condition: ByteArray, co: Int,
+        a: LongArray, ao: Int, sa: Int,
+        b: LongArray, bo: Int, sb: Int,
+        out: LongArray, oo: Int, n: Int,
     ) {
         if (n <= 0) return
         if (sa == 1 && sb == 1) {

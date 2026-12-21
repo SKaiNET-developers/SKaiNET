@@ -235,8 +235,7 @@ has no such type, or SKaiNET does not read it into this element type.
 * `Int64` has storage of its own, one `Long` per element, so every 64-bit integer is exact.
   Create one with `ctx.fromLongArray(shape, longs)`, `zeros`, `ones` or `full`, and read it with
   `toLongArray()`. `copyToFloatArray()` and a `TensorView` read floats: an integer beyond 2^24
-  is rounded there, not in the tensor. For now `convert` is the one operation on `Int64`
-  (see below); arithmetic and comparisons follow in issue #1719.
+  is rounded there, not in the tensor. The operations on `Int64` are listed below.
 * `FP16` and `BF16` are both 16 bits wide and differ in how the bits are split between exponent
   and significand.
 * The quantized block formats of GGUF (`Q4_K`, `Q8_0` and others) are not element types. They
@@ -269,6 +268,46 @@ the nearest end of the range. NaN becomes 0.
 | `Int64` to `Bool`
 | Every value except 0 is true.
 |===
+
+== Operations on Int64
+
+These operations of the CPU backend compute on the 64-bit integers themselves, never through
+floats, and are checked against PyTorch (ground truth suite TS-025).
+
+[cols="2,5",options="header"]
+|===
+| Operation | Rule
+
+| `add`, `subtract`, `multiply`
+| A result past the end of the range wraps around, as `Long` arithmetic does.
+
+| `divide`
+| The quotient is cut toward zero: -7 / 2 is -3. Dividing by 0 gives 0, as for `Int32`.
+
+| `greater`, `greaterEqual`, `less`, `lessEqual`, `equal`, `notEqual`
+| The result is a `Bool` tensor. Two integers that are the same number as a float still compare
+as different.
+
+| `where`
+| Both branches are `Int64`; the condition is a `Bool` tensor.
+
+| `sum`
+| The exact sum, of all elements or along an axis; it wraps like `add`.
+
+| `indexSelect`, `gather`
+| The indices can be `Int64`, and so can the table. An index below 0 or past the end of the axis
+throws `IndexOutOfBoundsException`; one beyond the range of an `Int` is not wrapped into range.
+
+| `reshape`, `flatten`, `squeeze`, `unsqueeze`, `transpose`, `permute`, `concat`, `split`,
+`narrow`, `unfold`
+| The elements are moved, every bit kept.
+|===
+
+Both operands have to be `Int64`: convert the other one first. The operands broadcast as they do
+for floats. `argMax` still returns its positions in the type of its input, not as `Int64`.
+
+On Kotlin/JS a `Long` is an object and not a machine integer, so Int64 arithmetic is many times
+slower there than on the JVM, Kotlin/Native and Wasm, where it costs about what `Int32` does.
 
 == Promotion
 
