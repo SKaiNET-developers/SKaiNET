@@ -4,6 +4,7 @@ import sk.ainet.context.DirectCpuExecutionContext
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.MLP
+import sk.ainet.lang.nn.topology.parameterIds
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -243,5 +244,46 @@ class WeightMapperOrderTest {
             }.toSet()
             assertEquals(1, outcomes.size, "names $names give different results in different orders: $outcomes")
         }
+    }
+
+    @Test
+    fun tensorsNamedByTheTensorIdsOfTheModelGoToTheirParametersInEveryOrder() {
+        fun layer(name: String) = Linear<FP32, Float>(2, 2, name, matrix(0f, 0f, 0f, 0f))
+        fun build() = MLP(MLP(layer("a"), layer("b"), name = "encoder"), MLP(layer("a"), layer("b"), name = "decoder"), name = "net")
+        val ids = build().parameterIds().map { it.first.canonical }
+        assertEquals(listOf("net.encoder.a.weight", "net.encoder.b.weight", "net.decoder.a.weight", "net.decoder.b.weight"), ids)
+
+        // with the root, without it, and behind a prefix of the file's own
+        for (naming in listOf<(String) -> String>({ it }, { it.removePrefix("net.") }, { "module.$it" }, { it.replace('.', '/') })) {
+            val tensors = ids.map { weight(naming(it), scale) }
+            for (order in permutations(tensors)) {
+                val model = build()
+                val result = WeightMapper.applyWeights(model, order)
+                WeightMapper.validateAllParametersMapped(result)
+                val assigned = model.parameterIds().map { (_, p) -> tensors.first { it.tensor === p.value }.name }
+                assertEquals(tensors.map { it.name }, assigned)
+            }
+        }
+    }
+
+    @Test
+    fun theTensorNamedExactlyLikeThePathWinsOverOneThatOnlyEndsWithIt() {
+        for (tensors in orders(listOf(weight("alpha.weight", scale), weight("other.alpha.weight", swap), weight("beta.weight", swap)))) {
+            val model = model()
+            val result = WeightMapper.applyWeights(model, tensors)
+            WeightMapper.validateAllParametersMapped(result)
+            assertEquals(listOf(3f, 2f), evaluate(model))
+            assertEquals(listOf("other.alpha.weight shape=[2, 2]"), result.unusedTensors)
+        }
+    }
+
+    @Test
+    fun aLayerUsedTwiceIsOneParameter() {
+        val shared = Linear<FP32, Float>(2, 2, "shared", matrix(0f, 0f, 0f, 0f))
+        val model = MLP(shared, shared)
+        val result = WeightMapper.applyWeights(model, listOf(weight("shared.weight", scale)))
+        assertEquals(1, result.total)
+        WeightMapper.validateAllParametersMapped(result)
+        assertEquals(listOf(4f, 3f), evaluate(model))
     }
 }

@@ -39,18 +39,10 @@ public data class TensorIdAssignment(
 public fun ModuleNode.assignTensorIds(root: String = name): TensorIdAssignment {
     val tensors = LinkedHashMap<TensorId, Tensor<*, *>>()
     val repeated = LinkedHashSet<TensorId>()
-    fun visit(node: ModuleNode, segments: List<String>) {
-        for (p in node.params) {
-            val id = TensorId(segments, parameterShortName(node, p.name))
-            val earlier = tensors.put(id, p.value)
-            if (earlier != null && earlier !== p.value) repeated += id
-        }
-        for (child in node.children) {
-            val seg = child.name.ifEmpty { child.id }
-            visit(child, if (seg.isEmpty()) segments else segments + seg)
-        }
+    for ((id, p) in parameterIds(root)) {
+        val earlier = tensors.put(id, p.value)
+        if (earlier != null && earlier !== p.value) repeated += id
     }
-    visit(this, if (root.isEmpty()) emptyList() else listOf(root))
     require(repeated.isEmpty()) {
         "Several parameters have the same id: ${repeated.joinToString { it.canonical }}. " +
             "Give the layers they belong to different names."
@@ -58,6 +50,24 @@ public fun ModuleNode.assignTensorIds(root: String = name): TensorIdAssignment {
     val notCarried = ArrayList<TensorId>()
     for ((id, t) in tensors) if (t is TensorIdBearer) t.id = id else notCarried += id
     return TensorIdAssignment(tensors, notCarried)
+}
+
+/**
+ * The [TensorId] of every parameter in this module tree, in the order the tree is walked, as
+ * [assignTensorIds] derives it. Nothing is assigned and nothing is checked: a layer that is used
+ * twice is listed twice, and two different parameters can have the same id.
+ */
+public fun ModuleNode.parameterIds(root: String = name): List<Pair<TensorId, ModuleParameter<*, *>>> {
+    val out = ArrayList<Pair<TensorId, ModuleParameter<*, *>>>()
+    fun visit(node: ModuleNode, segments: List<String>) {
+        for (p in node.params) out += TensorId(segments, parameterShortName(node, p.name)) to p
+        for (child in node.children) {
+            val seg = child.name.ifEmpty { child.id }
+            visit(child, if (seg.isEmpty()) segments else segments + seg)
+        }
+    }
+    visit(this, if (root.isEmpty()) emptyList() else listOf(root))
+    return out
 }
 
 /** `"<moduleName>.weight"` → `weight`; a name without the module prefix is returned unchanged. */
