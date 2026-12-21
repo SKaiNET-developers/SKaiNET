@@ -203,6 +203,13 @@
   and `convert` on Int32 tensors gave the right results but read one element at a time. Measured on the JVM for a
   million elements: `greater` 0.5 ms (was 21 ms), `where` 0.8 ms (was 68 ms), `convert` to FP32 0.09 ms (was 8.8 ms).
   The changelog entry for the comparisons said that Int32 operands ran as kernels over plain arrays; they do now.
+- **F16 tensors in a GGUF file written by SKaiNET** (`skainet-io-gguf`): `GGUFWriter` converts FP32 values to half
+  floats rounded to nearest, a tie to the even neighbour, as ggml does. Before, it rounded a tie up, and a value
+  whose mantissa rounded up into the next power of two lost the carry: the float just below 2 was written as 1.
+  This reached every tensor `skainet-quantize` keeps dense as F16. `checkQuantizeCliReadback`
+  (`skainet-test-groundtruth`) now runs `skainet-quantize` and has llama.cpp quantize the same input; the
+  tool's output must hold the same bytes for every tensor.
+
 - **Quantizers write the bytes llama.cpp writes** (`skainet-lang-core`): `Q8_0Quantizer`, `TernaryCodec.encodeTq1_0`
   and `encodeTq2_0` round a value halfway between two codes away from zero, as C's `roundf` does. Before, such a
   value went towards positive infinity (Q8_0) or to the even neighbour (ternary), which gave another code than

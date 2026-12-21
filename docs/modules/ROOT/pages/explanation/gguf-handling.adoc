@@ -262,7 +262,9 @@ them:
 The dimension order and the padding are checked against the reference, not only against
 SKaiNET's own reader: the
 `checkGgufWriterReadback` task of `skainet-test-groundtruth` writes files with tensors of rank
-1 to 4 and has `gguf-py` and llama.cpp's own C reader read them back.
+1 to 4 and has `gguf-py` and llama.cpp's own C reader read them back. `checkQuantizeCliReadback`
+does the same for the output of `skainet-quantize`, and there llama.cpp also quantizes the same
+input itself: the tool's file must hold the same bytes, tensor by tensor.
 
 [NOTE]
 ====

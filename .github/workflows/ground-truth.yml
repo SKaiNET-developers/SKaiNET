@@ -33,6 +33,7 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/memory/TernaryCodec.kt"
       # The GGUF writer is read back by gguf-py and llama.cpp's own reader.
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/export/**"
+      - "skainet-apps/skainet-tensor-tools/src/main/kotlin/sk/ainet/apps/tool/quantize/**"
       - ".github/workflows/ground-truth.yml"
   pull_request:
     branches: [ main, develop ]
@@ -66,6 +67,7 @@ on:
       - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/memory/TernaryCodec.kt"
       # The GGUF writer is read back by gguf-py and llama.cpp's own reader.
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/export/**"
+      - "skainet-apps/skainet-tensor-tools/src/main/kotlin/sk/ainet/apps/tool/quantize/**"
       - ".github/workflows/ground-truth.yml"
   # skainet-ground-truth's PyTorch fixtures can change independently of any commit here —
   # a weekly run catches that drift even when nothing in this repo touched the module.
@@ -183,6 +185,14 @@ jobs:
           ./gradlew --no-daemon --stacktrace --no-configuration-cache \
             -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
             :skainet-test:skainet-test-groundtruth:checkGgufWriterReadback
+
+      # The same for skainet-quantize: its output must hold the bytes llama.cpp quantizes the
+      # same input to.
+      - name: Read skainet-quantize output back with llama.cpp
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:checkQuantizeCliReadback
 
       - name: Upload test reports
         if: always()
