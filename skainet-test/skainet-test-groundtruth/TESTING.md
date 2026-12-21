@@ -452,6 +452,17 @@ the `readback` command of skainet-ground-truth's `llamacpp` module, which opens 
 ./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:checkGgufWriterReadback
 ```
 
+`skainet-quantize` is checked the same way. `writeQuantizeCliSamples` writes a small checkpoint
+as SafeTensors and, with the same values, as an F32 GGUF file. The tool then runs on the
+SafeTensors file as its own process (`runQuantizeCli0` to `2`: Q8_0, Q4_0, and Q8_0 with
+`--keep-f32`); this module does not depend on the tool. `checkQuantizeCliReadback` has
+llama.cpp quantize the F32 file itself and fails unless the tool's output holds exactly those
+bytes, tensor by tensor, with the right type and dimensions.
+
+```bash
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:checkQuantizeCliReadback
+```
+
 ## Adding New Test Cases
 
 ### 1. Create Python Test (in skainet-ground-truth)

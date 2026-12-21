@@ -54,6 +54,12 @@ abstract class GenerateDocumentationTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val backwardCoverageFile: RegularFileProperty
 
+    /** Supported ONNX operators; drives the ONNX column and table when present. */
+    @get:InputFiles
+    @get:Optional
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val onnxCoverageFile: RegularFileProperty
+
     @get:Input
     @get:Optional
     abstract val issueBaseUrl: Property<String>
@@ -144,6 +150,37 @@ abstract class GenerateDocumentationTask : DefaultTask() {
         return Json.decodeFromString<Map<String, String>>(file.readText())
     }
 
+    private fun readOnnxCoverage(): List<OnnxOperatorCoverage>? {
+        val file = onnxCoverageFile.orNull?.asFile?.takeIf { it.isFile } ?: return null
+        return Json.decodeFromString<List<OnnxOperatorCoverage>>(file.readText())
+    }
+
+    /** The ONNX operators that import to the operation [function], as a matrix cell. */
+    private fun onnxCell(function: String, onnx: List<OnnxOperatorCoverage>): String =
+        onnx.filter { op -> op.runsAs.any { it.equals(function, ignoreCase = true) } }
+            .joinToString(", ") { "`${it.name}`" }
+            .ifEmpty { "—" }
+
+    private fun StringBuilder.appendOnnxTable(onnx: List<OnnxOperatorCoverage>?, functions: Set<String>) {
+        if (onnx.isNullOrEmpty()) return
+        appendLine("")
+        appendLine("== ONNX operators")
+        appendLine("")
+        appendLine("The ${onnx.size} operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs as* names the operation of the compute graph a node becomes; a name in bold is a `TensorOps` function of the matrix above, the others are operations of the graph executor that are composed of several functions. *Cases* counts the one-node models of ground truth suite TS-023 that check the operator against ONNX Runtime; an operator with none is folded at import or checked inside a whole model. For versions and details see xref:reference/onnx-operators.adoc[ONNX operators].")
+        appendLine("")
+        appendLine("[cols=\"2,3,1,4\", options=\"header\"]")
+        appendLine("|===")
+        appendLine("| ONNX operator | Runs as | Cases | What a node needs to run")
+        appendLine("")
+        onnx.forEach { op ->
+            val runsAs = op.runsAs.joinToString(", ") { if (it.lowercase() in functions) "*`$it`*" else "`$it`" }.ifEmpty { "—" }
+            appendLine("| `${op.name}` | $runsAs | ${op.cases} | ${op.limits.ifEmpty { "every form" }}")
+        }
+        appendLine("")
+        appendLine("| *Checked* | | *${onnx.count { it.cases > 0 }} / ${onnx.size}* |")
+        appendLine("|===")
+    }
+
     /** Render an issue reference (`#123`, a URL, or free text) as an AsciiDoc link. */
     private fun issueLink(issue: String): String {
         val trimmed = issue.trim()
@@ -202,6 +239,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
             .toList()
         val hloOps = readHloCoverage()
         val backward = readBackwardCoverage()
+        val onnx = readOnnxCoverage()
 
         // Row view carries the per-function status plus DARC validation
         // signal so the matrix can render both in one pass.
@@ -231,6 +269,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
             appendLine("* *Lowering* — the compile-path forms the function declares with `@Lowering` (`composite` = a `stablehlo.composite` when a target keeps it fused, `decompose` = StableHLO/CHLO primitives, `native` = a 1:1 target op); `—` means undeclared.")
             if (hloOps != null) appendLine("* *StableHLO* — ✅ the StableHLO converter can lower the op; ❌ export fails with \"No converter found\".")
             if (backward != null) appendLine("* *Backward* — for `@Diff` ops: ✅ a backward rule is wired; ❌ the rule is missing or a stub returning null gradients; `—` the op is not differentiable.")
+            if (onnx != null) appendLine("* *ONNX* — the ONNX operators that import to this function; `—` when none does directly. Operators that import to a composed operation are in the <<_onnx_operators,ONNX operators>> table.")
             appendLine("* *Backend columns* — ✅ the backend overrides the function; ↪ the backend relies on the `TensorOps` default; 🚧 in progress; ❌ not implemented; `—` the backend makes no claim (unknown, not \"unsupported\").")
             appendLine("")
             if (rows.isEmpty() || allBackends.isEmpty()) {
@@ -240,7 +279,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
             }
 
             // Header: row label, validation column, then one column per backend.
-            val extraCols = listOfNotNull(hloOps?.let { "StableHLO" }, backward?.let { "Backward" })
+            val extraCols = listOfNotNull(hloOps?.let { "StableHLO" }, backward?.let { "Backward" }, onnx?.let { "ONNX" })
             val colSpec = (listOf("2", "1", "1") + List(extraCols.size + allBackends.size) { "1" }).joinToString(",")
             appendLine("[cols=\"$colSpec\", options=\"header\"]")
             appendLine("|===")
@@ -256,6 +295,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
                 append("| ${row.function.lowering.ifEmpty { "—" }} ")
                 if (hloOps != null) append("| ${if (row.function.name.lowercase() in hloOps) "✅" else "❌"} ")
                 if (backward != null) append("| ${backwardCell(row.function, backward)} ")
+                if (onnx != null) append("| ${onnxCell(row.function.name, onnx)} ")
                 allBackends.forEach { backend ->
                     val raw = row.function.statusByBackend[backend]
                     val cell = if (raw == null) "—" else shortStatus(raw)
@@ -276,6 +316,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
                 val diffRows = rows.filter { it.function.isDifferentiable }
                 append("| *${diffRows.count { backward[it.function.name] == "implemented" }} / ${diffRows.size}* ")
             }
+            if (onnx != null) append("| *${rows.count { onnxCell(it.function.name, onnx) != "—" }} / ${rows.size}* ")
             allBackends.forEach { backend ->
                 val n = rows.count { isDone(it.function.statusByBackend[backend]) }
                 append("| *$n / ${rows.size}* ")
@@ -286,6 +327,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
             appendLine("Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].")
             appendLayersTable(module.layers)
             appendMetricsTable(module.metrics, partialsRoot)
+            appendOnnxTable(onnx, rows.map { it.function.name.lowercase() }.toSet())
         })
     }
 
@@ -700,6 +742,12 @@ abstract class GenerateDocumentationTask : DefaultTask() {
                 operators.forEach { operator ->
                     appendLine("* xref:$xrefPrefix${operator.name.lowercase()}.adoc[${operator.name}]")
                 }
+                appendLine("")
+            }
+            readOnnxCoverage()?.let { onnx ->
+                appendLine("== Imported operators")
+                appendLine("")
+                appendLine("* xref:reference/onnx-operators.adoc[ONNX operators]: ${onnx.size} operators, ${onnx.count { it.cases > 0 }} of them checked against ONNX Runtime. xref:reference/ops-status-matrix.adoc#_onnx_operators[What each one runs as].")
                 appendLine("")
             }
         })

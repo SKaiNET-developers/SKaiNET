@@ -76,6 +76,10 @@
 - **ONNX `GRU` and `InstanceNormalization`** (`skainet-io-onnx`, #1698): `GRU` (forward, both forms of
   `linear_before_reset`, with or without bias and initial state) and `InstanceNormalization` (any number of spatial
   axes) are imported and run, each checked against ONNX Runtime.
+- **ONNX operators in the operator coverage matrix** (docs, #1698): `OnnxCoverageDumpTest` writes the supported
+  operators, the operation each one runs as and its number of ground-truth models to `onnx-coverage.json`;
+  `generateDocs` renders an *ONNX* column and an *ONNX operators* table in `reference/ops-status-matrix.adoc` and a
+  link in the operator reference index. The docs workflow runs the dump with the other two.
 - **ONNX operators checked against ONNX Runtime** (`skainet-io-onnx`, #1698): `OnnxOperatorsGroundTruthTest` imports
   the 212 one-node models of ground truth suite TS-023, for opsets 13 to 20, and compares each result with the one
   ONNX Runtime computed for the same file. 63 of the 72 supported operators have such cases.
@@ -198,7 +202,12 @@
   and `floatArrayToF16Bytes` round each FP32 value to the nearest half float, a tie to the even neighbour, as NumPy
   and PyTorch do. Before, the value was truncated, so about every second weight was one step too low: 0.1 was
   written as `0x2E65` where NumPy writes `0x2E66`, and the float just below 2 as the half float below 2.
-
+- **F16 tensors in a GGUF file written by SKaiNET** (`skainet-io-gguf`): `GGUFWriter` converts FP32 values to half
+  floats rounded to nearest, a tie to the even neighbour, as ggml does. Before, it rounded a tie up, and a value
+  whose mantissa rounded up into the next power of two lost the carry: the float just below 2 was written as 1.
+  This reached every tensor `skainet-quantize` keeps dense as F16. `checkQuantizeCliReadback`
+  (`skainet-test-groundtruth`) now runs `skainet-quantize` and has llama.cpp quantize the same input; the
+  tool's output must hold the same bytes for every tensor.
 - **Quantizers write the bytes llama.cpp writes** (`skainet-lang-core`): `Q8_0Quantizer`, `TernaryCodec.encodeTq1_0`
   and `encodeTq2_0` round a value halfway between two codes away from zero, as C's `roundf` does. Before, such a
   value went towards positive infinity (Q8_0) or to the even neighbour (ternary), which gave another code than
@@ -206,7 +215,6 @@
   nearest even, where it truncated. Both only show for particular values: weights on an exact half step, and
   blocks whose largest weight is below about 5e-4. `checkQuantizeReference` (`skainet-test-groundtruth`) holds the
   four quantizers to llama.cpp's own blocks, byte for byte, on suite TS-102 of skainet-ground-truth.
-
 - **GGUF files written by SKaiNET follow the dimension order of the format** (`skainet-io-gguf`, #1672):
   `GGUFWriter` stores a tensor's dimensions fastest-changing first, as llama.cpp and `gguf-py` expect. Before, it
   stored them unreversed, so other tools saw every tensor of rank 2 and above transposed; this included the

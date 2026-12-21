@@ -132,3 +132,9 @@ tasks.withType<Test>().configureEach {
         .withPropertyName("onnxOperatorsPage")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// OnnxCoverageDumpTest writes the ONNX column and table of the ops coverage matrix here;
+// declaring it as an output keeps up-to-date checks and the build cache from skipping the dump.
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    outputs.dir(layout.buildDirectory.dir("generated/coverage"))
+}
