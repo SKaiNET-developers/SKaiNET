@@ -509,6 +509,58 @@ public interface TensorOps {
     ): Tensor<T, V>
 
     /**
+     * A copy of [input] with [updates] written where the rows of [indices] say: the opposite
+     * direction of [gatherNd]. The last axis of [indices] holds index rows of `K` positions on
+     * the first `K` axes of [input]; a full row names one element and a shorter one the slice
+     * behind its positions. [updates] has the shape
+     * `indices.shape.dropLast(1) + input.shape.drop(K)`: one element or slice for every row.
+     *
+     * With [reduction] an update is combined with what is there instead of taking its place,
+     * so an element that several rows name takes all of their updates. Without one
+     * ([ScatterReduction.NONE]) the update of the last such row stays.
+     *
+     * [indices] is an [Int64][sk.ainet.lang.types.Int64] or
+     * [Int32][sk.ainet.lang.types.Int32] tensor; a position outside its axis throws
+     * `IndexOutOfBoundsException`. [input] is FP32, Int64 or Int32. This is the ONNX operator
+     * `ScatterND`. No gradient is defined yet.
+     */
+    public fun <T : DType, V> scatterNd(
+        input: Tensor<T, V>,
+        indices: Tensor<DType, *>,
+        updates: Tensor<T, V>,
+        reduction: ScatterReduction = ScatterReduction.NONE
+    ): Tensor<T, V>
+
+    /**
+     * The boxes that are left when, of every two boxes that overlap too much, the one with the
+     * lower score is dropped: the last step of an object detector, and the ONNX operator
+     * `NonMaxSuppression`.
+     *
+     * [boxes] has the shape `[batches, boxes, 4]` and [scores] the shape
+     * `[batches, classes, boxes]`. A box is two opposite corners `[y1, x1, y2, x2]` in any
+     * order, or with [centerPointBox] its centre and size `[xCenter, yCenter, width, height]`.
+     * For every batch and class on its own, the boxes are taken in the order of their scores,
+     * the best first (the lower position first between equal scores). A box is kept unless its
+     * overlap with a box kept before it, the area of the intersection divided by the area of
+     * the union, is above [iouThreshold]. A box with a score that is not above [scoreThreshold]
+     * is not considered, and at most [maxOutputBoxesPerClass] boxes are kept per batch and class.
+     *
+     * The result is an [Int64][sk.ainet.lang.types.Int64] tensor of shape `[kept, 3]` with one
+     * row `[batch, class, box]` for every box that is kept, by batch, then class, then score.
+     * Its length depends on the values, not only on the shapes: the operation runs eagerly and
+     * in the graph executor, and cannot be compiled to a graph of static shapes. It has no
+     * gradient.
+     */
+    public fun <T : DType, V> nonMaxSuppression(
+        boxes: Tensor<T, V>,
+        scores: Tensor<T, V>,
+        maxOutputBoxesPerClass: Int,
+        iouThreshold: Float = 0f,
+        scoreThreshold: Float = Float.NEGATIVE_INFINITY,
+        centerPointBox: Boolean = false
+    ): Tensor<sk.ainet.lang.types.Int64, Long>
+
+    /**
      * The [k] largest elements of [tensor] along [dim], or the [k] smallest with
      * `largest = false`, and the positions they had. Both results have the shape of [tensor]
      * with [dim] of size [k], and are sorted: the largest first, or the smallest first.

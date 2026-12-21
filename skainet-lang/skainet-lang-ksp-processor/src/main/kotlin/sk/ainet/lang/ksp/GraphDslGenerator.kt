@@ -54,7 +54,8 @@ class GraphDslGenerator(
             for (method in methods) {
                 // Skip methods that are already manually implemented and complex to generate correctly
                 // `topK` gives two values of different element types, which the generator has no form for.
-                if (method.name in listOf("convert", "split", "topK", "op", "output", "dag", "input", "parameter", "constant")) continue
+                // The shape of a `nonMaxSuppression` depends on the values, and a `dag { }` value has a fixed one.
+                if (method.name in listOf("convert", "split", "topK", "nonMaxSuppression", "op", "output", "dag", "input", "parameter", "constant")) continue
                 
                 // For GraphDslOps, it inherits all methods from TensorOps
                 appendLine(generateMethodExtension(method))

@@ -4,6 +4,22 @@
 
 ### Added
 
+- **`scatterNd` and `nonMaxSuppression`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`,
+  #1698): two more operations of `TensorOps`, with entries in `TensorJavaOps`. `scatterNd(indices, updates,
+  reduction)` gives a copy of a tensor with the updates written at the index rows, the other direction of
+  `gatherNd`; with a `ScatterReduction` (`ADD`, `MULTIPLY`, `MAX`, `MIN`) an update is combined with the element it
+  meets, so an element named twice takes both. The data is FP32, `Int64` or `Int32`. `nonMaxSuppression(boxes,
+  scores, maxOutputBoxesPerClass, iouThreshold, scoreThreshold, centerPointBox)` drops, of every two boxes that
+  overlap too much, the one with the lower score, for each batch and class on its own, and gives the rows
+  `[batch, class, box]` of the boxes that stay as an `Int64` tensor. The length of that result depends on the
+  values, so the operation runs eagerly and in the graph executor and has no static-shape compile path. On the
+  JVM: `scatterNd` of a million single elements 5 ms (16 ms writing element by element) and of 1000 rows of 1000
+  0.2 ms; `nonMaxSuppression` of 5000 boxes that keeps 3200 of them 8.7 ms, where a plain loop over sorted objects
+  takes 17.7 ms. Both are recorded on a tape and replayed by the graph executor; neither has a gradient or a
+  StableHLO export.
+- **ONNX: `ScatterND` and `NonMaxSuppression`** (`skainet-io-onnx`, #1698): the importer reads the two operators,
+  88 in all. `ScatterND` is read with every reduction; `NonMaxSuppression` needs its three limits as constants of
+  the model, and its result has no shape until the graph runs. Ground truth suite TS-023 holds 400 cases (34 new).
 - **`topK`, `gatherElements` and `gatherNd`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`,
   #1698): three operations of `TensorOps`, with extension functions on `Tensor` and entries in `TensorJavaOps`.
   `topK(k, dim, largest)` gives the `k` largest or smallest elements along an axis, sorted, and their positions as

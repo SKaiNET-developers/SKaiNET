@@ -937,6 +937,47 @@ public class OnnxToComputeGraphImporter {
                     listOf(index.dropLast(1) + data.drop(batchDims + index.last()))
                 }
             }
+            // A copy of the data with the updates written at the index rows.
+            "SCATTERND" -> {
+                val reduction = when (attributes["reduction"]?.strings?.firstOrNull() ?: "none") {
+                    "none" -> "NONE"
+                    "add" -> "ADD"
+                    "mul" -> "MULTIPLY"
+                    "max" -> "MAX"
+                    "min" -> "MIN"
+                    else -> null
+                }
+                if (reduction == null) {
+                    unsupported("ScatterND supports the reductions none, add, mul, max and min")
+                } else {
+                    OnnxIndexOperation("scatterNd", mapOf("reduction" to reduction, "fromTheEnd" to true)) { shapes, _ ->
+                        listOf(shapes.getOrNull(0))
+                    }
+                }
+            }
+            // The rows [batch, class, box] of the boxes that are kept, INT64. How many there
+            // are depends on the values, so the first axis of the result has no size here.
+            // The three limits are optional inputs and have to be known at import.
+            "NONMAXSUPPRESSION" -> {
+                fun limit(index: Int): OnnxConstTensor? = inputs.getOrNull(index)?.takeIf { it.isNotEmpty() }
+                    ?.let { folder.constant(it) }
+                val dynamic = (2..4).any { i -> !inputs.getOrNull(i).isNullOrEmpty() && limit(i) == null }
+                if (dynamic) {
+                    unsupported("NonMaxSuppression needs constant max_output_boxes_per_class, iou_threshold and score_threshold")
+                } else {
+                    val maxBoxes = (limit(2)?.scalarLong() ?: 0L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+                    val parameters = buildMap<String, Any> {
+                        put("maxOutputBoxesPerClass", maxBoxes)
+                        put("iouThreshold", limit(3)?.scalarFloat() ?: 0f)
+                        // Without a score threshold no score is too low.
+                        limit(4)?.scalarFloat()?.let { put("scoreThreshold", it) }
+                        put("centerPointBox", (attrInt("center_point_box") ?: 0) != 0)
+                    }
+                    OnnxIndexOperation("nonMaxSuppression", parameters, outputDtypes = listOf("INT64")) { _, _ ->
+                        listOf(null)
+                    }
+                }
+            }
             // The k largest or smallest along an axis, as two outputs: the values and their
             // INT64 positions. `k` is the second input and has to be known at import.
             // `sorted = 0` leaves the order open; the sorted result is one of the allowed ones.

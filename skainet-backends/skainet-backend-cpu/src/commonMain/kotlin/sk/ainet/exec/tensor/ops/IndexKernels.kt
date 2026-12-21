@@ -55,7 +55,7 @@ internal object IndexKernels {
      * [rows] holds the rows one after the other, [rowLength] positions each; the rows are split
      * evenly over the batches of the first [batchDims] axes of the input.
      */
-    fun sliceStarts(inDims: IntArray, batchDims: Int, rowLength: Int, rows: LongArray): IntArray {
+    fun sliceStarts(inDims: IntArray, batchDims: Int, rowLength: Int, rows: LongArray, op: String = "gatherNd"): IntArray {
         val stride = strides(inDims)
         var batches = 1
         for (d in 0 until batchDims) batches *= inDims[d]
@@ -69,13 +69,217 @@ internal object IndexKernels {
                 val p = rows[r * rowLength + j]
                 val size = inDims[batchDims + j]
                 if (p < 0 || p >= size) {
-                    throw IndexOutOfBoundsException("gatherNd: index $p at position $j of row $r is outside 0 until $size")
+                    throw IndexOutOfBoundsException("$op: index $p at position $j of row $r is outside 0 until $size")
                 }
                 start += p.toInt() * stride[batchDims + j]
             }
             starts[r] = start
         }
         return starts
+    }
+
+    // --- scatterNd: one small function for every element type and way of combining, so that
+    // each loop is compiled on its own. `mode` is the ordinal of a ScatterReduction. ---
+
+    fun scatterFloats(out: FloatArray, starts: IntArray, inner: Int, upd: FloatArray, updOff: Int, mode: Int) {
+        when (mode) {
+            0 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                if (inner >= 16) upd.copyInto(out, to, from, from + inner)
+                else for (i in 0 until inner) out[to + i] = upd[from + i]
+            }
+            1 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] += upd[from + i]
+            }
+            2 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] *= upd[from + i]
+            }
+            3 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] = maxOf(out[to + i], upd[from + i])
+            }
+            else -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] = minOf(out[to + i], upd[from + i])
+            }
+        }
+    }
+
+    fun scatterLongs(out: LongArray, starts: IntArray, inner: Int, upd: LongArray, updOff: Int, mode: Int) {
+        when (mode) {
+            0 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                if (inner >= 16) upd.copyInto(out, to, from, from + inner)
+                else for (i in 0 until inner) out[to + i] = upd[from + i]
+            }
+            1 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] += upd[from + i]
+            }
+            2 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] *= upd[from + i]
+            }
+            3 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] = maxOf(out[to + i], upd[from + i])
+            }
+            else -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] = minOf(out[to + i], upd[from + i])
+            }
+        }
+    }
+
+    fun scatterInts(out: IntArray, starts: IntArray, inner: Int, upd: IntArray, updOff: Int, mode: Int) {
+        when (mode) {
+            0 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                if (inner >= 16) upd.copyInto(out, to, from, from + inner)
+                else for (i in 0 until inner) out[to + i] = upd[from + i]
+            }
+            1 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] += upd[from + i]
+            }
+            2 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] *= upd[from + i]
+            }
+            3 -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] = maxOf(out[to + i], upd[from + i])
+            }
+            else -> for (r in starts.indices) {
+                val to = starts[r]
+                val from = updOff + r * inner
+                for (i in 0 until inner) out[to + i] = minOf(out[to + i], upd[from + i])
+            }
+        }
+    }
+
+    // --- nonMaxSuppression ---
+
+    /**
+     * The boxes of one batch as corners `[yMin, xMin, yMax, xMax]`, four floats a box, with the
+     * smaller coordinate first whichever way round the corners were given. [raw] holds four
+     * floats a box from [from] on: two corners, or with [centers] a centre and a size.
+     */
+    fun corners(raw: FloatArray, from: Int, count: Int, centers: Boolean): FloatArray {
+        val out = FloatArray(count * 4)
+        for (i in 0 until count) {
+            val a = raw[from + i * 4]
+            val b = raw[from + i * 4 + 1]
+            val c = raw[from + i * 4 + 2]
+            val d = raw[from + i * 4 + 3]
+            if (centers) {
+                // [xCenter, yCenter, width, height]
+                val halfW = c / 2
+                val halfH = d / 2
+                out[i * 4] = b - halfH
+                out[i * 4 + 1] = a - halfW
+                out[i * 4 + 2] = b + halfH
+                out[i * 4 + 3] = a + halfW
+            } else {
+                out[i * 4] = minOf(a, c)
+                out[i * 4 + 1] = minOf(b, d)
+                out[i * 4 + 2] = maxOf(a, c)
+                out[i * 4 + 3] = maxOf(b, d)
+            }
+        }
+        return out
+    }
+
+    /**
+     * The positions of the boxes with a score above [scoreThreshold], the best score first and
+     * the lower position first between equal scores. The scores of the class are the [count]
+     * floats of [scores] from [from] on. One sort of 64-bit keys, score in the upper half and
+     * position in the lower: a primitive sort, without an object for every box.
+     */
+    fun byScore(scores: FloatArray, from: Int, count: Int, scoreThreshold: Float): IntArray {
+        var n = 0
+        val keys = LongArray(count)
+        for (i in 0 until count) {
+            val s = scores[from + i]
+            if (s > scoreThreshold) {
+                // The bits of a float order like the float once those of a negative one are
+                // flipped; adding 0 makes -0.0 the same as 0.0.
+                val bits = (s + 0f).toRawBits()
+                val ordered = if (bits < 0) bits xor 0x7fffffff else bits
+                keys[n++] = ((-ordered.toLong()) shl 32) or i.toLong()
+            }
+        }
+        keys.sort(0, n)
+        return IntArray(n) { (keys[it] and 0xffffffffL).toInt() }
+    }
+
+    /**
+     * Greedy suppression of one class: of the boxes in [order], each is kept unless it overlaps
+     * a box kept before it by more than [iouThreshold]. The positions of the kept boxes go to
+     * [kept]; their number is returned, at most `kept.size`. [keptBoxes] is scratch space of
+     * five floats for every box that can be kept: the corners and the area of the kept boxes
+     * one after the other, so that the inner loop reads memory in order.
+     */
+    fun suppress(box: FloatArray, order: IntArray, iouThreshold: Float, kept: IntArray, keptBoxes: FloatArray): Int {
+        var n = 0
+        val limit = kept.size
+        var c = 0
+        while (c < order.size && n < limit) {
+            val i = order[c++]
+            val y1 = box[i * 4]
+            val x1 = box[i * 4 + 1]
+            val y2 = box[i * 4 + 2]
+            val x2 = box[i * 4 + 3]
+            val area = (y2 - y1) * (x2 - x1)
+            var free = true
+            if (area > 0f) {
+                var o = 0
+                val end = n * 5
+                while (o < end) {
+                    val bottom = minOf(y2, keptBoxes[o + 2])
+                    val top = maxOf(y1, keptBoxes[o])
+                    if (bottom > top) {
+                        val right = minOf(x2, keptBoxes[o + 3])
+                        val left = maxOf(x1, keptBoxes[o + 1])
+                        if (right > left) {
+                            val otherArea = keptBoxes[o + 4]
+                            val intersection = (bottom - top) * (right - left)
+                            val union = area + otherArea - intersection
+                            if (otherArea > 0f && union > 0f && intersection / union > iouThreshold) {
+                                free = false
+                                break
+                            }
+                        }
+                    }
+                    o += 5
+                }
+            }
+            if (free) {
+                keptBoxes[n * 5] = y1
+                keptBoxes[n * 5 + 1] = x1
+                keptBoxes[n * 5 + 2] = y2
+                keptBoxes[n * 5 + 3] = x2
+                keptBoxes[n * 5 + 4] = area
+                kept[n++] = i
+            }
+        }
+        return n
     }
 
     /**

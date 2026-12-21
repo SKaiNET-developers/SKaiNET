@@ -95,6 +95,10 @@ public object OnnxOperators {
         OnnxOperatorSupport("Min"),
         OnnxOperatorSupport("Mul"),
         OnnxOperatorSupport("Neg"),
+        OnnxOperatorSupport(
+            "NonMaxSuppression",
+            "constant `max_output_boxes_per_class`, `iou_threshold` and `score_threshold`",
+        ),
         OnnxOperatorSupport("Not"),
         OnnxOperatorSupport("Or"),
         OnnxOperatorSupport(
@@ -116,6 +120,7 @@ public object OnnxOperators {
             "`mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate " +
                 "modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`",
         ),
+        OnnxOperatorSupport("ScatterND"),
         OnnxOperatorSupport("Shape", CONSTANT_ONLY),
         OnnxOperatorSupport("Sigmoid"),
         OnnxOperatorSupport("Sign"),

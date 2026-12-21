@@ -1644,6 +1644,52 @@ fun gatherNd(input:Tensor, indices:Tensor, batchDims:Int): Tensor
 
 `Tensor`
 
+== scatterNd
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun scatterNd(input:Tensor, indices:Tensor, updates:Tensor, reduction:ScatterReduction): Tensor
+----
+
+=== Parameters
+
+* `input: Tensor`
+* `indices: Tensor`
+* `updates: Tensor`
+* `reduction: ScatterReduction`
+
+=== Return Type
+
+`Tensor`
+
+== nonMaxSuppression
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun nonMaxSuppression(boxes:Tensor, scores:Tensor, maxOutputBoxesPerClass:Int, iouThreshold:Float, scoreThreshold:Float, centerPointBox:Boolean): Tensor
+----
+
+=== Parameters
+
+* `boxes: Tensor`
+* `scores: Tensor`
+* `maxOutputBoxesPerClass: Int`
+* `iouThreshold: Float`
+* `scoreThreshold: Float`
+* `centerPointBox: Boolean`
+
+=== Return Type
+
+`Tensor`
+
 == topK
 
 [.darc-none]#✖ Generated facts only (no human prose)#

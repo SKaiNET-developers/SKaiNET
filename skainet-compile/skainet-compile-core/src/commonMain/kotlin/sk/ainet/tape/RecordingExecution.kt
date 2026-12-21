@@ -575,6 +575,31 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
         call("gatherElements", "indexing", base.gatherElements(input, indices, dim), input, indices, parameters = mapOf("dim" to dim))
     override fun <T : DType, V> gatherNd(input: Tensor<T, V>, indices: Tensor<DType, *>, batchDims: Int): Tensor<T, V> =
         call("gatherNd", "indexing", base.gatherNd(input, indices, batchDims), input, indices, parameters = mapOf("batchDims" to batchDims))
+    override fun <T : DType, V> scatterNd(
+        input: Tensor<T, V>,
+        indices: Tensor<DType, *>,
+        updates: Tensor<T, V>,
+        reduction: sk.ainet.lang.tensor.ops.ScatterReduction,
+    ): Tensor<T, V> = call(
+        "scatterNd", "indexing", base.scatterNd(input, indices, updates, reduction), input, indices, updates,
+        parameters = mapOf("reduction" to reduction.name),
+    )
+    override fun <T : DType, V> nonMaxSuppression(
+        boxes: Tensor<T, V>,
+        scores: Tensor<T, V>,
+        maxOutputBoxesPerClass: Int,
+        iouThreshold: Float,
+        scoreThreshold: Float,
+        centerPointBox: Boolean,
+    ): Tensor<sk.ainet.lang.types.Int64, Long> = call(
+        "nonMaxSuppression", "indexing",
+        base.nonMaxSuppression(boxes, scores, maxOutputBoxesPerClass, iouThreshold, scoreThreshold, centerPointBox),
+        boxes, scores,
+        parameters = mapOf(
+            "maxOutputBoxesPerClass" to maxOutputBoxesPerClass, "iouThreshold" to iouThreshold,
+            "scoreThreshold" to scoreThreshold, "centerPointBox" to centerPointBox,
+        ),
+    )
 
     /** One operation with two outputs: the values, then their positions. */
     override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): sk.ainet.lang.tensor.ops.TopK<T, V> {
