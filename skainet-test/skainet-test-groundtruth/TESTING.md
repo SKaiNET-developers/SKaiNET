@@ -264,6 +264,7 @@ two differ.
 | `TS-011` group normalization | PyTorch | `GroupNormGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `GroupNormalizationTest`, every target |
 | `TS-018` activations | PyTorch | `ActivationsGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `ComposedActivationsTest`, every target |
 | `TS-024` comparisons, logic and `where` | PyTorch | `BoolOpsGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `BoolOpsGroundTruthTest`, every target |
+| `TS-025` 64-bit integers, stored as exact integers (`Tensor.longs`) | PyTorch | `Int64OpsGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `Int64OpsGroundTruthTest`, every target: `convert`; the other operations are named there as not yet checked (#1719) |
 | `TS-015` global and 1D pooling | PyTorch | `PoolingGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `PoolingTest`, every target |
 | `TS-016` MSLE and MAPE losses | PyTorch formulas, asserted against scikit-learn | `RegressionLossesGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `RegressionLossesTest`, every target |
 | `TS-017` zero padding and cropping | PyTorch | `PadCropGroundTruth.kt` (`skainet-backend-cpu`, commonTest) | `PadCropTest`, every target |
@@ -370,7 +371,8 @@ skainet-ground-truth/pytorch/
 │   ├── TS-018/            # Activations, forward and backward (cases with gradients)
 │   ├── TS-021/            # Softmax and cross-entropy where one logit dominates (cases with gradients)
 │   ├── TS-022/            # Distillation from teacher logits (cases with gradients)
-│   └── TS-024/            # Comparisons, logic and where (where with gradients)
+│   ├── TS-024/            # Comparisons, logic and where (where with gradients)
+│   └── TS-025/            # 64-bit integers (tensors stored as I64 and I32)
 └── results/               # Generated GGUF files (not in git)
     ├── TS-001/
     │   ├── TS_001_UC_001.basic_2D_convolution.gguf

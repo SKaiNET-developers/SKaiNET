@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Ground truth with exact integers** (`skainet-test-groundtruth`, #1719, step 2 of 4): a case of
+  `skainet-ground-truth` can hold a tensor of 64-bit or 32-bit integers as integers. `GroundTruthTensor.longs` has
+  the exact values and `integerBits` their width; an exported Kotlin fixture writes them as `longArrayOf(...)`.
+  Before, every tensor of a case was a float32, which rounds an integer beyond 2^24. The new suite TS-025 holds
+  32 cases on Int64 against PyTorch; `Int64OpsGroundTruthTest` checks `convert` against it on every target and
+  names the operations that get their Int64 kernels in the next step.
 - **SafeTensors is checked against the `safetensors` library** (`skainet-test-groundtruth`), in both directions.
   `checkSafeTensorsWriterReadback` has the `safetensors` library and PyTorch read files `SafeTensorsWriter` wrote:
   every dtype, a scalar, an empty tensor, names and metadata that need escaping, and an F16 tensor converted from

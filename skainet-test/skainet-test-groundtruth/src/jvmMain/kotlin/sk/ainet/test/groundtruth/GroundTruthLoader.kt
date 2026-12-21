@@ -193,10 +193,23 @@ public object GroundTruthLoader {
         // Convert to float array
         val floatData = convertToFloatArray(rawData, tensor.tensorType)
 
+        @Suppress("UNCHECKED_CAST")
+        val longs = when (tensor.tensorType) {
+            GGMLQuantizationType.I64 -> (rawData as List<Long>).toLongArray()
+            GGMLQuantizationType.I32 -> LongArray(rawData.size) { (rawData[it] as Int).toLong() }
+            else -> null
+        }
+
         return GroundTruthTensor(
             name = tensor.name,
             shape = shape,
-            data = floatData
+            data = floatData,
+            longs = longs,
+            integerBits = when (tensor.tensorType) {
+                GGMLQuantizationType.I64 -> 64
+                GGMLQuantizationType.I32 -> 32
+                else -> 0
+            },
         )
     }
 
