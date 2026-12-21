@@ -288,8 +288,12 @@ floats, and are checked against PyTorch (ground truth suite TS-025).
 | The scalar is taken as a 64-bit integer; one with a fraction loses it, toward zero. The rules
 of the operation with two tensors apply.
 
-| `abs`, `sign`
-| The smallest `Int64` has no positive counterpart and stays what it is under `abs`.
+| `abs`, `sign`, `relu`
+| The smallest `Int64` has no positive counterpart and stays what it is under `abs`. `relu` puts
+0 in place of a negative integer.
+
+| `argMax`
+| The values are compared as integers, and the positions are `Int64` as well.
 
 | `clamp`
 | The bounds are floats: each is the integer it holds, toward zero, and an infinite bound is no
@@ -322,7 +326,8 @@ throws `IndexOutOfBoundsException`; one beyond the range of an `Int` is not wrap
 |===
 
 Both operands have to be `Int64`: convert the other one first. The operands broadcast as they do
-for floats. `argMax` still returns its positions in the type of its input, not as `Int64`.
+for floats. `argMax` returns its positions in the type of its input: `Int64` for an `Int64`
+tensor, whole-numbered floats for a float tensor.
 
 On Kotlin/JS a `Long` is an object and not a machine integer, so Int64 arithmetic is many times
 slower there than on the JVM, Kotlin/Native and Wasm, where it costs about what `Int32` does.

@@ -89,6 +89,24 @@ class Int64UnaryOpsTest {
         assertContentEquals(longArrayOf(-1), ops.mean(longs(-4L, 1L), null).toLongArray())
     }
 
+    @Test
+    fun relu_puts_zero_in_place_of_a_negative_integer() {
+        check(longArrayOf(BIG, 0, 3, 0, 0), ops.relu(x), "relu")
+    }
+
+    @Test
+    fun arg_max_compares_integers_and_gives_int64_positions() {
+        // 2^53 and 2^53 + 1 are one float: the larger integer is the second of the row.
+        val grid = ctx.fromLongArray(Shape(2, 3), longArrayOf(BIG - 1, BIG, 0L, 7L, 7L, -BIG))
+        check(longArrayOf(1, 0), ops.argMax(grid, 1), "argMax along the last axis")
+        check(longArrayOf(1, 0), ops.argMax(grid, -1), "argMax along axis -1")
+        check(longArrayOf(0, 0, 0), ops.argMax(grid, 0), "argMax along the first axis")
+        // Of equal values the first wins.
+        check(longArrayOf(0), ops.argMax(longs(5L, 5L, 5L), 0), "argMax of equal values")
+        val cube = ctx.fromLongArray(Shape(2, 2, 2), longArrayOf(1, 2, 4, 3, 8, 7, 5, 6))
+        check(longArrayOf(1, 1, 0, 0), ops.argMax(cube, 1), "argMax along the middle axis")
+    }
+
     private companion object {
         /** 2^53 + 1: the first integer a float64 cannot hold. */
         const val BIG = 9_007_199_254_740_993L

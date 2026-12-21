@@ -53,7 +53,7 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | every form
 
 | `ArgMax`
-| `select_last_index=0`; the indices are floating-point numbers
+| `select_last_index=0`
 
 | `AveragePool`
 | 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1
@@ -98,7 +98,7 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | every form
 
 | `Equal`
-| an integer constant of the model is compared as a 32-bit float
+| every form
 
 | `Erf`
 | every form
@@ -131,10 +131,10 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | 4D input
 
 | `Greater`
-| an integer constant of the model is compared as a 32-bit float
+| every form
 
 | `GreaterOrEqual`
-| an integer constant of the model is compared as a 32-bit float
+| every form
 
 | `GRU`
 | `direction=forward`; `layout=0`; default activations; no `sequence_lens` or `clip`
@@ -161,10 +161,10 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | every form
 
 | `Less`
-| an integer constant of the model is compared as a 32-bit float
+| every form
 
 | `LessOrEqual`
-| an integer constant of the model is compared as a 32-bit float
+| every form
 
 | `Log`
 | every form
@@ -176,7 +176,7 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | `direction=forward`; `layout=0`; default activations; no `sequence_lens`, peepholes or `clip`
 
 | `MatMul`
-| every form
+| float tensors only
 
 | `Max`
 | every form
@@ -203,7 +203,7 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | constant mode with value 0 on H and W of a 4D input, or reflect mode on the last axis; constant `pads`
 
 | `Pow`
-| every form
+| float tensors only
 
 | `PRelu`
 | every form

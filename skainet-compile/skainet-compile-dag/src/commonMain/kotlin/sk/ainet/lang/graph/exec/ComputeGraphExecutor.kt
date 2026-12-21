@@ -196,9 +196,20 @@ public class ComputeGraphExecutor(
                 listOf(ops.leakyRelu(inputs[0], negativeSlope))
             }
             "clamp" -> {
-                val minVal = (params["minVal"] as? Number)?.toFloat() ?: -Float.MAX_VALUE
-                val maxVal = (params["maxVal"] as? Number)?.toFloat() ?: Float.MAX_VALUE
-                listOf(ops.clamp(inputs[0], minVal, maxVal))
+                val low = params["minVal"] as? Number
+                val high = params["maxVal"] as? Number
+                // An integer bound a float cannot hold (past 2^24) is compared as an integer:
+                // a tensor filled with the bound, then `where`.
+                fun inexact(bound: Number?) = bound is Long && bound.toFloat().toLong() != bound
+                if (inputs[0].dtype == sk.ainet.lang.types.Int64::class && (inexact(low) || inexact(high))) {
+                    var result = inputs[0]
+                    fun filled(bound: Long) = ops.addScalar(ops.mulScalar(inputs[0], 0), bound)
+                    if (low is Long) filled(low).let { result = ops.where(ops.less(result, it), it, result) }
+                    if (high is Long) filled(high).let { result = ops.where(ops.greater(result, it), it, result) }
+                    listOf(result)
+                } else {
+                    listOf(ops.clamp(inputs[0], low?.toFloat() ?: -Float.MAX_VALUE, high?.toFloat() ?: Float.MAX_VALUE))
+                }
             }
             "pad2d" -> {
                 val padLeft = (params["padLeft"] as? Number)?.toInt() ?: 0
@@ -581,7 +592,16 @@ public class ComputeGraphExecutor(
                 val axis = ((params["axis"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + dims.size else it }
                 val keepDims = params["keepDims"] as? Boolean ?: true
                 val outDims = dims.mapIndexedNotNull { i, d -> if (i != axis) d else if (keepDims) 1 else null }
-                listOf(ops.reshape(ops.argMax(inputs[0], axis), Shape(*outDims.toIntArray())))
+                // ONNX gives the indices as INT64. The backend gives them in the type of its
+                // input, so those of a float tensor are converted.
+                // Int32 values are compared as Int64, which holds each of them.
+                val values = if (inputs[0].dtype == sk.ainet.lang.types.Int32::class) {
+                    ops.convert(inputs[0], sk.ainet.lang.types.Int64) as Tensor<T, V>
+                } else {
+                    inputs[0]
+                }
+                val indices = ops.reshape(ops.argMax(values, axis), Shape(*outDims.toIntArray()))
+                listOf(ops.convert(indices, sk.ainet.lang.types.Int64) as Tensor<T, V>)
             }
             // Expand and Tile repeat the data by joining copies of it along an axis.
             "onnxExpand" -> {
@@ -625,8 +645,8 @@ public class ComputeGraphExecutor(
             }
             // Element-wise over any number of inputs: max(a, b) = a + relu(b - a),
             // min(a, b) = a - relu(a - b).
-            "onnxMax" -> listOf(inputs.reduce { a, b -> ops.add(a, ops.relu(ops.subtract(b, a))) })
-            "onnxMin" -> listOf(inputs.reduce { a, b -> ops.subtract(a, ops.relu(ops.subtract(a, b))) })
+            "onnxMax" -> listOf(inputs.reduce { a, b -> larger(a, b) })
+            "onnxMin" -> listOf(inputs.reduce { a, b -> smaller(a, b) })
             "onnxSum" -> listOf(inputs.reduce { a, b -> ops.add(a, b) })
             "maxPool2d", "avgPool2d" -> {
                 fun pair(key: String, default: Pair<Int, Int>?): Pair<Int, Int> =
@@ -682,10 +702,7 @@ public class ComputeGraphExecutor(
                         // The core has no maximum over an axis: the slices of the axis are
                         // compared two at a time, max(a, b) = a + relu(b - a).
                         "max", "min" -> (0 until result.shape[axis]).map { ops.narrow(result, axis, it, 1) }
-                            .reduce { a, b ->
-                                if (kind == "max") ops.add(a, ops.relu(ops.subtract(b, a)))
-                                else ops.subtract(a, ops.relu(ops.subtract(a, b)))
-                            }
+                            .reduce { a, b -> if (kind == "max") larger(a, b) else smaller(a, b) }
                         else -> error("onnxReduce: unknown kind '$kind'")
                     }
                 }
@@ -823,7 +840,14 @@ public class ComputeGraphExecutor(
                 val dim = params["dim"] as? Int ?: 0
                 @Suppress("UNCHECKED_CAST")
                 val indices = inputs[1] as Tensor<DType, *>
-                listOf(ops.gather(inputs[0], indices, dim))
+                if (dim == 0 && inputs[0].rank == 1) {
+                    // A list of values: each is a row of one column, and the result has the
+                    // shape of the indices.
+                    val rows = ops.gather(ops.reshape(inputs[0], Shape(inputs[0].shape[0], 1)), indices, 0)
+                    listOf(ops.reshape(rows, indices.shape))
+                } else {
+                    listOf(ops.gather(inputs[0], indices, dim))
+                }
             }
 
             // Comparisons return a Bool tensor, logic takes and returns one, `where` takes one as
@@ -913,6 +937,22 @@ public class ComputeGraphExecutor(
      * The dtype a tensor spec names. Specs carry the short spelling tracing records
      * (`FP16`, `BF16`, `FP32`) or a format's own (`f32`, `float32`), not [DType.name].
      */
+    private fun isFloat(tensor: Tensor<*, *>): Boolean = tensor.dtype.let {
+        it == sk.ainet.lang.types.FP32::class || it == sk.ainet.lang.types.FP16::class ||
+            it == sk.ainet.lang.types.BF16::class || it == sk.ainet.lang.types.FP64::class
+    }
+
+    /**
+     * The larger of [a] and [b], element by element. Floats: `a + relu(b - a)`. Integers are
+     * chosen with a comparison, since `b - a` can pass the end of their range.
+     */
+    private fun <T : DType, V> larger(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        if (isFloat(a)) ops.add(a, ops.relu(ops.subtract(b, a))) else ops.where(ops.greater(b, a), b, a)
+
+    /** The smaller of [a] and [b], element by element; see [larger]. */
+    private fun <T : DType, V> smaller(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        if (isFloat(a)) ops.subtract(a, ops.relu(ops.subtract(a, b))) else ops.where(ops.less(b, a), b, a)
+
     private fun dtypeNamed(name: String): DType? = when (val upper = name.uppercase()) {
         "FP16", "F16", "FLOAT16" -> sk.ainet.lang.types.FP16
         "BF16", "BFLOAT16" -> sk.ainet.lang.types.BF16
