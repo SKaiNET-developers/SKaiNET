@@ -410,7 +410,9 @@ tasks.register<Exec>("generateSafeTensorsReference") {
         "docker", "run", "--rm",
         "-v", "$dir:/reference",
         groundTruthDockerImage,
-        ".venv/bin/python", "-m", "stref.write", "/reference"
+        // The container writes as root, and safetensors creates its files for their owner only:
+        // open them for the user who reads them next.
+        "sh", "-c", ".venv/bin/python -m stref.write /reference && chmod -R a+rX /reference"
     )
 }
 
