@@ -8,7 +8,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 * *Validated* — whether the function's documentation has been DARC-validated by a reviewer (see xref:contributing/darc-workflow.adoc[DARC workflow]).
 * *Lowering* — the compile-path forms the function declares with `@Lowering` (`composite` = a `stablehlo.composite` when a target keeps it fused, `decompose` = StableHLO/CHLO primitives, `native` = a 1:1 target op); `—` means undeclared.
 * *StableHLO* — ✅ the StableHLO converter can lower the op; ❌ export fails with "No converter found".
-* *Backward* — for `@Diff` ops: ✅ a backward rule is wired; ❌ the rule is missing or a stub returning null gradients; `—` the op is not differentiable.
+* *Backward* — for `@Diff` ops: ✅ a backward rule is wired; ❌ the rule is missing or a stub (it gives no gradient, or `backward()` fails there); `—` the op is not differentiable.
 * *ONNX* — the ONNX operators that import to this function; `—` when none does directly. Operators that import to a composed operation are in the <<_onnx_operators,ONNX operators>> table.
 * *Backend columns* — ✅ the backend overrides the function; ↪ the backend relies on the `TensorOps` default; 🚧 in progress; ❌ not implemented; `—` the backend makes no claim (unknown, not "unsupported").
 
@@ -90,12 +90,12 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.fakeQuantize` | ✖ | composite · decompose | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.gather` | ✖ | — | ✅ | ✅ | `Gather` | — | ✅ | — 
 | `TensorOps.indexSelect` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
-| `TensorOps.gatherElements` | ✖ | — | ❌ | — | `GatherElements` | — | ✅ | — 
-| `TensorOps.gatherNd` | ✖ | — | ❌ | — | `GatherND` | — | ✅ | — 
-| `TensorOps.scatterNd` | ✖ | — | ❌ | — | `ScatterND` | — | ✅ | — 
+| `TensorOps.gatherElements` | ✖ | — | ❌ | ❌ stub | `GatherElements` | — | ✅ | — 
+| `TensorOps.gatherNd` | ✖ | — | ❌ | ❌ stub | `GatherND` | — | ✅ | — 
+| `TensorOps.scatterNd` | ✖ | — | ❌ | ❌ stub | `ScatterND` | — | ✅ | — 
 | `TensorOps.nonMaxSuppression` | ✖ | — | ❌ | — | `NonMaxSuppression` | — | ✅ | — 
-| `TensorOps.roiAlign` | ✖ | — | ❌ | — | `RoiAlign` | — | ✅ | — 
-| `TensorOps.topK` | ✖ | — | ❌ | — | `TopK` | — | ✅ | — 
+| `TensorOps.roiAlign` | ✖ | — | ❌ | ❌ stub | `RoiAlign` | — | ✅ | — 
+| `TensorOps.topK` | ✖ | — | ❌ | ❌ stub | `TopK` | — | ✅ | — 
 | `TensorOps.exp` | ✖ | — | ✅ | ✅ | `Exp` | — | ✅ | — 
 | `TensorOps.expm1` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.log1p` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
@@ -106,7 +106,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 89* | *4 / 89* | *80 / 89* | *64 / 64* | *54 / 89* | *1 / 89* | *89 / 89* | *1 / 89* 
+| *Done* | *2 / 89* | *4 / 89* | *80 / 89* | *64 / 69* | *54 / 89* | *1 / 89* | *89 / 89* | *1 / 89* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].

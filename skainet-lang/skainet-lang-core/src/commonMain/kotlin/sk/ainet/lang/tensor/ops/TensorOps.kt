@@ -477,8 +477,9 @@ public interface TensorOps {
      * it is at most as long as [input]. A position outside `0 until input.shape[dim]` throws
      * `IndexOutOfBoundsException`; positions are not counted from the end.
      *
-     * No gradient is defined yet.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> gatherElements(
         input: Tensor<T, V>,
         indices: Tensor<DType, *>,
@@ -500,8 +501,9 @@ public interface TensorOps {
      * [Int32][sk.ainet.lang.types.Int32] tensor. A position outside its axis throws
      * `IndexOutOfBoundsException`; positions are not counted from the end.
      *
-     * No gradient is defined yet.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> gatherNd(
         input: Tensor<T, V>,
         indices: Tensor<DType, *>,
@@ -522,8 +524,10 @@ public interface TensorOps {
      * [indices] is an [Int64][sk.ainet.lang.types.Int64] or
      * [Int32][sk.ainet.lang.types.Int32] tensor; a position outside its axis throws
      * `IndexOutOfBoundsException`. [input] is FP32, Int64 or Int32. This is the ONNX operator
-     * `ScatterND`. No gradient is defined yet.
+     * `ScatterND`.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> scatterNd(
         input: Tensor<T, V>,
         indices: Tensor<DType, *>,
@@ -582,9 +586,10 @@ public interface TensorOps {
      * [RoiAlignMode.AVERAGE] gives the mean of the interpolated points.
      * [RoiAlignMode.MAX] gives, as ONNX Runtime and the reference implementation of ONNX do,
      * the largest of the four neighbours of any point after each is multiplied by its
-     * interpolation weight; this is not the largest interpolated value. No gradient is defined
-     * yet.
+     * interpolation weight; this is not the largest interpolated value.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> roiAlign(
         input: Tensor<T, V>,
         rois: Tensor<T, V>,
@@ -606,8 +611,10 @@ public interface TensorOps {
      * `-0.0` and `0.0` are equal. `NaN` counts as larger than every number.
      *
      * The positions are [Int64][sk.ainet.lang.types.Int64], as in PyTorch (`torch.topk`) and in
-     * the ONNX operator `TopK`. No gradient is defined yet.
+     * the ONNX operator `TopK`.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> topK(
         tensor: Tensor<T, V>,
         k: Int,

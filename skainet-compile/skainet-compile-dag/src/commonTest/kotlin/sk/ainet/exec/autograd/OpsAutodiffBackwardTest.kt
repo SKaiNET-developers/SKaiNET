@@ -314,4 +314,50 @@ class OpsAutodiffBackwardTest {
             x.ops.multiply(v, w)
         }
     }
+
+    // ── differentiable, rule not written yet (#1751) ──────────────────────────
+
+    @Test
+    fun backward_through_an_operation_without_a_rule_fails_and_names_the_issue() {
+        // A gradient that reaches gatherNd, scatterNd, gatherElements, roiAlign or topK must not
+        // be dropped without a word: training would go on with a wrong gradient.
+        val cases: Map<String, (DefaultGraphExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>> = mapOf(
+            "gatherNd" to { c, x -> x.ops.gatherNd(x, intTensor(c, Shape(1, 2), intArrayOf(1, 0)), 0) },
+            "gatherElements" to { c, x -> x.ops.gatherElements(x, intTensor(c, Shape(2, 1), intArrayOf(1, 0)), 1) },
+            "scatterNd" to { c, x ->
+                x.ops.scatterNd(x, intTensor(c, Shape(1, 2), intArrayOf(0, 1)), floatTensor(c, Shape(1), floatArrayOf(9f)))
+            },
+            "topK" to { _, x -> x.ops.topK(x, 1).values },
+            "roiAlign" to { c, x ->
+                val map = x.ops.reshape(x, Shape(1, 1, 2, 2))
+                x.ops.roiAlign(map, floatTensor(c, Shape(1, 4), floatArrayOf(0f, 0f, 1f, 1f)), intTensor(c, Shape(1), intArrayOf(0)))
+            },
+        )
+        for ((name, f) in cases) {
+            val ctx = ctx()
+            val x = floatTensor(ctx, Shape(2, 2), floatArrayOf(1f, 2f, 3f, 4f)).withRequiresGrad()
+            val pair = ctx.record {
+                val out = f(this, x)
+                out.ops.sum(out)
+            }
+            val tape = pair.first as DefaultGradientTape
+            val failure = kotlin.test.assertFailsWith<UnsupportedOperationException>(name) {
+                tape.computeGradients(targets = listOf(pair.second), sources = listOf(x))
+            }
+            assertTrue(name in failure.message!! && "#1751" in failure.message!!, "$name: ${failure.message}")
+        }
+    }
+
+    @Test
+    fun an_operation_without_a_rule_is_no_obstacle_where_no_gradient_reaches_it() {
+        // The positions of a topK carry no gradient: a loss on another branch trains as before.
+        val ctx = ctx()
+        val x = floatTensor(ctx, Shape(2, 2), floatArrayOf(1f, 2f, 3f, 4f)).withRequiresGrad()
+        val pair = ctx.record {
+            x.ops.topK(x, 1)
+            x.ops.sum(x.ops.multiply(x, x))
+        }
+        (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(x))
+        kotlin.test.assertContentEquals(floatArrayOf(2f, 4f, 6f, 8f), buf(assertNotNull(x.grad)))
+    }
 }

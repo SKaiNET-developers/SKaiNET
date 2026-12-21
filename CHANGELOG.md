@@ -4,6 +4,12 @@
 
 ### Added
 
+- **The gradient gaps of the detection operations are marked** (`skainet-lang-core`, `skainet-compile-dag`, #1751):
+  `gatherElements`, `gatherNd`, `scatterNd`, `roiAlign` and `topK` are differentiable and carry `@Diff`; their
+  backward rules are not written yet and are listed as stubs, so the operator coverage matrix shows ❌ in the
+  Backward column where it showed "not differentiable". A `backward()` that reaches one of them fails with
+  `UnsupportedOperationException` and the issue number, so that training cannot go on without that gradient
+  unnoticed. A graph where no gradient reaches the operation trains as before. Issue #1751 tracks the rules and the StableHLO export.
 - **`roiAlign`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`, `skainet-lang-dag`, #1698):
   an operation of `TensorOps` with an extension on `Tensor`, an entry in `TensorJavaOps` and a `dag { }` builder.
   `roiAlign(input, rois, batchIndices, outputHeight, outputWidth, samplingRatio, spatialScale, aligned, mode)`
