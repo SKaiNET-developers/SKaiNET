@@ -119,4 +119,46 @@ class GroundTruthFixtureExporterTest {
         val file = render(case("TS_010_UC_001.a.gguf"))
         assertNotNull(GroundTruthFixtureExporter.difference(suite, file))
     }
+
+    private fun integerCase(result: Long = Long.MIN_VALUE) = GroundTruthTestCase(
+        description = "Integers",
+        operationName = "add",
+        inputs = mapOf(
+            "input_0" to GroundTruthTensor("input_0", Shape(2), floatArrayOf(1.6777216E7f, -1f), longArrayOf(16_777_217L, -1L), 64),
+            "input_1" to GroundTruthTensor("input_1", Shape(1), floatArrayOf(7f), longArrayOf(7L), 32),
+            "input_2" to GroundTruthTensor("input_2", Shape(1), floatArrayOf(0.5f)),
+        ),
+        expectedOutput = GroundTruthTensor("result", Shape(1), floatArrayOf(result.toFloat()), longArrayOf(result), 64),
+        sourcePath = "/results/TS-025/TS_025_UC_001.integers.gguf",
+    )
+
+    @Test
+    fun `a tensor of integers is written with its exact values and its width`() {
+        val source = render(integerCase())
+
+        assertTrue("val longs: LongArray? = null, val bits: Int = 0)" in source, source)
+        assertTrue("16777217L, -1L," in source, source)
+        assertTrue("bits = 32," in source && "bits = 64," in source, source)
+        // The smallest Long has no literal of its own.
+        assertTrue("Long.MIN_VALUE," in source, source)
+        // A float tensor of the same case is written as floats.
+        assertTrue("0.5f," in source, source)
+        // The floats of an integer tensor are not written a second time.
+        assertTrue("1.6777216E7f" !in source, source)
+    }
+
+    @Test
+    fun `an integer that differs by one is another fixture`() {
+        val suite = render(integerCase(result = 9_007_199_254_740_993L))
+        val file = render(integerCase(result = 9_007_199_254_740_992L))
+        assertNull(GroundTruthFixtureExporter.difference(suite, suite))
+        assertNotNull(GroundTruthFixtureExporter.difference(suite, file))
+    }
+
+    @Test
+    fun `a suite without integers is written as before`() {
+        val source = render(case("TS_010_UC_001.a.gguf"))
+        assertTrue("    class Tensor(val shape: IntArray, val data: FloatArray)\n" in source, source)
+        assertTrue("longs" !in source, source)
+    }
 }

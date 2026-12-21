@@ -54,6 +54,11 @@ public object GroundTruthFixtureExporter {
         val duplicates = names.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
         require(duplicates.isEmpty()) { "$suite: case name(s) $duplicates are used more than once" }
 
+        // A suite without integer tensors is exported as it always was.
+        val integers = ordered.any { case ->
+            (case.inputs.values + case.expectedOutput).any { it.longs != null }
+        }
+
         val out = StringBuilder()
         out.appendLine("// Exported from the fixtures of skainet-ground-truth $suite. Do not edit by hand:")
         out.appendLine("// change the suite there, generate the fixtures and run")
@@ -67,7 +72,19 @@ public object GroundTruthFixtureExporter {
         out.appendLine(" * a value that is not there has the default of the reference.")
         out.appendLine(" */")
         out.appendLine("internal object $objectName {")
-        out.appendLine("    class Tensor(val shape: IntArray, val data: FloatArray)")
+        if (integers) {
+            out.appendLine("    /**")
+            out.appendLine("     * `longs` holds the exact values of a tensor of integers and `bits` their width, 64 or 32;")
+            out.appendLine("     * `data` holds the same values as floats, rounded beyond 2^24. For any other tensor")
+            out.appendLine("     * `longs` is `null` and `bits` is 0.")
+            out.appendLine("     */")
+            out.appendLine("    class Tensor(val shape: IntArray, val data: FloatArray, val longs: LongArray? = null, val bits: Int = 0)")
+            out.appendLine()
+            out.appendLine("    private fun integers(bits: Int, shape: IntArray, longs: LongArray): Tensor =")
+            out.appendLine("        Tensor(shape, FloatArray(longs.size) { longs[it].toFloat() }, longs, bits)")
+        } else {
+            out.appendLine("    class Tensor(val shape: IntArray, val data: FloatArray)")
+        }
         out.appendLine()
         out.appendLine("    class Case(")
         out.appendLine("        val name: String,")
@@ -237,6 +254,19 @@ public object GroundTruthFixtureExporter {
 
     private fun renderTensor(tensor: GroundTruthTensor, indent: String): String {
         val out = StringBuilder()
+        val longs = tensor.longs
+        if (longs != null) {
+            out.appendLine("${indent}integers(")
+            out.appendLine("$indent    bits = ${tensor.integerBits},")
+            out.appendLine("$indent    shape = intArrayOf(${tensor.shape.dimensions.joinToString(", ")}),")
+            out.appendLine("$indent    longs = longArrayOf(")
+            longs.toList().chunked(FLOATS_PER_LINE).forEach { line ->
+                out.appendLine("$indent        ${line.joinToString(", ") { long(it) }},")
+            }
+            out.appendLine("$indent    ),")
+            out.append("$indent)")
+            return out.toString()
+        }
         out.appendLine("${indent}Tensor(")
         out.appendLine("$indent    shape = intArrayOf(${tensor.shape.dimensions.joinToString(", ")}),")
         out.appendLine("$indent    data = floatArrayOf(")
@@ -259,6 +289,9 @@ public object GroundTruthFixtureExporter {
         }
         return number.toInt().toString()
     }
+
+    /** `Long.MIN_VALUE` has no literal: `-9223372036854775808L` is the negation of a number that does not fit. */
+    private fun long(value: Long): String = if (value == Long.MIN_VALUE) "Long.MIN_VALUE" else "${value}L"
 
     private fun float(value: Float): String = when {
         value.isNaN() -> "Float.NaN"

@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Ground truth with exact integers** (`skainet-test-groundtruth`, #1719, step 2 of 4): a case of
+  `skainet-ground-truth` can hold a tensor of 64-bit or 32-bit integers as integers. `GroundTruthTensor.longs` has
+  the exact values and `integerBits` their width; an exported Kotlin fixture writes them as `longArrayOf(...)`.
+  Before, every tensor of a case was a float32, which rounds an integer beyond 2^24. The new suite TS-025 holds
+  32 cases on Int64 against PyTorch; `Int64OpsGroundTruthTest` checks `convert` against it on every target and
+  names the operations that get their Int64 kernels in the next step.
 - **`Int64` tensors hold exact 64-bit integers** (`skainet-lang-core`, `skainet-backend-cpu`, #1719, step 1 of 4):
   an `Int64` tensor has storage of its own, a `LongArray` (`DenseLongArrayTensorData`, `Storage.Heap.longs`).
   Create one with `ctx.fromLongArray(shape, longs)`, `zeros`, `ones`, `full` or the tensor DSL's generators, read it
