@@ -113,7 +113,8 @@ public fun GroundTruthTestCase.resolvedParams(): OperationParams {
 
 /**
  * Represents a tensor loaded from ground truth GGUF file.
- * Stores the raw float data and shape information.
+ * Stores the raw float data and shape information, and for a tensor of integers its exact
+ * values too.
  */
 public data class GroundTruthTensor(
     /** Tensor name as stored in GGUF */
@@ -123,7 +124,17 @@ public data class GroundTruthTensor(
     val shape: Shape,
 
     /** Raw float data in row-major order */
-    val data: FloatArray
+    val data: FloatArray,
+
+    /**
+     * The exact values of a tensor the file holds as 32-bit or 64-bit integers, in row-major
+     * order; `null` for any other tensor. [data] holds the same values as floats, which rounds
+     * an integer beyond 2^24.
+     */
+    val longs: LongArray? = null,
+
+    /** 64 or 32 for a tensor of integers ([longs] is set), otherwise 0. */
+    val integerBits: Int = 0,
 ) {
     /** Number of elements in the tensor */
     val size: Int get() = data.size
@@ -136,13 +147,17 @@ public data class GroundTruthTensor(
         if (other !is GroundTruthTensor) return false
         return name == other.name &&
                shape == other.shape &&
-               data.contentEquals(other.data)
+               data.contentEquals(other.data) &&
+               integerBits == other.integerBits &&
+               (longs?.contentEquals(other.longs) ?: (other.longs == null))
     }
 
     override fun hashCode(): Int {
         var result = name.hashCode()
         result = 31 * result + shape.hashCode()
         result = 31 * result + data.contentHashCode()
+        result = 31 * result + (longs?.contentHashCode() ?: 0)
+        result = 31 * result + integerBits
         return result
     }
 

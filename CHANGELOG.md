@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Ground truth with exact integers** (`skainet-test-groundtruth`, #1719, step 2 of 4): a case of
+  `skainet-ground-truth` can hold a tensor of 64-bit or 32-bit integers as integers. `GroundTruthTensor.longs` has
+  the exact values and `integerBits` their width; an exported Kotlin fixture writes them as `longArrayOf(...)`.
+  Before, every tensor of a case was a float32, which rounds an integer beyond 2^24. The new suite TS-025 holds
+  32 cases on Int64 against PyTorch; `Int64OpsGroundTruthTest` checks `convert` against it on every target and
+  names the operations that get their Int64 kernels in the next step.
 - **SafeTensors is checked against the `safetensors` library** (`skainet-test-groundtruth`), in both directions.
   `checkSafeTensorsWriterReadback` has the `safetensors` library and PyTorch read files `SafeTensorsWriter` wrote:
   every dtype, a scalar, an empty tensor, names and metadata that need escaping, and an F16 tensor converted from
@@ -211,6 +217,14 @@
 
 ### Fixed
 
+- **Recording keeps every operation, and `record` blocks nest** (`skainet-compile-core`, `skainet-compile-dag`,
+  #1730): `Execution.recordingOps` passed 47 operations on to the backend without putting them on the tape, among
+  them `permute`, `narrow`, `gather`, `indexSelect`, `where`, `convert`, the comparisons, `sum`, `mean` and `exp`, so
+  a model exported through `ModelExportFacade` or `CCodegenFacade` could miss steps of what it computed. Each is now
+  a node named after the operation, with its non-tensor arguments as parameters (`permute` has its `axes`), as the
+  tracing wrapper of a graph context records them. And a `record { }` block inside another one no longer ends the
+  outer recording: `DefaultGraphExecutionContext.record` stopped twice on success, which took the tape of the block
+  around it as well. The stack of tapes is now as deep after a block as before it, also when the block throws.
 - **`WeightMapper` gave equal-shaped weights to the wrong layers when the order of the tensors changed**
   (`skainet-io-core`, #1729). Two layers of one shape got each other's weights when the checkpoint listed them in
   another order, and `validateAllParametersMapped` passed. Now every parameter is matched by name before any is
@@ -224,6 +238,7 @@
   before with `MappingConfig(ambiguousShapeMatch = AmbiguousShapeMatch.IN_ORDER)`. A layer that is used twice
   counts as one parameter. `ModuleNode.parameterIds()` (`skainet-lang-core`) lists the `TensorId` of every
   parameter without assigning anything.
+  before with `MappingConfig(ambiguousShapeMatch = AmbiguousShapeMatch.IN_ORDER)`.
 - **F16 tensors in a SafeTensors file written by SKaiNET** (`skainet-io-safetensors`): `SafeTensorsWriter.tensorF16`
   and `floatArrayToF16Bytes` round each FP32 value to the nearest half float, a tie to the even neighbour, as NumPy
   and PyTorch do. Before, the value was truncated, so about every second weight was one step too low: 0.1 was

@@ -198,14 +198,26 @@ public class DefaultGraphExecutionContext(
     override val observers: ExecutionObserverRegistry
         get() = observerRegistry
 
-    /** Convenience helper to record within a block and return the produced tape (and keep existing graph). */
+    /**
+     * Records the operations of [block] on a tape of their own and returns that tape with the
+     * block's result (the existing graph is kept).
+     *
+     * Blocks nest: an inner `record` gets its own tape, and when it ends the tape of the block
+     * around it is the current one again and goes on recording. The stack of tapes is as deep on
+     * the way out as it was on the way in, also when [block] throws. The tape is `null` when
+     * [block] ended its recording itself with [stopRecording].
+     */
     public inline fun <R> record(block: DefaultGraphExecutionContext.() -> R): Pair<ExecutionTape?, R> {
+        // The depth is what tells this block's tape from the one around it. `isRecording` cannot:
+        // after an inner block has stopped, it is true again because the outer tape records (#1730).
+        val depth = tapeStack.tapes.size
         startRecording()
-        return try {
+        try {
             val result = this.block()
-            stopRecording() to result
+            val tape = if (tapeStack.tapes.size > depth) stopRecording() else null
+            return tape to result
         } finally {
-            if (isRecording) stopRecording()
+            while (tapeStack.tapes.size > depth) stopRecording()
         }
     }
 
