@@ -1,7 +1,6 @@
 package sk.ainet.exec.kernel
 
 import jdk.incubator.vector.FloatVector
-import jdk.incubator.vector.VectorOperators
 import jdk.incubator.vector.VectorSpecies
 import sk.ainet.backend.api.kernel.Fp32MatmulKernel
 
@@ -29,7 +28,7 @@ import sk.ainet.backend.api.kernel.Fp32MatmulKernel
  *   live at once). Smaller microkernels cover residual rows and
  *   columns that don't divide evenly into the larger tile shape.
  * - Inner reduction is a vector-width FMA accumulator
- *   (`v.fma(w, acc)`), reduced via `reduceLanes(ADD)` once per
+ *   (`v.fma(w, acc)`), summed in a fixed order (`sumLanes`) once per
  *   `(i, j)` cell per K-tile. Tail elements that don't fill a vector
  *   lane are handled in scalar.
  * - Output is zeroed once up front; per-tile work accumulates via `+=`
@@ -43,7 +42,7 @@ import sk.ainet.backend.api.kernel.Fp32MatmulKernel
  * ## Few rows take a different path
  *
  * Both fixed costs above are `O(n * k)` and independent of `m`: packing Bᵀ, and a horizontal
- * `reduceLanes` per output cell per K-tile. They buy nothing when there are few rows to amortize
+ * lane sum per output cell per K-tile. They buy nothing when there are few rows to amortize
  * them over, and a decode step is exactly that — `m = 1`. Measured at `k=1536, n=256` on an Apple
  * M4 before [gemvRows] existed, this kernel was **slower than [ScalarMatmulKernel]**, 0.969 ms
  * against 0.253. So at or below [GEMV_MAX_M] rows it accumulates by outer product instead, which
@@ -99,7 +98,7 @@ public object PanamaVectorMatmulKernel : Fp32MatmulKernel {
         if (k == 0) return
 
         // Few rows: skip the tiled path entirely. Both of its fixed costs are O(n*k) — packing B
-        // transposed, and a horizontal reduceLanes per output cell per K-tile — so at small m they
+        // transposed, and a horizontal lane sum per output cell per K-tile — so at small m they
         // dwarf the O(m*n*k) arithmetic they exist to accelerate. A decode step is m=1, and there
         // this kernel measured 0.969 ms against 0.253 for the scalar one it is supposed to beat.
         if (m <= GEMV_MAX_M) {
@@ -290,10 +289,10 @@ public object PanamaVectorMatmulKernel : Fp32MatmulKernel {
                     idx += step
                 }
 
-                var s00 = c00.reduceLanes(VectorOperators.ADD); var s01 = c01.reduceLanes(VectorOperators.ADD); var s02 = c02.reduceLanes(VectorOperators.ADD)
-                var s10 = c10.reduceLanes(VectorOperators.ADD); var s11 = c11.reduceLanes(VectorOperators.ADD); var s12 = c12.reduceLanes(VectorOperators.ADD)
-                var s20 = c20.reduceLanes(VectorOperators.ADD); var s21 = c21.reduceLanes(VectorOperators.ADD); var s22 = c22.reduceLanes(VectorOperators.ADD)
-                var s30 = c30.reduceLanes(VectorOperators.ADD); var s31 = c31.reduceLanes(VectorOperators.ADD); var s32 = c32.reduceLanes(VectorOperators.ADD)
+                var s00 = c00.sumLanes(); var s01 = c01.sumLanes(); var s02 = c02.sumLanes()
+                var s10 = c10.sumLanes(); var s11 = c11.sumLanes(); var s12 = c12.sumLanes()
+                var s20 = c20.sumLanes(); var s21 = c21.sumLanes(); var s22 = c22.sumLanes()
+                var s30 = c30.sumLanes(); var s31 = c31.sumLanes(); var s32 = c32.sumLanes()
 
                 while (idx < kLen) {
                     val av0 = a[a0Base + idx]; val av1 = a[a1Base + idx]; val av2 = a[a2Base + idx]; val av3 = a[a3Base + idx]
@@ -350,8 +349,8 @@ public object PanamaVectorMatmulKernel : Fp32MatmulKernel {
                     idx += step
                 }
 
-                var s00 = c00.reduceLanes(VectorOperators.ADD); var s01 = c01.reduceLanes(VectorOperators.ADD)
-                var s10 = c10.reduceLanes(VectorOperators.ADD); var s11 = c11.reduceLanes(VectorOperators.ADD)
+                var s00 = c00.sumLanes(); var s01 = c01.sumLanes()
+                var s10 = c10.sumLanes(); var s11 = c11.sumLanes()
 
                 while (idx < kLen) {
                     val av0 = a[a0Base + idx]; val av1 = a[a1Base + idx]
@@ -401,8 +400,8 @@ public object PanamaVectorMatmulKernel : Fp32MatmulKernel {
                     idx += step
                 }
 
-                var s0 = c0.reduceLanes(VectorOperators.ADD)
-                var s1 = c1.reduceLanes(VectorOperators.ADD)
+                var s0 = c0.sumLanes()
+                var s1 = c1.sumLanes()
 
                 while (idx < kLen) {
                     val bv = bt[b0Base + idx]
@@ -448,8 +447,8 @@ public object PanamaVectorMatmulKernel : Fp32MatmulKernel {
                     idx += step
                 }
 
-                var s0 = c0.reduceLanes(VectorOperators.ADD)
-                var s1 = c1.reduceLanes(VectorOperators.ADD)
+                var s0 = c0.sumLanes()
+                var s1 = c1.sumLanes()
 
                 while (idx < kLen) {
                     val av = a[aBase + idx]
@@ -489,7 +488,7 @@ public object PanamaVectorMatmulKernel : Fp32MatmulKernel {
                     acc = va.fma(vb, acc)
                     idx += step
                 }
-                var sum = acc.reduceLanes(VectorOperators.ADD)
+                var sum = acc.sumLanes()
                 while (idx < kLen) {
                     sum += a[aBase + idx] * bt[bBase + idx]
                     idx++

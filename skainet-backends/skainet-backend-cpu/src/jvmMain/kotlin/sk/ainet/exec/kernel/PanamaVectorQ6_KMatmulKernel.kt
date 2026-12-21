@@ -1,7 +1,6 @@
 package sk.ainet.exec.kernel
 
 import jdk.incubator.vector.FloatVector
-import jdk.incubator.vector.VectorOperators
 import jdk.incubator.vector.VectorSpecies
 import sk.ainet.backend.api.kernel.Q6KMatmulKernel
 import sk.ainet.exec.tensor.ops.JvmQuantizedVectorKernels
@@ -48,7 +47,7 @@ public object PanamaVectorQ6_KMatmulKernel : Q6KMatmulKernel {
                         .fma(FloatVector.fromArray(floatSpecies, scratch, k), accVec)
                     k += step
                 }
-                acc += accVec.reduceLanes(VectorOperators.ADD)
+                acc += accVec.sumLanes()
                 while (k < BLOCK_SIZE) { acc += input[inputBase + k] * scratch[k]; k++ }
             }
             output[outputOffset + o] = acc

@@ -2,7 +2,6 @@ package sk.ainet.exec.kernel
 
 import jdk.incubator.vector.ByteVector
 import jdk.incubator.vector.FloatVector
-import jdk.incubator.vector.VectorOperators
 import jdk.incubator.vector.VectorSpecies
 import sk.ainet.backend.api.kernel.Q8_0MatmulKernel
 
@@ -16,7 +15,7 @@ import sk.ainet.backend.api.kernel.Q8_0MatmulKernel
  *     FloatVector (signed widening — int8 codes become small floats
  *     in [-128, 127]), one `FloatVector.fma(input, codes, blockAcc)`
  *     into a lane-wise block accumulator.
- *  3. Reduce the block accumulator across lanes (`reduceLanes(ADD)`)
+ *  3. Reduce the block accumulator across lanes (`sumLanes`, a fixed order)
  *     and fold `* d` exactly once before adding to the running output
  *     cell. Folding scale per-block (rather than per-element) avoids
  *     32 extra multiplies per block; the broadcast-and-FMA-with-scale
@@ -102,7 +101,7 @@ public object PanamaVectorQ8_0MatmulKernel : Q8_0MatmulKernel {
                         k += laneCount
                     }
                 }
-                acc += blockAccVec.reduceLanes(VectorOperators.ADD) * d
+                acc += blockAccVec.sumLanes() * d
             }
             output[outputOffset + o] = acc
         }

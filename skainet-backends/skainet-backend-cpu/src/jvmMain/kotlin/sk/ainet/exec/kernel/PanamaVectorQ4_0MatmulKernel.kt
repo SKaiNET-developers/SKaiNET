@@ -1,7 +1,6 @@
 package sk.ainet.exec.kernel
 
 import jdk.incubator.vector.FloatVector
-import jdk.incubator.vector.VectorOperators
 import jdk.incubator.vector.VectorSpecies
 import sk.ainet.backend.api.kernel.Q4_0MatmulKernel
 
@@ -76,7 +75,7 @@ public object PanamaVectorQ4_0MatmulKernel : Q4_0MatmulKernel {
                     blockAccVec = inV.fma(cV, blockAccVec)
                     k += step
                 }
-                var blockAcc = blockAccVec.reduceLanes(VectorOperators.ADD)
+                var blockAcc = blockAccVec.sumLanes()
                 // Scalar tail (only if floatSpecies.length() doesn't divide 32 — rare).
                 while (k < BLOCK_SIZE) {
                     blockAcc += input[inputBase + k] * codeBuf[k]
