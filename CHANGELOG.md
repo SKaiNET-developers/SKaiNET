@@ -4,6 +4,20 @@
 
 ### Added
 
+- **`roiAlign`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`, `skainet-lang-dag`, #1698):
+  an operation of `TensorOps` with an extension on `Tensor`, an entry in `TensorJavaOps` and a `dag { }` builder.
+  `roiAlign(input, rois, batchIndices, outputHeight, outputWidth, samplingRatio, spatialScale, aligned, mode)`
+  reads a grid of fixed size out of each region `[x1, y1, x2, y2]` of a feature map
+  `[pictures, channels, height, width]` by bilinear interpolation, which gives the regions a detector proposes one
+  size. `aligned` moves a coordinate by half a pixel (the form of `torchvision` with `aligned=True` and of ONNX
+  from opset 16); `RoiAlignMode.MAX` computes what ONNX Runtime computes for `mode=max`. The CPU kernel works out
+  the neighbours and weights of the sample points once a region and reuses them for every channel: 1000 regions of
+  256 channels to 7 by 7 cells with 2 by 2 points take 132 ms on the JVM (148 ms when every point of every channel
+  is interpolated on its own). It is recorded on a tape and replayed by the graph executor; it has no gradient
+  and no StableHLO export.
+- **ONNX: `RoiAlign`** (`skainet-io-onnx`, #1698): the importer reads the operator, 89 in all, with both modes and
+  both coordinate forms; a model of an opset below 16 gets the form without the half pixel shift. Ground truth
+  suite TS-023 holds 425 cases (25 new). With this the operators of detection models planned in #1698 are in.
 - **`scatterNd` and `nonMaxSuppression`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`,
   #1698): two more operations of `TensorOps`, with entries in `TensorJavaOps`. `scatterNd(indices, updates,
   reduction)` gives a copy of a tensor with the updates written at the index rows, the other direction of

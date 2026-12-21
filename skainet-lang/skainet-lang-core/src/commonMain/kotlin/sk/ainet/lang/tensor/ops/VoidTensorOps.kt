@@ -630,6 +630,21 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(dataFactory.zeros<Int64, Long>(shape, Int64::class), Int64::class)
     }
 
+    override fun <T : DType, V> roiAlign(
+        input: Tensor<T, V>,
+        rois: Tensor<T, V>,
+        batchIndices: Tensor<DType, *>,
+        outputHeight: Int,
+        outputWidth: Int,
+        samplingRatio: Int,
+        spatialScale: Float,
+        aligned: Boolean,
+        mode: RoiAlignMode,
+    ): Tensor<T, V> {
+        val shape = Shape(rois.shape[0], input.shape[1], outputHeight, outputWidth)
+        return VoidOpsTensor(dataFactory.zeros<T, V>(shape, input.dtype), input.dtype)
+    }
+
     override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): TopK<T, V> {
         val resultDims = tensor.shape.dimensions.copyOf()
         resultDims[if (dim < 0) dim + tensor.rank else dim] = k

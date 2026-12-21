@@ -210,6 +210,14 @@ public open class DefaultExecutionTape(
                             params["centerPointBox"] as Boolean,
                         ) as Tensor<T, V>
                     )
+                    "roiAlign" -> listOf(
+                        ops.roiAlign(
+                            typedInputs[0], typedInputs[1], inputs[2] as Tensor<DType, *>,
+                            params["outputHeight"] as Int, params["outputWidth"] as Int, params["samplingRatio"] as Int,
+                            params["spatialScale"] as Float, params["aligned"] as Boolean,
+                            sk.ainet.lang.tensor.ops.RoiAlignMode.valueOf(params["mode"] as String),
+                        )
+                    )
                     "topK" -> ops.topK(typedInputs[0], params["k"] as Int, params["dim"] as Int, params["largest"] as Boolean)
                         .let { listOf(it.values, it.indices as Tensor<T, V>) }
                     "clamp" -> listOf(ops.clamp(typedInputs[0], params["minVal"] as Float, params["maxVal"] as Float))

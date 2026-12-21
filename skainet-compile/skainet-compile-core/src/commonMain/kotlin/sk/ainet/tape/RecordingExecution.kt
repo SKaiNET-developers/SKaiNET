@@ -600,6 +600,25 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
             "scoreThreshold" to scoreThreshold, "centerPointBox" to centerPointBox,
         ),
     )
+    override fun <T : DType, V> roiAlign(
+        input: Tensor<T, V>,
+        rois: Tensor<T, V>,
+        batchIndices: Tensor<DType, *>,
+        outputHeight: Int,
+        outputWidth: Int,
+        samplingRatio: Int,
+        spatialScale: Float,
+        aligned: Boolean,
+        mode: sk.ainet.lang.tensor.ops.RoiAlignMode,
+    ): Tensor<T, V> = call(
+        "roiAlign", "indexing",
+        base.roiAlign(input, rois, batchIndices, outputHeight, outputWidth, samplingRatio, spatialScale, aligned, mode),
+        input, rois, batchIndices,
+        parameters = mapOf(
+            "outputHeight" to outputHeight, "outputWidth" to outputWidth, "samplingRatio" to samplingRatio,
+            "spatialScale" to spatialScale, "aligned" to aligned, "mode" to mode.name,
+        ),
+    )
 
     /** One operation with two outputs: the values, then their positions. */
     override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): sk.ainet.lang.tensor.ops.TopK<T, V> {
