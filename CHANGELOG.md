@@ -206,6 +206,14 @@
 
 ### Fixed
 
+- **Recording keeps every operation, and `record` blocks nest** (`skainet-compile-core`, `skainet-compile-dag`,
+  #1730): `Execution.recordingOps` passed 47 operations on to the backend without putting them on the tape, among
+  them `permute`, `narrow`, `gather`, `indexSelect`, `where`, `convert`, the comparisons, `sum`, `mean` and `exp`, so
+  a model exported through `ModelExportFacade` or `CCodegenFacade` could miss steps of what it computed. Each is now
+  a node named after the operation, with its non-tensor arguments as parameters (`permute` has its `axes`), as the
+  tracing wrapper of a graph context records them. And a `record { }` block inside another one no longer ends the
+  outer recording: `DefaultGraphExecutionContext.record` stopped twice on success, which took the tape of the block
+  around it as well. The stack of tapes is now as deep after a block as before it, also when the block throws.
 - **F16 tensors in a SafeTensors file written by SKaiNET** (`skainet-io-safetensors`): `SafeTensorsWriter.tensorF16`
   and `floatArrayToF16Bytes` round each FP32 value to the nearest half float, a tie to the even neighbour, as NumPy
   and PyTorch do. Before, the value was truncated, so about every second weight was one step too low: 0.1 was
