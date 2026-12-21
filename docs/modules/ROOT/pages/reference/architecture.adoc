@@ -24,7 +24,9 @@ real models use, not the long tail in PyTorch / NumPy.
 * *Run untrusted user code.* Kernels are trusted code; security is
 about not corrupting memory, not about sandboxing.
 
-image::SKaiNET-compiler.png[Architecture diagram of the SKaiNET compiler pipeline]
+image::SKaiNET-architecture.svg["SKaiNET Core runs Kotlin tensor operations eagerly or records a graph for execution and StableHLO export."]
+
+For model libraries, cartridges and device toolchains, see the xref:reference/ecosystem.adoc[SKaiNET ecosystem].
 
 == 2. Constraints
 
@@ -42,7 +44,7 @@ image::SKaiNET-compiler.png[Architecture diagram of the SKaiNET compiler pipelin
 
 The framework's outer surface:
 
-* *DSL layer* — Kotlin model DSL (`nn { ... }`, `tensor { ... }`) and
+* *DSL layer* — Kotlin model DSL (`sequential { ... }`, `dag { ... }`, `tensor { ... }`) and
 imperative `TensorOps` / `ExecutionContext` API.
 * *I/O layer* — model loaders for GGUF, SafeTensors, ONNX in
 `skainet-io-*` modules. Reading is the common case, but `skainet-io-gguf`
@@ -114,7 +116,7 @@ compute].
 ====
 IREE/StableHLO-target-specific model conversion — starting with a standalone
 GGUF → `.irpa` (IREE parameter archive) converter for ternary weights — lives
-in the public
+in the separate
 https://github.com/SKaiNET-developers/SKaiNET-IREE-tools[SKaiNET-IREE-tools]
 repository, not in `skainet-io-*` (#1207, 2026-08). It is a deliberate
 duplication of the format logic (GGUF parsing, I2_S repack, the `.irpa`

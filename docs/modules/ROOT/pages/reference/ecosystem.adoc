@@ -1,0 +1,47 @@
+= SKaiNET ecosystem
+:description: How SKaiNET Core, Transformers, cartridges and device toolchains work together.
+
+The xref:reference/architecture.adoc[Core architecture] explains how Kotlin code runs and how Core exports a graph.
+This view shows where model libraries, packaging and target-specific compilers enter the process.
+
+image::SKaiNET-ecosystem.svg["SKaiNET Core supports Transformers and graph export. IREE, Synaptics Torq and Coral use different toolchains. Cartridges are optional. The dashed branches show experimental exporters."]
+
+== From a model to an application
+
+Applications can call https://github.com/SKaiNET-developers/SKaiNET-transformers[SKaiNET-transformers] directly.
+A https://github.com/SKaiNET-developers/SKaiNET-cartridge-blueprints[blueprint] can also reuse an implementation from Transformers.
+The build combines the recipe with a target profile, fetches the weights and prepares the runtime.
+The https://github.com/SKaiNET-developers/SKaiNET-cartridge[cartridge specification] defines the package, task profiles and runtime interface.
+The host verifies the signed package before loading it.
+
+* *Eager example.* The https://github.com/SKaiNET-developers/SKaiNET-cartridge-blueprints/tree/main/blueprints/embedding-leaf-skainet[LEAF blueprint] uses the BERT implementation in Transformers.
+The same engine implements both `EmbeddingModel` and the `embedding/v1` cartridge profile.
+https://github.com/SKaiNET-developers/SKaiNET-rag/tree/main/rag-embedder-leaf[SKaiNET RAG] opens this cartridge through its LEAF adapter.
+This path skips model compilation.
+* *Compiled example.* The https://github.com/SKaiNET-developers/SKaiNET-cartridge-blueprints/tree/main/blueprints/nlu-qwen-iree[Qwen blueprint] exports a graph and compiles it with IREE.
+The blueprint reports matching tokens on the host. Device validation is still pending.
+
+== Embedded targets
+
+Core exports StableHLO in MLIR.
+The target determines the compiler, the output format and where the result can run.
+
+[cols="1,2,2",options="header"]
+|===
+| Target | Toolchain | Execution
+| https://developers.google.com/coral/guides/software/simulator[Coral NPU]
+| The https://github.com/SKaiNET-developers/SKaiNET-embedded/tree/main/coralnpu/iree-tools[Coral tools] translate supported operations to C and build a RISC-V executable.
+| MPACT simulates the accelerator. These checks cover functional behavior.
+| https://github.com/SKaiNET-developers/SKaiNET-embedded/tree/main/sl2610-home-even-smarter[Synaptics SL2610]
+| The https://github.com/SKaiNET-developers/SKaiNET-embedded-vendors[Synaptics plugin] supplies optional graph passes and compiler flags. Torq uses a fork of IREE.
+| The board runs CPU and Torq NPU workloads with the matching runtime. Torq modules require that runtime.
+| https://docs.arduino.cc/hardware/ventuno-q[Arduino VENTUNO Q]
+| The board's Linux Arm64 processor supports Kotlin and IREE CPU work. See the https://github.com/SKaiNET-developers/SKaiNET-transformers/tree/develop/llm-apps/kbitnet-native[Kotlin/Native example].
+| Board integration is in progress. The CPU path is independent of Arduino microcontroller code generation.
+|===
+
+== Experimental exporters
+
+* https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva[Minerva] exports static sequential networks for libminerva in SKaiNET Labs.
+* The https://github.com/SKaiNET-developers/SKaiNET/issues/1735[Arduino C/C++ exporter] has left the Core build. The transfer to Labs is in progress.
+* A proposed Apple Core AI exporter has a small macOS prototype. Core does not ship this adapter.

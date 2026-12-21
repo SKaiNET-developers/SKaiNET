@@ -8,7 +8,7 @@
 <img src="docs/modules/ROOT/images/SKaiNET-logo.png" alt="SKaiNET logo" width="150">
 
 <a href="https://skainet-developers.github.io/SKaiNET/skainet/reference/architecture.html" title="Open the full architecture reference">
-  <img src="docs/modules/ROOT/images/SKaiNET-compiler.png" alt="SKaiNET compiler architecture — click for the full architecture reference" width="640">
+  <img src="docs/modules/ROOT/images/SKaiNET-architecture.svg" alt="SKaiNET Core architecture: Kotlin tensor operations run eagerly or are recorded as a graph for execution and StableHLO export — click for the full architecture reference" width="640">
 </a>
 
 _Click the diagram for the full [architecture reference](https://skainet-developers.github.io/SKaiNET/skainet/reference/architecture.html), or read the short [ARCHITECTURE.md](ARCHITECTURE.md)._
@@ -61,21 +61,22 @@ dependencies {
 ### Hello Neural Net
 
 ```kotlin
-val model = nn {
+val model = sequential<FP32, Float> {
     input(28 * 28)
-    dense(out = 128)
-    relu()
-    dense(out = 10)
+    dense(128)
+    activation { it.relu() }
+    dense(10)
 }
 ```
 
 ### Core Tensor Ops
 
 ```kotlin
-val a = tensor(shape(2, 2)) { float(1f, 2f, 3f, 4f) }
-val b = tensor(shape(2, 2)) { float(5f, 6f, 7f, 8f) }
+val ctx = DirectCpuExecutionContext()
+val a = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(1f, 2f, 3f, 4f))
+val b = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(5f, 6f, 7f, 8f))
 
-val c = a matMul b
+val c = a.matmul(b)
 val d = c.relu()
 ```
 
@@ -176,7 +177,7 @@ Quick local replay:
 SKaiNET is built around one path: **a model is defined once in the Kotlin DSL,
 then either compiled or executed eagerly — without rewriting it.**
 
-1. **Define** the model with the DSL (`nn { }` / `dag { }`).
+1. **Define** the model with the DSL (`sequential { }` / `dag { }`).
 2. **Capture** it as a *tape* (traced execution) or a *DAG* (explicit graph) — a `ComputeGraph`.
 3. **Run** it one of two ways:
    - **Compile** — lower the captured `ComputeGraph` through a **code-generation
@@ -225,7 +226,7 @@ release in core is `sk.ainet.core:skainet-compile-c:0.68.0`.
 
 ### Neural Network DSL
 
-- **Sequential**: `nn { input(); dense(); relu(); dense() }`
+- **Sequential**: `sequential<FP32, Float> { input(784); dense(128); activation { it.relu() }; dense(10) }`
 - **DAG / Graph**: arbitrary wiring with `dag { }` for ResNet-style skip connections and multi-scale detector heads
 - Layers: Dense, Conv1d/2d/3d, MaxPool, AvgPool, BatchNorm, Dropout, LeakyReLU, ELU
 - KAN (Kolmogorov–Arnold Networks) layer (experimental)
