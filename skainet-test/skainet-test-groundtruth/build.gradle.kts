@@ -145,6 +145,8 @@ kotlin {
         jvmMain.dependencies {
             // QuantizeCliSamples writes the SafeTensors input of the skainet-quantize readback.
             implementation(project(":skainet-io:skainet-io-safetensors"))
+            implementation(project(":skainet-io:skainet-io-core"))
+            implementation(libs.kotlinx.serialization.json)
         }
 
         jvmTest.dependencies {
@@ -366,4 +368,58 @@ tasks.register<Exec>("checkQuantizeCliReadback") {
         dequantReferenceDockerImage,
         "python", "-m", "llamaref.readback", "/samples"
     )
+}
+
+// SafeTensors: the `safetensors` library as the other side, in both directions
+// =============================================================================
+
+// The `stref` commands of the `pytorch` module, in the image buildGroundTruthDocker builds.
+// SKaiNET writes and `safetensors` and PyTorch read; `safetensors` writes and SKaiNET reads.
+val safeTensorsWriterSamplesDir = layout.buildDirectory.dir("safetensors-writer-samples")
+val safeTensorsReferenceDir = layout.buildDirectory.dir("safetensors-reference")
+
+tasks.register<JavaExec>("writeSafeTensorsWriterSamples") {
+    group = "ground truth"
+    description = "Write SafeTensors files with SafeTensorsWriter, and the manifest of what a reader must find"
+    val jvmMain = kotlin.jvm().compilations.getByName("main")
+    classpath = files(jvmMain.output.allOutputs, jvmMain.runtimeDependencyFiles)
+    mainClass.set("sk.ainet.test.groundtruth.SafeTensorsWriterSamples")
+    args(safeTensorsWriterSamplesDir.get().asFile.absolutePath)
+}
+
+/** Needs buildGroundTruthDocker. Fails when a reader disagrees. */
+tasks.register<Exec>("checkSafeTensorsWriterReadback") {
+    group = "ground truth"
+    description = "Read the SafeTensorsWriter samples back with the safetensors library and PyTorch in Docker"
+    dependsOn("writeSafeTensorsWriterSamples")
+    commandLine(
+        "docker", "run", "--rm",
+        "-v", "${safeTensorsWriterSamplesDir.get().asFile}:/samples:ro",
+        groundTruthDockerImage,
+        ".venv/bin/python", "-m", "stref.readback", "/samples"
+    )
+}
+
+/** Needs buildGroundTruthDocker. */
+tasks.register<Exec>("generateSafeTensorsReference") {
+    group = "ground truth"
+    description = "Write the SafeTensors reference files with the safetensors library in Docker"
+    val dir = safeTensorsReferenceDir.get().asFile
+    doFirst { dir.mkdirs() }
+    commandLine(
+        "docker", "run", "--rm",
+        "-v", "$dir:/reference",
+        groundTruthDockerImage,
+        ".venv/bin/python", "-m", "stref.write", "/reference"
+    )
+}
+
+tasks.register<JavaExec>("checkSafeTensorsReference") {
+    group = "ground truth"
+    description = "Read the SafeTensors reference files with StreamingSafeTensorsReader and compare with their manifest"
+    dependsOn("generateSafeTensorsReference")
+    val jvmMain = kotlin.jvm().compilations.getByName("main")
+    classpath = files(jvmMain.output.allOutputs, jvmMain.runtimeDependencyFiles)
+    mainClass.set("sk.ainet.test.groundtruth.SafeTensorsReferenceCheck")
+    args(safeTensorsReferenceDir.get().asFile.absolutePath)
 }

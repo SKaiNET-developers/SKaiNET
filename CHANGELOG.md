@@ -4,6 +4,12 @@
 
 ### Added
 
+- **SafeTensors is checked against the `safetensors` library** (`skainet-test-groundtruth`), in both directions.
+  `checkSafeTensorsWriterReadback` has the `safetensors` library and PyTorch read files `SafeTensorsWriter` wrote:
+  every dtype, a scalar, an empty tensor, names and metadata that need escaping, and an F16 tensor converted from
+  FP32. `checkSafeTensorsReference` has `StreamingSafeTensorsReader` read files `safetensors` wrote from PyTorch
+  tensors and NumPy arrays. Both run in the Ground Truth Validation workflow.
+
 - **`writeExportToFile` outside the JVM** (`skainet-compile-json`, #1420): the JSON export is written to a file on
   every Kotlin/Native target (Apple, Linux, Android native), under Node.js for JS and Wasm, and under WASI into a
   preopened directory. Directories above the file are created. In a browser, which has no files, it throws
