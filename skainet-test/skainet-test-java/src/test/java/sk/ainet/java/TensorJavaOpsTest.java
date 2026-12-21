@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import sk.ainet.context.ExecutionContext;
 import sk.ainet.lang.tensor.Tensor;
+import sk.ainet.lang.tensor.ops.TopK;
 import sk.ainet.lang.types.DType;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -257,5 +258,37 @@ class TensorJavaOpsTest {
                 TensorJavaOps.floor(a).getData().copyToFloatArray(), 0f);
         assertArrayEquals(new float[]{-1f, -0f, 1f, 2f},
                 TensorJavaOps.ceil(a).getData().copyToFloatArray(), 0f);
+    }
+
+    @Test
+    void topKGivesValuesAndPositions() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 4}, DType.fp32(),
+                new float[]{1f, 9f, 3f, 7f, -2f, -8f, 0f, -1f});
+
+        TopK<?, ?> top = TensorJavaOps.topK(a, 2);
+        assertArrayEquals(new float[]{9f, 7f, 0f, -1f}, top.getValues().getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new long[]{1, 3, 2, 3}, SKaiNET.toLongArray(top.getIndices()));
+
+        TopK<?, ?> smallest = TensorJavaOps.topK(a, 1, 0, false);
+        assertArrayEquals(new float[]{-2f, -8f, 0f, -1f}, smallest.getValues().getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new long[]{1, 1, 1, 1}, SKaiNET.toLongArray(smallest.getIndices()));
+    }
+
+    @Test
+    void gatherElementsAndGatherNd() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(),
+                new float[]{1f, 2f, 3f, 4f, 5f, 6f});
+
+        Tensor<?, ?> columns = SKaiNET.tensorFromLongs(ctx, new int[]{2, 2}, new long[]{2, 0, 1, 1});
+        assertArrayEquals(new float[]{3f, 1f, 5f, 5f},
+                TensorJavaOps.gatherElements(a, columns, 1).getData().copyToFloatArray(), 0f);
+
+        // Index rows of two positions name elements; rows of one position name rows.
+        Tensor<?, ?> elements = SKaiNET.tensorFromLongs(ctx, new int[]{2, 2}, new long[]{0, 2, 1, 0});
+        assertArrayEquals(new float[]{3f, 4f},
+                TensorJavaOps.gatherNd(a, elements).getData().copyToFloatArray(), 0f);
+        Tensor<?, ?> rows = SKaiNET.tensorFromLongs(ctx, new int[]{1, 1}, new long[]{1});
+        assertArrayEquals(new float[]{4f, 5f, 6f},
+                TensorJavaOps.gatherNd(a, rows, 0).getData().copyToFloatArray(), 0f);
     }
 }

@@ -4976,6 +4976,174 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, input.dtype, input)
     }
 
+    /** The indices of an index operation as 64-bit integers; a float tensor is not an index tensor. */
+    private fun indexValues(indices: Tensor<*, *>, op: String): LongArray {
+        require(indices.dtype == Int64::class || indices.dtype == Int32::class) {
+            "$op: the indices are ${indices.dtype.simpleName}, an Int64 or Int32 tensor is needed"
+        }
+        return copyTensorValuesAsLongArray(indices)
+    }
+
+    /**
+     * The elements of [input] at [offsets] of its row-major data, as a tensor of [shape]: one
+     * loop over the array of the element type for dense FP32, Int64, Int32 and Bool data,
+     * element access for any other.
+     */
+    private fun <T : DType, V> elementsAt(input: Tensor<T, V>, offsets: IntArray, shape: Shape): Tensor<T, V> {
+        val n = offsets.size
+        int64Window(input)?.let { w ->
+            val out = LongArray(n)
+            for (i in 0 until n) out[i] = w.arr[w.off + offsets[i]]
+            return longResult(shape, input.dtype, out)
+        }
+        int32Window(input)?.let { w ->
+            val out = IntArray(n)
+            for (i in 0 until n) out[i] = w.arr[w.off + offsets[i]]
+            @Suppress("UNCHECKED_CAST")
+            return newTensor(dataFactory.wrapIntArray<T, Int>(shape, input.dtype, out) as TensorData<T, V>, input.dtype)
+        }
+        if (input.dtype == FP32::class) heapFloatWindow(input.data)?.let { w ->
+            val out = FloatArray(n)
+            for (i in 0 until n) out[i] = w.arr[w.off + offsets[i]]
+            return floatResult(shape, input.dtype, out)
+        }
+        if (input.dtype == Bool::class) {
+            @Suppress("UNCHECKED_CAST")
+            val w = boolWindow(input as Tensor<Bool, Boolean>)
+            val out = ByteArray(n)
+            for (i in 0 until n) out[i] = w.arr[w.off + offsets[i]]
+            @Suppress("UNCHECKED_CAST")
+            return boolTensor(shape, out) as Tensor<T, V>
+        }
+        val inStrides = rowMajorStrides(input.shape)
+        val outStrides = rowMajorStrides(shape)
+        val outData = dataFactory.init<T, V>(shape, input.dtype) { outIdx ->
+            var flat = 0
+            for (d in outIdx.indices) flat += outIdx[d] * outStrides[d]
+            input.data.get(*flatIndexToIndices(offsets[flat], inStrides))
+        }
+        return newTensor(outData, input.dtype)
+    }
+
+    @TensorOp()
+    override fun <T : DType, V> gatherElements(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> {
+        val rank = input.rank
+        require(rank >= 1) { "gatherElements: the input has no axis" }
+        val nd = if (dim < 0) dim + rank else dim
+        require(nd in 0 until rank) { "gatherElements: dim $dim is outside a tensor of rank $rank" }
+        require(indices.rank == rank) {
+            "gatherElements: the indices have rank ${indices.rank}, the input has rank $rank"
+        }
+        val inDims = input.shape.dimensions
+        val indexDims = indices.shape.dimensions
+        for (d in 0 until rank) {
+            require(d == nd || indexDims[d] <= inDims[d]) {
+                "gatherElements: the indices have ${indexDims[d]} elements on axis $d, the input has ${inDims[d]}"
+            }
+        }
+        val offsets = IndexKernels.elementOffsets(inDims, indexDims, nd, indexValues(indices, "gatherElements"))
+        return elementsAt(input, offsets, indices.shape)
+    }
+
+    @TensorOp()
+    override fun <T : DType, V> gatherNd(input: Tensor<T, V>, indices: Tensor<DType, *>, batchDims: Int): Tensor<T, V> {
+        val inDims = input.shape.dimensions
+        val indexDims = indices.shape.dimensions
+        require(indexDims.isNotEmpty()) { "gatherNd: the indices have no axis of index rows" }
+        require(batchDims >= 0 && batchDims < indexDims.size && batchDims <= inDims.size) {
+            "gatherNd: batchDims $batchDims does not fit an input of rank ${inDims.size} and indices of rank ${indexDims.size}"
+        }
+        for (d in 0 until batchDims) {
+            require(inDims[d] == indexDims[d]) {
+                "gatherNd: batch axis $d has ${inDims[d]} elements in the input and ${indexDims[d]} in the indices"
+            }
+        }
+        val rowLength = indexDims.last()
+        require(rowLength >= 1 && batchDims + rowLength <= inDims.size) {
+            "gatherNd: an index row of $rowLength positions does not fit the ${inDims.size - batchDims} axes it can index"
+        }
+        val starts = IndexKernels.sliceStarts(inDims, batchDims, rowLength, indexValues(indices, "gatherNd"))
+        var inner = 1
+        for (d in batchDims + rowLength until inDims.size) inner *= inDims[d]
+        val outDims = IntArray(indexDims.size - 1 + inDims.size - batchDims - rowLength)
+        indexDims.copyInto(outDims, 0, 0, indexDims.size - 1)
+        inDims.copyInto(outDims, indexDims.size - 1, batchDims + rowLength, inDims.size)
+        val outShape = Shape(outDims)
+        if (inner == 1) return elementsAt(input, starts, outShape)
+
+        val rows = starts.size
+        int64Window(input)?.let { w ->
+            val out = LongArray(rows * inner)
+            for (r in 0 until rows) {
+                val from = w.off + starts[r]
+                if (inner >= BLOCK_COPY_FROM) w.arr.copyInto(out, r * inner, from, from + inner)
+                else for (i in 0 until inner) out[r * inner + i] = w.arr[from + i]
+            }
+            return longResult(outShape, input.dtype, out)
+        }
+        if (input.dtype == FP32::class) heapFloatWindow(input.data)?.let { w ->
+            val out = FloatArray(rows * inner)
+            for (r in 0 until rows) {
+                val from = w.off + starts[r]
+                if (inner >= BLOCK_COPY_FROM) w.arr.copyInto(out, r * inner, from, from + inner)
+                else for (i in 0 until inner) out[r * inner + i] = w.arr[from + i]
+            }
+            return floatResult(outShape, input.dtype, out)
+        }
+        // Any other data: the offset of every element, then one element at a time.
+        val offsets = IntArray(rows * inner) { starts[it / inner] + it % inner }
+        return elementsAt(input, offsets, outShape)
+    }
+
+    @TensorOp()
+    override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): sk.ainet.lang.tensor.ops.TopK<T, V> {
+        val rank = tensor.rank
+        require(rank >= 1) { "topK: the input has no axis" }
+        val nd = if (dim < 0) dim + rank else dim
+        require(nd in 0 until rank) { "topK: dim $dim is outside a tensor of rank $rank" }
+        val dims = tensor.shape.dimensions
+        val n = dims[nd]
+        require(k in 0..n) { "topK: k = $k, the axis has $n elements" }
+        var inner = 1
+        for (d in nd + 1 until rank) inner *= dims[d]
+        var outer = 1
+        for (d in 0 until nd) outer *= dims[d]
+        val outDims = dims.copyOf()
+        outDims[nd] = k
+        val outShape = Shape(outDims)
+        val positions = LongArray(outer * k * inner)
+        val kept = IntArray(k)
+
+        // One lane after the other: the n elements `inner` apart that share every other position.
+        // `better` puts the lower position first between equal values, in both directions.
+        val longs = int64Window(tensor)
+        val ints = if (longs == null) int32Window(tensor) else null
+        val floats = if (longs == null && ints == null) {
+            if (tensor.dtype == FP32::class) heapFloatWindow(tensor.data) else null
+        } else null
+        // Any other data is compared as floats, read once.
+        val values = if (longs == null && ints == null && floats == null) tensor.data.copyToFloatArray() else null
+        for (o in 0 until outer) {
+            for (s in 0 until inner) {
+                val lane = o * n * inner + s
+                // Each call is a function of its own: one that holds all three loops is too
+                // large for the JIT compiler and runs interpreted.
+                when {
+                    longs != null -> IndexKernels.topLongs(longs.arr, longs.off + lane, inner, n, k, kept, largest)
+                    ints != null -> IndexKernels.topInts(ints.arr, ints.off + lane, inner, n, k, kept, largest)
+                    floats != null -> IndexKernels.topFloats(floats.arr, floats.off + lane, inner, n, k, kept, largest)
+                    else -> IndexKernels.topFloats(values!!, lane, inner, n, k, kept, largest)
+                }
+                val to = o * k * inner + s
+                for (j in 0 until k) positions[to + j * inner] = kept[j].toLong()
+            }
+        }
+        val indices = longResult<Int64, Long>(outShape, Int64::class, positions)
+        // The values are the elements at those positions.
+        val offsets = IndexKernels.elementOffsets(dims, outDims, nd, positions)
+        return sk.ainet.lang.tensor.ops.TopK(elementsAt(tensor, offsets, outShape), indices)
+    }
+
     override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.exp(x) }?.let { return it }
         val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->

@@ -350,9 +350,16 @@ class TracingWrapperGenerator(
             val paramNames = method.parameters.map { it.name }
             val paramList = paramNames.joinToString(", ")
             
+            // The two tensors of a TopK result (values and positions) are outputs of the operation,
+            // and each is wrapped so that what is computed from it is traced as well.
+            val isTopK = method.returnType.type.contains("TopK<")
             if (method.returnType.type == "Unit" || method.returnType.type == "kotlin.Unit") {
                 // For Unit return type, call base method directly
                 appendLine("        base.${method.name}($paramList)")
+            } else if (isTopK) {
+                appendLine("        val result = base.${method.name}($paramList).let { top ->")
+                appendLine("            sk.ainet.lang.tensor.ops.TopK(wrap<T, V, Tensor<T, V>>(top.values), wrap<sk.ainet.lang.types.Int64, Long, Tensor<sk.ainet.lang.types.Int64, Long>>(top.indices))")
+                appendLine("        }")
             } else {
                 // For non-Unit return type, capture and wrap the result
                 appendLine("        val result = wrap<DType, Any?, ${method.returnType.type}>(base.${method.name}($paramList))")
@@ -391,6 +398,9 @@ class TracingWrapperGenerator(
                 method.returnType.isTensor -> {
                     // Handle single Tensor<T, V> return type
                     appendLine("        val outputs = listOf(session.refOf(result as Tensor<*, *>))")
+                }
+                isTopK -> {
+                    appendLine("        val outputs = listOf(session.refOf(result.values as Tensor<*, *>), session.refOf(result.indices as Tensor<*, *>))")
                 }
                 else -> {
                     // Non-tensor return type

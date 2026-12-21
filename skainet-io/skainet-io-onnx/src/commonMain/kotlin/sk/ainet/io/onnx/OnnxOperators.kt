@@ -54,6 +54,8 @@ public object OnnxOperators {
         OnnxOperatorSupport("Flatten"),
         OnnxOperatorSupport("Floor"),
         OnnxOperatorSupport("Gather", "one constant index on any axis, or indices given at run time on axis 0"),
+        OnnxOperatorSupport("GatherElements"),
+        OnnxOperatorSupport("GatherND"),
         OnnxOperatorSupport("Gelu"),
         OnnxOperatorSupport("Gemm"),
         OnnxOperatorSupport("GlobalAveragePool", "4D input"),
@@ -131,6 +133,7 @@ public object OnnxOperators {
         OnnxOperatorSupport("Sum"),
         OnnxOperatorSupport("Tanh"),
         OnnxOperatorSupport("Tile", "constant `repeats`"),
+        OnnxOperatorSupport("TopK", "constant `k`; with `sorted=0` the result is sorted as well"),
         OnnxOperatorSupport("Transpose"),
         OnnxOperatorSupport("Unsqueeze", "constant `axes`"),
         OnnxOperatorSupport(

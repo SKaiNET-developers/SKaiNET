@@ -4,6 +4,23 @@
 
 ### Added
 
+- **`topK`, `gatherElements` and `gatherNd`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`,
+  #1698): three operations of `TensorOps`, with extension functions on `Tensor` and entries in `TensorJavaOps`.
+  `topK(k, dim, largest)` gives the `k` largest or smallest elements along an axis, sorted, and their positions as
+  an `Int64` tensor, in a `TopK(values, indices)`; of two equal elements the one at the lower position comes first.
+  `gatherElements(indices, dim)` reads one element for every index (`torch.gather`), and `gatherNd(indices,
+  batchDims)` reads the element or slice each row of positions names. Indices are `Int64` or `Int32`; one outside
+  its axis throws `IndexOutOfBoundsException`. The data can be FP32, `Int64`, `Int32` or `Bool`, each with a loop
+  over its own array. On the JVM, for a million elements: `gatherElements` 2.5 ms and `gatherNd` 3.7 ms where
+  reading element by element takes 11 and 14 ms; `gatherNd` of whole rows 0.1 ms; `topK` with `k = 10` over 1000
+  rows of 1000 takes 2.8 ms where sorting each row takes 79 ms. The three are recorded on a tape and replayed by
+  the graph executor (`topK` as one node with two outputs). They have no gradient and no StableHLO export yet, and
+  `topK` has no `dag { }` builder.
+- **ONNX: `TopK`, `GatherElements` and `GatherND`** (`skainet-io-onnx`, #1698): the importer reads the three
+  operators, 86 in all. `TopK` needs a constant `k`; its second output is an `Int64` tensor. A negative index of
+  `GatherElements` and `GatherND` counts from the end of its axis. Ground truth suite TS-023 now holds 366 cases
+  (97 new): 55 for these operators and 42 that run integer tensors through the operators that take them, with
+  integer inputs and results stored and compared exactly.
 - **Int64 tensors in files** (`skainet-io-safetensors`, `skainet-io-gguf`, #1719): a training checkpoint holds an
   `Int64` tensor (stored as `I64`) and gives it back with every bit; before, a checkpoint with one could not be
   written. The SafeTensors loaders read an `I64` tensor as `Int64` when that type is requested.
@@ -264,6 +281,10 @@
 
 ### Fixed
 
+- **ONNX: the shape of a `Gather` with indices given at run time** (`skainet-io-onnx`): the importer declared the
+  shape of the data for the result when the two shapes happened to broadcast, for example `[5, 4]` for 4 rows
+  picked from 5. It now declares the shape of the indices followed by the rest of the data. The values were right
+  before; a node that read the declared shape was not.
 - **ONNX `Clip` ignored integer bounds** (`skainet-io-onnx`, #1719): `min` and `max` given as `INT64` or `INT32`
   constants were not read, and the node passed its data through unclipped.
 - **CPU backend messages with an unfilled placeholder** (`skainet-backend-cpu`): a type mismatch of two operands and

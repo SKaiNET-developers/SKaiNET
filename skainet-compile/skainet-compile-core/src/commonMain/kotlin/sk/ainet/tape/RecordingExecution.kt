@@ -571,6 +571,22 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
         call("gather", "indexing", base.gather(input, indices, dim), input, indices, parameters = mapOf("dim" to dim))
     override fun <T : DType, V> indexSelect(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> =
         call("indexSelect", "indexing", base.indexSelect(input, indices, dim), input, indices, parameters = mapOf("dim" to dim))
+    override fun <T : DType, V> gatherElements(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> =
+        call("gatherElements", "indexing", base.gatherElements(input, indices, dim), input, indices, parameters = mapOf("dim" to dim))
+    override fun <T : DType, V> gatherNd(input: Tensor<T, V>, indices: Tensor<DType, *>, batchDims: Int): Tensor<T, V> =
+        call("gatherNd", "indexing", base.gatherNd(input, indices, batchDims), input, indices, parameters = mapOf("batchDims" to batchDims))
+
+    /** One operation with two outputs: the values, then their positions. */
+    override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): sk.ainet.lang.tensor.ops.TopK<T, V> {
+        val top = base.topK(tensor, k, dim, largest)
+        @Suppress("UNCHECKED_CAST")
+        record(
+            CallOperation("topK", "indexing", mapOf("k" to k, "dim" to dim, "largest" to largest)),
+            listOf(tensor as Tensor<DType, Any?>),
+            listOf(top.values as Tensor<DType, Any?>, top.indices as Tensor<DType, Any?>),
+        )
+        return top
+    }
 
     override fun <T : DType, V> convTranspose1d(
         input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?,

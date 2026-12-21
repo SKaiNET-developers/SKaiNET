@@ -10,7 +10,15 @@ package sk.ainet.io.onnx
  * a value that is not there has the default of the reference.
  */
 internal object OnnxOperatorsGroundTruth {
-    class Tensor(val shape: IntArray, val data: FloatArray)
+    /**
+     * `longs` holds the exact values of a tensor of integers and `bits` their width, 64 or 32;
+     * `data` holds the same values as floats, rounded beyond 2^24. For any other tensor
+     * `longs` is `null` and `bits` is 0.
+     */
+    class Tensor(val shape: IntArray, val data: FloatArray, val longs: LongArray? = null, val bits: Int = 0)
+
+    private fun integers(bits: Int, shape: IntArray, longs: LongArray): Tensor =
+        Tensor(shape, FloatArray(longs.size) { longs[it].toFloat() }, longs, bits)
 
     class Case(
         val name: String,
@@ -29,7 +37,7 @@ internal object OnnxOperatorsGroundTruth {
         fun pair(name: String): Pair<Int, Int>? = ints[name]?.let { it[0] to it[1] }
     }
 
-    val cases: List<Case> = listOf(case0(), case1(), case2(), case3(), case4(), case5(), case6(), case7(), case8(), case9(), case10(), case11(), case12(), case13(), case14(), case15(), case16(), case17(), case18(), case19(), case20(), case21(), case22(), case23(), case24(), case25(), case26(), case27(), case28(), case29(), case30(), case31(), case32(), case33(), case34(), case35(), case36(), case37(), case38(), case39(), case40(), case41(), case42(), case43(), case44(), case45(), case46(), case47(), case48(), case49(), case50(), case51(), case52(), case53(), case54(), case55(), case56(), case57(), case58(), case59(), case60(), case61(), case62(), case63(), case64(), case65(), case66(), case67(), case68(), case69(), case70(), case71(), case72(), case73(), case74(), case75(), case76(), case77(), case78(), case79(), case80(), case81(), case82(), case83(), case84(), case85(), case86(), case87(), case88(), case89(), case90(), case91(), case92(), case93(), case94(), case95(), case96(), case97(), case98(), case99(), case100(), case101(), case102(), case103(), case104(), case105(), case106(), case107(), case108(), case109(), case110(), case111(), case112(), case113(), case114(), case115(), case116(), case117(), case118(), case119(), case120(), case121(), case122(), case123(), case124(), case125(), case126(), case127(), case128(), case129(), case130(), case131(), case132(), case133(), case134(), case135(), case136(), case137(), case138(), case139(), case140(), case141(), case142(), case143(), case144(), case145(), case146(), case147(), case148(), case149(), case150(), case151(), case152(), case153(), case154(), case155(), case156(), case157(), case158(), case159(), case160(), case161(), case162(), case163(), case164(), case165(), case166(), case167(), case168(), case169(), case170(), case171(), case172(), case173(), case174(), case175(), case176(), case177(), case178(), case179(), case180(), case181(), case182(), case183(), case184(), case185(), case186(), case187(), case188(), case189(), case190(), case191(), case192(), case193(), case194(), case195(), case196(), case197(), case198(), case199(), case200(), case201(), case202(), case203(), case204(), case205(), case206(), case207(), case208(), case209(), case210(), case211(), case212(), case213(), case214(), case215(), case216(), case217(), case218(), case219(), case220(), case221(), case222(), case223(), case224(), case225(), case226(), case227(), case228(), case229(), case230(), case231(), case232(), case233(), case234(), case235(), case236(), case237(), case238(), case239(), case240(), case241(), case242(), case243(), case244(), case245(), case246(), case247(), case248(), case249(), case250(), case251(), case252(), case253(), case254(), case255(), case256(), case257(), case258(), case259(), case260(), case261(), case262(), case263(), case264(), case265(), case266(), case267(), case268())
+    val cases: List<Case> = listOf(case0(), case1(), case2(), case3(), case4(), case5(), case6(), case7(), case8(), case9(), case10(), case11(), case12(), case13(), case14(), case15(), case16(), case17(), case18(), case19(), case20(), case21(), case22(), case23(), case24(), case25(), case26(), case27(), case28(), case29(), case30(), case31(), case32(), case33(), case34(), case35(), case36(), case37(), case38(), case39(), case40(), case41(), case42(), case43(), case44(), case45(), case46(), case47(), case48(), case49(), case50(), case51(), case52(), case53(), case54(), case55(), case56(), case57(), case58(), case59(), case60(), case61(), case62(), case63(), case64(), case65(), case66(), case67(), case68(), case69(), case70(), case71(), case72(), case73(), case74(), case75(), case76(), case77(), case78(), case79(), case80(), case81(), case82(), case83(), case84(), case85(), case86(), case87(), case88(), case89(), case90(), case91(), case92(), case93(), case94(), case95(), case96(), case97(), case98(), case99(), case100(), case101(), case102(), case103(), case104(), case105(), case106(), case107(), case108(), case109(), case110(), case111(), case112(), case113(), case114(), case115(), case116(), case117(), case118(), case119(), case120(), case121(), case122(), case123(), case124(), case125(), case126(), case127(), case128(), case129(), case130(), case131(), case132(), case133(), case134(), case135(), case136(), case137(), case138(), case139(), case140(), case141(), case142(), case143(), case144(), case145(), case146(), case147(), case148(), case149(), case150(), case151(), case152(), case153(), case154(), case155(), case156(), case157(), case158(), case159(), case160(), case161(), case162(), case163(), case164(), case165(), case166(), case167(), case168(), case169(), case170(), case171(), case172(), case173(), case174(), case175(), case176(), case177(), case178(), case179(), case180(), case181(), case182(), case183(), case184(), case185(), case186(), case187(), case188(), case189(), case190(), case191(), case192(), case193(), case194(), case195(), case196(), case197(), case198(), case199(), case200(), case201(), case202(), case203(), case204(), case205(), case206(), case207(), case208(), case209(), case210(), case211(), case212(), case213(), case214(), case215(), case216(), case217(), case218(), case219(), case220(), case221(), case222(), case223(), case224(), case225(), case226(), case227(), case228(), case229(), case230(), case231(), case232(), case233(), case234(), case235(), case236(), case237(), case238(), case239(), case240(), case241(), case242(), case243(), case244(), case245(), case246(), case247(), case248(), case249(), case250(), case251(), case252(), case253(), case254(), case255(), case256(), case257(), case258(), case259(), case260(), case261(), case262(), case263(), case264(), case265(), case266(), case267(), case268(), case269(), case270(), case271(), case272(), case273(), case274(), case275(), case276(), case277(), case278(), case279(), case280(), case281(), case282(), case283(), case284(), case285(), case286(), case287(), case288(), case289(), case290(), case291(), case292(), case293(), case294(), case295(), case296(), case297(), case298(), case299(), case300(), case301(), case302(), case303(), case304(), case305(), case306(), case307(), case308(), case309(), case310(), case311(), case312(), case313(), case314(), case315(), case316(), case317(), case318(), case319(), case320(), case321(), case322(), case323(), case324(), case325(), case326(), case327(), case328(), case329(), case330(), case331(), case332(), case333(), case334(), case335(), case336(), case337(), case338(), case339(), case340(), case341(), case342(), case343(), case344(), case345(), case346(), case347(), case348(), case349(), case350(), case351(), case352(), case353(), case354(), case355(), case356(), case357(), case358(), case359(), case360(), case361(), case362(), case363(), case364(), case365())
 
     fun case(name: String): Case = cases.single { it.name == name }
 
@@ -12224,5 +12232,3395 @@ internal object OnnxOperatorsGroundTruth {
         ints = mapOf("opset" to intArrayOf(20)),
         numbers = emptyMap(),
         strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a82020a390a07696e7075745f300a067374617274730a04656e64730a04617865730a0573746570731206726573756c741a046e6f64652205536c696365120574733032332a1e0802100742067374617274734a10000000000000000001000000000000002a1c080210074204656e64734a10050000000000000007000000000000002a1c080210074204617865734a10010000000000000003000000000000002a1d08021007420573746570734a10020000000000000003000000000000005a210a07696e7075745f3012160a14080112100a0208020a0208050a0208060a02080762200a06726573756c7412160a14080112100a0208020a0208030a0208060a02080242040a001014"),
+    )
+
+    private fun case269() = Case(
+        name = "abs_int64",
+        description = "Abs of an int64 tensor",
+        operation = "onnx.Abs",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                16777217L, 16777217L, 2147483648L, 2147483649L, 9007199254740993L, 9007199254740993L, 7L, 7L,
+                0L, 1L, 1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a5a0a1c0a07696e7075745f301206726573756c741a046e6f64652203416273120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case270() = Case(
+        name = "add_int32",
+        description = "Add of int32 tensors",
+        operation = "onnx.Add",
+        inputs = listOf(
+            integers(
+                bits = 32,
+                shape = intArrayOf(2, 3),
+                longs = longArrayOf(
+                    1073741823L, -1073741824L, 8388608L, -8388609L, 0L, 4L,
+                ),
+            ),
+            integers(
+                bits = 32,
+                shape = intArrayOf(2, 3),
+                longs = longArrayOf(
+                    1073741823L, -1073741824L, 8388608L, -8388609L, 0L, 4L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 32,
+            shape = intArrayOf(2, 3),
+            longs = longArrayOf(
+                2147483646L, -2147483648L, 16777216L, -16777218L, 0L, 8L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7e0a250a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652203416464120574733032335a190a07696e7075745f30120e0a0c080612080a0208020a0208035a190a07696e7075745f31120e0a0c080612080a0208020a02080362180a06726573756c74120e0a0c080612080a0208020a02080342040a001014"),
+    )
+
+    private fun case271() = Case(
+        name = "add_int64",
+        description = "Add of int64 tensors with values beyond a float64",
+        operation = "onnx.Add",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    1L, -1L, 2147483648L, 5L, 2L, -2L, -7L, 9007199254740993L,
+                    0L, 16777217L, -1L, 3L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                16777218L, -16777218L, 4294967296L, -2147483644L, 9007199254740995L, -9007199254740995L, 0L, 9007199254740986L,
+                0L, 16777218L, -2L, 123456789015L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7e0a250a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652203416464120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case272() = Case(
+        name = "add_int64_stored_row",
+        description = "Add of an int64 tensor and a stored row that broadcasts",
+        operation = "onnx.Add",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                9007199271518209L, -9007199271518209L, 2147483649L, -2147483650L, 18014398509481985L, -18014398509481985L, 8L, -8L,
+                9007199254740992L, -9007199254740991L, 0L, 123456789011L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8c010a210a07696e7075745f300a03726f771206726573756c741a046e6f64652203416464120574733032332a2b080410074203726f774a200000000000002000000000000000e0ff0100000000000000ffffffffffffffff5a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case273() = Case(
+        name = "cast_bool_to_int64",
+        description = "Cast of bool to int64: true is 1",
+        operation = "onnx.Cast",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5),
+                data = floatArrayOf(
+                    1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
+                    1.0f, 0.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 5),
+            longs = longArrayOf(
+                1L, 0L, 0L, 0L, 0L, 1L, 1L, 1L,
+                1L, 0L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a660a280a07696e7075745f301206726573756c741a046e6f64652204436173742a090a02746f1807a00102120574733032335a190a07696e7075745f30120e0a0c080912080a0208020a02080562180a06726573756c74120e0a0c080712080a0208020a02080542040a001014"),
+    )
+
+    private fun case274() = Case(
+        name = "cast_float_to_int64",
+        description = "Cast of float to int64: the fraction is dropped, toward zero",
+        operation = "onnx.Cast",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4),
+                data = floatArrayOf(
+                    2.9f, -2.9f, 0.5f, -0.5f, -0.0f, 3.0E9f, -3.0E9f, 1.0E18f,
+                    1.6777216E7f, 123.0f, -1.0f, 0.99f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                2L, -2L, 0L, 0L, 0L, 3000000000L, -3000000000L, 999999984306749440L,
+                16777216L, 123L, -1L, 0L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a660a280a07696e7075745f301206726573756c741a046e6f64652204436173742a090a02746f1807a00102120574733032335a190a07696e7075745f30120e0a0c080112080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case275() = Case(
+        name = "cast_int32_to_int64",
+        description = "Cast of int32 to int64: every value is kept",
+        operation = "onnx.Cast",
+        inputs = listOf(
+            integers(
+                bits = 32,
+                shape = intArrayOf(2, 3),
+                longs = longArrayOf(
+                    2147483647L, -2147483648L, 16777217L, -16777217L, 0L, 9L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 3),
+            longs = longArrayOf(
+                2147483647L, -2147483648L, 16777217L, -16777217L, 0L, 9L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a660a280a07696e7075745f301206726573756c741a046e6f64652204436173742a090a02746f1807a00102120574733032335a190a07696e7075745f30120e0a0c080612080a0208020a02080362180a06726573756c74120e0a0c080712080a0208020a02080342040a001014"),
+    )
+
+    private fun case276() = Case(
+        name = "cast_int64_to_bool",
+        description = "Cast of int64 to bool: true for every value but 0",
+        operation = "onnx.Cast",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(6),
+                longs = longArrayOf(
+                    0L, 1L, -1L, 9007199254740993L, 0L, 2L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(6),
+            data = floatArrayOf(
+                0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a5e0a280a07696e7075745f301206726573756c741a046e6f64652204436173742a090a02746f1809a00102120574733032335a150a07696e7075745f30120a0a08080712040a02080662140a06726573756c74120a0a08080912040a02080642040a001014"),
+    )
+
+    private fun case277() = Case(
+        name = "cast_int64_to_float",
+        description = "Cast of int64 to float: the nearest float",
+        operation = "onnx.Cast",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4),
+            data = floatArrayOf(
+                1.6777216E7f, -1.6777216E7f, 2.1474836E9f, -2.1474836E9f, 9.007199E15f, -9.007199E15f, 7.0f, -7.0f,
+                0.0f, 1.0f, -1.0f, 1.2345679E11f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a660a280a07696e7075745f301206726573756c741a046e6f64652204436173742a090a02746f1801a00102120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080112080a0208030a02080442040a001014"),
+    )
+
+    private fun case278() = Case(
+        name = "cast_int64_to_int32",
+        description = "Cast of int64 values that fit to int32",
+        operation = "onnx.Cast",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(6),
+                longs = longArrayOf(
+                    2147483647L, -2147483648L, 16777217L, 0L, -1L, 7L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 32,
+            shape = intArrayOf(6),
+            longs = longArrayOf(
+                2147483647L, -2147483648L, 16777217L, 0L, -1L, 7L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a5e0a280a07696e7075745f301206726573756c741a046e6f64652204436173742a090a02746f1806a00102120574733032335a150a07696e7075745f30120a0a08080712040a02080662140a06726573756c74120a0a08080612040a02080642040a001014"),
+    )
+
+    private fun case279() = Case(
+        name = "clip_int64",
+        description = "Clip of an int64 tensor between stored int64 bounds beyond a float32",
+        operation = "onnx.Clip",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                16777217L, -16777217L, 2147483648L, -16777217L, 9007199254740993L, -16777217L, 7L, -7L,
+                0L, 1L, -1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8d010a280a07696e7075745f300a036c6f770a04686967681206726573756c741a046e6f64652204436c6970120574733032332a11100742036c6f774a08fffffffeffffffff2a1210074204686967684a0801000000000020005a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case280() = Case(
+        name = "concat_int64",
+        description = "Concat of int64 tensors on axis 0",
+        operation = "onnx.Concat",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    1L, -1L, 2147483648L, 5L, 2L, -2L, -7L, 9007199254740993L,
+                    0L, 16777217L, -1L, 3L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(6, 4),
+            longs = longArrayOf(
+                16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                0L, 1L, -1L, 123456789012L, 1L, -1L, 2147483648L, 5L,
+                2L, -2L, -7L, 9007199254740993L, 0L, 16777217L, -1L, 3L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8e010a350a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652206436f6e6361742a0b0a04617869731800a00102120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208060a02080442040a001014"),
+    )
+
+    private fun case281() = Case(
+        name = "div_int64",
+        description = "Div of int64 tensors: the quotient is cut toward zero",
+        operation = "onnx.Div",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    2L, 2L, -3L, 3L, 2L, 2L, 2L, 2L,
+                    5L, -1L, 4L, -1000L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                8388608L, -8388608L, -715827882L, -715827883L, 4503599627370496L, -4503599627370496L, 3L, -3L,
+                0L, -1L, 0L, -123456789L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7e0a250a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652203446976120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case282() = Case(
+        name = "equal_int32",
+        description = "Equal of int32 tensors",
+        operation = "onnx.Equal",
+        inputs = listOf(
+            integers(
+                bits = 32,
+                shape = intArrayOf(2, 3),
+                longs = longArrayOf(
+                    2147483647L, -2147483648L, 16777217L, -16777217L, 0L, 9L,
+                ),
+            ),
+            integers(
+                bits = 32,
+                shape = intArrayOf(2, 3),
+                longs = longArrayOf(
+                    16777217L, -2147483648L, 2147483647L, 9L, 0L, -16777217L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 3),
+            data = floatArrayOf(
+                0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a80010a270a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652205457175616c120574733032335a190a07696e7075745f30120e0a0c080612080a0208020a0208035a190a07696e7075745f31120e0a0c080612080a0208020a02080362180a06726573756c74120e0a0c080912080a0208020a02080342040a001014"),
+    )
+
+    private fun case283() = Case(
+        name = "equal_int64",
+        description = "Equal of int64 tensors that differ beyond a float32",
+        operation = "onnx.Equal",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, 16777217L, 9007199254740993L, 9007199254740992L, -16777216L, -16777216L, 5L, 6L,
+                    9007199254740993L, 9007199254740994L, 0L, 0L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4),
+            data = floatArrayOf(
+                0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f,
+                1.0f, 0.0f, 1.0f, 0.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a80010a270a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652205457175616c120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080912080a0208030a02080442040a001014"),
+    )
+
+    private fun case284() = Case(
+        name = "expand_int64",
+        description = "Expand of an int64 row",
+        operation = "onnx.Expand",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(4),
+                longs = longArrayOf(
+                    9007199254740992L, -9007199254740992L, 1L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                9007199254740992L, -9007199254740992L, 1L, -1L, 9007199254740992L, -9007199254740992L, 1L, -1L,
+                9007199254740992L, -9007199254740992L, 1L, -1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7f0a260a07696e7075745f300a0573686170651206726573756c741a046e6f64652206457870616e64120574733032332a1d08021007420573686170654a10030000000000000004000000000000005a150a07696e7075745f30120a0a08080712040a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case285() = Case(
+        name = "gather_int64_rows",
+        description = "Gather of rows of an int64 tensor",
+        operation = "onnx.Gather",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(2),
+                longs = longArrayOf(
+                    2L, 0L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 4),
+            longs = longArrayOf(
+                0L, 1L, -1L, 123456789012L, 16777217L, -16777217L, 2147483648L, -2147483649L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7d0a280a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652206476174686572120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a150a07696e7075745f31120a0a08080712040a02080262180a06726573756c74120e0a0c080712080a0208020a02080442040a001014"),
+    )
+
+    private fun case286() = Case(
+        name = "gather_rows_by_index_grid",
+        description = "Gather of rows by a grid of int64 indices: the grid takes the place of the axis",
+        operation = "onnx.Gather",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(5, 4),
+                data = floatArrayOf(
+                    0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f,
+                    2.0f, 2.25f, 2.5f, 2.75f, 3.0f, 3.25f, 3.5f, 3.75f,
+                    4.0f, 4.25f, 4.5f, 4.75f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 3),
+                longs = longArrayOf(
+                    0L, 4L, 2L, 2L, 1L, 3L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 3, 4),
+            data = floatArrayOf(
+                0.0f, 0.25f, 0.5f, 0.75f, 4.0f, 4.25f, 4.5f, 4.75f,
+                2.0f, 2.25f, 2.5f, 2.75f, 2.0f, 2.25f, 2.5f, 2.75f,
+                1.0f, 1.25f, 1.5f, 1.75f, 3.0f, 3.25f, 3.5f, 3.75f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a85010a280a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652206476174686572120574733032335a190a07696e7075745f30120e0a0c080112080a0208050a0208045a190a07696e7075745f31120e0a0c080712080a0208020a020803621c0a06726573756c7412120a100801120c0a0208020a0208030a02080442040a001014"),
+    )
+
+    private fun case287() = Case(
+        name = "gather_rows_by_int32",
+        description = "Gather of rows by int32 indices given at run time",
+        operation = "onnx.Gather",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(5, 4),
+                data = floatArrayOf(
+                    0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f,
+                    2.0f, 2.25f, 2.5f, 2.75f, 3.0f, 3.25f, 3.5f, 3.75f,
+                    4.0f, 4.25f, 4.5f, 4.75f,
+                ),
+            ),
+            integers(
+                bits = 32,
+                shape = intArrayOf(3),
+                longs = longArrayOf(
+                    1L, 3L, 1L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4),
+            data = floatArrayOf(
+                1.0f, 1.25f, 1.5f, 1.75f, 3.0f, 3.25f, 3.5f, 3.75f,
+                1.0f, 1.25f, 1.5f, 1.75f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7d0a280a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652206476174686572120574733032335a190a07696e7075745f30120e0a0c080112080a0208050a0208045a150a07696e7075745f31120a0a08080612040a02080362180a06726573756c74120e0a0c080112080a0208030a02080442040a001014"),
+    )
+
+    private fun case288() = Case(
+        name = "gather_rows_by_int64",
+        description = "Gather of rows by int64 indices given at run time",
+        operation = "onnx.Gather",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(5, 4),
+                data = floatArrayOf(
+                    0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f,
+                    2.0f, 2.25f, 2.5f, 2.75f, 3.0f, 3.25f, 3.5f, 3.75f,
+                    4.0f, 4.25f, 4.5f, 4.75f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(4),
+                longs = longArrayOf(
+                    4L, 0L, 0L, 2L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(4, 4),
+            data = floatArrayOf(
+                4.0f, 4.25f, 4.5f, 4.75f, 0.0f, 0.25f, 0.5f, 0.75f,
+                0.0f, 0.25f, 0.5f, 0.75f, 2.0f, 2.25f, 2.5f, 2.75f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7d0a280a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652206476174686572120574733032335a190a07696e7075745f30120e0a0c080112080a0208050a0208045a150a07696e7075745f31120a0a08080712040a02080462180a06726573756c74120e0a0c080112080a0208040a02080442040a001014"),
+    )
+
+    private fun case289() = Case(
+        name = "greater_int64",
+        description = "Greater of int64 tensors that differ beyond a float32",
+        operation = "onnx.Greater",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, 16777217L, 9007199254740993L, 9007199254740992L, -16777216L, -16777216L, 5L, 6L,
+                    9007199254740993L, 9007199254740994L, 0L, 0L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4),
+            data = floatArrayOf(
+                0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                0.0f, 0.0f, 0.0f, 0.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a82010a290a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220747726561746572120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080912080a0208030a02080442040a001014"),
+    )
+
+    private fun case290() = Case(
+        name = "greaterorequal_int64",
+        description = "GreaterOrEqual of int64 tensors that differ beyond a float32",
+        operation = "onnx.GreaterOrEqual",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, 16777217L, 9007199254740993L, 9007199254740992L, -16777216L, -16777216L, 5L, 6L,
+                    9007199254740993L, 9007199254740994L, 0L, 0L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4),
+            data = floatArrayOf(
+                0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,
+                1.0f, 0.0f, 1.0f, 0.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a89010a300a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e477265617465724f72457175616c120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080912080a0208030a02080442040a001014"),
+    )
+
+    private fun case291() = Case(
+        name = "identity_int64",
+        description = "Identity of an int64 tensor",
+        operation = "onnx.Identity",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                0L, 1L, -1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a5f0a210a07696e7075745f301206726573756c741a046e6f646522084964656e74697479120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case292() = Case(
+        name = "less_int64",
+        description = "Less of int64 tensors that differ beyond a float32",
+        operation = "onnx.Less",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, 16777217L, 9007199254740993L, 9007199254740992L, -16777216L, -16777216L, 5L, 6L,
+                    9007199254740993L, 9007199254740994L, 0L, 0L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4),
+            data = floatArrayOf(
+                1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,
+                0.0f, 1.0f, 0.0f, 1.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7f0a260a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522044c657373120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080912080a0208030a02080442040a001014"),
+    )
+
+    private fun case293() = Case(
+        name = "lessorequal_int64",
+        description = "LessOrEqual of int64 tensors that differ beyond a float32",
+        operation = "onnx.LessOrEqual",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, 16777217L, 9007199254740993L, 9007199254740992L, -16777216L, -16777216L, 5L, 6L,
+                    9007199254740993L, 9007199254740994L, 0L, 0L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4),
+            data = floatArrayOf(
+                1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+                1.0f, 1.0f, 1.0f, 1.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a86010a2d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220b4c6573734f72457175616c120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080912080a0208030a02080442040a001014"),
+    )
+
+    private fun case294() = Case(
+        name = "max_int64",
+        description = "Max of two int64 tensors that are equal as floats",
+        operation = "onnx.Max",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, 16777217L, 9007199254740993L, 9007199254740992L, -16777216L, -16777216L, 5L, 6L,
+                    9007199254740993L, 9007199254740994L, 0L, 0L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                16777217L, 16777217L, 9007199254740993L, 9007199254740993L, -16777216L, -16777216L, 5L, 6L,
+                9007199254740993L, 9007199254740994L, 0L, 0L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7e0a250a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522034d6178120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case295() = Case(
+        name = "min_int64",
+        description = "Min of two int64 tensors that are equal as floats",
+        operation = "onnx.Min",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, 16777217L, 9007199254740993L, 9007199254740992L, -16777216L, -16777216L, 5L, 6L,
+                    9007199254740993L, 9007199254740994L, 0L, 0L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                16777216L, 16777217L, 9007199254740992L, 9007199254740992L, -16777217L, -16777216L, 5L, 5L,
+                9007199254740993L, 9007199254740993L, 0L, -1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7e0a250a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522034d696e120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case296() = Case(
+        name = "mul_int64",
+        description = "Mul of int64 tensors: products beyond a float64",
+        operation = "onnx.Mul",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    3L, -4L, 5L, 0L, -1L, 12L, 7L, -9L,
+                    2L, 100L, -100L, 6L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                50331651L, 67108868L, 10737418240L, 0L, -9007199254740993L, -108086391056891916L, 49L, 63L,
+                0L, 100L, 100L, 740740734072L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7e0a250a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522034d756c120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case297() = Case(
+        name = "neg_int64",
+        description = "Neg of an int64 tensor",
+        operation = "onnx.Neg",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                -16777217L, 16777217L, -2147483648L, 2147483649L, -9007199254740993L, 9007199254740993L, -7L, 7L,
+                0L, -1L, 1L, -123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a5a0a1c0a07696e7075745f301206726573756c741a046e6f646522034e6567120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case298() = Case(
+        name = "reduce_max_int64",
+        description = "ReduceMax of an int64 tensor over axis 1",
+        operation = "onnx.ReduceMax",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 1),
+            longs = longArrayOf(
+                9007199254740993L, 5L, 9007199254740993L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7c0a280a07696e7075745f300a04617865731206726573756c741a046e6f646522095265647563654d6178120574733032332a14080110074204617865734a0801000000000000005a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080142040a001014"),
+    )
+
+    private fun case299() = Case(
+        name = "reduce_min_int64",
+        description = "ReduceMin of an int64 tensor over axis 0, dimension dropped",
+        operation = "onnx.ReduceMin",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(4),
+            longs = longArrayOf(
+                -16777217L, -16777216L, 0L, -1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a89010a390a07696e7075745f300a04617865731206726573756c741a046e6f646522095265647563654d696e2a0f0a086b65657064696d731800a00102120574733032332a14080110074204617865734a0800000000000000005a190a07696e7075745f30120e0a0c080712080a0208030a02080462140a06726573756c74120a0a08080712040a02080442040a001014"),
+    )
+
+    private fun case300() = Case(
+        name = "reduce_sum_int64",
+        description = "ReduceSum of an int64 tensor over axis 1: sums beyond a float64",
+        operation = "onnx.ReduceSum",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 1),
+            longs = longArrayOf(
+                -1L, 0L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7c0a280a07696e7075745f300a04617865731206726573756c741a046e6f6465220952656475636553756d120574733032332a14080110074204617865734a0801000000000000005a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080142040a001014"),
+    )
+
+    private fun case301() = Case(
+        name = "reduce_sum_int64_all",
+        description = "ReduceSum of an int64 tensor over all axes, dimensions dropped",
+        operation = "onnx.ReduceSum",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777216L, 16777217L, 9007199254740992L, 9007199254740993L, -16777217L, -16777216L, 5L, 5L,
+                    9007199254740993L, 9007199254740993L, 0L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(),
+            longs = longArrayOf(
+                36028797018963980L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a690a330a07696e7075745f301206726573756c741a046e6f6465220952656475636553756d2a0f0a086b65657064696d731800a00102120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a02080462100a06726573756c7412060a040807120042040a001014"),
+    )
+
+    private fun case302() = Case(
+        name = "reshape_int64",
+        description = "Reshape of an int64 tensor",
+        operation = "onnx.Reshape",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 6),
+            longs = longArrayOf(
+                16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                0L, 1L, -1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a84010a270a07696e7075745f300a0573686170651206726573756c741a046e6f6465220752657368617065120574733032332a1d08021007420573686170654a100200000000000000ffffffffffffffff5a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208020a02080642040a001014"),
+    )
+
+    private fun case303() = Case(
+        name = "sign_int64",
+        description = "Sign of an int64 tensor",
+        operation = "onnx.Sign",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                1L, -1L, 1L, -1L, 1L, -1L, 1L, -1L,
+                0L, 1L, -1L, 1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a5b0a1d0a07696e7075745f301206726573756c741a046e6f646522045369676e120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case304() = Case(
+        name = "slice_int64",
+        description = "Slice of an int64 tensor with a step",
+        operation = "onnx.Slice",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 2),
+            longs = longArrayOf(
+                -16777217L, -2147483649L, -9007199254740993L, -7L, 1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683ad2010a390a07696e7075745f300a067374617274730a04656e64730a04617865730a0573746570731206726573756c741a046e6f64652205536c696365120574733032332a160801100742067374617274734a0801000000000000002a14080110074204656e64734a0804000000000000002a14080110074204617865734a0801000000000000002a1508011007420573746570734a0802000000000000005a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080242040a001014"),
+    )
+
+    private fun case305() = Case(
+        name = "squeeze_int64",
+        description = "Squeeze of an int64 tensor",
+        operation = "onnx.Squeeze",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(1, 3, 1, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                0L, 1L, -1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8a010a260a07696e7075745f300a04617865731206726573756c741a046e6f6465220753717565657a65120574733032332a1c080210074204617865734a10000000000000000002000000000000005a210a07696e7075745f3012160a14080712100a0208010a0208030a0208010a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case306() = Case(
+        name = "sub_int64",
+        description = "Sub of int64 tensors",
+        operation = "onnx.Sub",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    1L, -1L, 2147483648L, 5L, 2L, -2L, -7L, 9007199254740993L,
+                    0L, 16777217L, -1L, 3L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                16777216L, -16777216L, 0L, -2147483654L, 9007199254740991L, -9007199254740991L, 14L, -9007199254741000L,
+                0L, -16777216L, 0L, 123456789009L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7e0a250a07696e7075745f300a07696e7075745f311206726573756c741a046e6f64652203537562120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case307() = Case(
+        name = "tile_int64",
+        description = "Tile of an int64 tensor",
+        operation = "onnx.Tile",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(6, 4),
+            longs = longArrayOf(
+                16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                0L, 1L, -1L, 123456789012L, 16777217L, -16777217L, 2147483648L, -2147483649L,
+                9007199254740993L, -9007199254740993L, 7L, -7L, 0L, 1L, -1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a85010a260a07696e7075745f300a07726570656174731206726573756c741a046e6f6465220454696c65120574733032332a1f080210074207726570656174734a10020000000000000001000000000000005a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208060a02080442040a001014"),
+    )
+
+    private fun case308() = Case(
+        name = "transpose_int64",
+        description = "Transpose of an int64 tensor",
+        operation = "onnx.Transpose",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(4, 3),
+            longs = longArrayOf(
+                16777217L, 9007199254740993L, 0L, -16777217L, -9007199254740993L, 1L, 2147483648L, 7L,
+                -1L, -2147483649L, -7L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a6f0a310a07696e7075745f301206726573756c741a046e6f646522095472616e73706f73652a0d0a047065726d40014000a00107120574733032335a190a07696e7075745f30120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208040a02080342040a001014"),
+    )
+
+    private fun case309() = Case(
+        name = "unsqueeze_int64",
+        description = "Unsqueeze of an int64 tensor",
+        operation = "onnx.Unsqueeze",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(1, 3, 4, 1),
+            longs = longArrayOf(
+                16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                0L, 1L, -1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8c010a280a07696e7075745f300a04617865731206726573756c741a046e6f64652209556e73717565657a65120574733032332a1c080210074204617865734a10000000000000000003000000000000005a190a07696e7075745f30120e0a0c080712080a0208030a02080462200a06726573756c7412160a14080712100a0208010a0208030a0208040a02080142040a001014"),
+    )
+
+    private fun case310() = Case(
+        name = "where_int64",
+        description = "Where between two int64 tensors",
+        operation = "onnx.Where",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4),
+                data = floatArrayOf(
+                    0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f,
+                    1.0f, 1.0f, 0.0f, 1.0f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    16777217L, -16777217L, 2147483648L, -2147483649L, 9007199254740993L, -9007199254740993L, 7L, -7L,
+                    0L, 1L, -1L, 123456789012L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4),
+                longs = longArrayOf(
+                    1L, -1L, 2147483648L, 5L, 2L, -2L, -7L, 9007199254740993L,
+                    0L, 16777217L, -1L, 3L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 4),
+            longs = longArrayOf(
+                1L, -1L, 2147483648L, 5L, 9007199254740993L, -9007199254740993L, -7L, -7L,
+                0L, 1L, -1L, 123456789012L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aa4010a300a07696e7075745f300a07696e7075745f310a07696e7075745f321206726573756c741a046e6f646522055768657265120574733032335a190a07696e7075745f30120e0a0c080912080a0208030a0208045a190a07696e7075745f31120e0a0c080712080a0208030a0208045a190a07696e7075745f32120e0a0c080712080a0208030a02080462180a06726573756c74120e0a0c080712080a0208030a02080442040a001014"),
+    )
+
+    private fun case311() = Case(
+        name = "gather_elements_axis_0",
+        description = "GatherElements along axis 0, the default",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4, 5),
+                longs = longArrayOf(
+                    -2L, -1L, -2L, 1L, 1L, 1L, -3L, 2L,
+                    2L, 1L, -2L, 1L, 1L, 0L, -3L, -3L,
+                    -2L, 2L, -3L, -2L, -3L, -3L, -1L, 2L,
+                    2L, 0L, 1L, 1L, 1L, -3L, -2L, -3L,
+                    -3L, -1L, 1L, 2L, 2L, -1L, 0L, 0L,
+                    -2L, -1L, 1L, -1L, 1L, -2L, -3L, -1L,
+                    -2L, -1L, 1L, 0L, 0L, -1L, -1L, -2L,
+                    2L, -1L, 0L, -3L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4, 5),
+            data = floatArrayOf(
+                0.3049075f, 0.2706801f, 0.48333648f, -1.0097814f, -2.1647863f, -0.8519442f, -0.5942274f, 0.08650165f,
+                -1.1446686f, 0.71964705f, -1.5172268f, 0.6497845f, -0.8029437f, 1.394197f, -0.8945597f, -0.34859294f,
+                1.019073f, 0.29538473f, -0.65242904f, 0.04199898f, -1.1129953f, 1.4941518f, -1.1021568f, -0.36964807f,
+                0.09479081f, 0.6730243f, 0.8450297f, -0.027380062f, -0.8738731f, -1.1609603f, -1.5172268f, 0.3423713f,
+                2.003688f, 1.8046584f, -1.1272763f, -0.97582203f, 0.49415925f, 0.29538473f, -0.65242904f, 0.6598838f,
+                0.3049075f, 0.2706801f, 0.48333648f, -0.36964807f, -2.1647863f, -0.8519442f, -0.5942274f, 0.08650165f,
+                -0.8738731f, 0.66362375f, -1.5172268f, 0.3423713f, 2.003688f, 1.8046584f, 0.799587f, 0.947544f,
+                0.49415925f, 0.29538473f, -0.65242904f, 0.6598838f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a95010a300a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e7473120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208030a0208040a020805621c0a06726573756c7412120a100801120c0a0208030a0208040a02080542040a001014"),
+    )
+
+    private fun case312() = Case(
+        name = "gather_elements_axis_1",
+        description = "GatherElements along axis 1",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4, 5),
+                longs = longArrayOf(
+                    -3L, 1L, 2L, 0L, 2L, 1L, -3L, -1L,
+                    3L, 1L, 1L, -2L, 0L, 0L, 2L, 3L,
+                    -1L, -1L, -2L, -3L, 3L, 1L, 1L, -2L,
+                    1L, -1L, 3L, -2L, 0L, -1L, 2L, -4L,
+                    -2L, -1L, -4L, -4L, 3L, -2L, -4L, -1L,
+                    1L, -3L, 2L, -3L, -1L, 1L, -1L, -3L,
+                    2L, -4L, -1L, 1L, -3L, 0L, 2L, -2L,
+                    0L, 0L, 2L, 3L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4, 5),
+            data = floatArrayOf(
+                0.6730243f, -0.5942274f, 2.003688f, 1.2386194f, -0.8945597f, 0.6730243f, -0.5942274f, 1.1486483f,
+                -0.65242904f, -1.1609603f, 0.6730243f, 0.3423713f, 0.5634479f, 1.2386194f, -0.8945597f, -0.34859294f,
+                -0.80762327f, 1.1486483f, 1.394197f, -1.1609603f, 0.947544f, 0.8450297f, -0.027380062f, 1.1978178f,
+                0.71964705f, 0.947544f, 1.019073f, -0.8029437f, -1.0097814f, 0.04199898f, -1.5172268f, -1.0520458f,
+                -0.8029437f, -0.047166314f, -2.1647863f, 0.3049075f, 1.019073f, -0.8029437f, -1.0097814f, 0.04199898f,
+                0.1525997f, -0.31638372f, -1.3314424f, -1.1446686f, 1.5967516f, 0.1525997f, 0.49415925f, 0.08650165f,
+                1.8046584f, 0.09479081f, -0.97582203f, -0.31638372f, 0.08650165f, -0.36964807f, 0.799587f, -0.5285203f,
+                0.2706801f, -1.1021568f, 1.8046584f, 1.5967516f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aa2010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e74732a0b0a04617869731801a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208030a0208040a020805621c0a06726573756c7412120a100801120c0a0208030a0208040a02080542040a001014"),
+    )
+
+    private fun case313() = Case(
+        name = "gather_elements_int32_indices",
+        description = "GatherElements by int32 indices",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 32,
+                shape = intArrayOf(3, 4, 5),
+                longs = longArrayOf(
+                    3L, 1L, -2L, 1L, 0L, 0L, 2L, -1L,
+                    -2L, -2L, -1L, 0L, 2L, -1L, 1L, -1L,
+                    2L, -3L, 2L, 2L, 3L, -1L, 1L, 1L,
+                    0L, -3L, 0L, 2L, 3L, -2L, 0L, 0L,
+                    3L, 3L, -4L, -3L, 3L, 2L, 2L, 0L,
+                    -1L, -1L, 2L, 1L, 2L, -3L, 0L, 2L,
+                    -4L, -3L, 3L, -2L, -2L, -3L, 2L, -3L,
+                    2L, -2L, -4L, 1L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4, 5),
+            data = floatArrayOf(
+                -0.34859294f, -0.5942274f, 2.003688f, 1.3443809f, 0.7907455f, -1.1129953f, 0.3423713f, 1.1486483f,
+                1.394197f, -0.8945597f, -0.34859294f, 1.4941518f, 2.003688f, -0.65242904f, -1.1609603f, -0.34859294f,
+                0.3423713f, -0.9124127f, 1.394197f, -0.8945597f, 0.947544f, 1.019073f, -0.027380062f, -0.8738731f,
+                -2.1647863f, -0.8519442f, -1.0520458f, -0.8029437f, -0.047166314f, -1.1272763f, 0.3049075f, -1.0520458f,
+                -0.20055729f, -0.047166314f, -2.1647863f, -0.8519442f, 1.019073f, -0.8029437f, 1.1978178f, -2.1647863f,
+                -0.97582203f, 0.49415925f, -1.3314424f, -1.1446686f, 0.799587f, 0.1525997f, 0.2706801f, -1.3314424f,
+                -0.36964807f, 0.66362375f, -0.97582203f, -2.2950268f, -1.3314424f, -1.1446686f, 0.799587f, 0.1525997f,
+                -2.2950268f, -1.3314424f, -0.36964807f, 0.66362375f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aa2010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e74732a0b0a04617869731801a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100806120c0a0208030a0208040a020805621c0a06726573756c7412120a100801120c0a0208030a0208040a02080542040a001014"),
+    )
+
+    private fun case314() = Case(
+        name = "gather_elements_int64_data",
+        description = "GatherElements of int64 values beyond a float64",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 6),
+                longs = longArrayOf(
+                    9007199254740992L, 9007199254740993L, 9007199254740994L, -9007199254740992L, -9007199254740993L, 7L, 9007199254740995L, 0L,
+                    -9007199254740994L, 9007199254740991L, 1L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 4),
+                longs = longArrayOf(
+                    0L, -5L, -3L, -4L, -3L, 3L, -6L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 4),
+            longs = longArrayOf(
+                9007199254740992L, 9007199254740993L, -9007199254740992L, 9007199254740994L, 9007199254740991L, 9007199254740991L, 9007199254740995L, -1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a96010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e74732a0b0a04617869731801a00102120574733032335a190a07696e7075745f30120e0a0c080712080a0208020a0208065a190a07696e7075745f31120e0a0c080712080a0208020a02080462180a06726573756c74120e0a0c080712080a0208020a02080442040a001014"),
+    )
+
+    private fun case315() = Case(
+        name = "gather_elements_last_axis",
+        description = "GatherElements along the last axis",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4, 5),
+                longs = longArrayOf(
+                    4L, -2L, -4L, -3L, -4L, -2L, -4L, -5L,
+                    4L, -2L, -5L, -5L, -3L, 4L, -3L, -2L,
+                    1L, 1L, -3L, 3L, -3L, 1L, 0L, -3L,
+                    0L, -4L, 3L, 2L, 0L, -1L, 2L, 4L,
+                    0L, -3L, -3L, 2L, 1L, -1L, -4L, -3L,
+                    4L, -4L, -4L, 3L, 0L, 1L, 2L, -5L,
+                    -3L, 0L, 2L, 0L, -3L, 4L, -4L, 1L,
+                    -5L, 3L, 1L, 3L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4, 5),
+            data = floatArrayOf(
+                0.7907455f, 1.2386194f, 1.4941518f, 0.5634479f, 1.4941518f, 1.3443809f, -0.5942274f, 0.6730243f,
+                -1.1609603f, 1.3443809f, -0.2697922f, -0.2697922f, 2.003688f, -0.8945597f, 2.003688f, -0.65242904f,
+                -0.80762327f, -0.80762327f, 1.1486483f, -0.65242904f, 0.48333648f, -1.0520458f, 0.3049075f, 0.48333648f,
+                0.3049075f, 0.8450297f, -0.8738731f, -0.027380062f, -0.8519442f, 0.71964705f, -0.8029437f, -1.1272763f,
+                -1.5172268f, -0.8029437f, -0.8029437f, -0.20055729f, 1.019073f, 0.04199898f, 1.019073f, -0.20055729f,
+                0.09479081f, 0.2706801f, 0.2706801f, -0.36964807f, 0.10345089f, -0.31638372f, 0.08650165f, 0.1525997f,
+                0.08650165f, 0.1525997f, -1.3314424f, -0.5285203f, -1.3314424f, 0.799587f, -2.2950268f, 0.49415925f,
+                -0.97582203f, 1.1410532f, 0.49415925f, 1.1410532f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aab010a460a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e74732a140a046178697318ffffffffffffffffff01a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208030a0208040a020805621c0a06726573756c7412120a100801120c0a0208030a0208040a02080542040a001014"),
+    )
+
+    private fun case316() = Case(
+        name = "gather_elements_matrix",
+        description = "GatherElements of a matrix along axis 1",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(4, 6),
+                data = floatArrayOf(
+                    -0.45372337f, 1.3033701f, 1.250863f, -1.5386337f, 1.4143529f, 0.019860486f, -1.4312075f, 0.5398102f,
+                    -0.4042394f, -0.25491908f, -0.85612637f, -0.41171417f, -0.50424004f, 0.9909077f, 1.3968002f, 0.16936722f,
+                    1.2251983f, 0.73972625f, 0.7696707f, 0.3245096f, -0.31056473f, 0.16331552f, -2.327584f, -1.422211f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(4, 3),
+                longs = longArrayOf(
+                    -5L, 1L, 5L, -2L, -2L, 5L, -5L, -3L,
+                    2L, -6L, -2L, -2L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(4, 3),
+            data = floatArrayOf(
+                1.3033701f, 1.3033701f, 0.019860486f, -0.85612637f, -0.85612637f, -0.41171417f, 0.9909077f, 0.16936722f,
+                1.3968002f, 0.7696707f, -2.327584f, -2.327584f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a96010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e74732a0b0a04617869731801a00102120574733032335a190a07696e7075745f30120e0a0c080112080a0208040a0208065a190a07696e7075745f31120e0a0c080712080a0208040a02080362180a06726573756c74120e0a0c080112080a0208040a02080342040a001014"),
+    )
+
+    private fun case317() = Case(
+        name = "gather_elements_more_indices",
+        description = "GatherElements along axis 1 with more indices than the axis has elements",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 9, 5),
+                longs = longArrayOf(
+                    -3L, 2L, -3L, 1L, -2L, -4L, 3L, 3L,
+                    -4L, 3L, -3L, 0L, 3L, 1L, 1L, -3L,
+                    -3L, 0L, -2L, 0L, -3L, -1L, -4L, 2L,
+                    -3L, -3L, -1L, -1L, -1L, -1L, 2L, -3L,
+                    1L, 1L, 3L, -4L, 2L, 2L, -1L, -1L,
+                    -2L, 2L, 0L, -2L, 1L, -4L, -3L, -4L,
+                    -4L, 0L, 3L, 1L, -2L, 3L, -1L, 1L,
+                    3L, -3L, -2L, 0L, -4L, 1L, -2L, 2L,
+                    1L, 0L, 0L, -3L, -4L, -1L, -3L, -3L,
+                    2L, 1L, -4L, 2L, -2L, -1L, -3L, 1L,
+                    -3L, -2L, 0L, 3L, 0L, 0L, 3L, 2L,
+                    -1L, -3L, -4L, -3L, 3L, -1L, 2L, -2L,
+                    2L, 3L, -4L, -4L, 2L, 3L, 0L, -4L,
+                    -2L, 2L, -4L, -1L, 1L, 3L, -2L, 2L,
+                    -4L, -4L, 3L, 1L, 1L, 0L, -3L, -1L,
+                    -3L, -1L, -3L, -2L, -3L, -4L, -1L, -1L,
+                    -2L, -2L, -3L, -1L, 3L, 2L, 2L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 9, 5),
+            data = floatArrayOf(
+                0.6730243f, 0.3423713f, -0.9124127f, 1.3443809f, -0.8945597f, -1.1129953f, -0.80762327f, 1.1486483f,
+                1.2386194f, 0.6598838f, 0.6730243f, 1.4941518f, 1.1486483f, 1.3443809f, -1.1609603f, 0.6730243f,
+                -0.5942274f, 0.5634479f, 1.394197f, 0.7907455f, 0.6730243f, -0.80762327f, 0.5634479f, 1.394197f,
+                -1.1609603f, 0.6730243f, -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, -0.2697922f, -0.5942274f,
+                -0.9124127f, 1.3443809f, 0.6598838f, -1.1129953f, 0.3423713f, 2.003688f, -0.65242904f, 0.6598838f,
+                -0.2697922f, 0.3423713f, 0.5634479f, 1.394197f, -1.1609603f, 0.3049075f, 0.8450297f, 0.48333648f,
+                -1.0097814f, -2.1647863f, 0.947544f, 0.8450297f, -0.8029437f, -0.047166314f, 0.04199898f, -0.8519442f,
+                1.019073f, -0.027380062f, 1.1978178f, -2.1647863f, 0.3049075f, 0.8450297f, -0.8029437f, 1.1978178f,
+                0.71964705f, 0.3049075f, -1.0520458f, -0.027380062f, -1.0097814f, 0.04199898f, -0.8519442f, 0.8450297f,
+                -0.8029437f, -0.8738731f, -2.1647863f, -1.5172268f, 0.6497845f, -0.20055729f, -0.8738731f, 0.71964705f,
+                -0.8519442f, 0.6497845f, 0.48333648f, -0.047166314f, -2.1647863f, 0.3049075f, 1.019073f, -0.8029437f,
+                -0.047166314f, 0.71964705f, 0.10345089f, -0.31638372f, 0.29538473f, 1.1410532f, 0.799587f, -0.5285203f,
+                -2.2950268f, 0.29538473f, -0.36964807f, 0.09479081f, -0.5285203f, 0.49415925f, -1.1021568f, -0.36964807f,
+                0.799587f, -0.5285203f, 0.2706801f, 0.29538473f, -1.1446686f, 1.5967516f, -0.5285203f, -2.2950268f,
+                -1.1021568f, -0.36964807f, 1.5967516f, 0.1525997f, -0.31638372f, -1.1021568f, -1.1446686f, 1.5967516f,
+                0.1525997f, 0.49415925f, 0.08650165f, 1.8046584f, 0.66362375f, 0.10345089f, 0.49415925f, 0.29538473f,
+                1.8046584f, 0.799587f, 0.1525997f, 0.49415925f, 0.29538473f, 1.8046584f, 0.799587f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aa2010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e74732a0b0a04617869731801a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208030a0208090a020805621c0a06726573756c7412120a100801120c0a0208030a0208090a02080542040a001014"),
+    )
+
+    private fun case318() = Case(
+        name = "gather_elements_one_index",
+        description = "GatherElements along the last axis with one index for each row: what follows an ArgMax",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4, 1),
+                longs = longArrayOf(
+                    1L, -1L, -4L, 3L, -3L, 1L, -2L, -1L,
+                    -4L, -5L, -1L, -1L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4, 1),
+            data = floatArrayOf(
+                1.4941518f, -1.1609603f, 0.3423713f, -0.65242904f, 0.48333648f, 0.8450297f, 1.1978178f, 0.04199898f,
+                0.2706801f, 0.1525997f, 0.799587f, 1.5967516f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aa2010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e74732a0b0a04617869731802a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208030a0208040a020801621c0a06726573756c7412120a100801120c0a0208030a0208040a02080142040a001014"),
+    )
+
+    private fun case319() = Case(
+        name = "gather_elements_opset_13",
+        description = "GatherElements at opset 13",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 2, 5),
+                longs = longArrayOf(
+                    -1L, -4L, 0L, 0L, 1L, -4L, 1L, 0L,
+                    1L, 1L, 2L, 0L, -2L, -4L, 3L, -1L,
+                    3L, -4L, 3L, 0L, -2L, 0L, 0L, -4L,
+                    3L, -2L, -4L, -4L, 3L, -3L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 2, 5),
+            data = floatArrayOf(
+                -0.34859294f, 1.4941518f, 0.5634479f, 1.2386194f, -1.1609603f, -1.1129953f, -0.5942274f, 0.5634479f,
+                1.3443809f, -1.1609603f, -1.5172268f, -1.0520458f, -0.8029437f, -1.0097814f, 0.04199898f, 0.947544f,
+                1.019073f, 0.48333648f, -0.047166314f, -2.1647863f, -0.5285203f, 0.2706801f, -1.1021568f, -0.36964807f,
+                1.5967516f, -0.5285203f, 0.2706801f, -1.1021568f, 1.1410532f, 0.66362375f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(13)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aa2010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e74732a0b0a04617869731801a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208030a0208020a020805621c0a06726573756c7412120a100801120c0a0208030a0208020a02080542040a00100d"),
+    )
+
+    private fun case320() = Case(
+        name = "gather_elements_row",
+        description = "GatherElements of a row",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(9),
+                data = floatArrayOf(
+                    -0.84735936f, 0.9797731f, 0.014107075f, -0.83450705f, -0.39900294f, 0.9402842f, -0.22301012f, 0.27441525f,
+                    -0.40765405f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(14),
+                longs = longArrayOf(
+                    -1L, -1L, 4L, 4L, 8L, -2L, 5L, 0L,
+                    -2L, 3L, -6L, 6L, 4L, 1L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(14),
+            data = floatArrayOf(
+                -0.40765405f, -0.40765405f, -0.39900294f, -0.39900294f, -0.40765405f, 0.27441525f, 0.9402842f, -0.84735936f,
+                0.27441525f, -0.83450705f, -0.83450705f, -0.22301012f, -0.39900294f, 0.9797731f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7d0a300a07696e7075745f300a07696e7075745f311206726573756c741a046e6f6465220e476174686572456c656d656e7473120574733032335a150a07696e7075745f30120a0a08080112040a0208095a150a07696e7075745f31120a0a08080712040a02080e62140a06726573756c74120a0a08080112040a02080e42040a001014"),
+    )
+
+    private fun case321() = Case(
+        name = "gather_elements_stored_indices",
+        description = "GatherElements by indices the model stores",
+        operation = "onnx.GatherElements",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4, 2),
+            data = floatArrayOf(
+                0.5634479f, 0.7907455f, 0.6730243f, 0.6730243f, 0.3423713f, -0.2697922f, -0.65242904f, -0.65242904f,
+                0.48333648f, -2.1647863f, 0.71964705f, -0.8519442f, -1.5172268f, -1.1272763f, 1.019073f, 0.04199898f,
+                0.09479081f, -0.36964807f, 0.66362375f, -1.1446686f, 0.799587f, -0.5285203f, 0.29538473f, 1.5967516f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683ada020a3d0a07696e7075745f300a07696e64696365731206726573756c741a046e6f6465220e476174686572456c656d656e74732a0b0a04617869731802a00102120574733032332ad40108030804080210074207696e64696365734ac0010200000000000000ffffffffffffffff0000000000000000fbffffffffffffff01000000000000000000000000000000feffffffffffffff0300000000000000020000000000000004000000000000000400000000000000fbfffffffffffffffbffffffffffffffffffffffffffffff0100000000000000040000000000000004000000000000000300000000000000ffffffffffffffff030000000000000004000000000000000000000000000000fdffffffffffffffffffffffffffffff5a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a020805621c0a06726573756c7412120a100801120c0a0208030a0208040a02080242040a001014"),
+    )
+
+    private fun case322() = Case(
+        name = "gather_nd_batch",
+        description = "GatherND with one batch axis: each index row reads its own batch",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 2, 2),
+                longs = longArrayOf(
+                    -1L, -3L, -2L, 1L, -4L, 2L, 1L, 4L,
+                    -3L, 2L, 1L, -4L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 2),
+            data = floatArrayOf(
+                1.1486483f, 0.3423713f, 0.48333648f, 0.71964705f, 0.08650165f, -0.31638372f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a9e010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e442a110a0a62617463685f64696d731801a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208030a0208020a02080262180a06726573756c74120e0a0c080112080a0208030a02080242040a001014"),
+    )
+
+    private fun case323() = Case(
+        name = "gather_nd_batch_slices",
+        description = "GatherND with one batch axis and short index rows",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 6, 1),
+                longs = longArrayOf(
+                    -2L, -2L, 2L, 1L, -2L, -1L, -1L, 0L,
+                    -3L, 0L, -2L, 1L, 3L, -1L, -1L, 1L,
+                    2L, 3L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 6, 5),
+            data = floatArrayOf(
+                -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.2697922f, 0.3423713f, 2.003688f,
+                1.394197f, -0.8945597f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, 0.6730243f,
+                -0.5942274f, -0.9124127f, 1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f,
+                -0.8945597f, -0.34859294f, -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.947544f, 1.019073f,
+                -0.20055729f, -0.047166314f, 0.04199898f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f, -2.1647863f,
+                -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, 0.3049075f, -1.0520458f, 0.48333648f,
+                -1.0097814f, -2.1647863f, -1.5172268f, 0.6497845f, -0.8029437f, 1.1978178f, -1.1272763f, -0.8519442f,
+                0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -0.97582203f, 0.49415925f, 0.29538473f, 1.1410532f,
+                1.5967516f, -0.97582203f, 0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f, -0.97582203f, 0.49415925f,
+                0.29538473f, 1.1410532f, 1.5967516f, 0.1525997f, -0.31638372f, 0.08650165f, -1.1446686f, 0.66362375f,
+                -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f, 0.49415925f, 0.29538473f,
+                1.1410532f, 1.5967516f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aa2010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e442a110a0a62617463685f64696d731801a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208030a0208060a020801621c0a06726573756c7412120a100801120c0a0208030a0208060a02080542040a001014"),
+    )
+
+    private fun case324() = Case(
+        name = "gather_nd_element_grid",
+        description = "GatherND with a grid of full index rows",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 3, 3),
+                longs = longArrayOf(
+                    -2L, -4L, -2L, -3L, -2L, 1L, 2L, -1L,
+                    1L, 2L, 1L, -3L, 1L, -1L, 0L, -3L,
+                    -2L, -3L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 3),
+            data = floatArrayOf(
+                -1.0097814f, 0.3423713f, 0.49415925f, 0.08650165f, 0.947544f, 2.003688f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8b010a2a0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e44120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a1d0a07696e7075745f3112120a100807120c0a0208020a0208030a02080362180a06726573756c74120e0a0c080112080a0208020a02080342040a001014"),
+    )
+
+    private fun case325() = Case(
+        name = "gather_nd_elements",
+        description = "GatherND with full index rows: one element each",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(6, 3),
+                longs = longArrayOf(
+                    0L, -1L, 2L, 2L, 3L, 4L, -3L, -1L,
+                    1L, -3L, 3L, 3L, -3L, -4L, 4L, 1L,
+                    -4L, -2L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(6),
+            data = floatArrayOf(
+                1.1486483f, 1.5967516f, -0.80762327f, -0.65242904f, 0.7907455f, -1.0097814f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a83010a2a0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e44120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a190a07696e7075745f31120e0a0c080712080a0208060a02080362140a06726573756c74120a0a08080112040a02080642040a001014"),
+    )
+
+    private fun case326() = Case(
+        name = "gather_nd_int64_data",
+        description = "GatherND of int64 values beyond a float64",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 6),
+                longs = longArrayOf(
+                    9007199254740992L, 9007199254740993L, 9007199254740994L, -9007199254740992L, -9007199254740993L, 7L, 9007199254740995L, 0L,
+                    -9007199254740994L, 9007199254740991L, 1L, -1L,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(5, 2),
+                longs = longArrayOf(
+                    1L, -5L, -2L, 1L, 1L, 1L, 0L, 4L,
+                    -1L, 5L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(5),
+            longs = longArrayOf(
+                0L, 9007199254740993L, 0L, -9007199254740993L, -1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7f0a2a0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e44120574733032335a190a07696e7075745f30120e0a0c080712080a0208020a0208065a190a07696e7075745f31120e0a0c080712080a0208050a02080262140a06726573756c74120a0a08080712040a02080542040a001014"),
+    )
+
+    private fun case327() = Case(
+        name = "gather_nd_matrix",
+        description = "GatherND of a matrix: the elements of a path through it",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(6, 7),
+                data = floatArrayOf(
+                    -1.7896059f, -0.35876587f, -0.1000717f, 1.7757608f, 0.14453806f, 1.8981055f, 0.36785954f, 1.1951483f,
+                    0.5643974f, 0.6312378f, -0.7513075f, -0.40361193f, -0.565082f, -1.5687075f, -0.104691856f, 1.2863059f,
+                    2.2760348f, -1.549758f, -0.04194295f, -0.30776188f, 0.8192241f, -0.6465617f, 0.6898033f, -2.1772013f,
+                    -0.23751828f, 0.01657538f, 0.8236642f, -0.33981076f, 0.12233076f, 0.97329277f, -0.7453052f, 0.19575103f,
+                    -1.5710766f, -0.09095824f, -0.47063625f, -1.1871539f, -0.5765451f, 0.002452338f, 1.0440418f, -0.8675422f,
+                    -2.1116579f, -1.1440668f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(8, 2),
+                longs = longArrayOf(
+                    -5L, 0L, -5L, -2L, 0L, -4L, 3L, 3L,
+                    -1L, 1L, 3L, 3L, 4L, -2L, 5L, 2L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(8),
+            data = floatArrayOf(
+                1.1951483f, -0.565082f, 1.7757608f, -0.23751828f, -0.5765451f, -0.23751828f, -0.09095824f, 0.002452338f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7f0a2a0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e44120574733032335a190a07696e7075745f30120e0a0c080112080a0208060a0208075a190a07696e7075745f31120e0a0c080712080a0208080a02080262140a06726573756c74120a0a08080112040a02080842040a001014"),
+    )
+
+    private fun case328() = Case(
+        name = "gather_nd_one_row",
+        description = "GatherND with one index row and nothing in front of it",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3),
+                longs = longArrayOf(
+                    2L, -1L, 0L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(),
+            data = floatArrayOf(
+                -0.97582203f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7b0a2a0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e44120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a150a07696e7075745f31120a0a08080712040a02080362100a06726573756c7412060a040801120042040a001014"),
+    )
+
+    private fun case329() = Case(
+        name = "gather_nd_opset_13",
+        description = "GatherND at opset 13",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 3),
+                longs = longArrayOf(
+                    1L, 3L, 0L, -1L, 2L, -4L, -3L, -3L,
+                    4L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3),
+            data = floatArrayOf(
+                0.947544f, -2.2950268f, -1.1609603f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(13)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a83010a2a0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e44120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a190a07696e7075745f31120e0a0c080712080a0208030a02080362140a06726573756c74120a0a08080112040a02080342040a00100d"),
+    )
+
+    private fun case330() = Case(
+        name = "gather_nd_planes",
+        description = "GatherND with index rows of one position: a plane each",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(4, 1),
+                longs = longArrayOf(
+                    -3L, 2L, -1L, 1L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(4, 4, 5),
+            data = floatArrayOf(
+                -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f,
+                0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f, -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f,
+                -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f, 0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8b010a2a0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e44120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a190a07696e7075745f31120e0a0c080712080a0208040a020801621c0a06726573756c7412120a100801120c0a0208040a0208040a02080542040a001014"),
+    )
+
+    private fun case331() = Case(
+        name = "gather_nd_rows",
+        description = "GatherND with index rows of two positions: a row of the last axis each",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(5, 2),
+                longs = longArrayOf(
+                    -1L, -4L, -3L, 2L, 1L, -3L, -1L, 2L,
+                    1L, 0L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(5, 5),
+            data = floatArrayOf(
+                0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, -0.2697922f, 0.3423713f, 2.003688f,
+                1.394197f, -0.8945597f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -0.5285203f,
+                -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                -2.1647863f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a87010a2a0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e44120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a190a07696e7075745f31120e0a0c080712080a0208050a02080262180a06726573756c74120e0a0c080112080a0208050a02080542040a001014"),
+    )
+
+    private fun case332() = Case(
+        name = "gather_nd_stored_indices",
+        description = "GatherND by index rows the model stores",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 2, 5),
+            data = floatArrayOf(
+                0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f, -2.1647863f, 0.3049075f, -1.0520458f, 0.48333648f,
+                -1.0097814f, -2.1647863f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -1.1129953f,
+                1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683ac5010a2a0a07696e7075745f300a07696e64696365731206726573756c741a046e6f646522084761746865724e44120574733032332a5308020802080210074207696e64696365734a40feffffffffffffff0000000000000000feffffffffffffff0000000000000000fffffffffffffffffeffffffffffffff0000000000000000fcffffffffffffff5a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a020805621c0a06726573756c7412120a100801120c0a0208020a0208020a02080542040a001014"),
+    )
+
+    private fun case333() = Case(
+        name = "gather_nd_two_batch_axes",
+        description = "GatherND with two batch axes",
+        operation = "onnx.GatherND",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(3, 4, 5),
+                data = floatArrayOf(
+                    -1.1129953f, 1.4941518f, 0.5634479f, 1.2386194f, 0.7907455f, 0.6730243f, -0.5942274f, -0.9124127f,
+                    1.3443809f, -1.1609603f, -0.2697922f, 0.3423713f, 2.003688f, 1.394197f, -0.8945597f, -0.34859294f,
+                    -0.80762327f, 1.1486483f, -0.65242904f, 0.6598838f, 0.3049075f, -1.0520458f, 0.48333648f, -1.0097814f,
+                    -2.1647863f, -0.8519442f, 0.8450297f, -0.027380062f, -0.8738731f, 0.71964705f, -1.5172268f, 0.6497845f,
+                    -0.8029437f, 1.1978178f, -1.1272763f, 0.947544f, 1.019073f, -0.20055729f, -0.047166314f, 0.04199898f,
+                    0.10345089f, 0.2706801f, -1.1021568f, -0.36964807f, 0.09479081f, 0.1525997f, -0.31638372f, 0.08650165f,
+                    -1.1446686f, 0.66362375f, -0.5285203f, -2.2950268f, -1.3314424f, 1.8046584f, 0.799587f, -0.97582203f,
+                    0.49415925f, 0.29538473f, 1.1410532f, 1.5967516f,
+                ),
+            ),
+            integers(
+                bits = 64,
+                shape = intArrayOf(3, 4, 2, 1),
+                longs = longArrayOf(
+                    -5L, 0L, -2L, -5L, 4L, -1L, -4L, -5L,
+                    -5L, -2L, 3L, -5L, 1L, 2L, 2L, -4L,
+                    -1L, 3L, -5L, 4L, -4L, -4L, -1L, 0L,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 4, 2),
+            data = floatArrayOf(
+                -1.1129953f, -1.1129953f, 1.3443809f, 0.6730243f, -0.8945597f, -0.8945597f, -0.80762327f, -0.34859294f,
+                0.3049075f, -1.0097814f, -0.8738731f, -0.8519442f, 0.6497845f, -0.8029437f, -0.20055729f, 1.019073f,
+                0.09479081f, -0.36964807f, 0.1525997f, 0.66362375f, -2.2950268f, -2.2950268f, 1.5967516f, -0.97582203f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683aa6010a3d0a07696e7075745f300a07696e7075745f311206726573756c741a046e6f646522084761746865724e442a110a0a62617463685f64696d731802a00102120574733032335a1d0a07696e7075745f3012120a100801120c0a0208030a0208040a0208055a210a07696e7075745f3112160a14080712100a0208030a0208040a0208020a020801621c0a06726573756c7412120a100801120c0a0208030a0208040a02080242040a001014"),
+    )
+
+    private fun case334() = Case(
+        name = "top_k_axis_0_indices",
+        description = "TopK of axis 0, k = 1: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(1, 5, 12),
+            longs = longArrayOf(
+                0L, 0L, 1L, 1L, 1L, 1L, 1L, 0L,
+                0L, 1L, 0L, 1L, 1L, 0L, 0L, 1L,
+                0L, 0L, 1L, 0L, 1L, 1L, 0L, 0L,
+                0L, 1L, 0L, 1L, 0L, 1L, 0L, 1L,
+                1L, 1L, 0L, 0L, 1L, 0L, 0L, 0L,
+                1L, 0L, 0L, 0L, 1L, 0L, 0L, 0L,
+                0L, 0L, 1L, 0L, 1L, 1L, 0L, 1L,
+                1L, 1L, 0L, 1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8e010a350a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a0b0a04617869731800a00102120574733032332a110801100742016b4a0801000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208010a0208050a02080c42040a001014"),
+    )
+
+    private fun case335() = Case(
+        name = "top_k_axis_0_values",
+        description = "TopK of axis 0, k = 1: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(1, 5, 12),
+            data = floatArrayOf(
+                -2.75f, -5.0f, 5.75f, 3.625f, 4.375f, 5.375f, 1.75f, -0.625f,
+                3.25f, -1.125f, 3.125f, 1.625f, 2.0f, -1.625f, 3.0f, -0.875f,
+                0.0f, 0.875f, 6.625f, 2.125f, 2.75f, 2.625f, 4.625f, 3.875f,
+                -3.25f, 4.75f, 7.375f, 6.875f, 0.375f, -2.0f, 4.0f, 0.5f,
+                2.25f, 5.125f, 1.25f, 5.625f, 6.75f, -1.375f, 2.875f, 6.375f,
+                1.375f, 1.5f, 5.875f, 0.625f, 6.25f, 7.0f, -4.375f, -5.125f,
+                7.25f, 7.125f, 5.25f, 4.875f, 0.75f, 6.5f, 6.0f, 4.125f,
+                5.5f, 0.125f, 6.125f, 5.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8f010a360a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a0b0a04617869731800a00102120574733032332a110801100742016b4a0801000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208010a0208050a02080c42040a001014"),
+    )
+
+    private fun case336() = Case(
+        name = "top_k_equal_values_axis_0_indices",
+        description = "TopK of axis 0 with equal values: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(4, 6),
+                data = floatArrayOf(
+                    1.0f, 3.0f, 3.0f, 2.0f, 3.0f, 0.0f, 5.0f, 5.0f,
+                    5.0f, 5.0f, 5.0f, 5.0f, 0.0f, -1.0f, 0.0f, -1.0f,
+                    0.0f, -1.0f, 2.0f, 2.0f, 1.0f, 1.0f, 0.0f, 0.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(3, 6),
+            longs = longArrayOf(
+                1L, 1L, 1L, 1L, 1L, 1L, 3L, 0L,
+                0L, 0L, 0L, 0L, 0L, 3L, 3L, 3L,
+                2L, 3L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a86010a350a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a0b0a04617869731800a00102120574733032332a110801100742016b4a0803000000000000005a190a07696e7075745f30120e0a0c080112080a0208040a02080662180a06726573756c74120e0a0c080712080a0208030a02080642040a001014"),
+    )
+
+    private fun case337() = Case(
+        name = "top_k_equal_values_axis_0_values",
+        description = "TopK of axis 0 with equal values: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(4, 6),
+                data = floatArrayOf(
+                    1.0f, 3.0f, 3.0f, 2.0f, 3.0f, 0.0f, 5.0f, 5.0f,
+                    5.0f, 5.0f, 5.0f, 5.0f, 0.0f, -1.0f, 0.0f, -1.0f,
+                    0.0f, -1.0f, 2.0f, 2.0f, 1.0f, 1.0f, 0.0f, 0.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(3, 6),
+            data = floatArrayOf(
+                5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 5.0f, 2.0f, 3.0f,
+                3.0f, 2.0f, 3.0f, 0.0f, 1.0f, 2.0f, 1.0f, 1.0f,
+                0.0f, 0.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a87010a360a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a0b0a04617869731800a00102120574733032332a110801100742016b4a0803000000000000005a190a07696e7075745f30120e0a0c080112080a0208040a02080662180a06726573756c74120e0a0c080112080a0208030a02080642040a001014"),
+    )
+
+    private fun case338() = Case(
+        name = "top_k_equal_values_indices",
+        description = "TopK with equal values: the lower position first: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(4, 6),
+                data = floatArrayOf(
+                    1.0f, 3.0f, 3.0f, 2.0f, 3.0f, 0.0f, 5.0f, 5.0f,
+                    5.0f, 5.0f, 5.0f, 5.0f, 0.0f, -1.0f, 0.0f, -1.0f,
+                    0.0f, -1.0f, 2.0f, 2.0f, 1.0f, 1.0f, 0.0f, 0.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(4, 4),
+            longs = longArrayOf(
+                1L, 2L, 4L, 3L, 0L, 1L, 2L, 3L,
+                0L, 2L, 4L, 1L, 0L, 1L, 2L, 3L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a790a280a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b120574733032332a110801100742016b4a0804000000000000005a190a07696e7075745f30120e0a0c080112080a0208040a02080662180a06726573756c74120e0a0c080712080a0208040a02080442040a001014"),
+    )
+
+    private fun case339() = Case(
+        name = "top_k_equal_values_smallest_indices",
+        description = "TopK of the smallest with equal values: the lower position first: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(4, 6),
+                data = floatArrayOf(
+                    1.0f, 3.0f, 3.0f, 2.0f, 3.0f, 0.0f, 5.0f, 5.0f,
+                    5.0f, 5.0f, 5.0f, 5.0f, 0.0f, -1.0f, 0.0f, -1.0f,
+                    0.0f, -1.0f, 2.0f, 2.0f, 1.0f, 1.0f, 0.0f, 0.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(4, 4),
+            longs = longArrayOf(
+                5L, 0L, 3L, 1L, 0L, 1L, 2L, 3L,
+                1L, 3L, 5L, 0L, 4L, 5L, 2L, 3L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a89010a380a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a0804000000000000005a190a07696e7075745f30120e0a0c080112080a0208040a02080662180a06726573756c74120e0a0c080712080a0208040a02080442040a001014"),
+    )
+
+    private fun case340() = Case(
+        name = "top_k_equal_values_smallest_values",
+        description = "TopK of the smallest with equal values: the lower position first: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(4, 6),
+                data = floatArrayOf(
+                    1.0f, 3.0f, 3.0f, 2.0f, 3.0f, 0.0f, 5.0f, 5.0f,
+                    5.0f, 5.0f, 5.0f, 5.0f, 0.0f, -1.0f, 0.0f, -1.0f,
+                    0.0f, -1.0f, 2.0f, 2.0f, 1.0f, 1.0f, 0.0f, 0.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(4, 4),
+            data = floatArrayOf(
+                0.0f, 1.0f, 2.0f, 3.0f, 5.0f, 5.0f, 5.0f, 5.0f,
+                -1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8a010a390a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a0804000000000000005a190a07696e7075745f30120e0a0c080112080a0208040a02080662180a06726573756c74120e0a0c080112080a0208040a02080442040a001014"),
+    )
+
+    private fun case341() = Case(
+        name = "top_k_equal_values_values",
+        description = "TopK with equal values: the lower position first: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(4, 6),
+                data = floatArrayOf(
+                    1.0f, 3.0f, 3.0f, 2.0f, 3.0f, 0.0f, 5.0f, 5.0f,
+                    5.0f, 5.0f, 5.0f, 5.0f, 0.0f, -1.0f, 0.0f, -1.0f,
+                    0.0f, -1.0f, 2.0f, 2.0f, 1.0f, 1.0f, 0.0f, 0.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(4, 4),
+            data = floatArrayOf(
+                3.0f, 3.0f, 3.0f, 2.0f, 5.0f, 5.0f, 5.0f, 5.0f,
+                0.0f, 0.0f, 0.0f, -1.0f, 2.0f, 2.0f, 1.0f, 1.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7a0a290a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b120574733032332a110801100742016b4a0804000000000000005a190a07696e7075745f30120e0a0c080112080a0208040a02080662180a06726573756c74120e0a0c080112080a0208040a02080442040a001014"),
+    )
+
+    private fun case342() = Case(
+        name = "top_k_infinities_indices",
+        description = "TopK with infinite values: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 4),
+                data = floatArrayOf(
+                    1.0f, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0.0f, 3.0E38f, -3.0E38f, 2.0f, Float.POSITIVE_INFINITY,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 3),
+            longs = longArrayOf(
+                1L, 0L, 3L, 3L, 0L, 2L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a790a280a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b120574733032332a110801100742016b4a0803000000000000005a190a07696e7075745f30120e0a0c080112080a0208020a02080462180a06726573756c74120e0a0c080712080a0208020a02080342040a001014"),
+    )
+
+    private fun case343() = Case(
+        name = "top_k_infinities_values",
+        description = "TopK with infinite values: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 4),
+                data = floatArrayOf(
+                    1.0f, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0.0f, 3.0E38f, -3.0E38f, 2.0f, Float.POSITIVE_INFINITY,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 3),
+            data = floatArrayOf(
+                Float.POSITIVE_INFINITY, 1.0f, 0.0f, Float.POSITIVE_INFINITY, 3.0E38f, 2.0f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7a0a290a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b120574733032332a110801100742016b4a0803000000000000005a190a07696e7075745f30120e0a0c080112080a0208020a02080462180a06726573756c74120e0a0c080112080a0208020a02080342040a001014"),
+    )
+
+    private fun case344() = Case(
+        name = "top_k_inner_axis_indices",
+        description = "TopK of axis 1, k = 4: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 4, 12),
+            longs = longArrayOf(
+                4L, 4L, 2L, 3L, 0L, 3L, 4L, 1L,
+                0L, 3L, 4L, 2L, 0L, 2L, 1L, 4L,
+                2L, 1L, 3L, 3L, 2L, 1L, 1L, 1L,
+                2L, 3L, 3L, 1L, 1L, 0L, 2L, 0L,
+                3L, 4L, 0L, 4L, 1L, 1L, 0L, 2L,
+                4L, 4L, 1L, 2L, 1L, 0L, 2L, 0L,
+                3L, 2L, 0L, 2L, 0L, 4L, 1L, 4L,
+                3L, 2L, 0L, 4L, 4L, 0L, 4L, 4L,
+                3L, 0L, 0L, 2L, 4L, 1L, 1L, 0L,
+                1L, 3L, 1L, 0L, 4L, 3L, 2L, 1L,
+                1L, 4L, 2L, 2L, 0L, 4L, 2L, 1L,
+                1L, 1L, 3L, 0L, 2L, 0L, 3L, 1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8e010a350a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a0b0a04617869731801a00102120574733032332a110801100742016b4a0804000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208020a0208040a02080c42040a001014"),
+    )
+
+    private fun case345() = Case(
+        name = "top_k_inner_axis_values",
+        description = "TopK of axis 1, k = 4: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 4, 12),
+            data = floatArrayOf(
+                7.25f, 7.125f, 7.375f, 6.375f, 4.25f, 1.5f, 6.0f, 2.125f,
+                3.25f, 7.0f, 6.125f, 5.625f, -2.75f, -0.5f, 3.0f, 4.875f,
+                0.375f, 0.875f, 5.875f, 0.625f, 0.25f, 2.5f, 4.625f, 3.875f,
+                -3.25f, -1.375f, 2.875f, -3.5f, 0.0f, -1.5f, 4.0f, -0.625f,
+                -1.25f, -3.75f, 3.125f, 3.375f, -4.5f, -1.625f, -5.375f, -3.875f,
+                -0.25f, -2.625f, 3.75f, -0.75f, -1.875f, -6.375f, 1.25f, -4.75f,
+                6.75f, 4.75f, 5.75f, 6.875f, 4.375f, 6.5f, 6.625f, 4.125f,
+                6.25f, 5.125f, 1.875f, 5.0f, 3.5f, -5.5f, 5.25f, 4.5f,
+                1.375f, 5.375f, 1.75f, 0.5f, 5.5f, 2.625f, -1.75f, 1.625f,
+                2.0f, -5.625f, 2.375f, 3.625f, 0.75f, 1.125f, 1.0f, -2.125f,
+                2.75f, 0.125f, -4.25f, -0.125f, -4.125f, -6.25f, -3.0f, -0.875f,
+                -2.875f, -1.0f, -0.375f, -3.375f, 2.25f, -1.125f, -6.0f, -2.25f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8f010a360a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a0b0a04617869731801a00102120574733032332a110801100742016b4a0804000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208020a0208040a02080c42040a001014"),
+    )
+
+    private fun case346() = Case(
+        name = "top_k_int64_indices",
+        description = "TopK of int64 values that are equal as floats: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 6),
+                longs = longArrayOf(
+                    9007199254740992L, 9007199254740993L, 9007199254740994L, -9007199254740992L, -9007199254740993L, 7L, 9007199254740995L, 0L,
+                    -9007199254740994L, 9007199254740991L, 1L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 3),
+            longs = longArrayOf(
+                2L, 1L, 0L, 0L, 3L, 4L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a790a280a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b120574733032332a110801100742016b4a0803000000000000005a190a07696e7075745f30120e0a0c080712080a0208020a02080662180a06726573756c74120e0a0c080712080a0208020a02080342040a001014"),
+    )
+
+    private fun case347() = Case(
+        name = "top_k_int64_smallest_indices",
+        description = "TopK of int64 values, the 3 smallest: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 6),
+                longs = longArrayOf(
+                    9007199254740992L, 9007199254740993L, 9007199254740994L, -9007199254740992L, -9007199254740993L, 7L, 9007199254740995L, 0L,
+                    -9007199254740994L, 9007199254740991L, 1L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 3),
+            longs = longArrayOf(
+                4L, 3L, 5L, 2L, 5L, 1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a89010a380a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a0803000000000000005a190a07696e7075745f30120e0a0c080712080a0208020a02080662180a06726573756c74120e0a0c080712080a0208020a02080342040a001014"),
+    )
+
+    private fun case348() = Case(
+        name = "top_k_int64_smallest_values",
+        description = "TopK of int64 values, the 3 smallest: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 6),
+                longs = longArrayOf(
+                    9007199254740992L, 9007199254740993L, 9007199254740994L, -9007199254740992L, -9007199254740993L, 7L, 9007199254740995L, 0L,
+                    -9007199254740994L, 9007199254740991L, 1L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 3),
+            longs = longArrayOf(
+                -9007199254740993L, -9007199254740992L, 7L, -9007199254740994L, -1L, 0L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a8a010a390a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a0803000000000000005a190a07696e7075745f30120e0a0c080712080a0208020a02080662180a06726573756c74120e0a0c080712080a0208020a02080342040a001014"),
+    )
+
+    private fun case349() = Case(
+        name = "top_k_int64_values",
+        description = "TopK of int64 values that are equal as floats: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            integers(
+                bits = 64,
+                shape = intArrayOf(2, 6),
+                longs = longArrayOf(
+                    9007199254740992L, 9007199254740993L, 9007199254740994L, -9007199254740992L, -9007199254740993L, 7L, 9007199254740995L, 0L,
+                    -9007199254740994L, 9007199254740991L, 1L, -1L,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 3),
+            longs = longArrayOf(
+                9007199254740994L, 9007199254740993L, 9007199254740992L, 9007199254740995L, 9007199254740991L, 1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a7a0a290a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b120574733032332a110801100742016b4a0803000000000000005a190a07696e7075745f30120e0a0c080712080a0208020a02080662180a06726573756c74120e0a0c080712080a0208020a02080342040a001014"),
+    )
+
+    private fun case350() = Case(
+        name = "top_k_last_axis_indices",
+        description = "TopK of the last axis, k = 3: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 5, 3),
+            longs = longArrayOf(
+                4L, 8L, 10L, 10L, 11L, 6L, 2L, 11L,
+                6L, 9L, 3L, 6L, 0L, 1L, 10L, 2L,
+                5L, 4L, 6L, 8L, 9L, 3L, 9L, 1L,
+                0L, 8L, 4L, 5L, 8L, 2L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a81010a280a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b120574733032332a110801100742016b4a0803000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208020a0208050a02080342040a001014"),
+    )
+
+    private fun case351() = Case(
+        name = "top_k_last_axis_values",
+        description = "TopK of the last axis, k = 3: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 5, 3),
+            data = floatArrayOf(
+                4.25f, 3.25f, 3.125f, 4.625f, 3.875f, 3.75f, 7.375f, 5.625f,
+                4.0f, 7.0f, 6.375f, 5.875f, 7.25f, 7.125f, 6.125f, 5.75f,
+                5.375f, 4.375f, 6.625f, 2.75f, 2.625f, 6.875f, 5.125f, 4.75f,
+                6.75f, 6.25f, 1.375f, 6.5f, 5.5f, 5.25f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a82010a290a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b120574733032332a110801100742016b4a0803000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208020a0208050a02080342040a001014"),
+    )
+
+    private fun case352() = Case(
+        name = "top_k_negative_axis_indices",
+        description = "TopK of axis -2, k = 2: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 2, 12),
+            longs = longArrayOf(
+                4L, 4L, 2L, 3L, 0L, 3L, 4L, 1L,
+                0L, 3L, 4L, 2L, 0L, 2L, 1L, 4L,
+                2L, 1L, 3L, 3L, 2L, 1L, 1L, 1L,
+                3L, 2L, 0L, 2L, 0L, 4L, 1L, 4L,
+                3L, 2L, 0L, 4L, 4L, 0L, 4L, 4L,
+                3L, 0L, 0L, 2L, 4L, 1L, 1L, 0L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a97010a3e0a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a140a046178697318feffffffffffffffff01a00102120574733032332a110801100742016b4a0802000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208020a0208020a02080c42040a001014"),
+    )
+
+    private fun case353() = Case(
+        name = "top_k_negative_axis_values",
+        description = "TopK of axis -2, k = 2: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 2, 12),
+            data = floatArrayOf(
+                7.25f, 7.125f, 7.375f, 6.375f, 4.25f, 1.5f, 6.0f, 2.125f,
+                3.25f, 7.0f, 6.125f, 5.625f, -2.75f, -0.5f, 3.0f, 4.875f,
+                0.375f, 0.875f, 5.875f, 0.625f, 0.25f, 2.5f, 4.625f, 3.875f,
+                6.75f, 4.75f, 5.75f, 6.875f, 4.375f, 6.5f, 6.625f, 4.125f,
+                6.25f, 5.125f, 1.875f, 5.0f, 3.5f, -5.5f, 5.25f, 4.5f,
+                1.375f, 5.375f, 1.75f, 0.5f, 5.5f, 2.625f, -1.75f, 1.625f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a98010a3f0a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a140a046178697318feffffffffffffffff01a00102120574733032332a110801100742016b4a0802000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208020a0208020a02080c42040a001014"),
+    )
+
+    private fun case354() = Case(
+        name = "top_k_opset_13_indices",
+        description = "TopK at opset 13: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 5, 3),
+            longs = longArrayOf(
+                4L, 8L, 10L, 10L, 11L, 6L, 2L, 11L,
+                6L, 9L, 3L, 6L, 0L, 1L, 10L, 2L,
+                5L, 4L, 6L, 8L, 9L, 3L, 9L, 1L,
+                0L, 8L, 4L, 5L, 8L, 2L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(13)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a81010a280a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b120574733032332a110801100742016b4a0803000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208020a0208050a02080342040a00100d"),
+    )
+
+    private fun case355() = Case(
+        name = "top_k_opset_13_values",
+        description = "TopK at opset 13: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 5, 3),
+            data = floatArrayOf(
+                4.25f, 3.25f, 3.125f, 4.625f, 3.875f, 3.75f, 7.375f, 5.625f,
+                4.0f, 7.0f, 6.375f, 5.875f, 7.25f, 7.125f, 6.125f, 5.75f,
+                5.375f, 4.375f, 6.625f, 2.75f, 2.625f, 6.875f, 5.125f, 4.75f,
+                6.75f, 6.25f, 1.375f, 6.5f, 5.5f, 5.25f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(13)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a82010a290a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b120574733032332a110801100742016b4a0803000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208020a0208050a02080342040a00100d"),
+    )
+
+    private fun case356() = Case(
+        name = "top_k_row_indices",
+        description = "TopK of a row, k = 5: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(40),
+                data = floatArrayOf(
+                    0.016834982f, 2.3017135f, -0.78876823f, 0.3719375f, -0.08759862f, 1.384175f, 0.021664036f, -0.54059017f,
+                    -1.6084753f, 0.13165848f, -0.27562448f, -1.2249144f, -0.19567816f, -0.4915928f, -0.26708007f, -0.18438128f,
+                    -1.067927f, -1.3191776f, 1.0159761f, -0.07950906f, -0.74229527f, 1.6002544f, 0.7611456f, -1.121648f,
+                    -0.25500345f, 0.35617206f, 1.3993803f, -1.2014078f, 1.4224217f, -0.8928231f, -0.83855295f, 1.7539612f,
+                    0.12744902f, -1.1425216f, -0.05511438f, 0.91189957f, -0.42671454f, -0.25451094f, -0.16011176f, 1.1699456f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(5),
+            longs = longArrayOf(
+                1L, 31L, 21L, 28L, 26L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a710a280a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b120574733032332a110801100742016b4a0805000000000000005a150a07696e7075745f30120a0a08080112040a02082862140a06726573756c74120a0a08080712040a02080542040a001014"),
+    )
+
+    private fun case357() = Case(
+        name = "top_k_row_values",
+        description = "TopK of a row, k = 5: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(40),
+                data = floatArrayOf(
+                    0.016834982f, 2.3017135f, -0.78876823f, 0.3719375f, -0.08759862f, 1.384175f, 0.021664036f, -0.54059017f,
+                    -1.6084753f, 0.13165848f, -0.27562448f, -1.2249144f, -0.19567816f, -0.4915928f, -0.26708007f, -0.18438128f,
+                    -1.067927f, -1.3191776f, 1.0159761f, -0.07950906f, -0.74229527f, 1.6002544f, 0.7611456f, -1.121648f,
+                    -0.25500345f, 0.35617206f, 1.3993803f, -1.2014078f, 1.4224217f, -0.8928231f, -0.83855295f, 1.7539612f,
+                    0.12744902f, -1.1425216f, -0.05511438f, 0.91189957f, -0.42671454f, -0.25451094f, -0.16011176f, 1.1699456f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(5),
+            data = floatArrayOf(
+                2.3017135f, 1.7539612f, 1.6002544f, 1.4224217f, 1.3993803f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a720a290a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b120574733032332a110801100742016b4a0805000000000000005a150a07696e7075745f30120a0a08080112040a02082862140a06726573756c74120a0a08080112040a02080542040a001014"),
+    )
+
+    private fun case358() = Case(
+        name = "top_k_smallest_indices",
+        description = "TopK of the last axis, the 3 smallest: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 5, 3),
+            longs = longArrayOf(
+                9L, 3L, 2L, 0L, 3L, 8L, 9L, 5L,
+                3L, 0L, 4L, 11L, 7L, 2L, 8L, 8L,
+                1L, 0L, 1L, 4L, 11L, 0L, 10L, 4L,
+                11L, 10L, 1L, 1L, 10L, 6L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a91010a380a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a0803000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208020a0208050a02080342040a001014"),
+    )
+
+    private fun case359() = Case(
+        name = "top_k_smallest_inner_axis_indices",
+        description = "TopK of axis 1, the 2 smallest: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 2, 12),
+            longs = longArrayOf(
+                3L, 0L, 4L, 0L, 3L, 2L, 0L, 4L,
+                4L, 2L, 3L, 3L, 1L, 1L, 0L, 2L,
+                4L, 4L, 1L, 2L, 1L, 0L, 2L, 0L,
+                2L, 1L, 3L, 3L, 2L, 2L, 4L, 3L,
+                0L, 3L, 4L, 3L, 0L, 4L, 2L, 1L,
+                1L, 1L, 3L, 0L, 2L, 0L, 3L, 1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a9e010a450a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a0b0a04617869731801a001022a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a0802000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208020a0208020a02080c42040a001014"),
+    )
+
+    private fun case360() = Case(
+        name = "top_k_smallest_inner_axis_values",
+        description = "TopK of axis 1, the 2 smallest: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 2, 12),
+            data = floatArrayOf(
+                -7.25f, -5.0f, -6.625f, -5.875f, -5.25f, -6.5f, -2.375f, -6.875f,
+                -4.625f, -7.5f, -4.375f, -5.125f, -4.5f, -1.625f, -5.375f, -3.875f,
+                -0.25f, -2.625f, 3.75f, -0.75f, -1.875f, -6.375f, 1.25f, -4.75f,
+                -7.125f, -7.375f, -4.875f, -4.0f, -3.125f, -2.0f, -5.75f, -3.625f,
+                -7.0f, -2.5f, -6.125f, -6.75f, -4.125f, -6.25f, -3.0f, -0.875f,
+                -2.875f, -1.0f, -0.375f, -3.375f, 2.25f, -1.125f, -6.0f, -2.25f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a9f010a460a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a0b0a04617869731801a001022a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a0802000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208020a0208020a02080c42040a001014"),
+    )
+
+    private fun case361() = Case(
+        name = "top_k_smallest_values",
+        description = "TopK of the last axis, the 3 smallest: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 5, 3),
+            data = floatArrayOf(
+                -6.375f, -5.875f, -5.375f, -4.5f, -3.5f, -1.875f, -7.5f, -6.5f,
+                -3.875f, -7.25f, -5.25f, -5.125f, -6.875f, -6.625f, -4.625f, -7.0f,
+                -5.5f, -4.125f, -7.375f, -2.875f, -2.25f, -7.125f, -4.25f, -3.125f,
+                -6.75f, -6.0f, -5.625f, -6.25f, -6.125f, -5.75f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a92010a390a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a0803000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208020a0208050a02080342040a001014"),
+    )
+
+    private fun case362() = Case(
+        name = "top_k_whole_axis_indices",
+        description = "TopK with k the size of the axis: the axis sorted downwards: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 5, 12),
+            longs = longArrayOf(
+                4L, 8L, 10L, 7L, 5L, 6L, 0L, 11L,
+                1L, 2L, 3L, 9L, 10L, 11L, 6L, 2L,
+                9L, 7L, 5L, 4L, 1L, 8L, 3L, 0L,
+                2L, 11L, 6L, 10L, 4L, 8L, 1L, 7L,
+                0L, 3L, 5L, 9L, 9L, 3L, 6L, 2L,
+                5L, 7L, 8L, 1L, 10L, 11L, 4L, 0L,
+                0L, 1L, 10L, 6L, 3L, 11L, 4L, 5L,
+                9L, 8L, 2L, 7L, 2L, 5L, 4L, 3L,
+                10L, 6L, 11L, 9L, 7L, 0L, 1L, 8L,
+                6L, 8L, 9L, 2L, 0L, 3L, 5L, 10L,
+                7L, 11L, 4L, 1L, 3L, 9L, 1L, 8L,
+                6L, 7L, 11L, 5L, 2L, 4L, 10L, 0L,
+                0L, 8L, 4L, 5L, 6L, 9L, 7L, 3L,
+                2L, 1L, 10L, 11L, 5L, 8L, 2L, 11L,
+                3L, 7L, 0L, 4L, 9L, 6L, 10L, 1L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a81010a280a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b120574733032332a110801100742016b4a080c000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208020a0208050a02080c42040a001014"),
+    )
+
+    private fun case363() = Case(
+        name = "top_k_whole_axis_smallest_indices",
+        description = "TopK with k the size of the axis, smallest first: the axis sorted upwards: the positions",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = integers(
+            bits = 64,
+            shape = intArrayOf(2, 5, 12),
+            longs = longArrayOf(
+                9L, 3L, 2L, 1L, 11L, 0L, 6L, 5L,
+                7L, 10L, 8L, 4L, 0L, 3L, 8L, 1L,
+                4L, 5L, 7L, 9L, 2L, 6L, 11L, 10L,
+                9L, 5L, 3L, 0L, 7L, 1L, 8L, 4L,
+                10L, 6L, 11L, 2L, 0L, 4L, 11L, 10L,
+                1L, 8L, 7L, 5L, 2L, 6L, 3L, 9L,
+                7L, 2L, 8L, 9L, 5L, 4L, 11L, 3L,
+                6L, 10L, 1L, 0L, 8L, 1L, 0L, 7L,
+                9L, 11L, 6L, 10L, 3L, 4L, 5L, 2L,
+                1L, 4L, 11L, 7L, 10L, 5L, 3L, 0L,
+                2L, 9L, 8L, 6L, 0L, 10L, 4L, 2L,
+                5L, 11L, 7L, 6L, 8L, 1L, 9L, 3L,
+                11L, 10L, 1L, 2L, 3L, 7L, 9L, 6L,
+                5L, 4L, 8L, 0L, 1L, 10L, 6L, 9L,
+                4L, 0L, 7L, 3L, 11L, 2L, 8L, 5L,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a91010a380a07696e7075745f300a016b120676616c7565731206726573756c741a046e6f64652204546f704b2a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a080c000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100807120c0a0208020a0208050a02080c42040a001014"),
+    )
+
+    private fun case364() = Case(
+        name = "top_k_whole_axis_smallest_values",
+        description = "TopK with k the size of the axis, smallest first: the axis sorted upwards: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 5, 12),
+            data = floatArrayOf(
+                -6.375f, -5.875f, -5.375f, -5.0f, -4.75f, -2.75f, -2.375f, -1.5f,
+                -0.625f, 3.125f, 3.25f, 4.25f, -4.5f, -3.5f, -1.875f, -1.625f,
+                0.0f, 0.875f, 2.125f, 2.5f, 3.0f, 3.75f, 3.875f, 4.625f,
+                -7.5f, -6.5f, -3.875f, -3.25f, -0.75f, -0.5f, 0.25f, 0.375f,
+                1.25f, 4.0f, 5.625f, 7.375f, -7.25f, -5.25f, -5.125f, -4.375f,
+                -1.375f, -1.25f, 0.625f, 1.5f, 2.875f, 5.875f, 6.375f, 7.0f,
+                -6.875f, -6.625f, -4.625f, -3.75f, -2.625f, -0.25f, 3.375f, 4.875f,
+                6.0f, 6.125f, 7.125f, 7.25f, -7.0f, -5.5f, -4.125f, -3.375f,
+                -1.125f, 1.625f, 1.75f, 1.875f, 3.625f, 4.375f, 5.375f, 5.75f,
+                -7.375f, -2.875f, -2.25f, -2.125f, -1.75f, -1.0f, -0.875f, 2.0f,
+                2.375f, 2.625f, 2.75f, 6.625f, -7.125f, -4.25f, -3.125f, -3.0f,
+                -2.0f, -0.125f, 0.5f, 1.0f, 2.25f, 4.75f, 5.125f, 6.875f,
+                -6.75f, -6.0f, -5.625f, -4.875f, -4.0f, -3.625f, -2.5f, -0.375f,
+                1.125f, 1.375f, 6.25f, 6.75f, -6.25f, -6.125f, -5.75f, 0.125f,
+                0.75f, 3.5f, 4.125f, 4.5f, 5.0f, 5.25f, 5.5f, 6.5f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a92010a390a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b2a0e0a076c6172676573741800a00102120574733032332a110801100742016b4a080c000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208020a0208050a02080c42040a001014"),
+    )
+
+    private fun case365() = Case(
+        name = "top_k_whole_axis_values",
+        description = "TopK with k the size of the axis: the axis sorted downwards: the values",
+        operation = "onnx.TopK",
+        inputs = listOf(
+            Tensor(
+                shape = intArrayOf(2, 5, 12),
+                data = floatArrayOf(
+                    -2.75f, -5.0f, -5.375f, -5.875f, 4.25f, -1.5f, -2.375f, -0.625f,
+                    3.25f, -6.375f, 3.125f, -4.75f, -4.5f, -1.625f, 3.0f, -3.5f,
+                    0.0f, 0.875f, 3.75f, 2.125f, -1.875f, 2.5f, 4.625f, 3.875f,
+                    -3.25f, -0.5f, 7.375f, -3.875f, 0.375f, -6.5f, 4.0f, -0.75f,
+                    0.25f, -7.5f, 1.25f, 5.625f, -7.25f, -1.375f, 2.875f, 6.375f,
+                    -5.25f, 1.5f, 5.875f, 0.625f, -1.25f, 7.0f, -4.375f, -5.125f,
+                    7.25f, 7.125f, -6.625f, 4.875f, -0.25f, -2.625f, 6.0f, -6.875f,
+                    -4.625f, -3.75f, 6.125f, 3.375f, -4.125f, -5.5f, 5.75f, 3.625f,
+                    4.375f, 5.375f, 1.75f, -3.375f, -7.0f, -1.125f, 1.875f, 1.625f,
+                    2.0f, -7.375f, 2.375f, -0.875f, -2.875f, -1.0f, 6.625f, -2.125f,
+                    2.75f, 2.625f, -1.75f, -2.25f, -7.125f, 4.75f, -3.0f, 6.875f,
+                    -3.125f, -2.0f, 1.0f, 0.5f, 2.25f, 5.125f, -4.25f, -0.125f,
+                    6.75f, -5.625f, -4.875f, -4.0f, 1.375f, 1.125f, -0.375f, -3.625f,
+                    6.25f, -2.5f, -6.0f, -6.75f, 3.5f, -6.25f, 5.25f, 4.5f,
+                    0.75f, 6.5f, -5.75f, 4.125f, 5.5f, 0.125f, -6.125f, 5.0f,
+                ),
+            ),
+        ),
+        result = Tensor(
+            shape = intArrayOf(2, 5, 12),
+            data = floatArrayOf(
+                4.25f, 3.25f, 3.125f, -0.625f, -1.5f, -2.375f, -2.75f, -4.75f,
+                -5.0f, -5.375f, -5.875f, -6.375f, 4.625f, 3.875f, 3.75f, 3.0f,
+                2.5f, 2.125f, 0.875f, 0.0f, -1.625f, -1.875f, -3.5f, -4.5f,
+                7.375f, 5.625f, 4.0f, 1.25f, 0.375f, 0.25f, -0.5f, -0.75f,
+                -3.25f, -3.875f, -6.5f, -7.5f, 7.0f, 6.375f, 5.875f, 2.875f,
+                1.5f, 0.625f, -1.25f, -1.375f, -4.375f, -5.125f, -5.25f, -7.25f,
+                7.25f, 7.125f, 6.125f, 6.0f, 4.875f, 3.375f, -0.25f, -2.625f,
+                -3.75f, -4.625f, -6.625f, -6.875f, 5.75f, 5.375f, 4.375f, 3.625f,
+                1.875f, 1.75f, 1.625f, -1.125f, -3.375f, -4.125f, -5.5f, -7.0f,
+                6.625f, 2.75f, 2.625f, 2.375f, 2.0f, -0.875f, -1.0f, -1.75f,
+                -2.125f, -2.25f, -2.875f, -7.375f, 6.875f, 5.125f, 4.75f, 2.25f,
+                1.0f, 0.5f, -0.125f, -2.0f, -3.0f, -3.125f, -4.25f, -7.125f,
+                6.75f, 6.25f, 1.375f, 1.125f, -0.375f, -2.5f, -3.625f, -4.0f,
+                -4.875f, -5.625f, -6.0f, -6.75f, 6.5f, 5.5f, 5.25f, 5.0f,
+                4.5f, 4.125f, 3.5f, 0.75f, 0.125f, -5.75f, -6.125f, -6.25f,
+            ),
+        ),
+        ints = mapOf("opset" to intArrayOf(20)),
+        numbers = emptyMap(),
+        strings = mapOf("model" to "08081214736b61696e65742d67726f756e642d74727574683a82010a290a07696e7075745f300a016b1206726573756c741207696e64696365731a046e6f64652204546f704b120574733032332a110801100742016b4a080c000000000000005a1d0a07696e7075745f3012120a100801120c0a0208020a0208050a02080c621c0a06726573756c7412120a100801120c0a0208020a0208050a02080c42040a001014"),
     )
 }

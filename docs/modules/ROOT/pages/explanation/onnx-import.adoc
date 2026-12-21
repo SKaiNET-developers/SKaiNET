@@ -164,13 +164,15 @@ every bit of each integer:
   `loadConstants` as an `Int64` or `Int32` tensor;
 * a graph input the model declares as `INT64` is fed as an `Int64` tensor, made with
   `ctx.fromLongArray(shape, values)`, and one declared as `INT32` as an `Int32` tensor;
-* the result of an operator ONNX types as `INT64`, such as `ArgMax` or a `Cast` to `INT64`, is
-  an `Int64` tensor. Read it with `toLongArray()`.
+* the result of an operator ONNX types as `INT64`, such as `ArgMax`, the positions of a `TopK`
+  or a `Cast` to `INT64`, is an `Int64` tensor. Read it with `toLongArray()`.
 
 ONNX has no mixed arithmetic, and neither has the executor: an `Add` of an `Int64` constant and
 a float tensor is refused with both types in the message. A model written for integer inputs
 therefore needs integer tensors as its inputs. The indices of a `Gather` are the exception:
-they can be `Int64`, `Int32` or whole-numbered floats.
+they can be `Int64`, `Int32` or whole-numbered floats. Those of `GatherElements` and `GatherND`
+are integers, and a negative one counts from the end of its axis, as ONNX defines it. One that
+is still outside the axis stops the run with the node and the index in the message.
 
 Integer division cuts toward zero, and arithmetic past the end of the 64-bit range wraps, as
 in xref:reference/element-types.adoc[the element types reference].
@@ -190,8 +192,8 @@ that limit as the reason.
 
 == What is not covered
 
-* *The operators of detection models* (`NonMaxSuppression`, `TopK` and others) are planned in
-  issue #1698 and not imported yet.
+* *The rest of the operators of detection models.* `TopK`, `GatherElements` and `GatherND` are
+  imported; `NonMaxSuppression`, `ScatterND` and `RoiAlign` are planned in issue #1698.
 * *Integer `MatMul` and `Pow`.* Both run on float tensors only; an integer tensor is refused
   when the graph runs.
 * *Other domains.* `ai.onnx.ml` (trees, scalers) and vendor domains such as `com.microsoft`
@@ -199,8 +201,8 @@ that limit as the reason.
 * *Training.* An imported graph is for inference. `Dropout` passes its data through and
   `BatchNormalization` uses its stored statistics.
 * *Operators without a reference case.* Agreement with ONNX Runtime is checked for one
-  whole model, Silero VAD, and for 76 of the operators one by one (suite TS-023 of
-  `skainet-ground-truth`: 269 models of one node, for opsets 13 to 20). The other operators
+  whole model, Silero VAD, and for 79 of the operators one by one (suite TS-023 of
+  `skainet-ground-truth`: 366 models of one node, for opsets 13 to 20). The other operators
   have tests with values computed by hand; `OnnxOperatorsGroundTruthTest` lists them.
 * *Writing ONNX* is a different path, described in
   xref:reference/graph-export-architecture.adoc[Graph export architecture].
