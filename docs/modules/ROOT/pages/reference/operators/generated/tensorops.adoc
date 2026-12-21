@@ -1690,6 +1690,33 @@ fun nonMaxSuppression(boxes:Tensor, scores:Tensor, maxOutputBoxesPerClass:Int, i
 
 `Tensor`
 
+== roiAlign
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun roiAlign(input:Tensor, rois:Tensor, batchIndices:Tensor, outputHeight:Int, outputWidth:Int, samplingRatio:Int, spatialScale:Float, aligned:Boolean, mode:RoiAlignMode): Tensor
+----
+
+=== Parameters
+
+* `input: Tensor`
+* `rois: Tensor`
+* `batchIndices: Tensor`
+* `outputHeight: Int`
+* `outputWidth: Int`
+* `samplingRatio: Int`
+* `spatialScale: Float`
+* `aligned: Boolean`
+* `mode: RoiAlignMode`
+
+=== Return Type
+
+`Tensor`
+
 == topK
 
 [.darc-none]#✖ Generated facts only (no human prose)#

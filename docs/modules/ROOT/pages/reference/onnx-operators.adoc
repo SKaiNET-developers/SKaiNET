@@ -33,7 +33,7 @@ Only the version of the default domain is checked. A node of another domain, suc
 
 == Operators
 
-The importer reads 88 operators. The table is the list `OnnxOperators.supported`; a test
+The importer reads 89 operators. The table is the list `OnnxOperators.supported`; a test
 fails when the two differ. The generated
 xref:reference/ops-status-matrix.adoc#_onnx_operators[operator coverage matrix] shows which
 operation each operator runs as and how many models check it against ONNX Runtime.
@@ -243,6 +243,9 @@ operation each operator runs as and how many models check it against ONNX Runtim
 
 | `Resize`
 | `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
+
+| `RoiAlign`
+| every form
 
 | `ScatterND`
 | every form

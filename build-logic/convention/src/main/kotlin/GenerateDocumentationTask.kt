@@ -268,7 +268,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
             appendLine("* *Validated* — whether the function's documentation has been DARC-validated by a reviewer (see xref:contributing/darc-workflow.adoc[DARC workflow]).")
             appendLine("* *Lowering* — the compile-path forms the function declares with `@Lowering` (`composite` = a `stablehlo.composite` when a target keeps it fused, `decompose` = StableHLO/CHLO primitives, `native` = a 1:1 target op); `—` means undeclared.")
             if (hloOps != null) appendLine("* *StableHLO* — ✅ the StableHLO converter can lower the op; ❌ export fails with \"No converter found\".")
-            if (backward != null) appendLine("* *Backward* — for `@Diff` ops: ✅ a backward rule is wired; ❌ the rule is missing or a stub returning null gradients; `—` the op is not differentiable.")
+            if (backward != null) appendLine("* *Backward* — for `@Diff` ops: ✅ a backward rule is wired; ❌ the rule is missing or a stub (it gives no gradient, or `backward()` fails there); `—` the op is not differentiable.")
             if (onnx != null) appendLine("* *ONNX* — the ONNX operators that import to this function; `—` when none does directly. Operators that import to a composed operation are in the <<_onnx_operators,ONNX operators>> table.")
             appendLine("* *Backend columns* — ✅ the backend overrides the function; ↪ the backend relies on the `TensorOps` default; 🚧 in progress; ❌ not implemented; `—` the backend makes no claim (unknown, not \"unsupported\").")
             appendLine("")
@@ -617,7 +617,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
             appendLine("* **Validated** — whether the function's documentation has been DARC-validated by a reviewer.")
             appendLine("* **Lowering** — the compile-path forms the function declares with `@Lowering` (`composite`, `decompose`, `native`); `—` means undeclared.")
             if (hloOps != null) appendLine("* **StableHLO** — ✅ the StableHLO converter can lower the op; ❌ export fails with \"No converter found\".")
-            if (backward != null) appendLine("* **Backward** — for `@Diff` ops: ✅ a backward rule is wired; ❌ the rule is missing or a stub returning null gradients; `—` the op is not differentiable.")
+            if (backward != null) appendLine("* **Backward** — for `@Diff` ops: ✅ a backward rule is wired; ❌ the rule is missing or a stub (it gives no gradient, or `backward()` fails there); `—` the op is not differentiable.")
             appendLine("* **Backend columns** — ✅ the backend overrides the function; ↪ the backend relies on the `TensorOps` default; 🚧 in progress; ❌ not implemented; `—` the backend makes no claim (unknown, not \"unsupported\").")
             appendLine("")
             if (rows.isEmpty() || allBackends.isEmpty()) {

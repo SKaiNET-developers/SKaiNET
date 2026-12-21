@@ -34,7 +34,7 @@ class OnnxOperatorsTest {
 
     @Test
     fun an_operator_outside_the_list_is_reported_as_not_supported() {
-        for (opType in listOf("LRN", "RoiAlign", "RNN", "NoSuchOperator")) {
+        for (opType in listOf("LRN", "MaxRoiPool", "RNN", "NoSuchOperator")) {
             assertNull(OnnxOperators.find(opType), opType)
             assertEquals(listOf("the operator is not supported"), problemsOf(opType).map { it.reason }, opType)
         }

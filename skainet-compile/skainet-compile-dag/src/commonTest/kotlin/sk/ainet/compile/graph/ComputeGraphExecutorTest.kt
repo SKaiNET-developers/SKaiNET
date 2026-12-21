@@ -323,6 +323,10 @@ private class TestTensorOps : TensorOps {
         boxes: Tensor<T, V>, scores: Tensor<T, V>, maxOutputBoxesPerClass: Int,
         iouThreshold: Float, scoreThreshold: Float, centerPointBox: Boolean,
     ): Tensor<sk.ainet.lang.types.Int64, Long> = throw UnsupportedOperationException("nonMaxSuppression")
+    override fun <T : DType, V> roiAlign(
+        input: Tensor<T, V>, rois: Tensor<T, V>, batchIndices: Tensor<DType, *>, outputHeight: Int, outputWidth: Int,
+        samplingRatio: Int, spatialScale: Float, aligned: Boolean, mode: sk.ainet.lang.tensor.ops.RoiAlignMode,
+    ): Tensor<T, V> = input
     override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): sk.ainet.lang.tensor.ops.TopK<T, V> =
         throw UnsupportedOperationException("topK")
     override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> = tensor

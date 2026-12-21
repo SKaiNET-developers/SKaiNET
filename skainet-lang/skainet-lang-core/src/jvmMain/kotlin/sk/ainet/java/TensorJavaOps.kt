@@ -4,6 +4,7 @@ package sk.ainet.java
 
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.ops.RoiAlignMode
 import sk.ainet.lang.tensor.ops.ScatterReduction
 import sk.ainet.lang.tensor.ops.TopK
 import sk.ainet.lang.tensor.ops.FakeQuantMode
@@ -339,6 +340,33 @@ public object TensorJavaOps {
         @Suppress("UNCHECKED_CAST")
         return tb.ops.nonMaxSuppression(
             tb, scores as Tensor<DType, Any?>, maxOutputBoxesPerClass, iouThreshold, scoreThreshold, centerPointBox,
+        )
+    }
+
+    /**
+     * A grid of [outputHeight] by [outputWidth] values for every region `[x1, y1, x2, y2]` of
+     * [rois], read out of the feature map [input] (`[pictures, channels, height, width]`) by
+     * bilinear interpolation. [batchIndices] names the picture of each region.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun roiAlign(
+        input: Tensor<*, *>,
+        rois: Tensor<*, *>,
+        batchIndices: Tensor<*, *>,
+        outputHeight: Int = 1,
+        outputWidth: Int = 1,
+        samplingRatio: Int = 0,
+        spatialScale: Float = 1f,
+        aligned: Boolean = true,
+        mode: RoiAlignMode = RoiAlignMode.AVERAGE,
+    ): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = input as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        return ta.ops.roiAlign(
+            ta, rois as Tensor<DType, Any?>, batchIndices as Tensor<DType, *>,
+            outputHeight, outputWidth, samplingRatio, spatialScale, aligned, mode,
         )
     }
 

@@ -247,7 +247,7 @@ public class OnnxToComputeGraphImporter {
         // (see ensureProducer).
         graph.nodes.forEach { nodeView ->
             if (folder.tryFold(nodeView)) return@forEach
-            val op = nodeView.toOperation(graph.initializers, folder)
+            val op = nodeView.toOperation(graph.initializers, folder, graph.opsetImports[OnnxOpset.DOMAIN] ?: graph.opsetImports[""])
             if (op is OnnxPlaceholderOperation) {
                 problems += OnnxImportProblem(
                     node = nodeView.name,
@@ -474,6 +474,7 @@ public class OnnxToComputeGraphImporter {
     private fun OnnxNodeView.toOperation(
         initializers: Map<String, OnnxTensorView>,
         folder: OnnxConstantFolder,
+        opset: Long?,
     ): Operation {
         val upper = opType.uppercase()
         val attrInts = { key: String -> attributes[key]?.ints?.map { it.toSafeInt() } }
@@ -935,6 +936,40 @@ public class OnnxToComputeGraphImporter {
                     listOf(null)
                 } else {
                     listOf(index.dropLast(1) + data.drop(batchDims + index.last()))
+                }
+            }
+            // A grid of fixed size out of each region of a feature map. Before opset 16 there is
+            // no coordinate_transformation_mode and no half pixel shift (`output_half_pixel`).
+            "ROIALIGN" -> {
+                val transformation = attrString("coordinate_transformation_mode")
+                    ?: if (opset != null && opset < 16) "output_half_pixel" else "half_pixel"
+                val mode = when (attrString("mode") ?: "avg") {
+                    "avg" -> "AVERAGE"
+                    "max" -> "MAX"
+                    else -> null
+                }
+                when {
+                    mode == null -> unsupported("RoiAlign supports the modes avg and max")
+                    transformation != "half_pixel" && transformation != "output_half_pixel" ->
+                        unsupported("RoiAlign supports coordinate_transformation_mode half_pixel and output_half_pixel")
+                    else -> OnnxIndexOperation(
+                        "roiAlign",
+                        mapOf(
+                            "outputHeight" to (attrInt("output_height") ?: 1),
+                            "outputWidth" to (attrInt("output_width") ?: 1),
+                            "samplingRatio" to (attrInt("sampling_ratio") ?: 0),
+                            "spatialScale" to (attrFloat("spatial_scale") ?: 1f),
+                            "aligned" to (transformation == "half_pixel"),
+                            "mode" to mode,
+                        ),
+                    ) { shapes, params ->
+                        val regions = shapes.getOrNull(1)?.firstOrNull()
+                        val channels = shapes.getOrNull(0)?.getOrNull(1)
+                        listOf(
+                            if (regions == null || channels == null) null
+                            else listOf(regions, channels, params["outputHeight"] as Int, params["outputWidth"] as Int)
+                        )
+                    }
                 }
             }
             // A copy of the data with the updates written at the index rows.

@@ -876,6 +876,26 @@ public class ComputeGraphExecutor(
                 @Suppress("UNCHECKED_CAST")
                 listOf(ops.scatterNd(inputs[0], indices as Tensor<DType, *>, inputs[2], reduction))
             }
+            "roiAlign" -> {
+                // A recorded or imported node names the mode; one built with `dag { }` holds it.
+                val mode = when (val given = params["mode"]) {
+                    is sk.ainet.lang.tensor.ops.RoiAlignMode -> given
+                    is String -> sk.ainet.lang.tensor.ops.RoiAlignMode.valueOf(given)
+                    else -> sk.ainet.lang.tensor.ops.RoiAlignMode.AVERAGE
+                }
+                @Suppress("UNCHECKED_CAST")
+                listOf(
+                    ops.roiAlign(
+                        inputs[0], inputs[1], inputs[2] as Tensor<DType, *>,
+                        (params["outputHeight"] as? Number)?.toInt() ?: 1,
+                        (params["outputWidth"] as? Number)?.toInt() ?: 1,
+                        (params["samplingRatio"] as? Number)?.toInt() ?: 0,
+                        (params["spatialScale"] as? Number)?.toFloat() ?: 1f,
+                        params["aligned"] as? Boolean ?: true,
+                        mode,
+                    )
+                )
+            }
             // The length of the result depends on the values of the boxes and scores.
             "nonMaxSuppression" -> {
                 @Suppress("UNCHECKED_CAST")
