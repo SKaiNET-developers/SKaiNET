@@ -214,13 +214,16 @@
 - **`WeightMapper` gave equal-shaped weights to the wrong layers when the order of the tensors changed**
   (`skainet-io-core`, #1729). Two layers of one shape got each other's weights when the checkpoint listed them in
   another order, and `validateAllParametersMapped` passed. Now every parameter is matched by name before any is
-  matched by shape, and a tensor named like the parameter (`alpha.weight`, or the only one ending with it, such as
-  `model.alpha.weight`) goes to it. Under a `model.*` layer with several parameters of one shape, the name decides
-  as well. The shape fallback only acts when one tensor and one parameter share a shape and role. **Behaviour change:** when several do and no name tells them apart, no parameter is changed,
+  matched by shape, and the name is the parameter's path in the module tree, its `TensorId`
+  (`model.head.score.weight`): unique in a model whose layers have unique names. A file may leave out leading
+  segments (`score.weight`) or put its own in front (`module.model.head.score.weight`). Under a `model.*` layer
+  and in the shape fallback a tensor is assigned only when one tensor and one parameter are left to choose from.
+  **Behaviour change:** when there is a choice and no name decides, no parameter is changed,
   `MappingResult.ambiguousParams` lists each parameter with its candidates, and `validateAllParametersMapped`
   throws. A file whose tensors have no usable names but are known to be in the order of the parameters loads as
-  before with `MappingConfig(ambiguousShapeMatch = AmbiguousShapeMatch.IN_ORDER)`.
-
+  before with `MappingConfig(ambiguousShapeMatch = AmbiguousShapeMatch.IN_ORDER)`. A layer that is used twice
+  counts as one parameter. `ModuleNode.parameterIds()` (`skainet-lang-core`) lists the `TensorId` of every
+  parameter without assigning anything.
 - **F16 tensors in a SafeTensors file written by SKaiNET** (`skainet-io-safetensors`): `SafeTensorsWriter.tensorF16`
   and `floatArrayToF16Bytes` round each FP32 value to the nearest half float, a tie to the even neighbour, as NumPy
   and PyTorch do. Before, the value was truncated, so about every second weight was one step too low: 0.1 was

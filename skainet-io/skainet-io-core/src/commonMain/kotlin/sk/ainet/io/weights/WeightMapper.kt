@@ -3,6 +3,8 @@ package sk.ainet.io.weights
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
+import sk.ainet.lang.nn.topology.parameterIds
+import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.types.DType
 
 /**
@@ -28,8 +30,8 @@ public enum class AmbiguousShapeMatch {
 /**
  * Configuration for weight mapping behavior.
  *
- * @property usePathBasedMatching Whether to match by name: a `model.*` segment of the DSL module path, and the
- *                        parameter's own name
+ * @property usePathBasedMatching Whether to match by name: the parameter's path in the module tree (its
+ *                        `TensorId`), and a `model.*` segment of the DSL module path
  * @property fallbackToShapeMatching Whether a parameter no name matched may take the tensor of its shape and role
  * @property debug Whether to print debug information during mapping
  * @property nameResolver Optional resolver that translates module paths/param names to tensor names.
@@ -51,7 +53,8 @@ public data class MappingConfig(
  * This object provides format-agnostic weight mapping logic that can be used
  * by any model loader (ONNX, GGUF, SafeTensors, etc.). It supports:
  *
- * - Name matching: an explicit resolver, `model.*` module paths, the parameter's own name
+ * - Name matching: an explicit resolver, the parameter's path in the module tree (its `TensorId`), `model.*`
+ *   layer paths
  * - Shape-based fallback for a parameter no name matched, when its shape singles out one tensor
  * - Debug mode for troubleshooting mapping issues
  *
@@ -91,7 +94,8 @@ public object WeightMapper {
      */
     private data class ParamWithPath(
         val param: ModuleParameter<*, *>,
-        val modulePath: String
+        val modulePath: String,
+        val id: TensorId,
     )
 
     /**
@@ -99,11 +103,12 @@ public object WeightMapper {
      *
      * Every parameter is first matched by name, in this order:
      * 1. the tensor [MappingConfig.nameResolver] names for it;
-     * 2. the tensor of its shape that has the parameter's own name (`alpha.weight`);
+     * 2. the tensor named after the parameter's path in the module tree, its [TensorId]
+     *    (`model.head.score.weight`). A file may leave out leading segments (`score.weight`) or put its own
+     *    in front (`module.model.head.score.weight`); the longest part of the path that a name ends with
+     *    decides, and only when it singles out one tensor for the parameter and one parameter for the tensor;
      * 3. a tensor of its shape and role under the `model.*` layer of its DSL module path
-     *    (e.g. "_m0_cv1" -> ".m.0.cv1"): the one whose name ends with the parameter's name, or the only one
-     *    left when one parameter is left;
-     * 4. the only tensor of its shape whose name ends with the parameter's name (`module.alpha.weight`).
+     *    (e.g. "_m0_cv1" -> ".m.0.cv1"), when the layer holds one such parameter and one such tensor.
      *
      * Only then does a parameter without a tensor take one by shape and role, and only if that is the one
      * free tensor of this shape and role and no other parameter is waiting for it.
@@ -176,20 +181,16 @@ public object WeightMapper {
                 ambiguous += "${describe(i)}: candidates ${candidates.joinToString { it.name }}"
             }
         }
-        fun endsWithName(tensor: WeightTensor<T, V>, name: String): Boolean =
-            tensor.name == name || tensor.name.endsWith(".$name") || tensor.name.endsWith("/$name")
-
         if (config.usePathBasedMatching) {
-            // Strategy 2: the tensor that has the parameter's own name
-            paramsWithPath.forEachIndexed { i, pwp ->
-                if (chosen[i] != null) return@forEachIndexed
-                modelTensors.firstOrNull {
-                    it.name !in used && it.name == pwp.param.name && shapesCompatible(shapes[i], it.shape)
-                }?.let { take(i, it, "name") }
+            // Strategy 2: the parameter's path in the module tree, its TensorId. Unique in a model
+            // whose layers have unique names, so it cannot depend on the order of the tensors.
+            matchByPath(paramsWithPath, modelTensors, { i, tensor -> fitsByShape(i, tensor) }, { chosen[it] == null }) {
+                i, tensor -> take(i, tensor, "path")
             }
 
-            // Strategy 3: the layer name from the DSL module path (ONNX-style). Several parameters of
-            // one shape and role can sit under one layer, so the layer alone does not decide either.
+            // Strategy 3: the layer name from the DSL module path (ONNX-style), for a file that names
+            // the inside of a layer in its own way (`model.0.conv.weight` for `model.0/Conv2d-0`).
+            // The layer says where the tensor belongs, not which one of several it is.
             val layers = paramsWithPath.map { extractLayerNameFromPath(it.modulePath) }
             paramsWithPath.indices
                 .filter { chosen[it] == null && layers[it] != null }
@@ -198,33 +199,18 @@ public object WeightMapper {
                     val layerName = layers[group.first()]
                     fun candidates() =
                         modelTensors.filter { fitsByShape(group.first(), it) && matchesLayerName(it.name, layerName) }
-                    // Within the layer, the tensor whose name ends with the parameter's name ...
-                    group.forEach { i ->
-                        candidates().singleOrNull { endsWithName(it, paramsWithPath[i].param.name) }
-                            ?.let { take(i, it, "name") }
-                    }
-                    // ... and what is left, if the layer leaves no choice.
-                    val waiting = group.filter { chosen[it] == null }
                     val free = candidates()
                     when {
-                        waiting.isEmpty() || free.isEmpty() -> Unit
-                        waiting.size == 1 && free.size == 1 -> take(waiting.single(), free.single(), "name")
+                        free.isEmpty() -> Unit
+                        group.size == 1 && free.size == 1 -> take(group.single(), free.single(), "layer")
                         config.ambiguousShapeMatch == AmbiguousShapeMatch.IN_ORDER ->
-                            waiting.forEach { i -> candidates().firstOrNull()?.let { take(i, it, "name") } }
-                        else -> reportAmbiguous(waiting, free)
+                            group.forEach { i -> candidates().firstOrNull()?.let { take(i, it, "layer") } }
+                        else -> reportAmbiguous(group, free)
                     }
                 }
-
-            // Strategy 4: the only tensor whose name ends with the parameter's name
-            paramsWithPath.forEachIndexed { i, pwp ->
-                if (chosen[i] != null || i in ambiguousParams) return@forEachIndexed
-                modelTensors.filter {
-                    it.name !in used && shapesCompatible(shapes[i], it.shape) && endsWithName(it, pwp.param.name)
-                }.singleOrNull()?.let { take(i, it, "name") }
-            }
         }
 
-        // Strategy 5: shape and role, for the parameters no name matched
+        // Strategy 4: shape and role, for the parameters no name matched
         if (config.fallbackToShapeMatching) {
             val waiting = paramsWithPath.indices.filter { chosen[it] == null && it !in ambiguousParams }
             when (config.ambiguousShapeMatch) {
@@ -363,13 +349,16 @@ public object WeightMapper {
     // ========== Private Helpers ==========
 
     private fun <T : DType, V> collectParamsWithPath(module: Module<T, V>): List<ParamWithPath> {
+        val ids = module.parameterIds()
+        var next = 0
         val out = mutableListOf<ParamWithPath>()
         fun walk(m: Module<*, *>, path: String) {
             val currentPath = if (path.isEmpty()) m.name else "$path/${m.name}"
-            if (m is ModuleParameters<*, *>) {
-                m.params.forEach { param ->
-                    out += ParamWithPath(param, currentPath)
-                }
+            // parameterIds walks the same tree in the same order
+            m.params.forEach { param ->
+                val id = ids[next++].first
+                // a layer that is used twice is one layer, with one set of parameters
+                if (out.none { it.param === param }) out += ParamWithPath(param, currentPath, id)
             }
             m.modules.forEach { child ->
                 walk(child, currentPath)
@@ -377,6 +366,63 @@ public object WeightMapper {
         }
         walk(module, "")
         return out
+    }
+
+    /**
+     * Give each parameter the tensor that is named after its path.
+     *
+     * A parameter's keys are its path with 0, 1, 2, ... leading segments left out:
+     * `model.head.score.weight`, `head.score.weight`, `score.weight`, `weight`. A tensor matches a key when
+     * its name is the key or ends with `.` and the key (`/` in a name counts as `.`). For a parameter the
+     * tensors matching its longest matched key are its candidates, the ones named exactly so before the
+     * others; for a tensor the parameters with the longest key it matches are its candidates. A pair is
+     * taken when each is the other's only candidate, and this is repeated while it finds a pair. Nothing
+     * here depends on an order.
+     */
+    private fun <T : DType, V> matchByPath(
+        params: List<ParamWithPath>,
+        tensors: List<WeightTensor<T, V>>,
+        fits: (Int, WeightTensor<T, V>) -> Boolean,
+        isWaiting: (Int) -> Boolean,
+        take: (Int, WeightTensor<T, V>) -> Unit,
+    ) {
+        val keys: List<List<String>> = params.map { pwp ->
+            val segments = pwp.id.modulePath + pwp.id.parameter
+            segments.indices.map { segments.drop(it).joinToString(".") }
+        }
+        val paramsByKey = HashMap<String, MutableList<Int>>()
+        keys.forEachIndexed { i, own -> own.forEach { paramsByKey.getOrPut(it) { mutableListOf() } += i } }
+
+        // every tensor under its name and under what follows each dot of it, longest first
+        val names = tensors.map { it.name.replace('/', '.') }
+        val endings: List<List<String>> = names.map { name ->
+            listOf(name) + name.indices.filter { name[it] == '.' }.map { name.substring(it + 1) }
+        }
+        val tensorsByEnding = HashMap<String, MutableList<Int>>()
+        endings.forEachIndexed { t, own -> own.forEach { tensorsByEnding.getOrPut(it) { mutableListOf() } += t } }
+
+        fun tensorFor(i: Int): Int? {
+            for (key in keys[i]) {
+                val matching = tensorsByEnding[key]?.filter { fits(i, tensors[it]) } ?: continue
+                if (matching.isEmpty()) continue
+                return (matching.filter { names[it] == key }.ifEmpty { matching }).singleOrNull()
+            }
+            return null
+        }
+        fun paramFor(t: Int): Int? {
+            for (ending in endings[t]) {
+                val matching = paramsByKey[ending]?.filter { isWaiting(it) && fits(it, tensors[t]) } ?: continue
+                if (matching.isNotEmpty()) return matching.singleOrNull()
+            }
+            return null
+        }
+
+        do {
+            val pairs = params.indices.filter(isWaiting).mapNotNull { i ->
+                tensorFor(i)?.takeIf { paramFor(it) == i }?.let { i to it }
+            }
+            pairs.forEach { (i, t) -> take(i, tensors[t]) }
+        } while (pairs.isNotEmpty())
     }
 
     private fun shapesCompatible(paramShape: List<Int>, tensorShape: List<Int>): Boolean {

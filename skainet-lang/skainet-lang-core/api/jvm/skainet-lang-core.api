@@ -4969,6 +4969,8 @@ public final class sk/ainet/lang/nn/topology/TensorIdAssignment {
 public final class sk/ainet/lang/nn/topology/TensorIdsKt {
 	public static final fun assignTensorIds (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;)Lsk/ainet/lang/nn/topology/TensorIdAssignment;
 	public static synthetic fun assignTensorIds$default (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/nn/topology/TensorIdAssignment;
+	public static final fun parameterIds (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun parameterIds$default (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
 }
 
 public final class sk/ainet/lang/nn/topology/TraversalKt {
