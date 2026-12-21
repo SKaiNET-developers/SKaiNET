@@ -4,6 +4,11 @@
 
 ### Added
 
+- **SafeTensors is checked against the `safetensors` library** (`skainet-test-groundtruth`), in both directions.
+  `checkSafeTensorsWriterReadback` has the `safetensors` library and PyTorch read files `SafeTensorsWriter` wrote:
+  every dtype, a scalar, an empty tensor, names and metadata that need escaping, and an F16 tensor converted from
+  FP32. `checkSafeTensorsReference` has `StreamingSafeTensorsReader` read files `safetensors` wrote from PyTorch
+  tensors and NumPy arrays. Both run in the Ground Truth Validation workflow.
 - **`Int64` tensors hold exact 64-bit integers** (`skainet-lang-core`, `skainet-backend-cpu`, #1719, step 1 of 4):
   an `Int64` tensor has storage of its own, a `LongArray` (`DenseLongArrayTensorData`, `Storage.Heap.longs`).
   Create one with `ctx.fromLongArray(shape, longs)`, `zeros`, `ones`, `full` or the tensor DSL's generators, read it
