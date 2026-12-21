@@ -197,6 +197,19 @@ public open class DefaultExecutionTape(
                     "ceil" -> listOf(ops.ceil(typedInputs[0]))
                     "gatherElements" -> listOf(ops.gatherElements(typedInputs[0], inputs[1] as Tensor<DType, *>, params["dim"] as Int))
                     "gatherNd" -> listOf(ops.gatherNd(typedInputs[0], inputs[1] as Tensor<DType, *>, params["batchDims"] as Int))
+                    "scatterNd" -> listOf(
+                        ops.scatterNd(
+                            typedInputs[0], inputs[1] as Tensor<DType, *>, typedInputs[2],
+                            sk.ainet.lang.tensor.ops.ScatterReduction.valueOf(params["reduction"] as String),
+                        )
+                    )
+                    "nonMaxSuppression" -> listOf(
+                        ops.nonMaxSuppression(
+                            typedInputs[0], typedInputs[1], params["maxOutputBoxesPerClass"] as Int,
+                            params["iouThreshold"] as Float, params["scoreThreshold"] as Float,
+                            params["centerPointBox"] as Boolean,
+                        ) as Tensor<T, V>
+                    )
                     "topK" -> ops.topK(typedInputs[0], params["k"] as Int, params["dim"] as Int, params["largest"] as Boolean)
                         .let { listOf(it.values, it.indices as Tensor<T, V>) }
                     "clamp" -> listOf(ops.clamp(typedInputs[0], params["minVal"] as Float, params["maxVal"] as Float))

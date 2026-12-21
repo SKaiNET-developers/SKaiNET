@@ -4,6 +4,7 @@ package sk.ainet.java
 
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.ops.ScatterReduction
 import sk.ainet.lang.tensor.ops.TopK
 import sk.ainet.lang.tensor.ops.FakeQuantMode
 import sk.ainet.lang.tensor.ops.UpsampleMode
@@ -299,6 +300,46 @@ public object TensorJavaOps {
         val ta = input as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         return ta.ops.gatherNd(ta, indices as Tensor<DType, *>, batchDims)
+    }
+
+    /**
+     * A copy of [input] with [updates] written where the rows of [indices] say; with a
+     * [reduction] an update is combined with the element it meets.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun scatterNd(
+        input: Tensor<*, *>,
+        indices: Tensor<*, *>,
+        updates: Tensor<*, *>,
+        reduction: ScatterReduction = ScatterReduction.NONE,
+    ): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = input as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        return ta.ops.scatterNd(ta, indices as Tensor<DType, *>, updates as Tensor<DType, Any?>, reduction)
+    }
+
+    /**
+     * Non-maximum suppression: the rows `[batch, class, box]` of the boxes that are kept, as an
+     * Int64 tensor. [boxes] is `[batches, boxes, 4]` and [scores] `[batches, classes, boxes]`.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun nonMaxSuppression(
+        boxes: Tensor<*, *>,
+        scores: Tensor<*, *>,
+        maxOutputBoxesPerClass: Int,
+        iouThreshold: Float = 0f,
+        scoreThreshold: Float = Float.NEGATIVE_INFINITY,
+        centerPointBox: Boolean = false,
+    ): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val tb = boxes as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        return tb.ops.nonMaxSuppression(
+            tb, scores as Tensor<DType, Any?>, maxOutputBoxesPerClass, iouThreshold, scoreThreshold, centerPointBox,
+        )
     }
 
     /**

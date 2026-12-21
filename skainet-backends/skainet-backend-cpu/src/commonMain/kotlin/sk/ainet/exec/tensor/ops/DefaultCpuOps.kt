@@ -5096,6 +5096,122 @@ public open class DefaultCpuOpsBase(
     }
 
     @TensorOp()
+    override fun <T : DType, V> scatterNd(
+        input: Tensor<T, V>,
+        indices: Tensor<DType, *>,
+        updates: Tensor<T, V>,
+        reduction: sk.ainet.lang.tensor.ops.ScatterReduction,
+    ): Tensor<T, V> {
+        val inDims = input.shape.dimensions
+        val indexDims = indices.shape.dimensions
+        require(indexDims.isNotEmpty()) { "scatterNd: the indices have no axis of index rows" }
+        val rowLength = indexDims.last()
+        require(rowLength >= 1 && rowLength <= inDims.size) {
+            "scatterNd: an index row of $rowLength positions does not fit an input of rank ${inDims.size}"
+        }
+        val expected = indexDims.copyOfRange(0, indexDims.size - 1) + inDims.copyOfRange(rowLength, inDims.size)
+        require(updates.shape.dimensions.contentEquals(expected)) {
+            "scatterNd: the updates have shape ${updates.shape.dimensions.toList()}, " +
+                "${expected.toList()} is needed for indices ${indexDims.toList()} into ${inDims.toList()}"
+        }
+        val starts = IndexKernels.sliceStarts(inDims, 0, rowLength, indexValues(indices, "scatterNd"), "scatterNd")
+        var inner = 1
+        for (d in rowLength until inDims.size) inner *= inDims[d]
+        val size = input.shape.volume
+        val mode = reduction.ordinal
+        when (input.dtype) {
+            Int64::class -> {
+                val out = int64Window(input)?.let { it.arr.copyOfRange(it.off, it.off + size) }
+                    ?: copyTensorValuesAsLongArray(input)
+                val w = int64Window(updates)
+                if (w != null) IndexKernels.scatterLongs(out, starts, inner, w.arr, w.off, mode)
+                else IndexKernels.scatterLongs(out, starts, inner, copyTensorValuesAsLongArray(updates), 0, mode)
+                return longResult(input.shape, input.dtype, out)
+            }
+            Int32::class -> {
+                val out = int32Window(input)?.let { it.arr.copyOfRange(it.off, it.off + size) }
+                    ?: copyTensorValuesAsLongArray(input).let { v -> IntArray(v.size) { v[it].toInt() } }
+                val w = int32Window(updates)
+                if (w != null) IndexKernels.scatterInts(out, starts, inner, w.arr, w.off, mode)
+                else {
+                    val v = copyTensorValuesAsLongArray(updates)
+                    IndexKernels.scatterInts(out, starts, inner, IntArray(v.size) { v[it].toInt() }, 0, mode)
+                }
+                @Suppress("UNCHECKED_CAST")
+                return newTensor(
+                    dataFactory.wrapIntArray<T, Int>(input.shape, input.dtype, out) as TensorData<T, V>, input.dtype,
+                )
+            }
+            FP32::class -> {
+                val out = heapFloatWindow(input.data)?.let { it.arr.copyOfRange(it.off, it.off + size) }
+                    ?: input.data.copyToFloatArray()
+                val w = heapFloatWindow(updates.data)
+                if (w != null) IndexKernels.scatterFloats(out, starts, inner, w.arr, w.off, mode)
+                else IndexKernels.scatterFloats(out, starts, inner, updates.data.copyToFloatArray(), 0, mode)
+                return floatResult(input.shape, input.dtype, out)
+            }
+            else -> throw IllegalArgumentException(
+                "scatterNd: the input is ${input.dtype.simpleName}, an FP32, Int64 or Int32 tensor is needed"
+            )
+        }
+    }
+
+    @TensorOp()
+    override fun <T : DType, V> nonMaxSuppression(
+        boxes: Tensor<T, V>,
+        scores: Tensor<T, V>,
+        maxOutputBoxesPerClass: Int,
+        iouThreshold: Float,
+        scoreThreshold: Float,
+        centerPointBox: Boolean,
+    ): Tensor<Int64, Long> {
+        val boxDims = boxes.shape.dimensions
+        val scoreDims = scores.shape.dimensions
+        require(boxDims.size == 3 && boxDims[2] == 4) {
+            "nonMaxSuppression: the boxes have shape ${boxDims.toList()}, [batches, boxes, 4] is needed"
+        }
+        require(scoreDims.size == 3 && scoreDims[0] == boxDims[0] && scoreDims[2] == boxDims[1]) {
+            "nonMaxSuppression: the scores have shape ${scoreDims.toList()}, " +
+                "[${boxDims[0]}, classes, ${boxDims[1]}] is needed for boxes ${boxDims.toList()}"
+        }
+        require(maxOutputBoxesPerClass >= 0) { "nonMaxSuppression: maxOutputBoxesPerClass is $maxOutputBoxesPerClass" }
+        require(iouThreshold in 0f..1f) { "nonMaxSuppression: iouThreshold is $iouThreshold, outside 0 to 1" }
+        val batches = boxDims[0]
+        val count = boxDims[1]
+        val classes = scoreDims[1]
+        val limit = minOf(maxOutputBoxesPerClass, count)
+        if (limit == 0 || batches == 0 || classes == 0) {
+            return longResult<Int64, Long>(Shape(0, 3), Int64::class, LongArray(0))
+        }
+        val rawBoxes = heapFloatWindow(boxes.data)
+        val boxArr = rawBoxes?.arr ?: boxes.data.copyToFloatArray()
+        val boxOff = rawBoxes?.off ?: 0
+        val rawScores = heapFloatWindow(scores.data)
+        val scoreArr = rawScores?.arr ?: scores.data.copyToFloatArray()
+        val scoreOff = rawScores?.off ?: 0
+
+        var rows = LongArray(minOf(batches * classes * limit, 1024) * 3)
+        var n = 0
+        val kept = IntArray(limit)
+        val keptBoxes = FloatArray(limit * 5)
+        for (b in 0 until batches) {
+            val box = IndexKernels.corners(boxArr, boxOff + b * count * 4, count, centerPointBox)
+            for (c in 0 until classes) {
+                val order = IndexKernels.byScore(scoreArr, scoreOff + (b * classes + c) * count, count, scoreThreshold)
+                val found = IndexKernels.suppress(box, order, iouThreshold, kept, keptBoxes)
+                if ((n + found) * 3 > rows.size) rows = rows.copyOf(maxOf(rows.size * 2, (n + found) * 3))
+                for (j in 0 until found) {
+                    rows[n * 3] = b.toLong()
+                    rows[n * 3 + 1] = c.toLong()
+                    rows[n * 3 + 2] = kept[j].toLong()
+                    n++
+                }
+            }
+        }
+        return longResult<Int64, Long>(Shape(n, 3), Int64::class, rows.copyOf(n * 3))
+    }
+
+    @TensorOp()
     override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): sk.ainet.lang.tensor.ops.TopK<T, V> {
         val rank = tensor.rank
         require(rank >= 1) { "topK: the input has no axis" }

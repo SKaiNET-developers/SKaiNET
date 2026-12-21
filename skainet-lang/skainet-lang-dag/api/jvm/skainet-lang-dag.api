@@ -163,6 +163,8 @@ public final class sk/ainet/lang/dag/GraphDslOpsGraphDslKt {
 	public static synthetic fun rsubScalar$default (Lsk/ainet/lang/dag/DagBuilder;Ljava/lang/Number;Lsk/ainet/lang/dag/GraphValue;Ljava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/dag/GraphValue;
 	public static final fun scaledDotProductAttention (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;FZLsk/ainet/lang/dag/GraphValue;IILjava/lang/String;)Lsk/ainet/lang/dag/GraphValue;
 	public static synthetic fun scaledDotProductAttention$default (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;FZLsk/ainet/lang/dag/GraphValue;IILjava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/dag/GraphValue;
+	public static final fun scatterNd (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/tensor/ops/ScatterReduction;Ljava/lang/String;)Lsk/ainet/lang/dag/GraphValue;
+	public static synthetic fun scatterNd$default (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/tensor/ops/ScatterReduction;Ljava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/dag/GraphValue;
 	public static final fun sigmoid (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Ljava/lang/String;)Lsk/ainet/lang/dag/GraphValue;
 	public static synthetic fun sigmoid$default (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Ljava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/dag/GraphValue;
 	public static final fun sign (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Ljava/lang/String;)Lsk/ainet/lang/dag/GraphValue;
@@ -259,6 +261,13 @@ public final class sk/ainet/lang/dag/GraphValue {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class sk/ainet/lang/dag/IndexDslKt {
+	public static final fun nonMaxSuppression (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;IFFZLjava/lang/String;)Lsk/ainet/lang/dag/GraphValue;
+	public static synthetic fun nonMaxSuppression$default (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;IFFZLjava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/dag/GraphValue;
+	public static final fun topK (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;IIZLjava/lang/String;)Lsk/ainet/lang/dag/TopKValues;
+	public static synthetic fun topK$default (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/dag/GraphValue;IIZLjava/lang/String;ILjava/lang/Object;)Lsk/ainet/lang/dag/TopKValues;
+}
+
 public final class sk/ainet/lang/dag/ScheduleDslKt {
 	public static final fun op (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/tensor/ops/Operation;Ljava/util/List;Lsk/ainet/context/schedule/ScheduleHint;Ljava/lang/String;Ljava/util/Map;)Ljava/util/List;
 	public static synthetic fun op$default (Lsk/ainet/lang/dag/DagBuilder;Lsk/ainet/lang/tensor/ops/Operation;Ljava/util/List;Lsk/ainet/context/schedule/ScheduleHint;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ljava/util/List;
@@ -289,6 +298,19 @@ public final class sk/ainet/lang/dag/SymbolicTensorBuilder {
 	public final fun shape ([ILkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/ops/TensorSpec;
 	public static synthetic fun shape$default (Lsk/ainet/lang/dag/SymbolicTensorBuilder;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/TensorSpec;
 	public static synthetic fun shape$default (Lsk/ainet/lang/dag/SymbolicTensorBuilder;[ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/TensorSpec;
+}
+
+public final class sk/ainet/lang/dag/TopKValues {
+	public fun <init> (Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;)V
+	public final fun component1 ()Lsk/ainet/lang/dag/GraphValue;
+	public final fun component2 ()Lsk/ainet/lang/dag/GraphValue;
+	public final fun copy (Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;)Lsk/ainet/lang/dag/TopKValues;
+	public static synthetic fun copy$default (Lsk/ainet/lang/dag/TopKValues;Lsk/ainet/lang/dag/GraphValue;Lsk/ainet/lang/dag/GraphValue;ILjava/lang/Object;)Lsk/ainet/lang/dag/TopKValues;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndices ()Lsk/ainet/lang/dag/GraphValue;
+	public final fun getValues ()Lsk/ainet/lang/dag/GraphValue;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class sk/ainet/lang/dag/TraceToGraphProgramKt {

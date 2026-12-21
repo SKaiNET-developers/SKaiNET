@@ -119,6 +119,16 @@ public fun <T : DType, V> Tensor<T, V>.gatherNd(indices: Tensor<*, *>, batchDims
     return ops.gatherNd(this, indices as Tensor<DType, *>, batchDims)
 }
 
+/** A copy with [updates] written at the rows of [indices]; see [sk.ainet.lang.tensor.ops.TensorOps.scatterNd]. */
+public fun <T : DType, V> Tensor<T, V>.scatterNd(
+    indices: Tensor<*, *>,
+    updates: Tensor<T, V>,
+    reduction: sk.ainet.lang.tensor.ops.ScatterReduction = sk.ainet.lang.tensor.ops.ScatterReduction.NONE,
+): Tensor<T, V> {
+    @Suppress("UNCHECKED_CAST")
+    return ops.scatterNd(this, indices as Tensor<DType, *>, updates, reduction)
+}
+
 /** The [k] largest (or smallest) elements along [dim] and their positions; see [sk.ainet.lang.tensor.ops.TensorOps.topK]. */
 public fun <T : DType, V> Tensor<T, V>.topK(k: Int, dim: Int = -1, largest: Boolean = true): sk.ainet.lang.tensor.ops.TopK<T, V> =
     ops.topK(this, k, dim, largest)

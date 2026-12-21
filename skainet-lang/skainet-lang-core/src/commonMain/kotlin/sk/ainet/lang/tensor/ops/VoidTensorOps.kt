@@ -609,6 +609,27 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, input.dtype)
     }
 
+    override fun <T : DType, V> scatterNd(
+        input: Tensor<T, V>,
+        indices: Tensor<DType, *>,
+        updates: Tensor<T, V>,
+        reduction: ScatterReduction,
+    ): Tensor<T, V> = VoidOpsTensor(dataFactory.zeros<T, V>(input.shape, input.dtype), input.dtype)
+
+    /** The length of the result depends on the values; this is the longest it can be. */
+    override fun <T : DType, V> nonMaxSuppression(
+        boxes: Tensor<T, V>,
+        scores: Tensor<T, V>,
+        maxOutputBoxesPerClass: Int,
+        iouThreshold: Float,
+        scoreThreshold: Float,
+        centerPointBox: Boolean,
+    ): Tensor<Int64, Long> {
+        val perClass = minOf(maxOutputBoxesPerClass, scores.shape[2])
+        val shape = Shape(scores.shape[0] * scores.shape[1] * perClass, 3)
+        return VoidOpsTensor(dataFactory.zeros<Int64, Long>(shape, Int64::class), Int64::class)
+    }
+
     override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): TopK<T, V> {
         val resultDims = tensor.shape.dimensions.copyOf()
         resultDims[if (dim < 0) dim + tensor.rank else dim] = k

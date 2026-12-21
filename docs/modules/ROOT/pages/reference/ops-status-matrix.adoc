@@ -92,6 +92,8 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.indexSelect` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.gatherElements` | ✖ | — | ❌ | — | `GatherElements` | — | ✅ | — 
 | `TensorOps.gatherNd` | ✖ | — | ❌ | — | `GatherND` | — | ✅ | — 
+| `TensorOps.scatterNd` | ✖ | — | ❌ | — | `ScatterND` | — | ✅ | — 
+| `TensorOps.nonMaxSuppression` | ✖ | — | ❌ | — | `NonMaxSuppression` | — | ✅ | — 
 | `TensorOps.topK` | ✖ | — | ❌ | — | `TopK` | — | ✅ | — 
 | `TensorOps.exp` | ✖ | — | ✅ | ✅ | `Exp` | — | ✅ | — 
 | `TensorOps.expm1` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
@@ -103,7 +105,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 86* | *4 / 86* | *80 / 86* | *64 / 64* | *51 / 86* | *1 / 86* | *86 / 86* | *1 / 86* 
+| *Done* | *2 / 88* | *4 / 88* | *80 / 88* | *64 / 64* | *53 / 88* | *1 / 88* | *88 / 88* | *1 / 88* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].
@@ -192,7 +194,7 @@ Every concrete `Metric` implementation. *Validated* has the same meaning as in t
 
 == ONNX operators
 
-The 86 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs as* names the operation of the compute graph a node becomes; a name in bold is a `TensorOps` function of the matrix above, the others are operations of the graph executor that are composed of several functions. *Cases* counts the one-node models of ground truth suite TS-023 that check the operator against ONNX Runtime; an operator with none is folded at import or checked inside a whole model. For versions and details see xref:reference/onnx-operators.adoc[ONNX operators].
+The 88 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs as* names the operation of the compute graph a node becomes; a name in bold is a `TensorOps` function of the matrix above, the others are operations of the graph executor that are composed of several functions. *Cases* counts the one-node models of ground truth suite TS-023 that check the operator against ONNX Runtime; an operator with none is folded at import or checked inside a whole model. For versions and details see xref:reference/onnx-operators.adoc[ONNX operators].
 
 [cols="2,3,1,4", options="header"]
 |===
@@ -250,6 +252,7 @@ The 86 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `Min` | `onnxMin` | 5 | every form
 | `Mul` | *`multiply`* | 3 | every form
 | `Neg` | `onnxNeg` | 2 | every form
+| `NonMaxSuppression` | *`nonMaxSuppression`* | 17 | constant `max_output_boxes_per_class`, `iou_threshold` and `score_threshold`
 | `Not` | *`logicalNot`* | 1 | every form
 | `Or` | *`logicalOr`* | 3 | every form
 | `Pad` | `onnxReflectPadLast`, *`pad2d`* | 5 | constant mode with value 0 on H and W of a 4D input, or reflect mode on the last axis; constant `pads`
@@ -264,6 +267,7 @@ The 86 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `Relu` | *`relu`* | 1 | every form
 | `Reshape` | *`reshape`* | 6 | constant `shape`
 | `Resize` | *`upsample2d`* | 5 | `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
+| `ScatterND` | *`scatterNd`* | 17 | every form
 | `Shape` | — | 0 | only when every input is known at import; the node is then computed at import
 | `Sigmoid` | *`sigmoid`* | 1 | every form
 | `Sign` | *`sign`* | 2 | every form
@@ -285,5 +289,5 @@ The 86 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `Where` | *`where`* | 7 | every form
 | `Xor` | *`logicalXor`* | 3 | every form
 
-| *Checked* | | *79 / 86* |
+| *Checked* | | *81 / 88* |
 |===

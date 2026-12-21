@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import sk.ainet.context.ExecutionContext;
 import sk.ainet.lang.tensor.Tensor;
+import sk.ainet.lang.tensor.ops.ScatterReduction;
 import sk.ainet.lang.tensor.ops.TopK;
 import sk.ainet.lang.types.DType;
 
@@ -290,5 +291,34 @@ class TensorJavaOpsTest {
         Tensor<?, ?> rows = SKaiNET.tensorFromLongs(ctx, new int[]{1, 1}, new long[]{1});
         assertArrayEquals(new float[]{4f, 5f, 6f},
                 TensorJavaOps.gatherNd(a, rows, 0).getData().copyToFloatArray(), 0f);
+    }
+
+    @Test
+    void scatterNdWritesAndAdds() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(),
+                new float[]{1f, 2f, 3f, 4f, 5f, 6f});
+        Tensor<?, ?> rows = SKaiNET.tensorFromLongs(ctx, new int[]{2, 2}, new long[]{0, 2, 0, 2});
+        Tensor<?, ?> updates = SKaiNET.tensor(ctx, new int[]{2}, DType.fp32(), new float[]{10f, 20f});
+
+        // Without a reduction the last update of an element stays.
+        assertArrayEquals(new float[]{1f, 2f, 20f, 4f, 5f, 6f},
+                TensorJavaOps.scatterNd(a, rows, updates).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, 2f, 33f, 4f, 5f, 6f},
+                TensorJavaOps.scatterNd(a, rows, updates, ScatterReduction.ADD).getData().copyToFloatArray(), 0f);
+    }
+
+    @Test
+    void nonMaxSuppressionKeepsTheBestOfOverlappingBoxes() {
+        // Two boxes that overlap and one that is alone.
+        Tensor<?, ?> boxes = SKaiNET.tensor(ctx, new int[]{1, 3, 4}, DType.fp32(),
+                new float[]{0f, 0f, 2f, 2f, 0f, 0.5f, 2f, 2.5f, 5f, 5f, 6f, 6f});
+        Tensor<?, ?> scores = SKaiNET.tensor(ctx, new int[]{1, 1, 3}, DType.fp32(),
+                new float[]{0.5f, 0.9f, 0.7f});
+
+        Tensor<?, ?> kept = TensorJavaOps.nonMaxSuppression(boxes, scores, 3, 0.5f);
+        assertArrayEquals(new int[]{2, 3}, kept.getShape().getDimensions());
+        assertArrayEquals(new long[]{0, 0, 1, 0, 0, 2}, SKaiNET.toLongArray(kept));
+        // With the default overlap threshold of 0 the result is the same here; one box at most:
+        assertArrayEquals(new long[]{0, 0, 1}, SKaiNET.toLongArray(TensorJavaOps.nonMaxSuppression(boxes, scores, 1)));
     }
 }

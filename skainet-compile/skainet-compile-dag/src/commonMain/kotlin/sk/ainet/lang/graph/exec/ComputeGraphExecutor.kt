@@ -861,18 +861,33 @@ public class ComputeGraphExecutor(
             }
             "gatherNd" -> {
                 val batchDims = (params["batchDims"] as? Number)?.toInt() ?: 0
-                val indices = if (params["fromTheEnd"] == true) {
-                    // Each column of the index rows counts on an axis of its own.
-                    val last = inputs[1].rank - 1
-                    val columns = List(inputs[1].shape[last]) { j ->
-                        fromTheEnd(ops.narrow(inputs[1], last, j, 1), inputs[0].shape[batchDims + j])
-                    }
-                    if (columns.size == 1) columns[0] else ops.concat(columns, last)
-                } else {
-                    inputs[1]
-                }
+                val indices = if (params["fromTheEnd"] == true) rowsFromTheEnd(inputs[1], inputs[0], batchDims) else inputs[1]
                 @Suppress("UNCHECKED_CAST")
                 listOf(ops.gatherNd(inputs[0], indices as Tensor<DType, *>, batchDims))
+            }
+            "scatterNd" -> {
+                val indices = if (params["fromTheEnd"] == true) rowsFromTheEnd(inputs[1], inputs[0], 0) else inputs[1]
+                // A recorded or imported node names the reduction; one built with `dag { }` holds it.
+                val reduction = when (val given = params["reduction"]) {
+                    is sk.ainet.lang.tensor.ops.ScatterReduction -> given
+                    is String -> sk.ainet.lang.tensor.ops.ScatterReduction.valueOf(given)
+                    else -> sk.ainet.lang.tensor.ops.ScatterReduction.NONE
+                }
+                @Suppress("UNCHECKED_CAST")
+                listOf(ops.scatterNd(inputs[0], indices as Tensor<DType, *>, inputs[2], reduction))
+            }
+            // The length of the result depends on the values of the boxes and scores.
+            "nonMaxSuppression" -> {
+                @Suppress("UNCHECKED_CAST")
+                listOf(
+                    ops.nonMaxSuppression(
+                        inputs[0], inputs[1],
+                        (params["maxOutputBoxesPerClass"] as? Number)?.toInt() ?: 0,
+                        (params["iouThreshold"] as? Number)?.toFloat() ?: 0f,
+                        (params["scoreThreshold"] as? Number)?.toFloat() ?: Float.NEGATIVE_INFINITY,
+                        params["centerPointBox"] as? Boolean ?: false,
+                    ) as Tensor<T, V>
+                )
             }
             // Two outputs: the values, then their Int64 positions.
             "topK" -> {
@@ -976,6 +991,18 @@ public class ComputeGraphExecutor(
      * refuse.
      */
     @Suppress("UNCHECKED_CAST")
+    /**
+     * Index rows with every negative position counted from the end of its axis: column `j` of
+     * the last axis of [rows] counts on axis `first + j` of [data].
+     */
+    private fun rowsFromTheEnd(rows: Tensor<*, *>, data: Tensor<*, *>, first: Int): Tensor<*, *> {
+        val last = rows.rank - 1
+        @Suppress("UNCHECKED_CAST")
+        val typed = rows as Tensor<DType, Any?>
+        val columns = List(rows.shape[last]) { j -> fromTheEnd(ops.narrow(typed, last, j, 1), data.shape[first + j]) }
+        return if (columns.size == 1) columns[0] else ops.concat(columns, last)
+    }
+
     private fun fromTheEnd(indices: Tensor<*, *>, size: Int): Tensor<sk.ainet.lang.types.Int64, Long> {
         val positions = (
             if (indices.dtype == sk.ainet.lang.types.Int64::class) indices

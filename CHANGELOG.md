@@ -4,6 +4,30 @@
 
 ### Added
 
+- **`scatterNd` and `nonMaxSuppression`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`,
+  #1698): two more operations of `TensorOps`, with entries in `TensorJavaOps`. `scatterNd(indices, updates,
+  reduction)` gives a copy of a tensor with the updates written at the index rows, the other direction of
+  `gatherNd`; with a `ScatterReduction` (`ADD`, `MULTIPLY`, `MAX`, `MIN`) an update is combined with the element it
+  meets, so an element named twice takes both. The data is FP32, `Int64` or `Int32`. `nonMaxSuppression(boxes,
+  scores, maxOutputBoxesPerClass, iouThreshold, scoreThreshold, centerPointBox)` drops, of every two boxes that
+  overlap too much, the one with the lower score, for each batch and class on its own, and gives the rows
+  `[batch, class, box]` of the boxes that stay as an `Int64` tensor. The length of that result depends on the
+  values, so the operation runs eagerly and in the graph executor and has no static-shape compile path. On the
+  JVM: `scatterNd` of a million single elements 5 ms (16 ms writing element by element) and of 1000 rows of 1000
+  0.2 ms; `nonMaxSuppression` of 5000 boxes that keeps 3200 of them 8.7 ms, where a plain loop over sorted objects
+  takes 17.7 ms. Both are recorded on a tape and replayed by the graph executor; neither has a gradient or a
+  StableHLO export.
+- **`topK` and `nonMaxSuppression` in `dag { }`** (`skainet-lang-dag`, #1698): the two operations the generator of
+  the graph DSL has no form for have builders written by hand. `topK(tensor, k, dim, largest)` is one node and
+  returns `TopKValues(values, indices)`; `nonMaxSuppression(boxes, scores, ...)` returns an `Int64` value without
+  a shape, since the number of its rows is known only when the graph runs. The graph DSL now declares the right
+  shape and type for the results of `gatherElements`, `gatherNd` and `topK`; before, a `gatherNd` built in
+  `dag { }` declared the shape of its data. A graph with a `nonMaxSuppression` runs in the graph executor and
+  cannot be exported to StableHLO: export the network up to its boxes and scores and run the suppression on the
+  result.
+- **ONNX: `ScatterND` and `NonMaxSuppression`** (`skainet-io-onnx`, #1698): the importer reads the two operators,
+  88 in all. `ScatterND` is read with every reduction; `NonMaxSuppression` needs its three limits as constants of
+  the model, and its result has no shape until the graph runs. Ground truth suite TS-023 holds 400 cases (34 new).
 - **`topK`, `gatherElements` and `gatherNd`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`,
   #1698): three operations of `TensorOps`, with extension functions on `Tensor` and entries in `TensorJavaOps`.
   `topK(k, dim, largest)` gives the `k` largest or smallest elements along an axis, sorted, and their positions as
@@ -14,8 +38,7 @@
   over its own array. On the JVM, for a million elements: `gatherElements` 2.5 ms and `gatherNd` 3.7 ms where
   reading element by element takes 11 and 14 ms; `gatherNd` of whole rows 0.1 ms; `topK` with `k = 10` over 1000
   rows of 1000 takes 2.8 ms where sorting each row takes 79 ms. The three are recorded on a tape and replayed by
-  the graph executor (`topK` as one node with two outputs). They have no gradient and no StableHLO export yet, and
-  `topK` has no `dag { }` builder.
+  the graph executor (`topK` as one node with two outputs). They have no gradient and no StableHLO export yet.
 - **ONNX: `TopK`, `GatherElements` and `GatherND`** (`skainet-io-onnx`, #1698): the importer reads the three
   operators, 86 in all. `TopK` needs a constant `k`; its second output is an `Int64` tensor. A negative index of
   `GatherElements` and `GatherND` counts from the end of its axis. Ground truth suite TS-023 now holds 366 cases

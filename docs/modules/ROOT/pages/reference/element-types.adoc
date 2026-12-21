@@ -323,9 +323,13 @@ the mean of -4 and 1 is -1.
 | The indices can be `Int64`, and so can the table. An index below 0 or past the end of the axis
 throws `IndexOutOfBoundsException`; one beyond the range of an `Int` is not wrapped into range.
 
-| `gatherElements`, `gatherNd`
+| `gatherElements`, `gatherNd`, `scatterNd`
 | The indices are `Int64` or `Int32`, never floats, and the data can be `Int64`: every bit is
-kept. An index outside its axis throws as for `indexSelect`.
+kept. An index outside its axis throws as for `indexSelect`. The reductions of `scatterNd` add,
+multiply and compare the integers, and wrap like `add` and `multiply`.
+
+| `nonMaxSuppression`
+| The boxes and scores are floats. The rows of the result are `Int64`.
 
 | `topK`
 | The values are compared as integers. The positions are `Int64` for data of every type.
