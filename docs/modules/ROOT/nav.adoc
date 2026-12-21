@@ -35,7 +35,7 @@
 ** xref:how-to/vector-index.adoc[Search embeddings with a vector index]
 ** xref:how-to/vector-index-with-rust.adoc[Share an index file with Rust turbovec]
 ** xref:how-to/metrics-and-perf-testing.adoc[Metrics and performance testing]
-** xref:how-to/arduino-c-codegen.adoc[Generate C for Arduino]
+** xref:how-to/arduino-c-codegen.adoc[Arduino C generation (moved)]
 ** xref:how-to/minerva-export.adoc[Minerva export (moved to SKaiNET-labs)]
 * Reference
 ** xref:reference/architecture.adoc[Architecture]

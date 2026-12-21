@@ -179,34 +179,33 @@ then either compiled or executed eagerly — without rewriting it.**
 1. **Define** the model with the DSL (`nn { }` / `dag { }`).
 2. **Capture** it as a *tape* (traced execution) or a *DAG* (explicit graph) — a `ComputeGraph`.
 3. **Run** it one of two ways:
-   - **Compile** — lower the captured `ComputeGraph` through one of several
-     **sibling code-generation backends**, each emitting code for a different target
-     from the *same* graph:
+   - **Compile** — lower the captured `ComputeGraph` through a **code-generation
+     backend**. Backends are siblings: each emits code for a different target from the
+     *same* graph.
      - **StableHLO / MLIR** (`HloGenerator`) → IREE-compilable, for native / edge /
-       accelerator targets and the wider MLIR ecosystem.
-     - **Arduino / C99** → standalone, statically-allocated C for microcontrollers.
+       accelerator targets and the wider MLIR ecosystem. This is the backend in core.
    - **Eager** — execute directly on an available backend. On the **JVM this is
      the primary, go-to path.**
 
-StableHLO/MLIR is therefore **one code-generation backend among siblings** — the
-IREE/native path next to the C99/Arduino MCU path — not a separate
-pipeline.
+StableHLO/MLIR is therefore **one code-generation backend among siblings**, not a
+separate pipeline. The microcontroller backends are incubating outside core, in
+[SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET-labs).
 
 ```mermaid
 flowchart LR
     DSL["Model — Kotlin DSL"] --> Graph["Tape / DAG (ComputeGraph)"]
     Graph --> Eager["Eager backend (JVM, …)"]
     Graph -->|code generation| HLO["StableHLO / MLIR"]
-    Graph -->|code generation| C99["Arduino / C99"]
+    Graph -.->|"code generation (SKaiNET-labs)"| MCU["Microcontroller: Arduino C/C++, Minerva"]
     HLO --> Native["IREE → native / edge / accelerator"]
-    C99 --> MCU["Microcontroller"]
 ```
 
 The same DSL model feeds every path: eager execution for development and JVM
-deployment, and the code-generation backends — StableHLO/MLIR (→ IREE) and
-Arduino/C99 — as **sibling alternatives** for native, edge, and MCU targets. A third
-backend, Minerva secure-MCU export, is incubating outside core in
-[SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva).
+deployment, and StableHLO/MLIR (→ IREE) for native and edge targets. Two
+microcontroller backends are incubating outside core in SKaiNET-labs:
+[Minerva secure-MCU export](https://github.com/SKaiNET-developers/SKaiNET-labs/tree/main/minerva)
+and Arduino C/C++ generation, which is [moving there](https://github.com/SKaiNET-developers/SKaiNET/issues/1735). Its last
+release in core is `sk.ainet.core:skainet-compile-c:0.68.0`.
 
 ---
 
@@ -269,11 +268,6 @@ val withoutLabel = dataPipeline<RawDataset>()
 
 - Start with the [data sources getting started guide](docs/modules/ROOT/pages/tutorials/data-sources-getting-started.adoc)
 
-### Edge AI: Arduino / C99 Export
-
-- Export trained models to standalone, optimized C99 with static memory allocation
-- Ready-to-use Arduino library output
-
 ### Compiler: MLIR / StableHLO
 
 - Lower Kotlin DSL to MLIR StableHLO dialect
@@ -283,7 +277,7 @@ val withoutLabel = dataPipeline<RawDataset>()
 ### Choosing an Export Path
 
 - Use **StableHLO** when you want portable MLIR/IREE-compatible graphs for native, accelerator, or ecosystem compiler flows.
-- Use **Arduino / C99 export** when you want standalone generated C with static memory allocation.
+- Generated C for microcontrollers is not part of core: Arduino C/C++ generation is [moving to SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET/issues/1735).
 
 ---
 

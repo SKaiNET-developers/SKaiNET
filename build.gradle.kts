@@ -217,7 +217,6 @@ dependencies {
     dokka(project(":skainet-compile:skainet-compile-dag"))
     dokka(project(":skainet-compile:skainet-compile-json"))
     dokka(project(":skainet-compile:skainet-compile-hlo"))
-    dokka(project(":skainet-compile:skainet-compile-c"))
 
     // skainet-backends
     dokka(project(":skainet-backends:skainet-backend-cpu"))
