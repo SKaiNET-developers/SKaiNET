@@ -256,16 +256,17 @@ public open class DefaultCpuOpsBase(
         return if (data.heapFloatsOffset == 0 && floats.size == data.shape.volume) floats else null
     }
 
-    private class IntWindow(val arr: IntArray, val off: Int)
+    internal class IntWindow(val arr: IntArray, val off: Int)
 
     /**
      * The heap `IntArray` behind dense, gap-free data and the index of its element 0, or `null`.
      * Asked of the view: no per-element op reads ints, so one view per call is cheap enough here.
      */
-    private fun heapIntWindow(data: TensorData<*, *>): IntWindow? {
+    internal fun heapIntWindow(data: TensorData<*, *>): IntWindow? {
         if (data.heapFloats != null) return null
         val view = data.view ?: return null
-        if (view.format.encoding != null || !view.isContiguous) return null
+        // Dense only: a packed encoding keeps something else than the elements in its array.
+        if (!view.format.isDense || !view.isContiguous) return null
         val heap = view.storage as? Storage.Heap ?: return null
         val ints = heap.ints ?: return null
         return IntWindow(ints, heap.arrayOffset + view.layout.offsetElements.toInt())

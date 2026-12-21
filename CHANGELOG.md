@@ -198,6 +198,11 @@
 
 ### Fixed
 
+- **Int32 operands reach their kernels** (`skainet-backend-cpu`): the helper that hands the array of a dense Int32
+  tensor to a kernel had a condition that was always true, so it gave no array for any tensor. Comparisons, `where`
+  and `convert` on Int32 tensors gave the right results but read one element at a time. Measured on the JVM for a
+  million elements: `greater` 0.5 ms (was 21 ms), `where` 0.8 ms (was 68 ms), `convert` to FP32 0.09 ms (was 8.8 ms).
+  The changelog entry for the comparisons said that Int32 operands ran as kernels over plain arrays; they do now.
 - **F16 tensors in a GGUF file written by SKaiNET** (`skainet-io-gguf`): `GGUFWriter` converts FP32 values to half
   floats rounded to nearest, a tie to the even neighbour, as ggml does. Before, it rounded a tie up, and a value
   whose mantissa rounded up into the next power of two lost the carry: the float just below 2 was written as 1.
