@@ -386,6 +386,20 @@ public open class DefaultCpuOpsBase(
         return floatResult(t.shape, t.dtype, out, t)
     }
 
+    /** [op] on every element of a dense Int64 tensor, over its `LongArray`; `null` for any other tensor. */
+    private inline fun <T : DType, V> longUnaryFast(
+        t: Tensor<T, V>,
+        op: (Long) -> Long,
+    ): Tensor<T, V>? {
+        val src = int64Window(t) ?: return null
+        val n = t.shape.volume
+        val sa = src.arr
+        val so = src.off
+        val out = LongArray(n)
+        for (i in 0 until n) out[i] = op(sa[so + i])
+        return longResult(t.shape, t.dtype, out, t)
+    }
+
     private inline fun <T : DType, V> floatBinaryFast(
         a: Tensor<T, V>,
         b: Tensor<T, V>,
@@ -583,6 +597,10 @@ public open class DefaultCpuOpsBase(
     override fun <T : DType, V> addScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
         val s = b.toFloat()
         floatUnaryFast(a) { x -> x + s }?.let { return it }
+        if (a.dtype == Int64::class) {
+            val l = b.toLong()
+            longUnaryFast(a) { x -> x + l }?.let { return it }
+        }
         val sb = newTensor(
             dataFactory.full<T, V>(a.shape, a.dtype, b),
             a.dtype,
@@ -594,6 +612,10 @@ public open class DefaultCpuOpsBase(
     override fun <T : DType, V> subScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
         val s = b.toFloat()
         floatUnaryFast(a) { x -> x - s }?.let { return it }
+        if (a.dtype == Int64::class) {
+            val l = b.toLong()
+            longUnaryFast(a) { x -> x - l }?.let { return it }
+        }
         val sb = newTensor(
             dataFactory.full<T, V>(a.shape, a.dtype, b),
             a.dtype,
@@ -605,6 +627,10 @@ public open class DefaultCpuOpsBase(
     override fun <T : DType, V> mulScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
         val s = b.toFloat()
         floatUnaryFast(a) { x -> x * s }?.let { return it }
+        if (a.dtype == Int64::class) {
+            val l = b.toLong()
+            longUnaryFast(a) { x -> x * l }?.let { return it }
+        }
         val sb = newTensor(
             dataFactory.full<T, V>(a.shape, a.dtype, b),
             a.dtype,
@@ -616,6 +642,10 @@ public open class DefaultCpuOpsBase(
     override fun <T : DType, V> divScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
         val s = b.toFloat()
         floatUnaryFast(a) { x -> x / s }?.let { return it }
+        if (a.dtype == Int64::class) {
+            val l = b.toLong()
+            longUnaryFast(a) { x -> if (l == 0L) 0L else x / l }?.let { return it }
+        }
         val sb = newTensor(
             dataFactory.full<T, V>(a.shape, a.dtype, b),
             a.dtype,
@@ -627,6 +657,10 @@ public open class DefaultCpuOpsBase(
     override fun <T : DType, V> rsubScalar(a: Number, b: Tensor<T, V>): Tensor<T, V> {
         val s = a.toFloat()
         floatUnaryFast(b) { x -> s - x }?.let { return it }
+        if (b.dtype == Int64::class) {
+            val l = a.toLong()
+            longUnaryFast(b) { x -> l - x }?.let { return it }
+        }
         val ta = newTensor(
             dataFactory.full<T, V>(b.shape, b.dtype, a),
             b.dtype,
@@ -638,6 +672,10 @@ public open class DefaultCpuOpsBase(
     override fun <T : DType, V> rdivScalar(a: Number, b: Tensor<T, V>): Tensor<T, V> {
         val s = a.toFloat()
         floatUnaryFast(b) { x -> s / x }?.let { return it }
+        if (b.dtype == Int64::class) {
+            val l = a.toLong()
+            longUnaryFast(b) { x -> if (x == 0L) 0L else l / x }?.let { return it }
+        }
         val ta = newTensor(
             dataFactory.full<T, V>(b.shape, b.dtype, a),
             b.dtype,
@@ -3636,6 +3674,14 @@ public open class DefaultCpuOpsBase(
         dim: Int?
     ): Tensor<T, V> {
         val rank = tensor.rank
+        if (tensor.dtype == Int64::class && tensor.volume > 0) {
+            // As for Int32: the exact sum divided by the count, the quotient cut toward zero.
+            val nd = if (dim == null) -1 else if (dim < 0) dim + rank else dim
+            if (dim == null || nd in 0 until rank) {
+                val count = if (dim == null) tensor.volume.toLong() else tensor.shape.dimensions[nd].toLong()
+                longUnaryFast(sum(tensor, dim)) { x -> x / count }?.let { return it }
+            }
+        }
         if (tensor.volume > 0) floatBufferOf(tensor)?.let { src ->
             if (dim == null) {
                 var acc = 0.0f
@@ -4069,6 +4115,8 @@ public open class DefaultCpuOpsBase(
     @TensorOp()
     override fun <T : DType, V> abs(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.abs(x) }?.let { return it }
+        // The smallest Int64 has no positive counterpart and stays what it is, as in `Long` arithmetic.
+        longUnaryFast(tensor) { x -> if (x < 0L) -x else x }?.let { return it }
         val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->
             when (tensor.dtype) {
                 sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
@@ -4090,6 +4138,7 @@ public open class DefaultCpuOpsBase(
     @TensorOp()
     override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> if (x > 0f) 1f else if (x < 0f) -1f else 0f }?.let { return it }
+        longUnaryFast(tensor) { x -> if (x > 0L) 1L else if (x < 0L) -1L else 0L }?.let { return it }
         val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->
             when (tensor.dtype) {
                 sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
@@ -4114,12 +4163,14 @@ public open class DefaultCpuOpsBase(
     @TensorOp()
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.floor(x) }?.let { return it }
+        longUnaryFast(tensor) { x -> x }?.let { return it }
         return wholeNumbers(tensor, up = false)
     }
 
     @TensorOp()
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.ceil(x) }?.let { return it }
+        longUnaryFast(tensor) { x -> x }?.let { return it }
         return wholeNumbers(tensor, up = true)
     }
 
@@ -4141,6 +4192,13 @@ public open class DefaultCpuOpsBase(
     override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> {
         require(minVal <= maxVal) { "clamp: minVal ($minVal) must be <= maxVal ($maxVal)" }
         floatUnaryFast(tensor) { x -> x.coerceIn(minVal, maxVal) }?.let { return it }
+        if (tensor.dtype == Int64::class) {
+            // The bounds are floats: each becomes the integer it holds, toward zero, and an
+            // infinite one the end of the Int64 range.
+            val lo = minVal.toLong()
+            val hi = maxVal.toLong()
+            longUnaryFast(tensor) { x -> if (x < lo) lo else if (x > hi) hi else x }?.let { return it }
+        }
         val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->
             when (tensor.dtype) {
                 sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
