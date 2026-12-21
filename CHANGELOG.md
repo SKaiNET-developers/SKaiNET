@@ -4,6 +4,13 @@
 
 ### Added
 
+- **`abs`, `sign`, `clamp` and `mean` on `Int64`** (`skainet-backend-cpu`, #1719): the four threw "Unsupported
+  dtype" for an `Int64` tensor. `mean` is the exact sum divided by the count, cut toward zero, as for `Int32`;
+  `clamp` takes its float bounds as the integers they hold. The scalar forms (`addScalar`, `mulScalar`,
+  `divScalar` and the others), `floor` and `ceil` computed the right integers before, through a tensor filled with
+  the scalar or element by element; all of these now run one loop over the `LongArray`: 0.6 to 1.7 ms for a
+  million elements on the JVM. A recorded graph replays `Int64` operations to the same integers, and an integer
+  tensor gets no gradient (`Int64GraphTest`).
 - **Operations on `Int64`** (`skainet-backend-cpu`, #1719, step 3 of 4): `add`, `subtract`, `multiply` and `divide`,
   the six comparisons, `where` and `sum` compute on the 64-bit integers themselves, with broadcasting, and
   `indexSelect` and `gather` take `Int64` indices and `Int64` tables. `reshape`, `concat`, `split`, `narrow`,

@@ -284,6 +284,20 @@ floats, and are checked against PyTorch (ground truth suite TS-025).
 | `divide`
 | The quotient is cut toward zero: -7 / 2 is -3. Dividing by 0 gives 0, as for `Int32`.
 
+| `addScalar`, `subScalar`, `mulScalar`, `divScalar`, `rsubScalar`, `rdivScalar`
+| The scalar is taken as a 64-bit integer; one with a fraction loses it, toward zero. The rules
+of the operation with two tensors apply.
+
+| `abs`, `sign`
+| The smallest `Int64` has no positive counterpart and stays what it is under `abs`.
+
+| `clamp`
+| The bounds are floats: each is the integer it holds, toward zero, and an infinite bound is no
+bound. A bound beyond 2^24 is only as exact as a float32.
+
+| `floor`, `ceil`
+| The values are unchanged.
+
 | `greater`, `greaterEqual`, `less`, `lessEqual`, `equal`, `notEqual`
 | The result is a `Bool` tensor. Two integers that are the same number as a float still compare
 as different.
@@ -293,6 +307,10 @@ as different.
 
 | `sum`
 | The exact sum, of all elements or along an axis; it wraps like `add`.
+
+| `mean`
+| The exact sum divided by the number of elements, the quotient cut toward zero, as for `Int32`:
+the mean of -4 and 1 is -1.
 
 | `indexSelect`, `gather`
 | The indices can be `Int64`, and so can the table. An index below 0 or past the end of the axis
