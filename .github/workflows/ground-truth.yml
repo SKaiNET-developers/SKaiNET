@@ -34,6 +34,10 @@ on:
       # The GGUF writer is read back by gguf-py and llama.cpp's own reader.
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/export/**"
       - "skainet-apps/skainet-tensor-tools/src/main/kotlin/sk/ainet/apps/tool/quantize/**"
+      # The SafeTensors writer and reader are held to the safetensors library.
+      - "skainet-io/skainet-io-safetensors/src/commonMain/kotlin/sk/ainet/io/safetensors/SafeTensorsWriter.kt"
+      - "skainet-io/skainet-io-safetensors/src/commonMain/kotlin/sk/ainet/io/safetensors/StreamingSafeTensorsReader.kt"
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/types/NarrowFloatCodec.kt"
       - ".github/workflows/ground-truth.yml"
   pull_request:
     branches: [ main, develop ]
@@ -68,6 +72,10 @@ on:
       # The GGUF writer is read back by gguf-py and llama.cpp's own reader.
       - "skainet-io/skainet-io-gguf/src/commonMain/kotlin/sk/ainet/io/gguf/export/**"
       - "skainet-apps/skainet-tensor-tools/src/main/kotlin/sk/ainet/apps/tool/quantize/**"
+      # The SafeTensors writer and reader are held to the safetensors library.
+      - "skainet-io/skainet-io-safetensors/src/commonMain/kotlin/sk/ainet/io/safetensors/SafeTensorsWriter.kt"
+      - "skainet-io/skainet-io-safetensors/src/commonMain/kotlin/sk/ainet/io/safetensors/StreamingSafeTensorsReader.kt"
+      - "skainet-lang/skainet-lang-core/src/commonMain/kotlin/sk/ainet/lang/types/NarrowFloatCodec.kt"
       - ".github/workflows/ground-truth.yml"
   # skainet-ground-truth's PyTorch fixtures can change independently of any commit here —
   # a weekly run catches that drift even when nothing in this repo touched the module.
@@ -151,6 +159,20 @@ jobs:
           ./gradlew --no-daemon --stacktrace --no-configuration-cache \
             -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
             :skainet-test:skainet-test-groundtruth:checkGroundTruthFixtures
+
+      # SafeTensors in both directions, in the image built above: SKaiNET writes and the
+      # safetensors library and PyTorch read; safetensors writes and SKaiNET reads.
+      - name: Read SafeTensorsWriter files back with safetensors
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:checkSafeTensorsWriterReadback
+
+      - name: Read safetensors reference files
+        run: |
+          ./gradlew --no-daemon --stacktrace --no-configuration-cache \
+            -PgroundTruthSourceDir="$GROUND_TRUTH_SOURCE_DIR" \
+            :skainet-test:skainet-test-groundtruth:checkSafeTensorsReference
 
       # The llama.cpp reference of the GGUF dequantizers (suite TS-101, module llamacpp).
       - name: Build llama.cpp reference Docker image

@@ -465,6 +465,31 @@ bytes, tensor by tensor, with the right type and dimensions.
 ./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:checkQuantizeCliReadback
 ```
 
+## SafeTensors against the `safetensors` library
+
+SafeTensors files are checked in both directions against the `safetensors` library, in the
+image `buildGroundTruthDocker` builds (the `stref` commands of the `pytorch` module).
+
+**SKaiNET writes, the reference reads.** `writeSafeTensorsWriterSamples` writes files with
+`SafeTensorsWriter`: every dtype, a scalar, a tensor without elements, names and metadata that
+need escaping. `checkSafeTensorsWriterReadback` opens them with the `safetensors` library and
+with PyTorch and compares dtype, shape, bytes and metadata. The F16 tensor converted from FP32
+must hold the half floats NumPy and PyTorch convert the same values to.
+
+**The reference writes, SKaiNET reads.** `generateSafeTensorsReference` has `safetensors` write
+files from PyTorch tensors and NumPy arrays, with a manifest of the bytes of every tensor.
+`checkSafeTensorsReference` reads them with `StreamingSafeTensorsReader` and compares.
+
+```bash
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:buildGroundTruthDocker
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:checkSafeTensorsWriterReadback
+./gradlew --no-configuration-cache :skainet-test:skainet-test-groundtruth:checkSafeTensorsReference
+```
+
+Not compared: the conversion from FP32 to BF16. `SafeTensorsWriter.tensorBF16` truncates by
+decision (`Bf16Codec`); PyTorch rounds to nearest, so about every second value is one step
+apart. Only BF16 values that need no rounding are in the samples.
+
 ## Adding New Test Cases
 
 ### 1. Create Python Test (in skainet-ground-truth)
