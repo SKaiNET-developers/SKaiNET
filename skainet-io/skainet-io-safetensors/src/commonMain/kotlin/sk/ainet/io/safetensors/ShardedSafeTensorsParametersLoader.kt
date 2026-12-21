@@ -216,7 +216,7 @@ public class ShardedSafeTensorsParametersLoader private constructor(
             tensors: List<ShardedTensorInfo>,
             dtype: KClass<out DType>,
         ) {
-            val mismatches = tensors.filter { SafeTensorsMaterializer.requiredDType(it.dataType) != dtype }
+            val mismatches = tensors.filter { !SafeTensorsMaterializer.accepts(it.dataType, dtype) }
             if (mismatches.isNotEmpty()) {
                 val listing = mismatches.joinToString(separator = "\n") {
                     "  - '${it.name}' (${it.dtype}, shard ${it.shardLocation}) requires " +

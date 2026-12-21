@@ -4,6 +4,11 @@
 
 ### Added
 
+- **Int64 tensors in files** (`skainet-io-safetensors`, `skainet-io-gguf`, #1719): a training checkpoint holds an
+  `Int64` tensor (stored as `I64`) and gives it back with every bit; before, a checkpoint with one could not be
+  written. The SafeTensors loaders read an `I64` tensor as `Int64` when that type is requested.
+  `StreamingGgufParametersLoader` and `GgufParametersLoader` read a GGUF `I64` tensor as `Int64`; the writer already
+  wrote one.
 - **ONNX: integer tensors** (`skainet-io-onnx`, `skainet-compile-dag`, `skainet-backend-cpu`, #1719): an `INT64` or
   `INT32` value of a model is a tensor of that type when the graph runs. `OnnxWeightLoader.loadConstants` gives an
   integer constant as an `Int64` or `Int32` tensor with every bit; a graph input declared `INT64` is fed as an
@@ -205,6 +210,10 @@
 
 ### Changed
 
+- **SafeTensors `I64` as `Int32` is checked** (`skainet-io-safetensors`, #1719): loading an `I64` tensor as `Int32`
+  cut each value to 32 bits and printed a warning, so a value outside the range of an `Int` came out as another
+  number. It is refused now, with the value and its position; a tensor whose values fit loads as before, without
+  the warning. Load as `Int64` to keep every value.
 - **ONNX: integer constants are no longer floats** (`skainet-io-onnx`, #1719): `OnnxWeightLoader.loadConstants`
   returned every `INT64` and `INT32` constant as an `FP32` tensor. It now returns `Int64` and `Int32` tensors, and an
   operation does not mix an integer tensor with a float one. **A model that combines an integer graph input with an

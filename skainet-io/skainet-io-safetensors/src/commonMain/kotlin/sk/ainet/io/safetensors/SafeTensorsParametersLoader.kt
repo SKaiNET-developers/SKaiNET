@@ -18,7 +18,8 @@ import kotlin.reflect.KClass
  *
  * Supported conversions (see [SafeTensorsMaterializer]):
  * - F32/F64 tensors -> FP32 (F64 downcast with warning)
- * - I32/I64 tensors -> Int32 (I64 downcast with warning)
+ * - I32 tensors -> Int32
+ * - I64 tensors -> Int64, every bit kept; or Int32 when that is requested and every value fits
  * - I8/U8 tensors -> Int8
  * - F16 tensors -> FP32 (with dequantization)
  * - BF16 tensors -> FP32 (default) OR native BF16 storage (`bf16Policy = KEEP_NATIVE`)

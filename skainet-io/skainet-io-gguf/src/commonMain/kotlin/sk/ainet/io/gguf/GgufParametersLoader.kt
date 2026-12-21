@@ -8,6 +8,7 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 import kotlin.reflect.KClass
 
 /**
@@ -61,6 +62,16 @@ class GgufParametersLoader(
                         val tensor: Tensor<T, V> = when (dtype) {
                             Int32::class -> ctx.fromIntArray<T, Int>(shape, dtype, data) as Tensor<T, V>
                             else -> error("GGUF loader: requested dtype ${'$'}{dtype.simpleName} incompatible with I32 payload")
+                        }
+                        onTensorLoaded(rt.name, tensor)
+                    }
+                    GGMLQuantizationType.I64 -> {
+                        val data = (reader.materialize(rt) as List<Long>).toLongArray()
+                        val shape = Shape(*rt.shape.map { it.toInt() }.toIntArray())
+                        @Suppress("UNCHECKED_CAST")
+                        val tensor: Tensor<T, V> = when (dtype) {
+                            Int64::class -> ctx.fromLongArray(shape, data) as Tensor<T, V>
+                            else -> error("GGUF loader: requested dtype ${dtype.simpleName} incompatible with I64 payload")
                         }
                         onTensorLoaded(rt.name, tensor)
                     }

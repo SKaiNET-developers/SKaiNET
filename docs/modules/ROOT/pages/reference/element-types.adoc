@@ -236,6 +236,9 @@ has no such type, or SKaiNET does not read it into this element type.
   Create one with `ctx.fromLongArray(shape, longs)`, `zeros`, `ones` or `full`, and read it with
   `toLongArray()`. `copyToFloatArray()` and a `TensorView` read floats: an integer beyond 2^24
   is rounded there, not in the tensor. The operations on `Int64` are listed below.
+* An `Int64` tensor is read from and written to files with every bit: an ONNX `INT64` constant,
+  a SafeTensors or GGUF `I64` tensor loaded with `Int64` as the requested type, and a training
+  checkpoint. A SafeTensors `I64` tensor loads as `Int32` only when each of its values fits.
 * `FP16` and `BF16` are both 16 bits wide and differ in how the bits are split between exponent
   and significand.
 * The quantized block formats of GGUF (`Q4_K`, `Q8_0` and others) are not element types. They

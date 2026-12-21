@@ -16,6 +16,7 @@ import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.types.Int8
 import kotlin.reflect.KClass
 
@@ -34,6 +35,7 @@ internal enum class StoredType(val fileName: String, val dtype: DType, val dtype
     F16(SafeTensorsDataTypes.F16, FP16, listOf(FP16, FP32)),
     BFLOAT16(SafeTensorsDataTypes.BF16, BF16, listOf(BF16, FP32)),
     I32(SafeTensorsDataTypes.I32, Int32, listOf(Int32)),
+    I64(SafeTensorsDataTypes.I64, Int64, listOf(Int64)),
     I8(SafeTensorsDataTypes.I8, Int8, listOf(Int8)),
     ;
 
@@ -114,7 +116,14 @@ private fun Storage.copyElements(first: Long, count: Int, width: Int, out: ByteA
     val heap = this as? Storage.Heap
     val floats = heap?.floats
     val ints = heap?.ints
-    if (heap != null && (floats != null || ints != null)) {
+    val longs = heap?.longs
+    if (heap != null && longs != null) {
+        val start = heap.arrayOffset + first.toInt()
+        for (i in 0 until count) {
+            val bits = longs[start + i]
+            for (b in 0 until Long.SIZE_BYTES) out[outOffset + i * Long.SIZE_BYTES + b] = (bits shr (8 * b)).toByte()
+        }
+    } else if (heap != null && (floats != null || ints != null)) {
         val start = heap.arrayOffset + first.toInt()
         for (i in 0 until count) {
             val bits = if (floats != null) floats[start + i].toRawBits() else ints!![start + i]
@@ -147,6 +156,23 @@ internal fun readStored(
             val values = IntArray(count)
             source.readInts(offset, count) { i, bits -> values[i] = bits }
             ctx.wrapIntArray<DType, Int>(shape, witness, values)
+        }
+        StoredType.I64 -> {
+            // Every bit of each integer, 64 KiB of the file at a time.
+            val values = LongArray(count)
+            val perChunk = CHUNK_BYTES / Long.SIZE_BYTES
+            var done = 0
+            while (done < count) {
+                val n = minOf(count - done, perChunk)
+                val bytes = source.readAt(offset + done.toLong() * Long.SIZE_BYTES, n * Long.SIZE_BYTES)
+                for (i in 0 until n) {
+                    var bits = 0L
+                    for (b in Long.SIZE_BYTES - 1 downTo 0) bits = (bits shl 8) or (bytes[i * Long.SIZE_BYTES + b].toLong() and 0xFF)
+                    values[done + i] = bits
+                }
+                done += n
+            }
+            ctx.fromLongArray(shape, values)
         }
         StoredType.I8 -> ctx.wrapByteArray<DType, Byte>(shape, witness, source.readAt(offset, count))
         StoredType.F16 -> ctx.narrow(Fp16DenseTensorData(shape, source.readAt(offset, count * type.bytesPerElement)), witness)

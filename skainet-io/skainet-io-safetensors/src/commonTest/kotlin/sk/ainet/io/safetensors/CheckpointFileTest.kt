@@ -55,6 +55,8 @@ import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
+import sk.ainet.lang.tensor.toLongArray
 import sk.ainet.lang.types.Int8
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
@@ -250,6 +252,32 @@ class CheckpointFileTest {
         assertEquals(listOf<Any?>(Int.MIN_VALUE, 0, 16777217), List(3) { read.getValue(id("m.int32")).data.get(it) })
         assertEquals(listOf<Any?>((-128).toByte(), 0.toByte(), 127.toByte()), List(3) { read.getValue(id("m.int8")).data.get(it) })
         assertEquals(shape, read.getValue(id("m.fp32")).shape)
+    }
+
+    @Test
+    fun an_int64_tensor_keeps_every_bit() {
+        // Integers no float holds, and the two ends of the range.
+        val values = longArrayOf(9_007_199_254_740_993L, -9_007_199_254_740_993L, Long.MIN_VALUE, Long.MAX_VALUE, 0L, 16_777_217L)
+        // More than one chunk of 64 KiB, and not in the order of its storage.
+        val many = LongArray(20_000) { it * 1_000_000_007L - 9_007_199_254_740_993L }
+        val grid = ctx.fromLongArray(Shape(100, 200), many)
+        val bytes = checkpointOf(
+            "m.steps" to ctx.fromLongArray(Shape(2, 3), values),
+            "m.many" to grid,
+            "m.turned" to ctx.ops.transpose(grid),
+        ).toBytes()
+
+        assertEquals("I64", infoOf(bytes).tensors.first { it.name == "m.steps" }.dtype)
+        val read = read(bytes).parameters
+        @Suppress("UNCHECKED_CAST")
+        fun longs(name: String) = (read.getValue(id(name)) as Tensor<Int64, Long>).also {
+            assertEquals<Any>(Int64::class, it.dtype, name)
+        }.toLongArray()
+        assertContentEquals(values, longs("m.steps"))
+        assertEquals(Shape(2, 3), read.getValue(id("m.steps")).shape)
+        assertContentEquals(many, longs("m.many"))
+        @Suppress("UNCHECKED_CAST")
+        assertContentEquals((ctx.ops.transpose(grid) as Tensor<Int64, Long>).toLongArray(), longs("m.turned"))
     }
 
     @Test
