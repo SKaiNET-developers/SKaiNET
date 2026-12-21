@@ -24,6 +24,7 @@ import sk.ainet.lang.types.DTypePolicy
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.types.Int8
 import kotlin.math.pow
 import kotlin.reflect.KClass
@@ -50,7 +51,8 @@ internal object SafeTensorsMaterializer {
      * - F32/F64 → FP32 (F64 downcast with warning)
      * - F16 → FP32 dequant, or native [Fp16DenseTensorData] under KEEP_NATIVE
      * - BF16 → FP32 dequant, or native [Bf16DenseTensorData] under KEEP_NATIVE
-     * - I32/I64 → Int32 (I64 downcast with warning)
+     * - I32 → Int32
+     * - I64 → Int64, every bit kept; or Int32 when that is requested and every value fits
      * - I8/U8/I16/U16/U32/U64/UNKNOWN → Int8 raw bytes
      * - BOOL → Bool, or Int8 raw bytes when Int8 is requested
      *
@@ -208,13 +210,24 @@ internal object SafeTensorsMaterializer {
         }
 
         DataType.INT64 -> {
-            require(dtype == Int32::class) {
-                "SafeTensors I64 tensor '$name' requires Int32 dtype (downcast), got ${dtype.simpleName}"
+            require(dtype == Int64::class || dtype == Int32::class) {
+                "SafeTensors I64 tensor '$name' requires Int64 dtype, or Int32 when its values fit, got ${dtype.simpleName}"
             }
-            println("WARNING: Downcasting I64 tensor '$name' to I32")
             val longs = bytesToLongArray(bytes)
-            val ints = IntArray(longs.size) { longs[it].toInt() }
-            ctx.wrapIntArray<T, Int>(shape, dtype, ints) as Tensor<T, V>
+            if (dtype == Int64::class) {
+                ctx.fromLongArray(shape, longs) as Tensor<T, V>
+            } else {
+                // A value outside the range of an Int would come out as another number.
+                val ints = IntArray(longs.size) {
+                    val value = longs[it]
+                    require(value >= Int.MIN_VALUE && value <= Int.MAX_VALUE) {
+                        "SafeTensors I64 tensor '$name' holds $value at element $it, which an Int32 tensor can't hold. " +
+                            "Load it as Int64"
+                    }
+                    value.toInt()
+                }
+                ctx.wrapIntArray<T, Int>(shape, dtype, ints) as Tensor<T, V>
+            }
         }
 
         DataType.INT8 -> {
@@ -270,9 +283,17 @@ internal object SafeTensorsMaterializer {
      */
     fun requiredDType(dataType: DataType): KClass<out DType> = when (dataType) {
         DataType.FLOAT32, DataType.FLOAT64, DataType.FLOAT16, DataType.BFLOAT16 -> FP32::class
-        DataType.INT32, DataType.INT64 -> Int32::class
+        DataType.INT32 -> Int32::class
+        DataType.INT64 -> Int64::class
         else -> Int8::class
     }
+
+    /**
+     * Whether a tensor of [dataType] materializes as [dtype]: as its [requiredDType], and an
+     * I64 tensor as Int32 as well, which holds when every value fits.
+     */
+    fun accepts(dataType: DataType, dtype: KClass<out DType>): Boolean =
+        requiredDType(dataType) == dtype || (dataType == DataType.INT64 && dtype == Int32::class)
 
     // ========== Byte Conversion Helpers ==========
 

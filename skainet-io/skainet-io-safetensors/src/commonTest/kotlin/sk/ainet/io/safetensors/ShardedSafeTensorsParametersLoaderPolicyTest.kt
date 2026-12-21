@@ -9,6 +9,7 @@ import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DTypePolicy
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.types.Int8
 import sk.ainet.lang.types.Ternary
 
@@ -123,7 +124,14 @@ class ShardedSafeTensorsParametersLoaderPolicyTest {
         assertEquals(FP32::class, SafeTensorsMaterializer.requiredDType(DataType.FLOAT16))
         assertEquals(FP32::class, SafeTensorsMaterializer.requiredDType(DataType.BFLOAT16))
         assertEquals(Int32::class, SafeTensorsMaterializer.requiredDType(DataType.INT32))
-        assertEquals(Int32::class, SafeTensorsMaterializer.requiredDType(DataType.INT64))
+        assertEquals(Int64::class, SafeTensorsMaterializer.requiredDType(DataType.INT64))
+        // An I64 tensor loads as Int32 as well, when its values fit.
+        assertTrue(SafeTensorsMaterializer.accepts(DataType.INT64, Int64::class))
+        assertTrue(SafeTensorsMaterializer.accepts(DataType.INT64, Int32::class))
+        assertTrue(!SafeTensorsMaterializer.accepts(DataType.INT64, FP32::class))
+        assertTrue(!SafeTensorsMaterializer.accepts(DataType.INT32, Int64::class))
+        ShardedSafeTensorsParametersLoader.failFastOnUnsupportedTensorTypes(listOf(info("ids", "I64", DataType.INT64)), Int64::class)
+        ShardedSafeTensorsParametersLoader.failFastOnUnsupportedTensorTypes(listOf(info("ids", "I64", DataType.INT64)), Int32::class)
         assertEquals(Int8::class, SafeTensorsMaterializer.requiredDType(DataType.INT8))
         assertEquals(Int8::class, SafeTensorsMaterializer.requiredDType(DataType.UINT8))
         assertEquals(Int8::class, SafeTensorsMaterializer.requiredDType(DataType.BOOL))

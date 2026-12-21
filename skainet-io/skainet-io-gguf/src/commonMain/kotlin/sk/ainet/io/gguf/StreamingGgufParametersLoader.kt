@@ -34,6 +34,7 @@ import sk.ainet.lang.types.DTypePolicy
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 import kotlin.reflect.KClass
 
 /**
@@ -392,6 +393,21 @@ public class StreamingGgufParametersLoader(
                             Int32::class -> ctx.fromIntArray<T, Int>(shape, dtype, ints) as Tensor<T, V>
                             else -> null
                         }
+                    }
+
+                    GGMLQuantizationType.I64 -> when (dtype) {
+                        Int64::class -> {
+                            // Little-endian, every bit of each integer.
+                            val longs = LongArray(rawBytes.size / Long.SIZE_BYTES) { i ->
+                                var bits = 0L
+                                for (b in Long.SIZE_BYTES - 1 downTo 0) {
+                                    bits = (bits shl 8) or (rawBytes[i * Long.SIZE_BYTES + b].toLong() and 0xFF)
+                                }
+                                bits
+                            }
+                            ctx.fromLongArray(shape, longs) as Tensor<T, V>
+                        }
+                        else -> null
                     }
 
                     GGMLQuantizationType.F16 -> when (dtype) {
@@ -757,6 +773,7 @@ public class StreamingGgufParametersLoader(
         public val SUPPORTED_TENSOR_TYPES: Set<GGMLQuantizationType> = setOf(
             GGMLQuantizationType.F32,
             GGMLQuantizationType.I32,
+            GGMLQuantizationType.I64,
             GGMLQuantizationType.F16,
             GGMLQuantizationType.BF16,
             GGMLQuantizationType.Q4_0,
