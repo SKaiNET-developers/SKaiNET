@@ -99,15 +99,19 @@ public object WeightMapper {
      *
      * Every parameter is first matched by name, in this order:
      * 1. the tensor [MappingConfig.nameResolver] names for it;
-     * 2. a tensor of its shape and role under the `model.*` layer of its DSL module path
-     *    (e.g. "_m0_cv1" -> ".m.0.cv1");
-     * 3. the tensor of its shape that has the parameter's own name (`alpha.weight`), or the only one whose
-     *    name ends with it (`model.alpha.weight`).
+     * 2. the tensor of its shape that has the parameter's own name (`alpha.weight`);
+     * 3. a tensor of its shape and role under the `model.*` layer of its DSL module path
+     *    (e.g. "_m0_cv1" -> ".m.0.cv1"): the one whose name ends with the parameter's name, or the only one
+     *    left when one parameter is left;
+     * 4. the only tensor of its shape whose name ends with the parameter's name (`module.alpha.weight`).
      *
      * Only then does a parameter without a tensor take one by shape and role, and only if that is the one
-     * free tensor of this shape and role and no other parameter is waiting for it. Otherwise the parameter is
-     * ambiguous: nothing is applied, and the result lists it ([MappingResult.ambiguousParams]).
-     * [AmbiguousShapeMatch.IN_ORDER] takes the tensors in the order of the list instead.
+     * free tensor of this shape and role and no other parameter is waiting for it.
+     *
+     * Where a layer or a shape leaves a choice between tensors or between parameters and no name decides,
+     * the parameter is ambiguous: nothing is applied, and the result lists it
+     * ([MappingResult.ambiguousParams]). [AmbiguousShapeMatch.IN_ORDER] takes the tensors in the order of
+     * the list instead.
      *
      * The whole mapping is decided before a parameter is changed.
      *
@@ -164,36 +168,65 @@ public object WeightMapper {
             }
         }
 
-        if (config.usePathBasedMatching) {
-            // Strategy 2: the layer name from the DSL module path (ONNX-style)
-            paramsWithPath.forEachIndexed { i, pwp ->
-                if (chosen[i] != null) return@forEachIndexed
-                val layerName = extractLayerNameFromPath(pwp.modulePath) ?: return@forEachIndexed
-                modelTensors.firstOrNull { fitsByShape(i, it) && matchesLayerName(it.name, layerName) }
-                    ?.let { take(i, it, "name") }
+        val ambiguous = mutableListOf<String>()
+        val ambiguousParams = mutableSetOf<Int>()
+        fun reportAmbiguous(params: List<Int>, candidates: List<WeightTensor<T, V>>) {
+            params.forEach { i ->
+                ambiguousParams += i
+                ambiguous += "${describe(i)}: candidates ${candidates.joinToString { it.name }}"
             }
-            // Strategy 3: the parameter's own name, exactly ...
+        }
+        fun endsWithName(tensor: WeightTensor<T, V>, name: String): Boolean =
+            tensor.name == name || tensor.name.endsWith(".$name") || tensor.name.endsWith("/$name")
+
+        if (config.usePathBasedMatching) {
+            // Strategy 2: the tensor that has the parameter's own name
             paramsWithPath.forEachIndexed { i, pwp ->
                 if (chosen[i] != null) return@forEachIndexed
                 modelTensors.firstOrNull {
                     it.name !in used && it.name == pwp.param.name && shapesCompatible(shapes[i], it.shape)
                 }?.let { take(i, it, "name") }
             }
-            // ... or as the end of a longer name, when only one tensor ends with it.
+
+            // Strategy 3: the layer name from the DSL module path (ONNX-style). Several parameters of
+            // one shape and role can sit under one layer, so the layer alone does not decide either.
+            val layers = paramsWithPath.map { extractLayerNameFromPath(it.modulePath) }
+            paramsWithPath.indices
+                .filter { chosen[it] == null && layers[it] != null }
+                .groupBy { Triple(layers[it], isBias[it], shapes[it]) }
+                .values.forEach { group ->
+                    val layerName = layers[group.first()]
+                    fun candidates() =
+                        modelTensors.filter { fitsByShape(group.first(), it) && matchesLayerName(it.name, layerName) }
+                    // Within the layer, the tensor whose name ends with the parameter's name ...
+                    group.forEach { i ->
+                        candidates().singleOrNull { endsWithName(it, paramsWithPath[i].param.name) }
+                            ?.let { take(i, it, "name") }
+                    }
+                    // ... and what is left, if the layer leaves no choice.
+                    val waiting = group.filter { chosen[it] == null }
+                    val free = candidates()
+                    when {
+                        waiting.isEmpty() || free.isEmpty() -> Unit
+                        waiting.size == 1 && free.size == 1 -> take(waiting.single(), free.single(), "name")
+                        config.ambiguousShapeMatch == AmbiguousShapeMatch.IN_ORDER ->
+                            waiting.forEach { i -> candidates().firstOrNull()?.let { take(i, it, "name") } }
+                        else -> reportAmbiguous(waiting, free)
+                    }
+                }
+
+            // Strategy 4: the only tensor whose name ends with the parameter's name
             paramsWithPath.forEachIndexed { i, pwp ->
-                if (chosen[i] != null) return@forEachIndexed
-                val name = pwp.param.name
+                if (chosen[i] != null || i in ambiguousParams) return@forEachIndexed
                 modelTensors.filter {
-                    it.name !in used && shapesCompatible(shapes[i], it.shape) &&
-                        (it.name.endsWith(".$name") || it.name.endsWith("/$name"))
+                    it.name !in used && shapesCompatible(shapes[i], it.shape) && endsWithName(it, pwp.param.name)
                 }.singleOrNull()?.let { take(i, it, "name") }
             }
         }
 
-        // Strategy 4: shape and role, for the parameters no name matched
-        val ambiguous = mutableListOf<String>()
+        // Strategy 5: shape and role, for the parameters no name matched
         if (config.fallbackToShapeMatching) {
-            val waiting = paramsWithPath.indices.filter { chosen[it] == null }
+            val waiting = paramsWithPath.indices.filter { chosen[it] == null && it !in ambiguousParams }
             when (config.ambiguousShapeMatch) {
                 AmbiguousShapeMatch.IN_ORDER -> waiting.forEach { i ->
                     modelTensors.firstOrNull { fitsByShape(i, it) }?.let { take(i, it, "shape") }
@@ -203,9 +236,7 @@ public object WeightMapper {
                     when {
                         candidates.isEmpty() -> Unit
                         group.size == 1 && candidates.size == 1 -> take(group.single(), candidates.single(), "shape")
-                        else -> group.forEach { i ->
-                            ambiguous += "${describe(i)}: candidates ${candidates.joinToString { it.name }}"
-                        }
+                        else -> reportAmbiguous(group, candidates)
                     }
                 }
             }

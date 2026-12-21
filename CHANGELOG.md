@@ -215,8 +215,8 @@
   (`skainet-io-core`, #1729). Two layers of one shape got each other's weights when the checkpoint listed them in
   another order, and `validateAllParametersMapped` passed. Now every parameter is matched by name before any is
   matched by shape, and a tensor named like the parameter (`alpha.weight`, or the only one ending with it, such as
-  `model.alpha.weight`) goes to it. The shape fallback only acts when one tensor and one parameter share a shape
-  and role. **Behaviour change:** when several do and no name tells them apart, no parameter is changed,
+  `model.alpha.weight`) goes to it. Under a `model.*` layer with several parameters of one shape, the name decides
+  as well. The shape fallback only acts when one tensor and one parameter share a shape and role. **Behaviour change:** when several do and no name tells them apart, no parameter is changed,
   `MappingResult.ambiguousParams` lists each parameter with its candidates, and `validateAllParametersMapped`
   throws. A file whose tensors have no usable names but are known to be in the order of the parameters loads as
   before with `MappingConfig(ambiguousShapeMatch = AmbiguousShapeMatch.IN_ORDER)`.
