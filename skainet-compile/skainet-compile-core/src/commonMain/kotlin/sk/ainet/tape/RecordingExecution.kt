@@ -252,10 +252,11 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
     }
 
     override fun <T : DType, V> permute(tensor: Tensor<T, V>, axes: IntArray): Tensor<T, V> {
-        // Record as a regular passthrough; permute is shape-only at the
-        // op level. A dedicated PermuteOperation can be introduced later
-        // if the tape consumer needs to distinguish it from raw passthrough.
-        return base.permute(tensor, axes)
+        val out = base.permute(tensor, axes)
+        // The axes are the whole meaning of the node: without them a consumer of the tape cannot
+        // tell which way the data was turned (#1730).
+        record(CallOperation("permute", "linalg", mapOf("axes" to axes.toList())), listOf(tensor), listOf(out))
+        return out
     }
 
     // --- Conv/Pool ---
@@ -452,59 +453,149 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
         return out
     }
 
-    // Delegations for unrecorded/less critical ops
-    override fun <T : DType, V> split(tensor: Tensor<T, V>, splitSize: Int, dim: Int): List<Tensor<T, V>> = base.split(tensor, splitSize, dim)
-    override fun <T : DType, V> leakyRelu(tensor: Tensor<T, V>, negativeSlope: Float): Tensor<T, V> = base.leakyRelu(tensor, negativeSlope)
-    override fun <T : DType, V> elu(tensor: Tensor<T, V>, alpha: Float): Tensor<T, V> = base.elu(tensor, alpha)
-    override fun <T : DType, V> avgPool2d(input: Tensor<T, V>, kernelSize: Pair<Int, Int>, stride: Pair<Int, Int>, padding: Pair<Int, Int>, countIncludePad: Boolean): Tensor<T, V> = base.avgPool2d(input, kernelSize, stride, padding, countIncludePad)
-    override fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> = base.sum(tensor, dim)
-    override fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> = base.mean(tensor, dim)
-    override fun <T : DType, V> variance(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> = base.variance(tensor, dim)
-    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> = base.argMax(tensor, dim)
-    override fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V> = base.sqrt(tensor)
-    override fun <T : DType, V> log(tensor: Tensor<T, V>): Tensor<T, V> = base.log(tensor)
-    override fun <T : DType, V> log2(tensor: Tensor<T, V>): Tensor<T, V> = base.log2(tensor)
-    override fun <T : DType, V> log10(tensor: Tensor<T, V>): Tensor<T, V> = base.log10(tensor)
-    override fun <T : DType, V> abs(tensor: Tensor<T, V>): Tensor<T, V> = base.abs(tensor)
-    override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> = base.sign(tensor)
-    override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> = base.floor(tensor)
-    override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> = base.ceil(tensor)
-    override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> = base.clamp(tensor, minVal, maxVal)
-    override fun <T : DType, V> lt(tensor: Tensor<T, V>, value: Float): Tensor<T, V> = base.lt(tensor, value)
-    override fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V> = base.ge(tensor, value)
-    override fun <T : DType, V> greater(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.greater(a, b)
-    override fun <T : DType, V> greaterEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.greaterEqual(a, b)
-    override fun <T : DType, V> less(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.less(a, b)
-    override fun <T : DType, V> lessEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.lessEqual(a, b)
-    override fun <T : DType, V> equal(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.equal(a, b)
-    override fun <T : DType, V> notEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> = base.notEqual(a, b)
-    override fun logicalNot(tensor: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = base.logicalNot(tensor)
-    override fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = base.logicalAnd(a, b)
-    override fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = base.logicalOr(a, b)
-    override fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = base.logicalXor(a, b)
-    override fun <T : DType, V> where(condition: Tensor<Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = base.where(condition, a, b)
-    override fun <T : DType, V> narrow(tensor: Tensor<T, V>, dim: Int, start: Int, length: Int): Tensor<T, V> = base.narrow(tensor, dim, start, length)
-    override fun <T : DType, V> pad2d(tensor: Tensor<T, V>, padLeft: Int, padRight: Int, padTop: Int, padBottom: Int): Tensor<T, V> = base.pad2d(tensor, padLeft, padRight, padTop, padBottom)
-    override fun <T : DType, V> unfold(tensor: Tensor<T, V>, dim: Int, size: Int, step: Int): Tensor<T, V> = base.unfold(tensor, dim, size, step)
-    override fun <T : DType, TTo : DType, V> convert(tensor: Tensor<T, V>, targetType: TTo): Tensor<TTo, V> = base.convert(tensor, targetType)
-    override fun <T : DType, V> tril(tensor: Tensor<T, V>, k: Int): Tensor<T, V> = base.tril(tensor, k)
-    override fun <T : DType, V> fakeQuantize(x: Tensor<T, V>, mode: sk.ainet.lang.tensor.ops.FakeQuantMode): Tensor<T, V> = base.fakeQuantize(x, mode)
-    override fun <T : DType, V> gather(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> = base.gather(input, indices, dim)
-    override fun <T : DType, V> indexSelect(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> = base.indexSelect(input, indices, dim)
-    override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> = base.exp(tensor)
-    override fun <T : DType, V> expm1(tensor: Tensor<T, V>): Tensor<T, V> = base.expm1(tensor)
-    override fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V> = base.log1p(tensor)
-    override fun <T : DType, V> stopGradient(tensor: Tensor<T, V>): Tensor<T, V> = base.stopGradient(tensor)
-    override fun <T : DType, V> sin(tensor: Tensor<T, V>): Tensor<T, V> = base.sin(tensor)
-    override fun <T : DType, V> cos(tensor: Tensor<T, V>): Tensor<T, V> = base.cos(tensor)
+    // --- The rest of the interface ---
+    // Every operation is recorded (#1730): one that was only passed on to the base left a hole in
+    // the tape, and whatever read the tape saw a different computation than the one that ran. A
+    // node has the name of the operation and its non-tensor arguments under their parameter
+    // names, as the generated tracing wrapper (KspTensorOps) records them; an argument that is
+    // `null` is left out.
+
+    /** Records [name] with the operands [inputs], whatever their element types, and returns [out]. */
+    private fun <R : Tensor<*, *>> call(
+        name: String,
+        type: String,
+        out: R,
+        vararg inputs: Tensor<*, *>,
+        parameters: Map<String, Any> = emptyMap(),
+    ): R {
+        @Suppress("UNCHECKED_CAST")
+        record(
+            CallOperation(name, type, parameters),
+            inputs.toList() as List<Tensor<DType, Any?>>,
+            listOf(out as Tensor<DType, Any?>),
+        )
+        return out
+    }
+
+    override fun <T : DType, V> split(tensor: Tensor<T, V>, splitSize: Int, dim: Int): List<Tensor<T, V>> {
+        val parts = base.split(tensor, splitSize, dim)
+        record(CallOperation("split", "shape", mapOf("splitSize" to splitSize, "dim" to dim)), listOf(tensor), parts)
+        return parts
+    }
+
+    override fun <T : DType, V> leakyRelu(tensor: Tensor<T, V>, negativeSlope: Float): Tensor<T, V> =
+        call("leakyRelu", "activation", base.leakyRelu(tensor, negativeSlope), tensor, parameters = mapOf("negativeSlope" to negativeSlope))
+    override fun <T : DType, V> elu(tensor: Tensor<T, V>, alpha: Float): Tensor<T, V> =
+        call("elu", "activation", base.elu(tensor, alpha), tensor, parameters = mapOf("alpha" to alpha))
+    override fun <T : DType, V> avgPool2d(input: Tensor<T, V>, kernelSize: Pair<Int, Int>, stride: Pair<Int, Int>, padding: Pair<Int, Int>, countIncludePad: Boolean): Tensor<T, V> =
+        call(
+            "avgPool2d", "nn", base.avgPool2d(input, kernelSize, stride, padding, countIncludePad), input,
+            parameters = mapOf(
+                "kernelSize" to kernelSize.toList(), "stride" to stride.toList(), "padding" to padding.toList(),
+                "countIncludePad" to countIncludePad,
+            ),
+        )
+
+    private fun dimOf(dim: Int?): Map<String, Any> = if (dim == null) emptyMap() else mapOf("dim" to dim)
+
+    override fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
+        call("sum", "reduction", base.sum(tensor, dim), tensor, parameters = dimOf(dim))
+    override fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
+        call("mean", "reduction", base.mean(tensor, dim), tensor, parameters = dimOf(dim))
+    override fun <T : DType, V> variance(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
+        call("variance", "reduction", base.variance(tensor, dim), tensor, parameters = dimOf(dim))
+    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> =
+        call("argMax", "reduction", base.argMax(tensor, dim), tensor, parameters = mapOf("dim" to dim))
+
+    override fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V> = call("sqrt", "math", base.sqrt(tensor), tensor)
+    override fun <T : DType, V> log(tensor: Tensor<T, V>): Tensor<T, V> = call("log", "math", base.log(tensor), tensor)
+    override fun <T : DType, V> log2(tensor: Tensor<T, V>): Tensor<T, V> = call("log2", "math", base.log2(tensor), tensor)
+    override fun <T : DType, V> log10(tensor: Tensor<T, V>): Tensor<T, V> = call("log10", "math", base.log10(tensor), tensor)
+    override fun <T : DType, V> abs(tensor: Tensor<T, V>): Tensor<T, V> = call("abs", "math", base.abs(tensor), tensor)
+    override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> = call("sign", "math", base.sign(tensor), tensor)
+    override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> = call("floor", "math", base.floor(tensor), tensor)
+    override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> = call("ceil", "math", base.ceil(tensor), tensor)
+    override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> = call("exp", "math", base.exp(tensor), tensor)
+    override fun <T : DType, V> expm1(tensor: Tensor<T, V>): Tensor<T, V> = call("expm1", "math", base.expm1(tensor), tensor)
+    override fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V> = call("log1p", "math", base.log1p(tensor), tensor)
+    override fun <T : DType, V> sin(tensor: Tensor<T, V>): Tensor<T, V> = call("sin", "math", base.sin(tensor), tensor)
+    override fun <T : DType, V> cos(tensor: Tensor<T, V>): Tensor<T, V> = call("cos", "math", base.cos(tensor), tensor)
+    override fun <T : DType, V> stopGradient(tensor: Tensor<T, V>): Tensor<T, V> =
+        call("stopGradient", "math", base.stopGradient(tensor), tensor)
+    override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> =
+        call("clamp", "math", base.clamp(tensor, minVal, maxVal), tensor, parameters = mapOf("minVal" to minVal, "maxVal" to maxVal))
+    override fun <T : DType, V> tril(tensor: Tensor<T, V>, k: Int): Tensor<T, V> =
+        call("tril", "linalg", base.tril(tensor, k), tensor, parameters = mapOf("k" to k))
+    override fun <T : DType, V> fakeQuantize(x: Tensor<T, V>, mode: sk.ainet.lang.tensor.ops.FakeQuantMode): Tensor<T, V> =
+        call("fakeQuantize", "math", base.fakeQuantize(x, mode), x, parameters = mapOf("mode" to mode.name))
+
+    override fun <T : DType, V> lt(tensor: Tensor<T, V>, value: Float): Tensor<T, V> =
+        call("lt", "comparison", base.lt(tensor, value), tensor, parameters = mapOf("value" to value))
+    override fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V> =
+        call("ge", "comparison", base.ge(tensor, value), tensor, parameters = mapOf("value" to value))
+    override fun <T : DType, V> greater(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        call("greater", "comparison", base.greater(a, b), a, b)
+    override fun <T : DType, V> greaterEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        call("greaterEqual", "comparison", base.greaterEqual(a, b), a, b)
+    override fun <T : DType, V> less(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        call("less", "comparison", base.less(a, b), a, b)
+    override fun <T : DType, V> lessEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        call("lessEqual", "comparison", base.lessEqual(a, b), a, b)
+    override fun <T : DType, V> equal(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        call("equal", "comparison", base.equal(a, b), a, b)
+    override fun <T : DType, V> notEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean> =
+        call("notEqual", "comparison", base.notEqual(a, b), a, b)
+    override fun logicalNot(tensor: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
+        call("logicalNot", "logical", base.logicalNot(tensor), tensor)
+    override fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
+        call("logicalAnd", "logical", base.logicalAnd(a, b), a, b)
+    override fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
+        call("logicalOr", "logical", base.logicalOr(a, b), a, b)
+    override fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> =
+        call("logicalXor", "logical", base.logicalXor(a, b), a, b)
+    override fun <T : DType, V> where(condition: Tensor<Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        call("where", "logical", base.where(condition, a, b), condition, a, b)
+
+    override fun <T : DType, V> narrow(tensor: Tensor<T, V>, dim: Int, start: Int, length: Int): Tensor<T, V> =
+        call("narrow", "shape", base.narrow(tensor, dim, start, length), tensor, parameters = mapOf("dim" to dim, "start" to start, "length" to length))
+    override fun <T : DType, V> pad2d(tensor: Tensor<T, V>, padLeft: Int, padRight: Int, padTop: Int, padBottom: Int): Tensor<T, V> =
+        call(
+            "pad2d", "shape", base.pad2d(tensor, padLeft, padRight, padTop, padBottom), tensor,
+            parameters = mapOf("padLeft" to padLeft, "padRight" to padRight, "padTop" to padTop, "padBottom" to padBottom),
+        )
+    override fun <T : DType, V> unfold(tensor: Tensor<T, V>, dim: Int, size: Int, step: Int): Tensor<T, V> =
+        call("unfold", "shape", base.unfold(tensor, dim, size, step), tensor, parameters = mapOf("dim" to dim, "size" to size, "step" to step))
+    override fun <T : DType, TTo : DType, V> convert(tensor: Tensor<T, V>, targetType: TTo): Tensor<TTo, V> =
+        call("convert", "cast", base.convert(tensor, targetType), tensor, parameters = mapOf("targetType" to targetType.toString()))
+    override fun <T : DType, V> gather(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> =
+        call("gather", "indexing", base.gather(input, indices, dim), input, indices, parameters = mapOf("dim" to dim))
+    override fun <T : DType, V> indexSelect(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> =
+        call("indexSelect", "indexing", base.indexSelect(input, indices, dim), input, indices, parameters = mapOf("dim" to dim))
+
     override fun <T : DType, V> convTranspose1d(
         input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?,
         stride: Int, padding: Int, outputPadding: Int, dilation: Int, groups: Int
-    ): Tensor<T, V> = base.convTranspose1d(input, weight, bias, stride, padding, outputPadding, dilation, groups)
+    ): Tensor<T, V> = call(
+        "convTranspose1d", "nn",
+        base.convTranspose1d(input, weight, bias, stride, padding, outputPadding, dilation, groups),
+        *listOfNotNull(input, weight, bias).toTypedArray(),
+        parameters = mapOf(
+            "stride" to stride, "padding" to padding, "outputPadding" to outputPadding, "dilation" to dilation,
+            "groups" to groups,
+        ),
+    )
     override fun <T : DType, V> convTranspose2d(
         input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?,
         stride: Pair<Int, Int>, padding: Pair<Int, Int>, outputPadding: Pair<Int, Int>, dilation: Pair<Int, Int>, groups: Int
-    ): Tensor<T, V> = base.convTranspose2d(input, weight, bias, stride, padding, outputPadding, dilation, groups)
+    ): Tensor<T, V> = call(
+        "convTranspose2d", "nn",
+        base.convTranspose2d(input, weight, bias, stride, padding, outputPadding, dilation, groups),
+        *listOfNotNull(input, weight, bias).toTypedArray(),
+        parameters = mapOf(
+            "stride" to stride.toList(), "padding" to padding.toList(), "outputPadding" to outputPadding.toList(),
+            "dilation" to dilation.toList(), "groups" to groups,
+        ),
+    )
     override fun <T : DType, V> scaledDotProductAttention(
         query: Tensor<T, V>, key: Tensor<T, V>, value: Tensor<T, V>,
         mask: Tensor<T, V>?, scale: Float, causal: Boolean,
@@ -520,6 +611,27 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
         record(ScaledDotProductAttentionOperation(params), inputs, listOf(out))
         return out
     }
+}
+
+/**
+ * An operation the tape knows by its [name] and [parameters] only: what the decorator records for
+ * every operation that has no class of its own under `sk.ainet.lang.tensor.ops`.
+ */
+private class CallOperation(
+    name: String,
+    type: String,
+    override val parameters: Map<String, Any> = emptyMap(),
+) : BaseOperation(name, type, parameters) {
+    override fun <T : DType, V> execute(inputs: List<Tensor<T, V>>): List<Tensor<T, V>> =
+        throw UnsupportedOperationException("execute not supported in recording op")
+
+    override fun validateInputs(inputs: List<TensorSpec>): ValidationResult =
+        if (inputs.isEmpty()) ValidationResult.Invalid(listOf("$name requires an input")) else ValidationResult.Valid
+
+    /** Not known here: the recorded node carries the shapes and types of the tensors that were computed. */
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> = emptyList()
+
+    override fun clone(newParameters: Map<String, Any>): Operation = CallOperation(name, type, newParameters)
 }
 
 private class ConcatRecordingOperation(
