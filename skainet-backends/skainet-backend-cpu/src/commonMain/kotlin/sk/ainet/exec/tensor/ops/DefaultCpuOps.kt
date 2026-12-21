@@ -226,7 +226,7 @@ public open class DefaultCpuOpsBase(
     }
 
     protected fun <T : DType, V> requireSameDType(a: Tensor<T, V>, b: Tensor<T, V>) {
-        require(a.dtype == b.dtype) { "DType mismatch: ${'$'}{a.dtype} vs ${'$'}{b.dtype}" }
+        require(a.dtype == b.dtype) { "the operands differ in element type, ${a.dtype.simpleName} and ${b.dtype.simpleName}" }
     }
 
     protected fun <T : DType, V> elementwise(
@@ -3140,6 +3140,7 @@ public open class DefaultCpuOpsBase(
     @TensorOp()
     override fun <T : DType, V> relu(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> if (x < 0f) 0f else x }?.let { return it }
+        longUnaryFast(tensor) { x -> if (x < 0L) 0L else x }?.let { return it }
         val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->
             when (tensor.dtype) {
                 sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
@@ -3152,7 +3153,12 @@ public open class DefaultCpuOpsBase(
                     @Suppress("UNCHECKED_CAST")
                     (if (v < 0) 0 else v) as V
                 }
-                else -> throw IllegalArgumentException("Unsupported dtype for relu: ${'$'}{tensor.dtype}")
+                Int64::class -> {
+                    val v = tensor.data.get(*idx) as Long
+                    @Suppress("UNCHECKED_CAST")
+                    (if (v < 0L) 0L else v) as V
+                }
+                else -> throw IllegalArgumentException("Unsupported dtype for relu: ${tensor.dtype.simpleName}")
             }
         }
         return newTensor(outData, tensor.dtype, tensor)
@@ -3641,6 +3647,29 @@ public open class DefaultCpuOpsBase(
         run { var o = 0; for (i in 0 until rank) if (i != nd) reduced[o++] = inDims[i] }
         val outShape = if (reduced.isEmpty()) Shape(1) else Shape(reduced)
         val outCount = reduced.fold(1) { a, b -> a * b }
+        // Int64: the values are compared as integers, since two of them past 2^24 can be the
+        // same float, and the indices are Int64 as well, which is the type of the tensor.
+        int64Window(tensor)?.let { w ->
+            val arr = w.arr
+            val n = inDims[nd]
+            var inner = 1
+            for (i in nd + 1 until rank) inner *= inDims[i]
+            val outer = if (n * inner == 0) 0 else tensor.shape.volume / (n * inner)
+            val out = LongArray(outCount)
+            for (o in 0 until outer) {
+                val base = w.off + o * n * inner
+                for (s in 0 until inner) {
+                    var bestK = 0
+                    var bestV = arr[base + s]
+                    for (k in 1 until n) {
+                        val v = arr[base + k * inner + s]
+                        if (v > bestV) { bestV = v; bestK = k } // strict > keeps the LOWEST index on ties
+                    }
+                    out[o * inner + s] = bestK.toLong()
+                }
+            }
+            return longResult(outShape, tensor.dtype, out)
+        }
         val indices = IntArray(outCount)
         val outIdx = IntArray(reduced.size)
         for (flat in 0 until outCount) {

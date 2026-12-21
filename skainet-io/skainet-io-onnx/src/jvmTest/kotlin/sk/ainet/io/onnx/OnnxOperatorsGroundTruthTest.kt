@@ -11,6 +11,8 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,11 +30,21 @@ class OnnxOperatorsGroundTruthTest {
 
     /** A case stores a boolean value as 1 or 0; a graph input the model declares as BOOL is fed as Bool. */
     private fun tensor(t: OnnxOperatorsGroundTruth.Tensor, dtype: String?): Tensor<*, *> =
-        if (dtype == "BOOL") {
-            ctx.fromBooleanArray(Shape(*t.shape), BooleanArray(t.data.size) { t.data[it] != 0f })
-        } else {
-            ctx.fromFloatArray<FP32, Float>(Shape(*t.shape), FP32::class, t.data)
+        when (dtype) {
+            "BOOL" -> ctx.fromBooleanArray(Shape(*t.shape), BooleanArray(t.data.size) { t.data[it] != 0f })
+            "INT64" -> ctx.fromLongArray(Shape(*t.shape), LongArray(t.data.size) { t.data[it].toLong() })
+            "INT32" -> ctx.fromIntArray<Int32, Int>(Shape(*t.shape), Int32::class, IntArray(t.data.size) { t.data[it].toInt() })
+            else -> ctx.fromFloatArray<FP32, Float>(Shape(*t.shape), FP32::class, t.data)
         }
+
+    /** The element type a result declared as [onnxType] has; `null` for a type the cases do not pin. */
+    private fun typeOf(onnxType: String?) = when (onnxType) {
+        "BOOL" -> Bool::class
+        "INT64" -> Int64::class
+        "INT32" -> Int32::class
+        "FLOAT" -> FP32::class
+        else -> null
+    }
 
     private fun String.hexToBytes(): ByteArray =
         ByteArray(length / 2) { substring(2 * it, 2 * it + 2).toInt(16).toByte() }
@@ -63,7 +75,7 @@ class OnnxOperatorsGroundTruthTest {
         val expected = case.result.data
         val worst = expected.indices.maxByOrNull { abs(expected[it] - values.getOrElse(it) { Float.NaN }) }
         when {
-            (resultType == "BOOL") != (result.dtype == Bool::class) ->
+            typeOf(resultType) != null && typeOf(resultType) != result.dtype ->
                 "the result is ${result.dtype.simpleName}, the model declares $resultType"
             shape != case.result.shape.toList() -> "shape $shape, ONNX Runtime ${case.result.shape.toList()}"
             inferred != null && inferred != shape -> "the importer declares the shape $inferred, the result has $shape"

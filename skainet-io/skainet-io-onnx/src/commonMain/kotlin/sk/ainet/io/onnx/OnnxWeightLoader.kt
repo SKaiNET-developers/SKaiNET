@@ -14,6 +14,8 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int64
+import sk.ainet.lang.types.Int32
 import kotlin.math.max
 
 /**
@@ -125,9 +127,13 @@ public object OnnxWeightLoader {
      * and the values the importer computed for the nodes it folded away. Add the graph inputs
      * and pass the map to `ComputeGraphExecutor.executeMixed`.
      *
-     * A BOOL constant becomes a [Bool] tensor. A FLOAT, INT32 or INT64 constant becomes an
-     * [FP32] tensor, as with [loadInitializers]. A constant of another type, or one without
-     * elements, is left out.
+     * A constant keeps its type: BOOL becomes a [Bool] tensor, INT64 an [Int64] tensor with
+     * every bit of each integer, INT32 an [Int32] tensor and FLOAT an [FP32] tensor. Feed a
+     * graph input the model declares as INT64 as an [Int64] tensor too (`ctx.fromLongArray`):
+     * an operation does not mix an integer tensor with a float one. A constant of another
+     * type, or one without elements, is left out.
+     *
+     * [loadInitializers] is for the weights of a module and reads every number as [FP32].
      */
     public fun loadConstants(graph: ComputeGraph, ctx: ExecutionContext): Map<String, Tensor<*, *>> = buildMap {
         for (node in graph.nodes) {
@@ -137,13 +143,40 @@ public object OnnxWeightLoader {
             // Nothing reads a constant without elements when the graph runs: it is the empty
             // `axes` of a reduction or the like, which the importer has already used.
             if (proto.dims.any { it == 0L }) continue
-            val tensor: Tensor<*, *> = if (proto.dataType == TensorProto.DataType.BOOL.value) {
-                proto.toBoolTensor(ctx)
-            } else {
-                proto.toFloatTensorMultiDtype(ctx)
+            val tensor: Tensor<*, *> = when (proto.dataType) {
+                TensorProto.DataType.BOOL.value -> proto.toBoolTensor(ctx)
+                TensorProto.DataType.INT64.value -> proto.toInt64Tensor(ctx)
+                TensorProto.DataType.INT32.value -> proto.toInt32Tensor(ctx)
+                else -> proto.toFloatTensorMultiDtype(ctx)
             } ?: continue
             put(name, tensor)
         }
+    }
+
+    /** An INT64 tensor with every bit: the typed field, or little-endian raw data. */
+    private fun TensorProto.toInt64Tensor(ctx: ExecutionContext): Tensor<Int64, Long>? {
+        val shape = Shape(*dims.map { it.toInt() }.toIntArray())
+        val raw = rawData.array
+        val values = when {
+            int64Data.isNotEmpty() -> int64Data.toLongArray()
+            raw.isNotEmpty() -> raw.toLongArrayLE()
+            else -> return null
+        }
+        if (values.size != shape.volume) return null
+        return ctx.fromLongArray(shape, values)
+    }
+
+    /** An INT32 tensor: the typed field, or little-endian raw data. */
+    private fun TensorProto.toInt32Tensor(ctx: ExecutionContext): Tensor<Int32, Int>? {
+        val shape = Shape(*dims.map { it.toInt() }.toIntArray())
+        val raw = rawData.array
+        val values = when {
+            int32Data.isNotEmpty() -> int32Data.toIntArray()
+            raw.isNotEmpty() -> raw.toIntArrayLE()
+            else -> return null
+        }
+        if (values.size != shape.volume) return null
+        return ctx.fromIntArray(shape, Int32::class, values)
     }
 
     /** A BOOL tensor as ONNX stores it: one byte an element, or one int32 an element. */

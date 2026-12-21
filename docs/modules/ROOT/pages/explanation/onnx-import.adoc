@@ -155,6 +155,26 @@ include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=lenien
 <2> A lenient import keeps a placeholder for each node that cannot run. The graph can be
     walked; running it fails at the first placeholder.
 
+== Integer tensors
+
+An `INT64` or `INT32` value of the model is a tensor of that type when the graph runs, with
+every bit of each integer:
+
+* a constant, whether an initializer or a value the importer computed, comes from
+  `loadConstants` as an `Int64` or `Int32` tensor;
+* a graph input the model declares as `INT64` is fed as an `Int64` tensor, made with
+  `ctx.fromLongArray(shape, values)`, and one declared as `INT32` as an `Int32` tensor;
+* the result of an operator ONNX types as `INT64`, such as `ArgMax` or a `Cast` to `INT64`, is
+  an `Int64` tensor. Read it with `toLongArray()`.
+
+ONNX has no mixed arithmetic, and neither has the executor: an `Add` of an `Int64` constant and
+a float tensor is refused with both types in the message. A model written for integer inputs
+therefore needs integer tensors as its inputs. The indices of a `Gather` are the exception:
+they can be `Int64`, `Int32` or whole-numbered floats.
+
+Integer division cuts toward zero, and arithmetic past the end of the 64-bit range wraps, as
+in xref:reference/element-types.adoc[the element types reference].
+
 == What "supported" means
 
 An operator is on the xref:reference/onnx-operators.adoc[list of supported operators] when
@@ -170,11 +190,10 @@ that limit as the reason.
 
 == What is not covered
 
-* *Comparison and logic operators and the operators of detection models* (`Greater`, `Less`,
-  `Not`, `Floor`, `NonMaxSuppression`, `TopK` and others) are planned in issue #1698 and not
-  imported yet.
-* *Indices are floating-point numbers.* `ArgMax` gives its indices in the type of its input,
-  not as 64-bit integers.
+* *The operators of detection models* (`NonMaxSuppression`, `TopK` and others) are planned in
+  issue #1698 and not imported yet.
+* *Integer `MatMul` and `Pow`.* Both run on float tensors only; an integer tensor is refused
+  when the graph runs.
 * *Other domains.* `ai.onnx.ml` (trees, scalers) and vendor domains such as `com.microsoft`
   are not imported.
 * *Training.* An imported graph is for inference. `Dropout` passes its data through and

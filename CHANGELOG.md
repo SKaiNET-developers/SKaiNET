@@ -4,6 +4,16 @@
 
 ### Added
 
+- **ONNX: integer tensors** (`skainet-io-onnx`, `skainet-compile-dag`, `skainet-backend-cpu`, #1719): an `INT64` or
+  `INT32` value of a model is a tensor of that type when the graph runs. `OnnxWeightLoader.loadConstants` gives an
+  integer constant as an `Int64` or `Int32` tensor with every bit; a graph input declared `INT64` is fed as an
+  `Int64` tensor (`ctx.fromLongArray`). `Equal`, `Greater`, `Less` and their kin compare the integers, so two of them
+  that are one float differ, and the limit "an integer constant is compared as a 32-bit float" is gone. `Add`, `Sub`,
+  `Mul`, `Div`, `Sum`, `Abs`, `Neg`, `Sign`, `ReduceSum`, `ReduceMean`, `Where`, `Cast` and the shape operators
+  already ran on integers; `Max`, `Min`, `ReduceMax`, `ReduceMin` and `Relu` now do, chosen by comparison since a
+  difference can pass the end of the range, and `Clip` takes integer bounds, one past 2^24 included. `Gather` reads
+  a list of values (rank 1) with indices given at run time. `MatMul` and `Pow` stay float-only. On the CPU backend
+  `relu` and `argMax` have `Int64` kernels. New explanation section "Integer tensors" in the ONNX import page.
 - **`abs`, `sign`, `clamp` and `mean` on `Int64`** (`skainet-backend-cpu`, #1719): the four threw "Unsupported
   dtype" for an `Int64` tensor. `mean` is the exact sum divided by the count, cut toward zero, as for `Int32`;
   `clamp` takes its float bounds as the integers they hold. The scalar forms (`addScalar`, `mulScalar`,
@@ -195,6 +205,14 @@
 
 ### Changed
 
+- **ONNX: integer constants are no longer floats** (`skainet-io-onnx`, #1719): `OnnxWeightLoader.loadConstants`
+  returned every `INT64` and `INT32` constant as an `FP32` tensor. It now returns `Int64` and `Int32` tensors, and an
+  operation does not mix an integer tensor with a float one. **A model that combines an integer graph input with an
+  integer constant needs that input as an integer tensor now**; a float tensor given for it is refused with both
+  types in the message. The indices of a `Gather` can still be floats. `loadInitializers` and `decodeInitializer`,
+  which read the weights of a module, are unchanged.
+- **ONNX `ArgMax` gives `Int64` indices** (`skainet-io-onnx`, `skainet-compile-dag`, #1719), as the standard types
+  them; they were floats in the type of the input. `TensorOps.argMax` itself is unchanged for float tensors.
 - **`indexSelect` and `gather` check their indices and copy blocks** (`skainet-backend-cpu`, #1719): an index
   below 0 or past the end of the axis throws `IndexOutOfBoundsException` that names the index, on every target.
   From a dense FP32 or Int64 table the selected runs are copied as blocks: a thousand rows of a thousand elements
@@ -237,6 +255,10 @@
 
 ### Fixed
 
+- **ONNX `Clip` ignored integer bounds** (`skainet-io-onnx`, #1719): `min` and `max` given as `INT64` or `INT32`
+  constants were not read, and the node passed its data through unclipped.
+- **CPU backend messages with an unfilled placeholder** (`skainet-backend-cpu`): a type mismatch of two operands and
+  an unsupported type in `relu` printed `${a.dtype}` literally. Both name the types now.
 - **StableHLO export of integer tensors** (`skainet-lang-core`, `skainet-compile-hlo`, #1719): a recorded `Int64`
   tensor was written as `f32` wherever the operation did not name the element types itself (`sum`, `mean`,
   `narrow`, `concat`, `convert`, `clamp`, the scalar forms, the indices of `indexSelect`), so the module computed on

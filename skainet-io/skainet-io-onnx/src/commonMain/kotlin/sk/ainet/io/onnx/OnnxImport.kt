@@ -453,6 +453,8 @@ public class OnnxToComputeGraphImporter {
         val logic = op as? OnnxLogicOperation
         val dtype = (op as? OnnxCastOperation)?.targetDtype
             ?: logic?.resultDtype
+            // The indices ArgMax gives are INT64 whatever it reads.
+            ?: "INT64".takeIf { op.name == "onnxArgMax" }
             ?: info?.dtype
             ?: inputSpecs.getOrNull(logic?.dtypeInput ?: 0)?.dtype
             ?: op.parameters["dtype"] as? String
@@ -601,10 +603,12 @@ public class OnnxToComputeGraphImporter {
                 // Opset < 11 carries min/max as attributes; opset >= 11 as optional initializer
                 // inputs. A min/max fed by a *dynamic* tensor cannot fold to a clamp — keep the
                 // placeholder so execution fails loudly instead of silently not clipping.
-                val minResolved = attributes["min"]?.floats?.firstOrNull()
-                    ?: resolveScalarFloatInitializer(inputs.getOrNull(1), initializers)
-                val maxResolved = attributes["max"]?.floats?.firstOrNull()
-                    ?: resolveScalarFloatInitializer(inputs.getOrNull(2), initializers)
+                // A bound of an integer tensor is an integer and is kept as one, every bit of it.
+                fun bound(input: String?): Number? = resolveScalarFloatInitializer(input, initializers)
+                    ?: input?.takeIf { it in initializers }
+                        ?.let { folder.constant(it) }?.takeIf { it.isInt && !it.isBool }?.scalarLong()
+                val minResolved: Number? = attributes["min"]?.floats?.firstOrNull() ?: bound(inputs.getOrNull(1))
+                val maxResolved: Number? = attributes["max"]?.floats?.firstOrNull() ?: bound(inputs.getOrNull(2))
                 val hasDynamicBound = listOfNotNull(inputs.getOrNull(1), inputs.getOrNull(2))
                     .any { it.isNotEmpty() && it !in initializers }
                 if (hasDynamicBound) {

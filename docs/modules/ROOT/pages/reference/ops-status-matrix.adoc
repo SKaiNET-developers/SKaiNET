@@ -1,7 +1,7 @@
 = Operator Coverage Matrix
 :description: Cross-backend status for every operator function in SKaiNET.
 
-Generated from `operators.json` version `0.68.0` on 2026-12-20.
+Generated from `operators.json` version `0.68.0` on 2026-12-21.
 
 Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemented(reason = …, issue = …)` (or `@InProgress`) and shows up here as ❌ (or 🚧) linked to its tracking issue; the PR that closes the gap removes the annotation. See xref:contributing/issue-taxonomy.adoc[Issue taxonomy] to pick one up.
 
@@ -198,7 +198,7 @@ The 83 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `Abs` | *`abs`* | 1 | every form
 | `Add` | *`add`* | 2 | every form
 | `And` | *`logicalAnd`* | 3 | every form
-| `ArgMax` | `onnxArgMax` | 5 | `select_last_index=0`; the indices are floating-point numbers
+| `ArgMax` | `onnxArgMax` | 5 | `select_last_index=0`
 | `AveragePool` | *`avgPool2d`* | 5 | 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1
 | `BatchNormalization` | `batchNorm` | 3 | inference form: one output, the stored mean and variance are used
 | `Cast` | `cast` | 3 | to a float, signed integer or Bool type
@@ -213,7 +213,7 @@ The 83 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `Div` | *`divide`* | 2 | every form
 | `Dropout` | `identity` | 2 | inference: the data passes through; the `mask` output is not provided
 | `Elu` | *`elu`* | 2 | every form
-| `Equal` | *`equal`* | 4 | an integer constant of the model is compared as a 32-bit float
+| `Equal` | *`equal`* | 4 | every form
 | `Erf` | *`erf`* | 2 | every form
 | `Exp` | *`exp`* | 1 | every form
 | `Expand` | `onnxExpand` | 6 | constant `shape`
@@ -224,8 +224,8 @@ The 83 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `Gemm` | `onnxGemm` | 3 | every form
 | `GlobalAveragePool` | `onnxGlobalAvgPool` | 2 | 4D input
 | `GlobalMaxPool` | `onnxGlobalMaxPool` | 1 | 4D input
-| `Greater` | *`greater`* | 4 | an integer constant of the model is compared as a 32-bit float
-| `GreaterOrEqual` | *`greaterEqual`* | 4 | an integer constant of the model is compared as a 32-bit float
+| `Greater` | *`greater`* | 4 | every form
+| `GreaterOrEqual` | *`greaterEqual`* | 4 | every form
 | `GRU` | `onnxGru` | 7 | `direction=forward`; `layout=0`; default activations; no `sequence_lens` or `clip`
 | `HardSigmoid` | `onnxHardSigmoid` | 2 | every form
 | `HardSwish` | `onnxHardSwish` | 2 | every form
@@ -234,12 +234,12 @@ The 83 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `InstanceNormalization` | `onnxInstanceNorm` | 5 | every form
 | `LayerNormalization` | `onnxLayerNorm` | 6 | the `Y` output; `Mean` and `InvStdDev` are not provided
 | `LeakyRelu` | *`leakyRelu`* | 2 | every form
-| `Less` | *`less`* | 4 | an integer constant of the model is compared as a 32-bit float
-| `LessOrEqual` | *`lessEqual`* | 4 | an integer constant of the model is compared as a 32-bit float
+| `Less` | *`less`* | 4 | every form
+| `LessOrEqual` | *`lessEqual`* | 4 | every form
 | `Log` | *`log`* | 1 | every form
 | `LogSoftmax` | *`logSoftmax`* | 4 | every form
 | `LSTM` | `onnxLstm` | 5 | `direction=forward`; `layout=0`; default activations; no `sequence_lens`, peepholes or `clip`
-| `MatMul` | *`matmul`* | 5 | every form
+| `MatMul` | *`matmul`* | 5 | float tensors only
 | `Max` | `onnxMax` | 4 | every form
 | `MaxPool` | *`maxPool2d`* | 5 | 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1; the `Indices` output is not provided
 | `Min` | `onnxMin` | 4 | every form
@@ -248,7 +248,7 @@ The 83 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `Not` | *`logicalNot`* | 1 | every form
 | `Or` | *`logicalOr`* | 3 | every form
 | `Pad` | `onnxReflectPadLast`, *`pad2d`* | 5 | constant mode with value 0 on H and W of a 4D input, or reflect mode on the last axis; constant `pads`
-| `Pow` | *`powScalar`* | 1 | every form
+| `Pow` | *`powScalar`* | 1 | float tensors only
 | `PRelu` | `onnxPRelu` | 3 | every form
 | `Range` | — | 0 | only when every input is known at import; the node is then computed at import
 | `Reciprocal` | `onnxReciprocal` | 2 | every form
