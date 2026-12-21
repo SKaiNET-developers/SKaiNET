@@ -561,6 +561,14 @@ public final class sk/ainet/io/tokenizer/UnsupportedTokenizerException : sk/aine
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
+public final class sk/ainet/io/weights/AmbiguousShapeMatch : java/lang/Enum {
+	public static final field IN_ORDER Lsk/ainet/io/weights/AmbiguousShapeMatch;
+	public static final field REJECT Lsk/ainet/io/weights/AmbiguousShapeMatch;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lsk/ainet/io/weights/AmbiguousShapeMatch;
+	public static fun values ()[Lsk/ainet/io/weights/AmbiguousShapeMatch;
+}
+
 public final class sk/ainet/io/weights/BertSafeTensorsNameResolver : sk/ainet/io/weights/WeightNameResolver {
 	public fun <init> ()V
 	public fun resolve (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -578,15 +586,17 @@ public final class sk/ainet/io/weights/LlamaSafeTensorsNameResolver : sk/ainet/i
 
 public final class sk/ainet/io/weights/MappingConfig {
 	public fun <init> ()V
-	public fun <init> (ZZZLsk/ainet/io/weights/WeightNameResolver;)V
-	public synthetic fun <init> (ZZZLsk/ainet/io/weights/WeightNameResolver;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZZZLsk/ainet/io/weights/WeightNameResolver;Lsk/ainet/io/weights/AmbiguousShapeMatch;)V
+	public synthetic fun <init> (ZZZLsk/ainet/io/weights/WeightNameResolver;Lsk/ainet/io/weights/AmbiguousShapeMatch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Z
 	public final fun component3 ()Z
 	public final fun component4 ()Lsk/ainet/io/weights/WeightNameResolver;
-	public final fun copy (ZZZLsk/ainet/io/weights/WeightNameResolver;)Lsk/ainet/io/weights/MappingConfig;
-	public static synthetic fun copy$default (Lsk/ainet/io/weights/MappingConfig;ZZZLsk/ainet/io/weights/WeightNameResolver;ILjava/lang/Object;)Lsk/ainet/io/weights/MappingConfig;
+	public final fun component5 ()Lsk/ainet/io/weights/AmbiguousShapeMatch;
+	public final fun copy (ZZZLsk/ainet/io/weights/WeightNameResolver;Lsk/ainet/io/weights/AmbiguousShapeMatch;)Lsk/ainet/io/weights/MappingConfig;
+	public static synthetic fun copy$default (Lsk/ainet/io/weights/MappingConfig;ZZZLsk/ainet/io/weights/WeightNameResolver;Lsk/ainet/io/weights/AmbiguousShapeMatch;ILjava/lang/Object;)Lsk/ainet/io/weights/MappingConfig;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAmbiguousShapeMatch ()Lsk/ainet/io/weights/AmbiguousShapeMatch;
 	public final fun getDebug ()Z
 	public final fun getFallbackToShapeMatching ()Z
 	public final fun getNameResolver ()Lsk/ainet/io/weights/WeightNameResolver;
@@ -626,14 +636,17 @@ public final class sk/ainet/io/weights/WeightMapper {
 }
 
 public final class sk/ainet/io/weights/WeightMapper$MappingResult {
-	public fun <init> (IILjava/util/List;Ljava/util/List;)V
+	public fun <init> (IILjava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (IILjava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
 	public final fun component3 ()Ljava/util/List;
 	public final fun component4 ()Ljava/util/List;
-	public final fun copy (IILjava/util/List;Ljava/util/List;)Lsk/ainet/io/weights/WeightMapper$MappingResult;
-	public static synthetic fun copy$default (Lsk/ainet/io/weights/WeightMapper$MappingResult;IILjava/util/List;Ljava/util/List;ILjava/lang/Object;)Lsk/ainet/io/weights/WeightMapper$MappingResult;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;Ljava/util/List;Ljava/util/List;)Lsk/ainet/io/weights/WeightMapper$MappingResult;
+	public static synthetic fun copy$default (Lsk/ainet/io/weights/WeightMapper$MappingResult;IILjava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lsk/ainet/io/weights/WeightMapper$MappingResult;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAmbiguousParams ()Ljava/util/List;
 	public final fun getMapped ()I
 	public final fun getMissingParams ()Ljava/util/List;
 	public final fun getTotal ()I

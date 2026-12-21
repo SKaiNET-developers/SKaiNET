@@ -6,19 +6,43 @@ import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.types.DType
 
 /**
+ * What the shape fallback does when shape and role do not single out one tensor for a parameter.
+ */
+public enum class AmbiguousShapeMatch {
+    /**
+     * Change no parameter and report the parameters and their candidates
+     * ([WeightMapper.MappingResult.ambiguousParams]). Which tensor a parameter gets must not
+     * depend on the order of the list.
+     */
+    REJECT,
+
+    /**
+     * Give each parameter the first tensor of its shape and role that is still free, in the order
+     * of the list. For a file whose tensors have no usable names and are known to be in the order
+     * of the module's parameters. A file in another order loads without an error and computes
+     * with the wrong weights.
+     */
+    IN_ORDER,
+}
+
+/**
  * Configuration for weight mapping behavior.
  *
- * @property usePathBasedMatching Whether to use DSL module path for name matching
- * @property fallbackToShapeMatching Whether to fall back to shape-only matching if name matching fails
+ * @property usePathBasedMatching Whether to match by name: a `model.*` segment of the DSL module path, and the
+ *                        parameter's own name
+ * @property fallbackToShapeMatching Whether a parameter no name matched may take the tensor of its shape and role
  * @property debug Whether to print debug information during mapping
  * @property nameResolver Optional resolver that translates module paths/param names to tensor names.
- *                        When provided, this takes priority over the default ONNX-style path matching.
+ *                        When provided, this takes priority over the default name matching.
+ * @property ambiguousShapeMatch What the shape fallback does when several tensors or several parameters share a
+ *                        shape and role
  */
 public data class MappingConfig(
     val usePathBasedMatching: Boolean = true,
     val fallbackToShapeMatching: Boolean = true,
     val debug: Boolean = false,
-    val nameResolver: WeightNameResolver? = null
+    val nameResolver: WeightNameResolver? = null,
+    val ambiguousShapeMatch: AmbiguousShapeMatch = AmbiguousShapeMatch.REJECT,
 )
 
 /**
@@ -27,9 +51,12 @@ public data class MappingConfig(
  * This object provides format-agnostic weight mapping logic that can be used
  * by any model loader (ONNX, GGUF, SafeTensors, etc.). It supports:
  *
- * - Path-based name matching with automatic normalization
- * - Shape-based fallback matching when names don't match
+ * - Name matching: an explicit resolver, `model.*` module paths, the parameter's own name
+ * - Shape-based fallback for a parameter no name matched, when its shape singles out one tensor
  * - Debug mode for troubleshooting mapping issues
+ *
+ * Which tensor a parameter gets does not depend on the order of the tensors, unless
+ * [AmbiguousShapeMatch.IN_ORDER] asks for that.
  *
  * Example usage:
  * ```kotlin
@@ -47,12 +74,16 @@ public object WeightMapper {
      * @property total Total number of parameters in the module
      * @property missingParams List of parameters that could not be mapped (with shapes)
      * @property unusedTensors List of tensors that were not used (with shapes)
+     * @property ambiguousParams Parameters whose shape and role fit more than one tensor, or whose only
+     *                        candidate fits another parameter as well, each with its candidates. When this is
+     *                        not empty no parameter was changed and [mapped] is 0.
      */
     public data class MappingResult(
         val mapped: Int,
         val total: Int,
         val missingParams: List<String>,
-        val unusedTensors: List<String>
+        val unusedTensors: List<String>,
+        val ambiguousParams: List<String> = emptyList(),
     )
 
     /**
@@ -66,10 +97,19 @@ public object WeightMapper {
     /**
      * Apply weights to a module using name-based matching with shape-based fallback.
      *
-     * The matching algorithm:
-     * 1. Extract the layer name from the DSL module path
-     * 2. Normalize DSL naming to standard format (e.g., "_m0_cv1" -> ".m.0.cv1")
-     * 3. Try to match by name first, then fall back to shape-only matching
+     * Every parameter is first matched by name, in this order:
+     * 1. the tensor [MappingConfig.nameResolver] names for it;
+     * 2. a tensor of its shape and role under the `model.*` layer of its DSL module path
+     *    (e.g. "_m0_cv1" -> ".m.0.cv1");
+     * 3. the tensor of its shape that has the parameter's own name (`alpha.weight`), or the only one whose
+     *    name ends with it (`model.alpha.weight`).
+     *
+     * Only then does a parameter without a tensor take one by shape and role, and only if that is the one
+     * free tensor of this shape and role and no other parameter is waiting for it. Otherwise the parameter is
+     * ambiguous: nothing is applied, and the result lists it ([MappingResult.ambiguousParams]).
+     * [AmbiguousShapeMatch.IN_ORDER] takes the tensors in the order of the list instead.
+     *
+     * The whole mapping is decided before a parameter is changed.
      *
      * @param module The SKaiNET module to apply weights to
      * @param tensors The loaded weight tensors
@@ -97,71 +137,112 @@ public object WeightMapper {
             }
         }
 
+        val shapes = paramsWithPath.map { it.param.value.shape.dimensions.toList() }
+        val isBias = paramsWithPath.map { it.param is ModuleParameter.BiasParameter }
+        val chosen = arrayOfNulls<WeightTensor<T, V>>(paramsWithPath.size)
+        val matchedBy = arrayOfNulls<String>(paramsWithPath.size)
         val used = mutableSetOf<String>()
-        var mapped = 0
-        val missing = mutableListOf<String>()
-        val mappingLog = mutableListOf<String>()
 
-        paramsWithPath.forEach { pwp ->
-            val param = pwp.param
-            val isBiasParam = param is ModuleParameter.BiasParameter
-            val pShape = param.value.shape.dimensions.toList()
+        fun take(index: Int, tensor: WeightTensor<T, V>, by: String) {
+            chosen[index] = tensor
+            matchedBy[index] = by
+            used += tensor.name
+        }
+        fun describe(index: Int): String =
+            "${paramsWithPath[index].modulePath}/${paramsWithPath[index].param.name} shape=${shapes[index]}"
+        fun fitsByShape(index: Int, tensor: WeightTensor<T, V>): Boolean =
+            tensor.name !in used && tensor.isBias == isBias[index] && shapesCompatible(shapes[index], tensor.shape)
 
-            // Strategy 1: Try the explicit name resolver (for LLM and custom mappings)
-            val byResolver = if (config.nameResolver != null) {
-                val resolvedName = config.nameResolver.resolve(pwp.modulePath, param.name)
-                if (resolvedName != null) {
-                    modelTensors.firstOrNull { tensor ->
-                        tensor.name !in used && tensor.name == resolvedName
-                    }
-                } else null
-            } else null
+        // Names first, for every parameter, so that no parameter takes by shape a tensor that is
+        // named for another one.
 
-            // Strategy 2: Extract the layer name from DSL module path (ONNX-style)
-            val layerName = if (byResolver == null && config.usePathBasedMatching) {
-                extractLayerNameFromPath(pwp.modulePath)
-            } else null
-
-            val byName = if (byResolver == null && layerName != null) {
-                modelTensors.firstOrNull { tensor ->
-                    tensor.name !in used &&
-                        tensor.isBias == isBiasParam &&
-                        shapesCompatible(pShape, tensor.shape) &&
-                        matchesLayerName(tensor.name, layerName)
-                }
-            } else null
-
-            // Strategy 3: Fall back to shape-only matching
-            val chosen = byResolver ?: byName ?: if (config.fallbackToShapeMatching) {
-                modelTensors.firstOrNull { tensor ->
-                    tensor.name !in used &&
-                        tensor.isBias == isBiasParam &&
-                        shapesCompatible(pShape, tensor.shape)
-                }
-            } else null
-
-            if (chosen != null) {
-                @Suppress("UNCHECKED_CAST")
-                (param as ModuleParameter<T, V>).value = chosen.tensor
-                used += chosen.name
-                mapped++
-                if (config.debug) {
-                    val matchType = if (byName != null) "name" else "shape"
-                    mappingLog += "${pwp.modulePath}/${param.name} <- ${chosen.name} ($matchType)"
-                }
-            } else {
-                missing += "${pwp.modulePath}/${param.name} shape=${pShape}"
+        // Strategy 1: the explicit name resolver (for LLM and custom mappings)
+        config.nameResolver?.let { resolver ->
+            paramsWithPath.forEachIndexed { i, pwp ->
+                val resolvedName = resolver.resolve(pwp.modulePath, pwp.param.name) ?: return@forEachIndexed
+                modelTensors.firstOrNull { it.name !in used && it.name == resolvedName }?.let { take(i, it, "resolver") }
             }
+        }
+
+        if (config.usePathBasedMatching) {
+            // Strategy 2: the layer name from the DSL module path (ONNX-style)
+            paramsWithPath.forEachIndexed { i, pwp ->
+                if (chosen[i] != null) return@forEachIndexed
+                val layerName = extractLayerNameFromPath(pwp.modulePath) ?: return@forEachIndexed
+                modelTensors.firstOrNull { fitsByShape(i, it) && matchesLayerName(it.name, layerName) }
+                    ?.let { take(i, it, "name") }
+            }
+            // Strategy 3: the parameter's own name, exactly ...
+            paramsWithPath.forEachIndexed { i, pwp ->
+                if (chosen[i] != null) return@forEachIndexed
+                modelTensors.firstOrNull {
+                    it.name !in used && it.name == pwp.param.name && shapesCompatible(shapes[i], it.shape)
+                }?.let { take(i, it, "name") }
+            }
+            // ... or as the end of a longer name, when only one tensor ends with it.
+            paramsWithPath.forEachIndexed { i, pwp ->
+                if (chosen[i] != null) return@forEachIndexed
+                val name = pwp.param.name
+                modelTensors.filter {
+                    it.name !in used && shapesCompatible(shapes[i], it.shape) &&
+                        (it.name.endsWith(".$name") || it.name.endsWith("/$name"))
+                }.singleOrNull()?.let { take(i, it, "name") }
+            }
+        }
+
+        // Strategy 4: shape and role, for the parameters no name matched
+        val ambiguous = mutableListOf<String>()
+        if (config.fallbackToShapeMatching) {
+            val waiting = paramsWithPath.indices.filter { chosen[it] == null }
+            when (config.ambiguousShapeMatch) {
+                AmbiguousShapeMatch.IN_ORDER -> waiting.forEach { i ->
+                    modelTensors.firstOrNull { fitsByShape(i, it) }?.let { take(i, it, "shape") }
+                }
+                AmbiguousShapeMatch.REJECT -> waiting.groupBy { isBias[it] to shapes[it] }.values.forEach { group ->
+                    val candidates = modelTensors.filter { fitsByShape(group.first(), it) }
+                    when {
+                        candidates.isEmpty() -> Unit
+                        group.size == 1 && candidates.size == 1 -> take(group.single(), candidates.single(), "shape")
+                        else -> group.forEach { i ->
+                            ambiguous += "${describe(i)}: candidates ${candidates.joinToString { it.name }}"
+                        }
+                    }
+                }
+            }
+        }
+
+        val missing = paramsWithPath.indices.filter { chosen[it] == null }.map { describe(it) }
+
+        if (ambiguous.isNotEmpty()) {
+            if (config.debug) {
+                println("\n=== Ambiguous, nothing applied ===")
+                ambiguous.forEach { println("  $it") }
+            }
+            return MappingResult(
+                mapped = 0,
+                total = paramsWithPath.size,
+                missingParams = missing,
+                unusedTensors = tensors.map { "${it.name} shape=${it.shape}" },
+                ambiguousParams = ambiguous,
+            )
+        }
+
+        paramsWithPath.forEachIndexed { i, pwp ->
+            val tensor = chosen[i] ?: return@forEachIndexed
+            @Suppress("UNCHECKED_CAST")
+            (pwp.param as ModuleParameter<T, V>).value = tensor.tensor
         }
 
         if (config.debug) {
             println("\n=== Full Mapping ===")
-            mappingLog.forEach { println("  $it") }
+            paramsWithPath.forEachIndexed { i, pwp ->
+                chosen[i]?.let { println("  ${pwp.modulePath}/${pwp.param.name} <- ${it.name} (${matchedBy[i]})") }
+            }
         }
 
         val unused = tensors.filter { it.name !in used }.map { "${it.name} shape=${it.shape}" }
         return MappingResult(
-            mapped = mapped,
+            mapped = chosen.count { it != null },
             total = paramsWithPath.size,
             missingParams = missing,
             unusedTensors = unused
@@ -170,12 +251,20 @@ public object WeightMapper {
 
     /**
      * Validate that all module parameters were mapped from weight tensors.
-     * Throws IllegalArgumentException if mapping is incomplete.
+     * Throws IllegalArgumentException if mapping is incomplete or was ambiguous.
      *
      * @param mapping The mapping result to validate
      * @param skipped List of tensors that were skipped during loading (for error message)
      */
     public fun validateAllParametersMapped(mapping: MappingResult, skipped: List<String> = emptyList()) {
+        require(mapping.ambiguousParams.isEmpty()) {
+            buildString {
+                appendLine("${mapping.ambiguousParams.size} of ${mapping.total} parameters fit more than one weight tensor by shape, and no name tells them apart; no parameter was changed.")
+                appendList("Ambiguous params", mapping.ambiguousParams)
+                appendList("Skipped tensors", skipped)
+                appendLine("Name the tensors like the parameters, pass a WeightNameResolver, or, if the tensors are known to be in the order of the parameters, set MappingConfig.ambiguousShapeMatch to IN_ORDER.")
+            }.trim()
+        }
         require(mapping.mapped == mapping.total) {
             buildString {
                 appendLine("Only mapped ${mapping.mapped}/${mapping.total} parameters from weight tensors; aborting to avoid inconsistent weights.")
