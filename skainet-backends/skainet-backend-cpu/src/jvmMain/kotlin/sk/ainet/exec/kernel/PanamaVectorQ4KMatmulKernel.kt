@@ -145,10 +145,10 @@ public object PanamaVectorQ4KMatmulKernel : Q4KMatmulKernel {
                             idx += floatStep
                         }
 
-                        var codeSumLo = codeAccLo.reduceLanes(VectorOperators.ADD)
-                        var inputSumLo = inputAccLo.reduceLanes(VectorOperators.ADD)
-                        var codeSumHi = codeAccHi.reduceLanes(VectorOperators.ADD)
-                        var inputSumHi = inputAccHi.reduceLanes(VectorOperators.ADD)
+                        var codeSumLo = codeAccLo.sumLanes()
+                        var inputSumLo = inputAccLo.sumLanes()
+                        var codeSumHi = codeAccHi.sumLanes()
+                        var inputSumHi = inputAccHi.sumLanes()
 
                         // Scalar tail — only fires if floatSpecies.length() doesn't divide 32 (rare).
                         while (idx < SUB_BLOCK_SIZE) {
