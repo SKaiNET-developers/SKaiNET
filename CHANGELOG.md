@@ -285,6 +285,14 @@
   shape of the data for the result when the two shapes happened to broadcast, for example `[5, 4]` for 4 rows
   picked from 5. It now declares the shape of the indices followed by the rest of the data. The values were right
   before; a node that read the declared shape was not.
+- **A kernel gives the same result on its first call as on later ones** (`skainet-backend-cpu`, #1261): the
+  Vector API kernels summed the lanes of an accumulator with `reduceLanes(ADD)`, whose order HotSpot leaves open:
+  one lane after the other in the interpreter, as a tree once C2 has compiled the kernel. The first calls of a
+  matmul in a JVM therefore differed in the last bit from later ones (about 26,000 of 153,600 elements for
+  300x64 times 64x512), and a result could change again after a deoptimization. All 39 float reductions in the
+  FP32 and quantized kernels now add the lanes in one fixed order, the tree C2 uses on the platform, so compiled
+  code computes the bits it did before on AArch64 and on x86-64 with JDK 25; on x86-64 with JDK 21 the last bit of
+  a result can differ from before. The tiled FP32 matmul takes 3 to 10 % longer on an Apple M-series core.
 - **ONNX `Clip` ignored integer bounds** (`skainet-io-onnx`, #1719): `min` and `max` given as `INT64` or `INT32`
   constants were not read, and the node passed its data through unclipped.
 - **CPU backend messages with an unfilled placeholder** (`skainet-backend-cpu`): a type mismatch of two operands and

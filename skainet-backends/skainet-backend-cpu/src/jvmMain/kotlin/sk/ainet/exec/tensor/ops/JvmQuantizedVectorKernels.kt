@@ -7,6 +7,7 @@ import jdk.incubator.vector.ByteVector
 import jdk.incubator.vector.FloatVector
 import jdk.incubator.vector.VectorOperators
 import jdk.incubator.vector.VectorSpecies
+import sk.ainet.exec.kernel.sumLanes
 
 /**
  * JVM Vector API kernels for quantized tensor operations.
@@ -74,7 +75,7 @@ internal object JvmQuantizedVectorKernels {
             idx++
         }
 
-        return (accVec.reduceLanes(VectorOperators.ADD) + accScalar) * scale
+        return (accVec.sumLanes() + accScalar) * scale
     }
 
     /**
@@ -129,8 +130,8 @@ internal object JvmQuantizedVectorKernels {
             inputAcc = iv.add(inputAcc)
             idx += step
         }
-        var codeSum = codeAcc.reduceLanes(VectorOperators.ADD)
-        var inputSum = inputAcc.reduceLanes(VectorOperators.ADD)
+        var codeSum = codeAcc.sumLanes()
+        var inputSum = inputAcc.sumLanes()
 
         // Scalar tail (only fires if SPECIES_PREFERRED.length() > SUB_BLOCK_SIZE).
         while (idx < SUB_BLOCK_SIZE) {
@@ -368,7 +369,7 @@ internal object JvmQuantizedVectorKernels {
                         }
                     }
                 }
-                output[outputOffset + o] = accVec.reduceLanes(VectorOperators.ADD) + accScalar
+                output[outputOffset + o] = accVec.sumLanes() + accScalar
             }
         }
     }

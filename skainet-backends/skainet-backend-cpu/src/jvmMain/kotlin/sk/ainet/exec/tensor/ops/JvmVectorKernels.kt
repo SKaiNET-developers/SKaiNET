@@ -4,10 +4,10 @@ import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.schedule.CoroutineSchedule
 
 import jdk.incubator.vector.FloatVector
-import jdk.incubator.vector.VectorOperators
 import jdk.incubator.vector.VectorSpecies
 import java.lang.foreign.MemorySegment
 import java.nio.ByteOrder
+import sk.ainet.exec.kernel.sumLanes
 
 /**
  * Thin wrapper over the JDK Vector API. Isolate incubator usage here so call sites stay clean
@@ -129,7 +129,7 @@ internal object JvmVectorKernels {
             accVec = accVec.add(v)
             index += step
         }
-        var acc = accVec.reduceLanes(VectorOperators.ADD)
+        var acc = accVec.sumLanes()
         while (index < length) {
             acc += input[index]
             index++
@@ -171,7 +171,7 @@ internal object JvmVectorKernels {
                     accVec = accVec.add(va.mul(vb))
                     idx += step
                 }
-                var acc = accVec.reduceLanes(VectorOperators.ADD)
+                var acc = accVec.sumLanes()
                 while (idx < aCols) {
                     acc += a[aOffset + idx] * transposedB[bOffset + idx]
                     idx++
@@ -245,7 +245,7 @@ internal object JvmVectorKernels {
                                 accVec = accVec.add(va.mul(vb))
                                 idx += step
                             }
-                            var acc = accVec.reduceLanes(VectorOperators.ADD)
+                            var acc = accVec.sumLanes()
                             while (idx < kLen) {
                                 acc += a[aBase + idx] * bt[btBase + idx]
                                 idx++
@@ -397,7 +397,7 @@ internal object JvmVectorKernels {
                     idx += step
                 }
 
-                var acc = accVec.reduceLanes(VectorOperators.ADD)
+                var acc = accVec.sumLanes()
 
                 // Scalar tail
                 while (idx < colSize) {
@@ -511,7 +511,7 @@ internal object JvmVectorKernels {
                         idx += step
                     }
 
-                    var acc = accVec.reduceLanes(VectorOperators.ADD)
+                    var acc = accVec.sumLanes()
                     while (idx < cIn) {
                         acc += inputReordered[inputRowOffset + idx] * weight[weightRowOffset + idx]
                         idx++
@@ -610,7 +610,7 @@ internal object JvmVectorKernels {
                     idx += step
                 }
 
-                var acc = accVec.reduceLanes(VectorOperators.ADD)
+                var acc = accVec.sumLanes()
                 while (idx < colSize) {
                     acc += weight[weightRowOffset + idx] * col[p * colSize + idx]
                     idx++
@@ -787,7 +787,7 @@ internal object JvmVectorKernels {
                     idx += step
                 }
 
-                var acc = accVec.reduceLanes(VectorOperators.ADD)
+                var acc = accVec.sumLanes()
                 while (idx < colSize) {
                     acc += weight[weightRowOffset + idx] * col[p * colSize + idx]
                     idx++
@@ -898,7 +898,7 @@ internal object JvmVectorKernels {
                     idx += step
                 }
 
-                var acc = accVec.reduceLanes(VectorOperators.ADD)
+                var acc = accVec.sumLanes()
                 while (idx < colSize) {
                     acc += weight[weightRowOffset + idx] * col[p * colSize + idx]
                     idx++
@@ -964,7 +964,7 @@ internal object JvmVectorKernels {
                     accVec = va.fma(vb, accVec)
                     idx += step
                 }
-                var acc = accVec.reduceLanes(VectorOperators.ADD)
+                var acc = accVec.sumLanes()
                 while (idx < k) {
                     acc += aSeg.get(
                         java.lang.foreign.ValueLayout.JAVA_FLOAT.withOrder(BYTE_ORDER),
@@ -1051,7 +1051,7 @@ internal object JvmVectorKernels {
                                 accVec = va.fma(vb, accVec)
                                 idx += step
                             }
-                            var acc = accVec.reduceLanes(VectorOperators.ADD)
+                            var acc = accVec.sumLanes()
                             while (idx < kLen) {
                                 acc += a[aBase + idx] * bt[btBase + idx]
                                 idx++
@@ -1099,7 +1099,7 @@ internal object JvmVectorKernels {
                 accVec = vq.fma(vk, accVec)
                 idx += step
             }
-            var acc = accVec.reduceLanes(VectorOperators.ADD)
+            var acc = accVec.sumLanes()
             while (idx < headSize) {
                 acc += query.get(floatLayout, queryByteOffset + idx.toLong() * floatBytes) *
                     keys.get(floatLayout, keyOff + idx.toLong() * floatBytes)
