@@ -44,7 +44,7 @@ For model libraries, cartridges and device toolchains, see the xref:reference/ec
 
 The framework's outer surface:
 
-* *DSL layer* — Kotlin model DSL (`nn { ... }`, `tensor { ... }`) and
+* *DSL layer* — Kotlin model DSL (`sequential { ... }`, `dag { ... }`, `tensor { ... }`) and
 imperative `TensorOps` / `ExecutionContext` API.
 * *I/O layer* — model loaders for GGUF, SafeTensors, ONNX in
 `skainet-io-*` modules. Reading is the common case, but `skainet-io-gguf`

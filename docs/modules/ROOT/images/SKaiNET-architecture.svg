@@ -47,12 +47,13 @@
     </g>
     <text class="light" font-weight="700" font-size="30" x="153" y="179">Kotlin DSL</text>
     <g id="sequential-model">
-      <text class="source" x="86" y="252"><tspan class="kw">val</tspan> model = <tspan class="call">nn</tspan> {</text>
-      <text class="source" x="120" y="297"><tspan class="call">input</tspan>(<tspan class="value">784</tspan>)</text>
-      <text class="source" x="120" y="342"><tspan class="call">dense</tspan>(out = <tspan class="value">128</tspan>)</text>
-      <text class="source" x="120" y="387"><tspan class="call">relu</tspan>()</text>
-      <text class="source" x="120" y="432"><tspan class="call">dense</tspan>(out = <tspan class="value">10</tspan>)</text>
-      <text class="source" x="86" y="477">}</text>
+      <text class="source" style="font-size:20.5px" x="86" y="248"><tspan class="kw">val</tspan> model =</text>
+      <text class="source" style="font-size:20.5px" x="111" y="286"><tspan class="call">sequential</tspan>&lt;FP32, Float&gt; {</text>
+      <text class="source" style="font-size:20.5px" x="136" y="324"><tspan class="call">input</tspan>(<tspan class="value">784</tspan>)</text>
+      <text class="source" style="font-size:20.5px" x="136" y="362"><tspan class="call">dense</tspan>(<tspan class="value">128</tspan>)</text>
+      <text class="source" style="font-size:20.5px" x="136" y="400"><tspan class="call">activation</tspan> { it.<tspan class="call">relu</tspan>() }</text>
+      <text class="source" style="font-size:20.5px" x="136" y="438"><tspan class="call">dense</tspan>(<tspan class="value">10</tspan>)</text>
+      <text class="source" style="font-size:20.5px" x="111" y="476">}</text>
     </g>
     <path d="M86 523H454" stroke="#495b84" stroke-width="2"/>
     <text class="label" x="86" y="573" style="fill:#d3dcf5">DIRECT TENSOR CALLS</text>
