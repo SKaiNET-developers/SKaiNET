@@ -200,6 +200,7 @@ public final class sk/ainet/context/DefaultDataExecutionContext : sk/ainet/conte
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
@@ -237,6 +238,7 @@ public abstract interface class sk/ainet/context/ExecutionContext {
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public abstract fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
@@ -274,6 +276,7 @@ public final class sk/ainet/context/ExecutionContext$DefaultImpls {
 	public static fun fromData (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromFloatArray (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromIntArray (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public static fun fromLongArray (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public static fun full (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun getHooks (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/nn/hooks/ForwardHooks;
 	public static fun getInTraining (Lsk/ainet/context/ExecutionContext;)Z
@@ -381,6 +384,7 @@ public final class sk/ainet/context/PhaseOverridingExecutionContext : sk/ainet/c
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
@@ -435,6 +439,7 @@ public final class sk/ainet/context/ScheduledExecutionContext : sk/ainet/context
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
@@ -477,6 +482,7 @@ public final class sk/ainet/context/ScopedExecutionContext : sk/ainet/context/Ex
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
@@ -519,6 +525,7 @@ public final class sk/ainet/context/SeededExecutionContext : sk/ainet/context/Ex
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
@@ -564,6 +571,7 @@ public final class sk/ainet/context/TrainingExecutionContext$DefaultImpls {
 	public static fun fromData (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromFloatArray (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromIntArray (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public static fun fromLongArray (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public static fun full (Lsk/ainet/context/TrainingExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun getHooks (Lsk/ainet/context/TrainingExecutionContext;)Lsk/ainet/lang/nn/hooks/ForwardHooks;
 	public static fun getInTraining (Lsk/ainet/context/TrainingExecutionContext;)Z
@@ -1494,7 +1502,7 @@ public abstract class sk/ainet/lang/memory/Storage$Device : sk/ainet/lang/memory
 
 public final class sk/ainet/lang/memory/Storage$Heap : sk/ainet/lang/memory/Storage {
 	public static final field Companion Lsk/ainet/lang/memory/Storage$Heap$Companion;
-	public synthetic fun <init> (J[F[I[BIJLsk/ainet/lang/memory/Owner;Lsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (J[F[I[BI[JJLsk/ainet/lang/memory/Owner;Lsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun copyFrom ([BIJI)V
 	public fun copyInto ([BIJI)V
 	public final fun getArrayOffset ()I
@@ -1506,6 +1514,7 @@ public final class sk/ainet/lang/memory/Storage$Heap : sk/ainet/lang/memory/Stor
 	public final fun getFloats ()[F
 	public fun getId-TPZW6QE ()J
 	public final fun getInts ()[I
+	public final fun getLongs ()[J
 	public fun getOwner ()Lsk/ainet/lang/memory/Owner;
 	public fun getSizeBytes ()J
 	public fun isMutable ()Z
@@ -1520,12 +1529,16 @@ public final class sk/ainet/lang/memory/Storage$Heap$Companion {
 	public static synthetic fun floats$default (Lsk/ainet/lang/memory/Storage$Heap$Companion;ILsk/ainet/lang/memory/ScopeKind;Lsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ILjava/lang/Object;)Lsk/ainet/lang/memory/Storage$Heap;
 	public final fun ints (ILsk/ainet/lang/memory/ScopeKind;Lsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;)Lsk/ainet/lang/memory/Storage$Heap;
 	public static synthetic fun ints$default (Lsk/ainet/lang/memory/Storage$Heap$Companion;ILsk/ainet/lang/memory/ScopeKind;Lsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ILjava/lang/Object;)Lsk/ainet/lang/memory/Storage$Heap;
+	public final fun longs (ILsk/ainet/lang/memory/ScopeKind;Lsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;)Lsk/ainet/lang/memory/Storage$Heap;
+	public static synthetic fun longs$default (Lsk/ainet/lang/memory/Storage$Heap$Companion;ILsk/ainet/lang/memory/ScopeKind;Lsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ILjava/lang/Object;)Lsk/ainet/lang/memory/Storage$Heap;
 	public final fun wrap ([BIIZLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;)Lsk/ainet/lang/memory/Storage$Heap;
 	public final fun wrap ([FIIZLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;)Lsk/ainet/lang/memory/Storage$Heap;
 	public final fun wrap ([IIIZLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;)Lsk/ainet/lang/memory/Storage$Heap;
+	public final fun wrap ([JIIZLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;)Lsk/ainet/lang/memory/Storage$Heap;
 	public static synthetic fun wrap$default (Lsk/ainet/lang/memory/Storage$Heap$Companion;[BIIZLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ILjava/lang/Object;)Lsk/ainet/lang/memory/Storage$Heap;
 	public static synthetic fun wrap$default (Lsk/ainet/lang/memory/Storage$Heap$Companion;[FIIZLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ILjava/lang/Object;)Lsk/ainet/lang/memory/Storage$Heap;
 	public static synthetic fun wrap$default (Lsk/ainet/lang/memory/Storage$Heap$Companion;[IIIZLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ILjava/lang/Object;)Lsk/ainet/lang/memory/Storage$Heap;
+	public static synthetic fun wrap$default (Lsk/ainet/lang/memory/Storage$Heap$Companion;[JIIZLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/trace/TraceSink;ILjava/lang/Object;)Lsk/ainet/lang/memory/Storage$Heap;
 }
 
 public abstract class sk/ainet/lang/memory/Storage$Mapped : sk/ainet/lang/memory/Storage {
@@ -2776,6 +2789,7 @@ public final class sk/ainet/lang/nn/DefaultNeuralNetworkExecutionContext : sk/ai
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
@@ -3154,6 +3168,7 @@ public final class sk/ainet/lang/nn/NeuralNetworkExecutionContext$DefaultImpls {
 	public static fun fromData (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromFloatArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromIntArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public static fun fromLongArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public static fun full (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun getHooks (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/nn/hooks/ForwardHooks;
 	public static fun getInTraining (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Z
@@ -5212,6 +5227,10 @@ public final class sk/ainet/lang/tensor/IndexTensorKt {
 	public static synthetic fun asIndices$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
+public final class sk/ainet/lang/tensor/Int64TensorsKt {
+	public static final fun toLongArray (Lsk/ainet/lang/tensor/Tensor;)[J
+}
+
 public final class sk/ainet/lang/tensor/NonIntegralIndexException : java/lang/IllegalArgumentException {
 	public fun <init> (Ljava/lang/String;)V
 }
@@ -5759,6 +5778,23 @@ public final class sk/ainet/lang/tensor/data/DenseIntArrayTensorData : sk/ainet/
 	public synthetic fun set ([ILjava/lang/Object;)V
 }
 
+public final class sk/ainet/lang/tensor/data/DenseLongArrayTensorData : sk/ainet/lang/tensor/data/LongArrayTensorData {
+	public fun <init> (Lsk/ainet/lang/tensor/Shape;[J)V
+	public fun copyToFloatArray ()[F
+	public fun copyToLongArray ()[J
+	public fun get ([I)Ljava/lang/Long;
+	public synthetic fun get ([I)Ljava/lang/Object;
+	public fun getBuffer ()[J
+	public fun getEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public fun getHeapFloats ()[F
+	public fun getHeapFloatsOffset ()I
+	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getTransposeOf ()Lsk/ainet/lang/tensor/data/TensorData;
+	public fun getView ()Lsk/ainet/lang/memory/TensorView;
+	public fun set ([IJ)V
+	public synthetic fun set ([ILjava/lang/Object;)V
+}
+
 public final class sk/ainet/lang/tensor/data/DenseTensorDataFactory : sk/ainet/lang/tensor/data/TensorDataFactory {
 	public fun <init> ()V
 	public fun adoptFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
@@ -5769,6 +5805,7 @@ public final class sk/ainet/lang/tensor/data/DenseTensorDataFactory : sk/ainet/l
 	public final fun fromFloatArray ([FLsk/ainet/lang/types/DType;)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
 	public final fun fromIntArray ([ILsk/ainet/lang/types/DType;)Lsk/ainet/lang/tensor/data/TensorData;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public final fun full (Lsk/ainet/lang/tensor/Shape;Ljava/lang/Number;Lsk/ainet/lang/types/DType;)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun init (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/data/TensorData;
@@ -5786,6 +5823,7 @@ public final class sk/ainet/lang/tensor/data/DenseTensorDataFactory : sk/ainet/l
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun wrapIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
+	public fun wrapLongArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun zeros (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/data/TensorData;
 }
 
@@ -5895,6 +5933,23 @@ public final class sk/ainet/lang/tensor/data/LazyZeroIntArrayTensorData : sk/ain
 	public synthetic fun set ([ILjava/lang/Object;)V
 }
 
+public abstract interface class sk/ainet/lang/tensor/data/LongArrayTensorData : sk/ainet/lang/tensor/data/TensorData {
+	public fun copyToFloatArray ()[F
+	public fun copyToLongArray ()[J
+	public abstract fun getBuffer ()[J
+	public fun getView ()Lsk/ainet/lang/memory/TensorView;
+}
+
+public final class sk/ainet/lang/tensor/data/LongArrayTensorData$DefaultImpls {
+	public static fun copyToFloatArray (Lsk/ainet/lang/tensor/data/LongArrayTensorData;)[F
+	public static fun copyToLongArray (Lsk/ainet/lang/tensor/data/LongArrayTensorData;)[J
+	public static fun getEncoding (Lsk/ainet/lang/tensor/data/LongArrayTensorData;)Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public static fun getHeapFloats (Lsk/ainet/lang/tensor/data/LongArrayTensorData;)[F
+	public static fun getHeapFloatsOffset (Lsk/ainet/lang/tensor/data/LongArrayTensorData;)I
+	public static fun getTransposeOf (Lsk/ainet/lang/tensor/data/LongArrayTensorData;)Lsk/ainet/lang/tensor/data/TensorData;
+	public static fun getView (Lsk/ainet/lang/tensor/data/LongArrayTensorData;)Lsk/ainet/lang/memory/TensorView;
+}
+
 public abstract interface class sk/ainet/lang/tensor/data/MemorySegmentBackedData {
 	public abstract fun getSegment ()Ljava/lang/foreign/MemorySegment;
 	public abstract fun getSegmentByteOffset ()J
@@ -5934,6 +5989,7 @@ public final class sk/ainet/lang/tensor/data/MemorySegmentTensorDataFactory : ja
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun init (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/data/TensorData;
@@ -5944,6 +6000,7 @@ public final class sk/ainet/lang/tensor/data/MemorySegmentTensorDataFactory : ja
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun wrapIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
+	public fun wrapLongArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun zeros (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/data/TensorData;
 }
 
@@ -6536,6 +6593,7 @@ public final class sk/ainet/lang/tensor/data/ScopedTensorDataFactory : sk/ainet/
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/data/TensorData;
 	public final fun getCurrentScope ()Lsk/ainet/lang/memory/Scope;
 	public fun init (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/data/TensorData;
@@ -6547,6 +6605,7 @@ public final class sk/ainet/lang/tensor/data/ScopedTensorDataFactory : sk/ainet/
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun wrapIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
+	public fun wrapLongArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun zeros (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/data/TensorData;
 }
 
@@ -6603,6 +6662,7 @@ public abstract interface class sk/ainet/lang/tensor/data/TensorDataFactory {
 	public abstract fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/data/TensorData;
 	public abstract fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
 	public abstract fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public abstract fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/data/TensorData;
 	public abstract fun init (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/data/TensorData;
 	public abstract fun ones (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/data/TensorData;
@@ -6613,15 +6673,18 @@ public abstract interface class sk/ainet/lang/tensor/data/TensorDataFactory {
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
 	public fun wrapIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
+	public fun wrapLongArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public abstract fun zeros (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/data/TensorData;
 }
 
 public final class sk/ainet/lang/tensor/data/TensorDataFactory$DefaultImpls {
 	public static fun adoptFloatArray (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
+	public static fun fromLongArray (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 	public static fun placeholder (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/data/TensorData;
 	public static fun wrapByteArray (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/data/TensorData;
 	public static fun wrapFloatArray (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/data/TensorData;
 	public static fun wrapIntArray (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/data/TensorData;
+	public static fun wrapLongArray (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[J)Lsk/ainet/lang/tensor/data/TensorData;
 }
 
 public final class sk/ainet/lang/tensor/data/TensorFactoryRegistry {

@@ -139,7 +139,7 @@ public sealed class Storage : AutoCloseable {
 
     /**
      * Heap storage: a Kotlin array on the managed heap — the JIT-friendliest kind, the only kind on
-     * JS/Wasm, the default for `Ambient` scope. Exactly one of [floats], [ints], [bytes] is non-null;
+     * JS/Wasm, the default for `Ambient` scope. Exactly one of [floats], [ints], [longs], [bytes] is non-null;
      * [arrayOffset] (in elements of that array) and [sizeBytes] delimit the region.
      *
      * Kernels unwrap once per call (`floats` / `ints` / `bytes` + [arrayOffset]) — the Phase-2 spike
@@ -151,6 +151,8 @@ public sealed class Storage : AutoCloseable {
         public val ints: IntArray?,
         public val bytes: ByteArray?,
         public val arrayOffset: Int,
+        /** The 64-bit integers of an `Int64` tensor; `null` for storage of another element size. */
+        public val longs: LongArray?,
         override val sizeBytes: Long,
         override val owner: Owner,
         override val debugOrigin: TensorId?,
@@ -160,8 +162,8 @@ public sealed class Storage : AutoCloseable {
         override val domain: MemoryDomain get() = MemoryDomain.HOST_HEAP
         override val isMutable: Boolean get() = (owner as? Owner.Alias)?.parent?.isMutable ?: mutable
 
-        /** Bytes per element of the backing array (4 for floats/ints, 1 for bytes). */
-        public val elementBytes: Int get() = if (bytes != null) 1 else 4
+        /** Bytes per element of the backing array (4 for floats/ints, 8 for longs, 1 for bytes). */
+        public val elementBytes: Int get() = if (bytes != null) 1 else if (longs != null) 8 else 4
         /** Number of array elements this storage spans. */
         public val elementCount: Int get() = (sizeBytes / elementBytes).toInt()
 
@@ -172,7 +174,7 @@ public sealed class Storage : AutoCloseable {
             checkAlive()
             require(offsetBytes >= 0 && lengthBytes >= 0 && offsetBytes + lengthBytes <= sizeBytes) { "slice [$offsetBytes, ${offsetBytes + lengthBytes}) outside $sizeBytes bytes" }
             require(offsetBytes % elementBytes == 0L && lengthBytes % elementBytes == 0L) { "slice must align to $elementBytes-byte elements" }
-            return Heap(StorageId.next(), floats, ints, bytes, arrayOffset + (offsetBytes / elementBytes).toInt(), lengthBytes, Owner.Alias(this), origin, sink, mutable)
+            return Heap(StorageId.next(), floats, ints, bytes, arrayOffset + (offsetBytes / elementBytes).toInt(), longs, lengthBytes, Owner.Alias(this), origin, sink, mutable)
         }
 
         override fun copyInto(dest: ByteArray, destOffset: Int, offset: Long, length: Int) {
@@ -191,9 +193,9 @@ public sealed class Storage : AutoCloseable {
         }
 
         public companion object {
-            private fun create(floats: FloatArray?, ints: IntArray?, bytes: ByteArray?, offset: Int, count: Int, owner: Owner, origin: TensorId?, sink: TraceSink, mutable: Boolean): Heap {
-                val eb = if (bytes != null) 1 else 4
-                val s = Heap(StorageId.next(), floats, ints, bytes, offset, count.toLong() * eb, owner, origin, sink, mutable)
+            private fun create(floats: FloatArray?, ints: IntArray?, bytes: ByteArray?, offset: Int, count: Int, owner: Owner, origin: TensorId?, sink: TraceSink, mutable: Boolean, longs: LongArray? = null): Heap {
+                val eb = if (bytes != null) 1 else if (longs != null) 8 else 4
+                val s = Heap(StorageId.next(), floats, ints, bytes, offset, longs, count.toLong() * eb, owner, origin, sink, mutable)
                 if (owner is Owner.Owned) {
                     val site = if (MemoryDebug.isEnabled) platformCallSite() else null
                     if (sink.isEnabled) sink.emit(TraceEvent.Allocation(s.id.value, owner.scope, s.sizeBytes, origin, site))
@@ -209,6 +211,9 @@ public sealed class Storage : AutoCloseable {
                 create(null, IntArray(count), null, 0, count, Owner.Owned(scope), origin, sink, true)
             public fun bytes(count: Int, scope: ScopeKind = ScopeKind.AMBIENT, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): Heap =
                 create(null, null, ByteArray(count), 0, count, Owner.Owned(scope), origin, sink, true)
+            /** Allocate [count] zeroed 64-bit integers on the heap, owned by a scope of kind [scope]. */
+            public fun longs(count: Int, scope: ScopeKind = ScopeKind.AMBIENT, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): Heap =
+                create(null, null, null, 0, count, Owner.Owned(scope), origin, sink, true, LongArray(count))
 
             /** Wrap the caller's array without copying — never freed by us (the #782 `copyOf` replacement). */
             public fun wrap(array: FloatArray, offset: Int = 0, count: Int = array.size - offset, mutable: Boolean = true, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): Heap =
@@ -217,6 +222,8 @@ public sealed class Storage : AutoCloseable {
                 create(null, array, null, offset, count, Owner.Borrowed(array), origin, sink, mutable)
             public fun wrap(array: ByteArray, offset: Int = 0, count: Int = array.size - offset, mutable: Boolean = true, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): Heap =
                 create(null, null, array, offset, count, Owner.Borrowed(array), origin, sink, mutable)
+            public fun wrap(array: LongArray, offset: Int = 0, count: Int = array.size - offset, mutable: Boolean = true, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): Heap =
+                create(null, null, null, offset, count, Owner.Borrowed(array), origin, sink, mutable, array)
         }
     }
 

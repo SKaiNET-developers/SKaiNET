@@ -17,6 +17,7 @@ public final class sk/ainet/context/DirectCpuExecutionContext : sk/ainet/context
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
+	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
@@ -469,6 +470,8 @@ public final class sk/ainet/java/SKaiNET {
 	public static synthetic fun randn$default (Lsk/ainet/context/ExecutionContext;[ILsk/ainet/lang/types/DType;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 	public static final fun tensor (Lsk/ainet/context/ExecutionContext;[ILsk/ainet/lang/types/DType;[F)Lsk/ainet/lang/tensor/Tensor;
 	public static final fun tensorFromInts (Lsk/ainet/context/ExecutionContext;[ILsk/ainet/lang/types/DType;[I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun tensorFromLongs (Lsk/ainet/context/ExecutionContext;[I[J)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun toLongArray (Lsk/ainet/lang/tensor/Tensor;)[J
 	public static final fun zeros (Lsk/ainet/context/ExecutionContext;[I)Lsk/ainet/lang/tensor/Tensor;
 	public static final fun zeros (Lsk/ainet/context/ExecutionContext;[ILsk/ainet/lang/types/DType;)Lsk/ainet/lang/tensor/Tensor;
 	public static synthetic fun zeros$default (Lsk/ainet/context/ExecutionContext;[ILsk/ainet/lang/types/DType;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;

@@ -68,3 +68,32 @@ public class DenseIntArrayTensorData<T : DType>(
         buffer[calcFlatIndex(shape, strides, indices)] = value
     }
 }
+
+/** The data of an [Int64][sk.ainet.lang.types.Int64] tensor. [buffer] is the storage itself, not a copy. */
+public class DenseLongArrayTensorData<T : DType>(
+    initialShape: Shape,
+    override val buffer: LongArray
+) : LongArrayTensorData<T> {
+
+    init {
+        require(buffer.size == initialShape.volume) {
+            "Data size ${buffer.size} doesn't match shape volume ${initialShape.volume}"
+        }
+    }
+
+    override val shape: Shape = Shape(initialShape.dimensions.copyOf())
+    private val strides: IntArray = this.shape.computeStrides()
+
+    private var cachedView: sk.ainet.lang.memory.TensorView? = null
+
+    /** Built once and kept. Two threads may each build one; the views are equal and borrow the same array. */
+    override val view: sk.ainet.lang.memory.TensorView
+        get() = cachedView ?: super.view.also { cachedView = it }
+
+    override fun get(vararg indices: Int): Long =
+        buffer[calcFlatIndex(shape, strides, indices)]
+
+    override fun set(vararg indices: Int, value: Long) {
+        buffer[calcFlatIndex(shape, strides, indices)] = value
+    }
+}

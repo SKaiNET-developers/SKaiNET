@@ -9,6 +9,7 @@ import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.types.Int4
 import sk.ainet.lang.types.Int8
 import sk.ainet.lang.types.Ternary
@@ -376,6 +377,7 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 createByteTensorData<T>(shape, data) as TensorData<T, V>
             }
             Bool::class -> DenseBoolTensorData(shape, ByteArray(shape.volume)) as TensorData<T, V>
+            Int64::class -> DenseLongArrayTensorData<T>(shape, LongArray(shape.volume)) as TensorData<T, V>
             else -> throw IllegalArgumentException("Unsupported dtype for zeros: $dtype")
         }
     }
@@ -425,6 +427,7 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 createByteTensorData<T>(shape, data) as TensorData<T, V>
             }
             Bool::class -> DenseBoolTensorData(shape, ByteArray(shape.volume) { 1 }) as TensorData<T, V>
+            Int64::class -> DenseLongArrayTensorData<T>(shape, LongArray(shape.volume) { 1L }) as TensorData<T, V>
             else -> throw IllegalArgumentException("Unsupported dtype for ones: $dtype")
         }
     }
@@ -458,6 +461,11 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 // Any value other than zero is true, NaN included.
                 val byteValue: Byte = if (value.toDouble() != 0.0) 1 else 0
                 DenseBoolTensorData(shape, ByteArray(shape.volume) { byteValue }) as TensorData<T, V>
+            }
+            Int64::class -> {
+                // A Long is taken as it is; any other number is converted as Kotlin converts it.
+                val longValue = value.toLong()
+                DenseLongArrayTensorData<T>(shape, LongArray(shape.volume) { longValue }) as TensorData<T, V>
             }
             else -> throw IllegalArgumentException("Unsupported dtype for full: $dtype")
         }
@@ -551,7 +559,12 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 val data = IntArray(shape.volume) { random.nextInt(intMin, intMax) }
                 createIntTensorData(shape, data) as TensorData<T, V>
             }
-            else -> throw IllegalArgumentException("uniform supports floating point and Int32 types: $dtype")
+            Int64::class -> {
+                val longMin = min.toLong()
+                val longMax = max.toLong()
+                DenseLongArrayTensorData<T>(shape, LongArray(shape.volume) { random.nextLong(longMin, longMax) }) as TensorData<T, V>
+            }
+            else -> throw IllegalArgumentException("uniform supports floating point, Int32 and Int64 types: $dtype")
         }
     }
 
@@ -618,7 +631,19 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 }
                 createIntTensorData(shape, data) as TensorData<T, V>
             }
-            else -> throw IllegalArgumentException("init supports floating point, Int32, and Int8 types: $dtype")
+            Int64::class -> {
+                val indices = IntArray(shape.dimensions.size)
+                val data = LongArray(shape.volume) { flatIndex ->
+                    var remaining = flatIndex
+                    for (i in indices.indices) {
+                        indices[i] = remaining / strides[i]
+                        remaining %= strides[i]
+                    }
+                    (generator(indices) as Long)
+                }
+                DenseLongArrayTensorData<T>(shape, data) as TensorData<T, V>
+            }
+            else -> throw IllegalArgumentException("init supports floating point, Int32, Int64 and Int8 types: $dtype")
         }
     }
 
@@ -646,7 +671,9 @@ public class DenseTensorDataFactory: TensorDataFactory {
                 val data = ByteArray(shape.volume) { (generator(random) as Byte) }
                 createByteTensorData<T>(shape, data) as TensorData<T, V>
             }
-            else -> throw IllegalArgumentException("randomInit supports floating point, Int32, and Int8 types: $dtype")
+            Int64::class ->
+                DenseLongArrayTensorData<T>(shape, LongArray(shape.volume) { (generator(random) as Long) }) as TensorData<T, V>
+            else -> throw IllegalArgumentException("randomInit supports floating point, Int32, Int64 and Int8 types: $dtype")
         }
     }
 
@@ -692,7 +719,34 @@ public class DenseTensorDataFactory: TensorDataFactory {
             }
             Bool::class ->
                 DenseBoolTensorData(shape, ByteArray(data.size) { if (data[it] != 0) 1 else 0 }) as TensorData<T, V>
-            else -> throw IllegalArgumentException("fromIntArray only supports Int32/Int8/Bool types: $dtype")
+            // Every Int fits: the values are widened.
+            Int64::class ->
+                DenseLongArrayTensorData<T>(shape, LongArray(data.size) { data[it].toLong() }) as TensorData<T, V>
+            else -> throw IllegalArgumentException("fromIntArray only supports Int32/Int64/Int8/Bool types: $dtype")
+        }
+    }
+
+    override fun <T : DType, V> fromLongArray(
+        shape: Shape,
+        dtype: KClass<T>,
+        data: LongArray
+    ): TensorData<T, V> = wrapLongArray(shape, dtype, data.copyOf())
+
+    override fun <T : DType, V> wrapLongArray(
+        shape: Shape,
+        dtype: KClass<T>,
+        data: LongArray
+    ): TensorData<T, V> {
+        require(data.size == shape.volume) {
+            "Data size ${data.size} doesn't match shape volume ${shape.volume}"
+        }
+        @Suppress("UNCHECKED_CAST")
+        return when (dtype) {
+            Int64::class -> DenseLongArrayTensorData<T>(shape, data) as TensorData<T, V>
+            // Any value other than zero is true.
+            Bool::class ->
+                DenseBoolTensorData(shape, ByteArray(data.size) { if (data[it] != 0L) 1 else 0 }) as TensorData<T, V>
+            else -> throw IllegalArgumentException("fromLongArray only supports Int64 and Bool types: $dtype")
         }
     }
 

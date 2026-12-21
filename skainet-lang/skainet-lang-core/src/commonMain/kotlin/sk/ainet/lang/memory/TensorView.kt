@@ -262,7 +262,10 @@ public class TensorView(
             if (f != null) f[s.arrayOffset + flat.toInt()]
             else {
                 val ints = s.ints
+                val longs = s.longs
                 if (ints != null) ints[s.arrayOffset + flat.toInt()].toFloat()
+                // A view reads floats: a 64-bit integer beyond 2^24 is rounded here, not in its tensor data.
+                else if (longs != null) longs[s.arrayOffset + flat.toInt()].toFloat()
                 // Heap bytes: the little-endian bytes of a file, read like any other byte storage.
                 else readDenseFromBytes(s, flat)
             }

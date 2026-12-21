@@ -6,6 +6,7 @@ import sk.ainet.context.DirectCpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.toLongArray
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import kotlin.random.Random
@@ -79,6 +80,32 @@ public object SKaiNET {
         @Suppress("UNCHECKED_CAST")
         val kclass = dtype::class as KClass<DType>
         return ctx.fromIntArray<DType, Any?>(Shape(*shape), kclass, data)
+    }
+
+    /**
+     * Creates an Int64 tensor from a long array with the given shape.
+     *
+     * @param ctx The execution context.
+     * @param shape The tensor dimensions.
+     * @param data The 64-bit integers to populate the tensor, in row-major order.
+     * @return A new Int64 tensor holding a copy of the data.
+     */
+    @JvmStatic
+    public fun tensorFromLongs(ctx: ExecutionContext, shape: IntArray, data: LongArray): Tensor<*, *> =
+        ctx.fromLongArray(Shape(*shape), data)
+
+    /**
+     * The elements of an Int64 tensor in row-major order, exactly.
+     *
+     * @throws IllegalArgumentException when the tensor is of another element type.
+     */
+    @JvmStatic
+    public fun toLongArray(tensor: Tensor<*, *>): LongArray {
+        require(tensor.dtype == sk.ainet.lang.types.Int64::class) {
+            "toLongArray needs an Int64 tensor, got ${tensor.dtype.simpleName}"
+        }
+        @Suppress("UNCHECKED_CAST")
+        return (tensor as Tensor<sk.ainet.lang.types.Int64, Long>).toLongArray()
     }
 
     /**
