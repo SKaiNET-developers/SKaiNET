@@ -106,6 +106,22 @@ public fun <T : DType, V> Tensor<T, V>.abs(): Tensor<T, V> = ops.abs(this)
 public fun <T : DType, V> Tensor<T, V>.sign(): Tensor<T, V> = ops.sign(this)
 public fun <T : DType, V> Tensor<T, V>.floor(): Tensor<T, V> = ops.floor(this)
 public fun <T : DType, V> Tensor<T, V>.ceil(): Tensor<T, V> = ops.ceil(this)
+
+/** One element along [dim] for every element of [indices]; see [sk.ainet.lang.tensor.ops.TensorOps.gatherElements]. */
+public fun <T : DType, V> Tensor<T, V>.gatherElements(indices: Tensor<*, *>, dim: Int): Tensor<T, V> {
+    @Suppress("UNCHECKED_CAST")
+    return ops.gatherElements(this, indices as Tensor<DType, *>, dim)
+}
+
+/** The elements or slices the rows of [indices] name; see [sk.ainet.lang.tensor.ops.TensorOps.gatherNd]. */
+public fun <T : DType, V> Tensor<T, V>.gatherNd(indices: Tensor<*, *>, batchDims: Int = 0): Tensor<T, V> {
+    @Suppress("UNCHECKED_CAST")
+    return ops.gatherNd(this, indices as Tensor<DType, *>, batchDims)
+}
+
+/** The [k] largest (or smallest) elements along [dim] and their positions; see [sk.ainet.lang.tensor.ops.TensorOps.topK]. */
+public fun <T : DType, V> Tensor<T, V>.topK(k: Int, dim: Int = -1, largest: Boolean = true): sk.ainet.lang.tensor.ops.TopK<T, V> =
+    ops.topK(this, k, dim, largest)
 public fun <T : DType, V> Tensor<T, V>.clamp(minVal: Float, maxVal: Float): Tensor<T, V> = ops.clamp(this, minVal, maxVal)
 public fun <T : DType, V> Tensor<T, V>.lt(value: Float): Tensor<T, V> = ops.lt(this, value)
 public fun <T : DType, V> Tensor<T, V>.ge(value: Float): Tensor<T, V> = ops.ge(this, value)

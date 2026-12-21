@@ -1602,6 +1602,70 @@ fun indexSelect(input:Tensor, indices:Tensor, dim:Int): Tensor
 
 `Tensor`
 
+== gatherElements
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun gatherElements(input:Tensor, indices:Tensor, dim:Int): Tensor
+----
+
+=== Parameters
+
+* `input: Tensor`
+* `indices: Tensor`
+* `dim: Int`
+
+=== Return Type
+
+`Tensor`
+
+== gatherNd
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun gatherNd(input:Tensor, indices:Tensor, batchDims:Int): Tensor
+----
+
+=== Parameters
+
+* `input: Tensor`
+* `indices: Tensor`
+* `batchDims: Int`
+
+=== Return Type
+
+`Tensor`
+
+== topK
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun topK(tensor:Tensor, k:Int, dim:Int, largest:Boolean): TopK
+----
+
+=== Parameters
+
+* `tensor: Tensor`
+* `k: Int`
+* `dim: Int`
+* `largest: Boolean`
+
+=== Return Type
+
+`TopK`
+
 == exp
 
 [.darc-none]#✖ Generated facts only (no human prose)#

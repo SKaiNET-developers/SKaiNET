@@ -11,6 +11,7 @@ import sk.ainet.lang.tensor.data.ShapeOnlyTensorData
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.tensor.data.views.UnsqueezedTensorData
 import kotlin.reflect.KClass
 
@@ -594,6 +595,27 @@ public class VoidTensorOps : TensorOps {
         resultDims[dim] = indices.shape.dimensions[0]
         val resultData = dataFactory.zeros<T, V>(Shape(resultDims), input.dtype)
         return VoidOpsTensor(resultData, input.dtype)
+    }
+
+    override fun <T : DType, V> gatherElements(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> {
+        val resultData = dataFactory.zeros<T, V>(indices.shape, input.dtype)
+        return VoidOpsTensor(resultData, input.dtype)
+    }
+
+    override fun <T : DType, V> gatherNd(input: Tensor<T, V>, indices: Tensor<DType, *>, batchDims: Int): Tensor<T, V> {
+        val rowLength = indices.shape.dimensions.last()
+        val resultDims = indices.shape.dimensions.dropLast(1) + input.shape.dimensions.drop(batchDims + rowLength)
+        val resultData = dataFactory.zeros<T, V>(Shape(resultDims.toIntArray()), input.dtype)
+        return VoidOpsTensor(resultData, input.dtype)
+    }
+
+    override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): TopK<T, V> {
+        val resultDims = tensor.shape.dimensions.copyOf()
+        resultDims[if (dim < 0) dim + tensor.rank else dim] = k
+        val shape = Shape(resultDims)
+        val values = VoidOpsTensor(dataFactory.zeros<T, V>(shape, tensor.dtype), tensor.dtype)
+        val indices = VoidOpsTensor(dataFactory.zeros<Int64, Long>(shape, Int64::class), Int64::class)
+        return TopK(values, indices)
     }
 
     override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> {

@@ -466,6 +466,66 @@ public interface TensorOps {
         dim: Int = 0
     ): Tensor<T, V>
 
+    /**
+     * One element of [input] for every element of [indices], read along [dim]: the result has
+     * the shape of [indices], and for `dim = 1` of a 3D tensor
+     * `result[i, j, k] = input[i, indices[i, j, k], k]`. This is `torch.gather` and the ONNX
+     * operator `GatherElements`; [gather] and [indexSelect] read whole rows instead.
+     *
+     * [indices] is an [Int64][sk.ainet.lang.types.Int64] or
+     * [Int32][sk.ainet.lang.types.Int32] tensor of the rank of [input]. On every axis but [dim]
+     * it is at most as long as [input]. A position outside `0 until input.shape[dim]` throws
+     * `IndexOutOfBoundsException`; positions are not counted from the end.
+     *
+     * No gradient is defined yet.
+     */
+    public fun <T : DType, V> gatherElements(
+        input: Tensor<T, V>,
+        indices: Tensor<DType, *>,
+        dim: Int
+    ): Tensor<T, V>
+
+    /**
+     * The elements or slices of [input] that the rows of [indices] name. The last axis of
+     * [indices] holds index rows of `K` positions, one for each of the axes of [input] that
+     * follow the first [batchDims]. A row of as many positions as there are such axes names one
+     * element; a shorter row names the slice behind its positions. The result has the shape
+     * `indices.shape.dropLast(1) + input.shape.drop(batchDims + K)`.
+     *
+     * With [batchDims] above 0 the first [batchDims] axes of [input] and [indices] are the same
+     * batch axes, and an index row reads from its own batch. This is the ONNX operator
+     * `GatherND` and TensorFlow's `gather_nd`.
+     *
+     * [indices] is an [Int64][sk.ainet.lang.types.Int64] or
+     * [Int32][sk.ainet.lang.types.Int32] tensor. A position outside its axis throws
+     * `IndexOutOfBoundsException`; positions are not counted from the end.
+     *
+     * No gradient is defined yet.
+     */
+    public fun <T : DType, V> gatherNd(
+        input: Tensor<T, V>,
+        indices: Tensor<DType, *>,
+        batchDims: Int = 0
+    ): Tensor<T, V>
+
+    /**
+     * The [k] largest elements of [tensor] along [dim], or the [k] smallest with
+     * `largest = false`, and the positions they had. Both results have the shape of [tensor]
+     * with [dim] of size [k], and are sorted: the largest first, or the smallest first.
+     *
+     * Of two equal elements the one at the lower position comes first, in both directions.
+     * `-0.0` and `0.0` are equal. `NaN` counts as larger than every number.
+     *
+     * The positions are [Int64][sk.ainet.lang.types.Int64], as in PyTorch (`torch.topk`) and in
+     * the ONNX operator `TopK`. No gradient is defined yet.
+     */
+    public fun <T : DType, V> topK(
+        tensor: Tensor<T, V>,
+        k: Int,
+        dim: Int = -1,
+        largest: Boolean = true
+    ): TopK<T, V>
+
     /** Element-wise exponential: e^x */
     @Diff
     @ActivationDsl

@@ -9,6 +9,7 @@ import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
+import sk.ainet.lang.tensor.toLongArray
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -28,14 +29,29 @@ class OnnxOperatorsGroundTruthTest {
     private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
     private val ops = DefaultCpuOps(DenseTensorDataFactory())
 
-    /** A case stores a boolean value as 1 or 0; a graph input the model declares as BOOL is fed as Bool. */
-    private fun tensor(t: OnnxOperatorsGroundTruth.Tensor, dtype: String?): Tensor<*, *> =
-        when (dtype) {
+    /**
+     * A case stores a boolean value as 1 or 0; a graph input the model declares as BOOL is fed
+     * as Bool. An integer input is stored with its exact values and fed as the type the model
+     * declares.
+     */
+    private fun tensor(t: OnnxOperatorsGroundTruth.Tensor, dtype: String?): Tensor<*, *> {
+        val longs = t.longs
+        check((longs != null) == (dtype == "INT64" || dtype == "INT32")) { "an input stored as ${t.bits} bits, declared $dtype" }
+        return when (dtype) {
             "BOOL" -> ctx.fromBooleanArray(Shape(*t.shape), BooleanArray(t.data.size) { t.data[it] != 0f })
-            "INT64" -> ctx.fromLongArray(Shape(*t.shape), LongArray(t.data.size) { t.data[it].toLong() })
-            "INT32" -> ctx.fromIntArray<Int32, Int>(Shape(*t.shape), Int32::class, IntArray(t.data.size) { t.data[it].toInt() })
+            "INT64" -> ctx.fromLongArray(Shape(*t.shape), longs!!)
+            "INT32" -> ctx.fromIntArray<Int32, Int>(Shape(*t.shape), Int32::class, IntArray(longs!!.size) { longs[it].toInt() })
             else -> ctx.fromFloatArray<FP32, Float>(Shape(*t.shape), FP32::class, t.data)
         }
+    }
+
+    /** The values of an integer result, read without a float in between. */
+    @Suppress("UNCHECKED_CAST")
+    private fun longsOf(result: Tensor<*, *>): LongArray? = when (result.dtype) {
+        Int64::class -> (result as Tensor<Int64, Long>).toLongArray()
+        Int32::class -> ops.convert(result as Tensor<Int32, Int>, Int64).toLongArray()
+        else -> null
+    }
 
     /** The element type a result declared as [onnxType] has; `null` for a type the cases do not pin. */
     private fun typeOf(onnxType: String?) = when (onnxType) {
@@ -73,13 +89,24 @@ class OnnxOperatorsGroundTruthTest {
         val inferred = graph.nodes.first { it.id == "node" }.outputs.first { it.name == "result" }.shape
         val values = result.data.copyToFloatArray()
         val expected = case.result.data
-        val worst = expected.indices.maxByOrNull { abs(expected[it] - values.getOrElse(it) { Float.NaN }) }
+        // An infinity is met by the same infinity; the difference of the two is not a number.
+        fun distance(i: Int): Float {
+            val value = values.getOrElse(i) { Float.NaN }
+            return if (value == expected[i]) 0f else abs(expected[i] - value)
+        }
+        val worst = expected.indices.maxByOrNull { distance(it).let { d -> if (d.isNaN()) Float.POSITIVE_INFINITY else d } }
+        // An integer result is stored exactly and has to be met exactly.
+        val exact = case.result.longs
+        val integers = if (exact == null) null else longsOf(result)
+        val wrong = exact?.indices?.firstOrNull { integers == null || integers.getOrNull(it) != exact[it] }
         when {
             typeOf(resultType) != null && typeOf(resultType) != result.dtype ->
                 "the result is ${result.dtype.simpleName}, the model declares $resultType"
             shape != case.result.shape.toList() -> "shape $shape, ONNX Runtime ${case.result.shape.toList()}"
             inferred != null && inferred != shape -> "the importer declares the shape $inferred, the result has $shape"
-            worst != null && !(abs(expected[worst] - values[worst]) <= ATOL + RTOL * abs(expected[worst])) ->
+            wrong != null -> "integer $wrong is ${integers?.getOrNull(wrong)}, ONNX Runtime ${exact[wrong]}"
+            exact != null -> null
+            worst != null && !(distance(worst) <= ATOL + RTOL * abs(expected[worst])) ->
                 "value $worst is ${values[worst]}, ONNX Runtime ${expected[worst]}"
             else -> null
         }

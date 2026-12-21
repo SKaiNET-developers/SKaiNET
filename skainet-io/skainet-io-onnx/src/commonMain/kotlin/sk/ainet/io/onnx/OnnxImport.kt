@@ -455,6 +455,8 @@ public class OnnxToComputeGraphImporter {
             ?: logic?.resultDtype
             // The indices ArgMax gives are INT64 whatever it reads.
             ?: "INT64".takeIf { op.name == "onnxArgMax" }
+            // So are the positions TopK gives as its second output.
+            ?: (op as? OnnxIndexOperation)?.dtypeOf(outputIndex)
             ?: info?.dtype
             ?: inputSpecs.getOrNull(logic?.dtypeInput ?: 0)?.dtype
             ?: op.parameters["dtype"] as? String
@@ -899,11 +901,12 @@ public class OnnxToComputeGraphImporter {
                         keepAxis = indices.dims.isNotEmpty(),
                     )
                     // Runtime indices: the CPU gather kernel serves axis 0 on rank-2 data.
-                    indices == null && axis == 0 -> OnnxMappedOperation(
-                        opName = "gather",
-                        type = "indexing",
-                        parameters = mapOf("dim" to 0)
-                    )
+                    // The indices take the place of the axis in the shape.
+                    indices == null && axis == 0 -> OnnxIndexOperation("gather", mapOf("dim" to 0)) { shapes, _ ->
+                        val data = shapes.getOrNull(0)
+                        val index = shapes.getOrNull(1)
+                        listOf(if (data == null || index == null || data.isEmpty()) null else index + data.drop(1))
+                    }
                     else -> OnnxPlaceholderOperation(
                         opType = opType,
                         type = "onnx",
@@ -913,6 +916,46 @@ public class OnnxToComputeGraphImporter {
                             "axis" to axis,
                         )
                     )
+                }
+            }
+            // One element for every index, along an axis. A negative index counts from the end.
+            "GATHERELEMENTS" -> OnnxIndexOperation(
+                "gatherElements",
+                mapOf("dim" to (attrInt("axis") ?: 0), "fromTheEnd" to true),
+            ) { shapes, _ -> listOf(shapes.getOrNull(1)) }
+            // An element or a slice for every row of positions.
+            "GATHERND" -> OnnxIndexOperation(
+                "gatherNd",
+                mapOf("batchDims" to (attrInt("batch_dims") ?: 0), "fromTheEnd" to true),
+            ) { shapes, params ->
+                val data = shapes.getOrNull(0)
+                val index = shapes.getOrNull(1)
+                val batchDims = params["batchDims"] as Int
+                if (data == null || index == null || index.isEmpty() || batchDims + index.last() > data.size) {
+                    listOf(null)
+                } else {
+                    listOf(index.dropLast(1) + data.drop(batchDims + index.last()))
+                }
+            }
+            // The k largest or smallest along an axis, as two outputs: the values and their
+            // INT64 positions. `k` is the second input and has to be known at import.
+            // `sorted = 0` leaves the order open; the sorted result is one of the allowed ones.
+            "TOPK" -> {
+                val k = folder.constant(inputs.getOrNull(1))?.intList()?.singleOrNull()
+                if (k == null) {
+                    unsupported("TopK needs a constant k")
+                } else {
+                    OnnxIndexOperation(
+                        "topK",
+                        mapOf("k" to k, "dim" to (attrInt("axis") ?: -1), "largest" to ((attrInt("largest") ?: 1) != 0)),
+                        outputDtypes = listOf(null, "INT64"),
+                    ) { shapes, params ->
+                        val shape = shapes.getOrNull(0)?.let { data ->
+                            val axis = (params["dim"] as Int).let { if (it < 0) it + data.size else it }
+                            if (axis in data.indices) data.mapIndexed { i, d -> if (i == axis) params["k"] as Int else d } else null
+                        }
+                        listOf(shape, shape)
+                    }
                 }
             }
             "UNSQUEEZE", "SQUEEZE" -> {
@@ -1164,6 +1207,7 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxConv1dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGemmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxShapedOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxIndexOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxReduceOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxPool2dOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGlobalPoolOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
@@ -1341,6 +1385,30 @@ private class InitializerOperation(
  * directly — the executor dispatches on the operation name, the same way OnnxConcatOperation
  * and friends run.
  */
+/**
+ * An operation that reads values at indices: [shapesOf] works out the shape of every output
+ * from the shapes of all inputs, the data and the indices. [outputDtypes] names the type of an
+ * output that is not the type of the data, such as the INT64 positions of `TopK`.
+ */
+private class OnnxIndexOperation(
+    opName: String,
+    parameters: Map<String, Any>,
+    private val outputDtypes: List<String?> = emptyList(),
+    private val shapesOf: (List<List<Int>?>, Map<String, Any>) -> List<List<Int>?>,
+) : BasePlaceholderOperation(opName, parameters, "indexing") {
+    /** The type of output [index] when it differs from the type of the data. */
+    fun dtypeOf(index: Int): String? = outputDtypes.getOrNull(index)
+
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> =
+        shapesOf(inputs.map { it.shape }, parameters).mapIndexed { i, shape ->
+            TensorSpec(
+                name = "${name}_output_$i",
+                shape = shape,
+                dtype = dtypeOf(i) ?: inputs.firstOrNull()?.dtype ?: "unknown",
+            )
+        }
+}
+
 /** An operation with one output whose shape [shapeOf] works out from the shape of the first input. */
 private class OnnxShapedOperation(
     opName: String,

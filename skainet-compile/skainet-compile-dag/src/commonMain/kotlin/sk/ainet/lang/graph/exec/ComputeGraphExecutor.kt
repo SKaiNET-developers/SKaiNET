@@ -850,6 +850,39 @@ public class ComputeGraphExecutor(
                 }
             }
 
+            // One element, or one slice, for every index. The core operations take positions
+            // from 0; `fromTheEnd` (ONNX) says that a negative one counts from the end of its axis.
+            "gatherElements" -> {
+                val rank = inputs[0].rank
+                val dim = ((params["dim"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + rank else it }
+                val indices = if (params["fromTheEnd"] == true) fromTheEnd(inputs[1], inputs[0].shape[dim]) else inputs[1]
+                @Suppress("UNCHECKED_CAST")
+                listOf(ops.gatherElements(inputs[0], indices as Tensor<DType, *>, dim))
+            }
+            "gatherNd" -> {
+                val batchDims = (params["batchDims"] as? Number)?.toInt() ?: 0
+                val indices = if (params["fromTheEnd"] == true) {
+                    // Each column of the index rows counts on an axis of its own.
+                    val last = inputs[1].rank - 1
+                    val columns = List(inputs[1].shape[last]) { j ->
+                        fromTheEnd(ops.narrow(inputs[1], last, j, 1), inputs[0].shape[batchDims + j])
+                    }
+                    if (columns.size == 1) columns[0] else ops.concat(columns, last)
+                } else {
+                    inputs[1]
+                }
+                @Suppress("UNCHECKED_CAST")
+                listOf(ops.gatherNd(inputs[0], indices as Tensor<DType, *>, batchDims))
+            }
+            // Two outputs: the values, then their Int64 positions.
+            "topK" -> {
+                val k = (params["k"] as Number).toInt()
+                val dim = (params["dim"] as? Number)?.toInt() ?: -1
+                val top = ops.topK(inputs[0], k, dim, params["largest"] as? Boolean ?: true)
+                @Suppress("UNCHECKED_CAST")
+                listOf(top.values, top.indices as Tensor<T, V>)
+            }
+
             // Comparisons return a Bool tensor, logic takes and returns one, `where` takes one as
             // its first input. A node's inputs share one static type here, hence the casts.
             "greater" -> listOf(ops.greater(inputs[0], inputs[1]) as Tensor<T, V>)
@@ -937,6 +970,21 @@ public class ComputeGraphExecutor(
      * The dtype a tensor spec names. Specs carry the short spelling tracing records
      * (`FP16`, `BF16`, `FP32`) or a format's own (`f32`, `float32`), not [DType.name].
      */
+    /**
+     * Index positions as Int64 with every negative one counted from the end of an axis of
+     * [size] elements. A position that is still outside the axis is left for the operation to
+     * refuse.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun fromTheEnd(indices: Tensor<*, *>, size: Int): Tensor<sk.ainet.lang.types.Int64, Long> {
+        val positions = (
+            if (indices.dtype == sk.ainet.lang.types.Int64::class) indices
+            else ops.convert(indices as Tensor<DType, Any?>, sk.ainet.lang.types.Int64)
+            ) as Tensor<sk.ainet.lang.types.Int64, Long>
+        val negative = ops.less(positions, ops.mulScalar(positions, 0))
+        return ops.where(negative, ops.addScalar(positions, size), positions)
+    }
+
     private fun isFloat(tensor: Tensor<*, *>): Boolean = tensor.dtype.let {
         it == sk.ainet.lang.types.FP32::class || it == sk.ainet.lang.types.FP16::class ||
             it == sk.ainet.lang.types.BF16::class || it == sk.ainet.lang.types.FP64::class

@@ -4,6 +4,7 @@ package sk.ainet.java
 
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.ops.TopK
 import sk.ainet.lang.tensor.ops.FakeQuantMode
 import sk.ainet.lang.tensor.ops.UpsampleMode
 import sk.ainet.lang.types.Bool
@@ -273,6 +274,43 @@ public object TensorJavaOps {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         return ta.ops.ceil(ta)
+    }
+
+    /**
+     * One element of [input] along [dim] for every element of [indices], an Int64 or Int32
+     * tensor of the rank of [input]. The result has the shape of [indices].
+     */
+    @JvmStatic
+    public fun gatherElements(input: Tensor<*, *>, indices: Tensor<*, *>, dim: Int): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = input as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        return ta.ops.gatherElements(ta, indices as Tensor<DType, *>, dim)
+    }
+
+    /**
+     * The elements or slices of [input] that the rows of [indices] name: the last axis of
+     * [indices] holds one position for each of the first axes of [input] after [batchDims].
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun gatherNd(input: Tensor<*, *>, indices: Tensor<*, *>, batchDims: Int = 0): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = input as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        return ta.ops.gatherNd(ta, indices as Tensor<DType, *>, batchDims)
+    }
+
+    /**
+     * The [k] largest elements of [a] along [dim], or the smallest with `largest = false`,
+     * sorted, with their Int64 positions: `result.getValues()` and `result.getIndices()`.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun topK(a: Tensor<*, *>, k: Int, dim: Int = -1, largest: Boolean = true): TopK<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.topK(ta, k, dim, largest)
     }
 
     /** Clamp values to [minVal, maxVal]. */
