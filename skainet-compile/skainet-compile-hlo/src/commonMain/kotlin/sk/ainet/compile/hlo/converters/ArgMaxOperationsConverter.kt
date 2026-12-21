@@ -74,7 +74,8 @@ public class ArgMaxOperationsConverter : StableHloOperationConverter {
         val idxOutType = tm.mapTensorType(outputSpec)              // tensor<1x24xi32>
         val broadcastDims = (0 until rank).filter { it != nd }.joinToString(", ")
         val dimSize = inShape[nd]                                  // sentinel: > any valid index
-        val negInf = tm.negInfBits(valElem)
+        // Below every value: -inf for floats, the smallest integer for an integer tensor.
+        val negInf = tm.lowestLiteral(valElem)
 
         val ops = mutableListOf<String>()
         fun emit(op: String) { ops += op; context.emitOperation(op) }

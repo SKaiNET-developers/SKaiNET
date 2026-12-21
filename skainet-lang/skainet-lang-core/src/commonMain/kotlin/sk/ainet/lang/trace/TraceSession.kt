@@ -37,17 +37,10 @@ public open class TraceSession {
             // type, so a missing arm here silently downgrades the emitted graph. BF16 was absent
             // and fell through to FP32, which is why bf16 weights could only be produced by
             // rewriting the emitted MLIR text after the fact.
-            val dtypeInstance: DType = when (tensor.dtype) {
-                Int32::class -> Int32
-                FP32::class -> FP32
-                FP16::class -> FP16
-                BF16::class -> BF16
-                Int8::class -> Int8
-                Int4::class -> Int4
-                Ternary::class -> Ternary
-                Bool::class -> Bool
-                else -> FP32 // default fallback
-            }
+            // Every element type, by its class. A list of types here left out Int64, FP64, Int16
+            // and the unsigned integers, and each fell through to FP32 (#1719), as BF16 once did.
+            // FP32 is left for a tensor whose type is not one of the element types at all.
+            val dtypeInstance: DType = DType.fromWitnessOrNull(tensor.dtype) ?: FP32
             val ref = TensorRef(
                 id = "t${nextId++}",
                 shape = tensor.shape,

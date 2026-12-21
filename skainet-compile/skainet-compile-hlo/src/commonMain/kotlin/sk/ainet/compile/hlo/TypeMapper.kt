@@ -43,6 +43,49 @@ public class TypeMapper {
         )
     }
     
+    /** Whether [mlirElementType] is a float type (`f16`, `bf16`, `f32`, `f64`). */
+    public fun isFloatElement(mlirElementType: String): Boolean =
+        mlirElementType.startsWith("f") || mlirElementType.startsWith("bf")
+
+    /**
+     * [value] as the literal of a `dense<...>` constant of [mlirElementType]. For a float type
+     * it is the decimal of the value. For an integer type it is an integer, since `dense<3.0>`
+     * is not a valid constant of `i64`: an integer [value] is written as it is, every bit of a
+     * `Long` included; a float loses its fraction toward zero and is held inside the range of
+     * the type, so an infinite bound becomes the end of that range.
+     */
+    public fun splatLiteral(value: Number, mlirElementType: String): String {
+        if (isFloatElement(mlirElementType)) return value.toDouble().toString()
+        if (value is Long || value is Int || value is Short || value is Byte) return value.toLong().toString()
+        val (low, high) = when (mlirElementType) {
+            "i32" -> Int.MIN_VALUE.toLong() to Int.MAX_VALUE.toLong()
+            "i16" -> Short.MIN_VALUE.toLong() to Short.MAX_VALUE.toLong()
+            "i8" -> Byte.MIN_VALUE.toLong() to Byte.MAX_VALUE.toLong()
+            "i4" -> -8L to 7L
+            "i1" -> 0L to 1L
+            "ui8" -> 0L to 255L
+            "ui16" -> 0L to 65_535L
+            "ui32" -> 0L to 4_294_967_295L
+            "ui64" -> 0L to Long.MAX_VALUE
+            else -> Long.MIN_VALUE to Long.MAX_VALUE
+        }
+        return value.toDouble().toLong().coerceIn(low, high).toString()
+    }
+
+    /**
+     * The literal no value of [mlirElementType] is below: the identity of `stablehlo.maximum`.
+     * [negInfBits] for a float type, the smallest integer for an integer type.
+     */
+    public fun lowestLiteral(mlirElementType: String): String = when {
+        isFloatElement(mlirElementType) -> negInfBits(mlirElementType)
+        mlirElementType == "i64" -> Long.MIN_VALUE.toString()
+        mlirElementType == "i32" -> Int.MIN_VALUE.toString()
+        mlirElementType == "i16" -> Short.MIN_VALUE.toString()
+        mlirElementType == "i8" -> Byte.MIN_VALUE.toString()
+        mlirElementType == "i4" -> "-8"
+        else -> "0" // the unsigned types and i1
+    }
+
     /**
      * Bit-pattern literal for -inf in the given MLIR float element type. The
      * width MUST match the type — a 32-bit `0xFF800000` in a `bf16` constant is

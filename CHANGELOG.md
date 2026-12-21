@@ -237,6 +237,16 @@
 
 ### Fixed
 
+- **StableHLO export of integer tensors** (`skainet-lang-core`, `skainet-compile-hlo`, #1719): a recorded `Int64`
+  tensor was written as `f32` wherever the operation did not name the element types itself (`sum`, `mean`,
+  `narrow`, `concat`, `convert`, `clamp`, the scalar forms, the indices of `indexSelect`), so the module computed on
+  floats without a word. The trace session listed the element types it knew and gave every other one FP32; `FP64`,
+  `Int16` and the unsigned integers fell through the same way. It now takes the type from the tensor. And a constant
+  of an integer tensor is an integer, for `Int32` as well: the zero a `sum` starts from was `dense<0.0> :
+  tensor<i32>`, the count of a `mean` `dense<4.0>`, a scalar `dense<3.0>` and the start of `argMax` the bit pattern
+  of minus infinity, none of which is a valid integer constant. A `Long` scalar is written with every bit, and the
+  float bounds of `clamp` as the integers they hold. `TypeMapper` gets `isFloatElement`, `splatLiteral` and
+  `lowestLiteral`.
 - **Recording keeps every operation, and `record` blocks nest** (`skainet-compile-core`, `skainet-compile-dag`,
   #1730): `Execution.recordingOps` passed 47 operations on to the backend without putting them on the tape, among
   them `permute`, `narrow`, `gather`, `indexSelect`, `where`, `convert`, the comparisons, `sum`, `mean` and `exp`, so
