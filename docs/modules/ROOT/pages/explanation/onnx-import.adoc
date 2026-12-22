@@ -195,7 +195,8 @@ where every shape is fixed, and run `nonMaxSuppression` on the result in Kotlin.
 
 The other index operations of a detector do compile: `gatherNd`, `gatherElements`, `scatterNd`
 and `topK` are exported, as a `stablehlo.gather`, a `stablehlo.scatter` and a `chlo.top_k`.
-`RoiAlign` and a `GatherND` with batch axes are not exported yet.
+`GatherND` with batch axes is the same gather, with the batch position in front of each index row.
+`RoiAlign` is not exported yet.
 
 The three limits of the operator (`max_output_boxes_per_class`, `iou_threshold`,
 `score_threshold`) have to be constants of the model. When `max_output_boxes_per_class` is left
