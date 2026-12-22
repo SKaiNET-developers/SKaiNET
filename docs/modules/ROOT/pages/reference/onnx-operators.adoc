@@ -68,7 +68,7 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | every form
 
 | `Clip`
-| `min` and `max` as attributes or constant inputs
+| `min` and `max` as attributes or constant inputs (initializers or `Constant` nodes)
 
 | `Concat`
 | every form
@@ -242,7 +242,7 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | constant `shape`
 
 | `Resize`
-| `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
+| `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C, or constant `sizes` for H and W on an input of known shape; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
 
 | `RoiAlign`
 | every form
@@ -251,7 +251,7 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | every form
 
 | `Shape`
-| only when every input is known at import; the node is then computed at import
+| only when the shape of its input is known at import, declared by the model or worked out by the importer; the node is then computed at import
 
 | `Sigmoid`
 | every form

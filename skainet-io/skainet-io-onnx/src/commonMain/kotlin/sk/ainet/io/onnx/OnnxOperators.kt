@@ -34,7 +34,7 @@ public object OnnxOperators {
         OnnxOperatorSupport("BatchNormalization", "inference form: one output, the stored mean and variance are used"),
         OnnxOperatorSupport("Cast", "to a float, signed integer or Bool type"),
         OnnxOperatorSupport("Ceil"),
-        OnnxOperatorSupport("Clip", "`min` and `max` as attributes or constant inputs"),
+        OnnxOperatorSupport("Clip", "`min` and `max` as attributes or constant inputs (initializers or `Constant` nodes)"),
         OnnxOperatorSupport("Concat"),
         OnnxOperatorSupport("Constant", CONSTANT_ONLY),
         OnnxOperatorSupport("ConstantOfShape", CONSTANT_ONLY),
@@ -117,12 +117,17 @@ public object OnnxOperators {
         OnnxOperatorSupport("Reshape", "constant `shape`"),
         OnnxOperatorSupport(
             "Resize",
-            "`mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate " +
+            "`mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C, or constant " +
+                "`sizes` for H and W on an input of known shape; coordinate " +
                 "modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`",
         ),
         OnnxOperatorSupport("RoiAlign"),
         OnnxOperatorSupport("ScatterND"),
-        OnnxOperatorSupport("Shape", CONSTANT_ONLY),
+        OnnxOperatorSupport(
+            "Shape",
+            "only when the shape of its input is known at import, declared by the model or worked out by the " +
+                "importer; the node is then computed at import",
+        ),
         OnnxOperatorSupport("Sigmoid"),
         OnnxOperatorSupport("Sign"),
         OnnxOperatorSupport("Silu", "not an operator of the standard; some exporters write it"),
