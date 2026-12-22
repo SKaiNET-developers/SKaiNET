@@ -196,7 +196,10 @@ where every shape is fixed, and run `nonMaxSuppression` on the result in Kotlin.
 The other index operations of a detector do compile: `gatherNd`, `gatherElements`, `scatterNd`
 and `topK` are exported, as a `stablehlo.gather`, a `stablehlo.scatter` and a `chlo.top_k`.
 `GatherND` with batch axes is the same gather, with the batch position in front of each index row.
-`RoiAlign` is not exported yet.
+`RoiAlign` is exported in the mode average with a fixed `sampling_ratio`: the mean of the bilinear
+samples separates into the two axes, so it becomes two `stablehlo.dot_general` with weights computed
+from the regions, and no element is gathered. The mode max does not separate, and with
+`sampling_ratio = 0` the number of sample points depends on the regions; neither is exported.
 
 The three limits of the operator (`max_output_boxes_per_class`, `iou_threshold`,
 `score_threshold`) have to be constants of the model. When `max_output_boxes_per_class` is left

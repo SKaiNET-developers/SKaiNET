@@ -8,6 +8,7 @@ import sk.ainet.compile.hlo.converters.AttentionOperationsConverter
 import sk.ainet.compile.hlo.converters.ConstantOperationsConverter
 import sk.ainet.compile.hlo.converters.GatherOperationsConverter
 import sk.ainet.compile.hlo.converters.IndexOperationsConverter
+import sk.ainet.compile.hlo.converters.RoiAlignConverter
 import sk.ainet.compile.hlo.converters.LegacyOperationsConverter
 import sk.ainet.compile.hlo.converters.LinalgOperationsConverter
 import sk.ainet.compile.hlo.converters.MathOperationsConverter
@@ -97,6 +98,7 @@ public object StableHloConverterFactory {
         // LLM front-door op for token-id \u2192 embedding lookups.
         registry.register(GatherOperationsConverter())
         registry.register(IndexOperationsConverter())
+        registry.register(RoiAlignConverter())
 
         // Comparisons, logic and `where` on Bool tensors (#1705)
         registry.register(BooleanOperationsConverter())
@@ -165,6 +167,7 @@ public object StableHloConverterFactory {
         // LLM front-door op for token-id \u2192 embedding lookups.
         registry.register(GatherOperationsConverter())
         registry.register(IndexOperationsConverter())
+        registry.register(RoiAlignConverter())
 
         // Comparisons, logic and `where` on Bool tensors (#1705)
         registry.register(BooleanOperationsConverter())
