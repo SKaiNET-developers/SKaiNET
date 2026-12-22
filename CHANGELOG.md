@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Whole exported networks are imported and run in the build** (`skainet-io-onnx`, #1772): the new ground truth
+  suite TS-026 holds narrow versions of the fixed-shape part of two detectors (a MobileNetV3-style and a
+  ResNet-style backbone, each with a feature pyramid and heads) as `torch.onnx.export` wrote them at opsets 13
+  and 17, with the result of ONNX Runtime. `OnnxExportedModelsGroundTruthTest` imports each from its bytes and
+  runs it in the graph executor; the four agree with ONNX Runtime to about one part in a million. The fixture
+  exporter writes a string beyond 8000 characters in pieces, since a class file holds no longer constant than
+  65535 bytes.
 - **`conv1d`, `conv3d`, `convTranspose1d` and `convTranspose2d` of the shared CPU ops run over float arrays**
   (`skainet-backend-cpu`, #1776), as `conv2d` does: dense FP32 tensors go to `Conv2dKernel` (a `conv1d` is one row
   of a map), the new `Conv3dKernel` and the new `ConvTranspose2dKernel` (which also takes `convTranspose1d`); the

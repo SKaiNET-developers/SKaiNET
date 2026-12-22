@@ -300,8 +300,22 @@ public object GroundTruthFixtureExporter {
         else -> "${value}f"
     }
 
+    /**
+     * A string literal. A long value (a whole model as hexadecimal digits) is written in pieces
+     * that are joined when the fixture is loaded: a class file holds no string constant beyond
+     * 65535 bytes, and the compiler would fold pieces joined with `+` into one.
+     */
     private fun string(value: String): String =
+        if (value.length <= LONGEST_LITERAL) literal(value)
+        else value.chunked(LONGEST_LITERAL).joinToString(
+            separator = ",\n", prefix = "listOf(\n", postfix = ",\n        ).joinToString(\"\")",
+        ) { "            " + literal(it) }
+
+    private fun literal(value: String): String =
         "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n") + "\""
+
+    /** Longer than any string of the suites of single operators, and far below the limit of a class file. */
+    private const val LONGEST_LITERAL = 8000
 
     /** A float as [float] writes it: `-0.5f`, `1.0E-5f`, `Float.NaN`. */
     private val FLOAT_LITERAL =

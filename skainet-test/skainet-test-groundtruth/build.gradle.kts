@@ -179,6 +179,7 @@ val groundTruthFixtureExports = listOf(
     "TS-012|${rootProject.projectDir.resolve("skainet-io/skainet-io-onnx/src/jvmTest/kotlin/sk/ainet/io/onnx/SileroVadGroundTruth.kt")}|sk.ainet.io.onnx|SileroVadGroundTruth",
     // JVM only: the test that reads it runs the models on the CPU backend, a jvmTest dependency there.
     "TS-023|${rootProject.projectDir.resolve("skainet-io/skainet-io-onnx/src/jvmTest/kotlin/sk/ainet/io/onnx/OnnxOperatorsGroundTruth.kt")}|sk.ainet.io.onnx|OnnxOperatorsGroundTruth",
+    "TS-026|${rootProject.projectDir.resolve("skainet-io/skainet-io-onnx/src/jvmTest/kotlin/sk/ainet/io/onnx/OnnxExportedModelsGroundTruth.kt")}|sk.ainet.io.onnx|OnnxExportedModelsGroundTruth",
 )
 
 fun JavaExec.groundTruthFixtures(mode: String) {
