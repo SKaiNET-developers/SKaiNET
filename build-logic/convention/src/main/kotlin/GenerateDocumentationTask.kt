@@ -489,7 +489,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
 
         if (generateIndex.getOrElse(true)) {
             File(outputDir, "index.md").writeText(buildString {
-                appendLine("# AI-NET Operators Reference")
+                appendLine("# SKaiNET Operators Reference")
                 appendLine("")
                 appendLine("Generated from version `${module.version}` on ${formatTimestamp(module.timestamp)}")
                 appendLine("")
@@ -728,7 +728,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
         // behavior).
         val xrefPrefix = deriveAntoraXrefPrefix(outputDir)
         indexFile.writeText(buildString {
-            appendLine("= AI-NET Operators Reference")
+            appendLine("= SKaiNET Operators Reference")
             appendLine("")
             appendLine("Generated from version `${module.version}` on ${formatTimestamp(module.timestamp)}")
             appendLine("")
