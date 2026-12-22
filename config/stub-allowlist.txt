@@ -11,7 +11,6 @@
 build-logic/convention/src/main/kotlin/GenerateDocumentationTask.kt|1|#1418 HTML output format (AsciiDoc and Markdown done)
 
 # --- IO ------------------------------------------------------------------------------------
-skainet-io/skainet-io-iree-params/src/nativeMain/kotlin/sk/ainet/io/irpa/FileBackedTransfer.native.kt|1|#1423 IRPA FileBacked transfer on Kotlin/Native
 skainet-io/skainet-io-iree-params/src/wasmJsMain/kotlin/sk/ainet/io/irpa/FileBackedTransfer.wasmjs.kt|1|platform limitation: no file mapping in the browser
 skainet-io/skainet-io-iree-params/src/wasmWasiMain/kotlin/sk/ainet/io/irpa/FileBackedTransfer.wasmwasi.kt|1|IRPA FileBacked transfer on wasmWasi (follow-up of #1423)
 
