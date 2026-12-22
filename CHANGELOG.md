@@ -4,6 +4,18 @@
 
 ### Added
 
+- **MNIST, Fashion-MNIST and CIFAR-10 load from their compressed files on every target** (`skainet-data-simple`,
+  #1424, #1769): the loaders on Linux, macOS and iOS refused `.gz` and `.tar.gz`, and so did not work with their
+  default URIs; on Linux and macOS they did not download at all. They now read `http(s)` URIs through Ktor and local
+  paths or `file://` URIs through kotlinx-io, keep downloads under the cache directory, and decode with an inflater
+  (RFC 1951), gzip reader (RFC 1952) and tar reader written in Kotlin in common code. No zlib binding and no new
+  third-party dependency. CIFAR-10 also loads in the browser targets. As the input comes from the network, the decoder
+  has an output limit, checks CRC-32 and length, refuses invalid code tables, distances before the start and tar names
+  that leave the archive root, and raises only `DatasetArchiveFormatException` for bad input. Tested against streams
+  made by zlib, the malformed streams of zlib's own coverage test, and on the JVM against `java.util.zip` in every
+  level and strategy and with random damage. The decoder is slower than zlib: the 170 MB CIFAR-10 archive takes about
+  4 s on the JVM and about 47 s in a debug build on macOS arm64, once, before the batch files are cached. On native
+  targets `useEnvironmentHuggingFaceToken` and `hf://` URIs are not supported.
 - **Gradient of `scatterNd` with the reduction `MULTIPLY`** (`skainet-compile-dag`, #1751): a position holds the
   input times every update written to it, and each of these factors takes the product of the others. The rule does
   not divide by a factor that is zero: it works from the product of the updates that are not zero and the number of
@@ -380,6 +392,10 @@
   16.0 that ship with the module (about 85 KB of source), in plain Kotlin, the same code on all of them.
   `UnicodeNormalization.isExact` is `true` on every target. Checked on the JVM against `java.text.Normalizer` for
   every code point in all four forms and for 200 000 random sequences of marks, Hangul jamo and composites.
+- **The MNIST and Fashion-MNIST loaders for Kotlin/JS can be linked** (`skainet-data-simple`): their gzip path was
+  JavaScript with `async`/`await` in `@JsFun`, which the Kotlin/JS compiler cannot parse, so an executable that
+  contained the loader did not link. Nothing linked one in this build before the module had common tests. The loaders
+  use the inflater in common code now.
 - **Mapped files on Kotlin/Native: page size and range check** (`skainet-lang-core`, `NativeMappedStorage.map`):
   the mapping assumed 4 KiB pages. Where pages are 16 KiB (Apple Silicon, some arm64 Linux and Android kernels) a
   file offset that is not a multiple of 16 KiB was refused by `mmap`, so mapping a tensor at such an offset failed

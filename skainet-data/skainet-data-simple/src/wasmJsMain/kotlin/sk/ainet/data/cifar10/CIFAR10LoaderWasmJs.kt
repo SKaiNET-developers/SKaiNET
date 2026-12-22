@@ -2,24 +2,17 @@ package sk.ainet.data.cifar10
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import sk.ainet.data.common.unsupportedDatasetLoader
 
 /**
- * WASM JS implementation of the CIFAR-10 loader.
- * Placeholder implementation.
- *
- * @property config The configuration for the CIFAR-10 loader.
+ * Wasm (browser) implementation of the CIFAR-10 loader: the archive is downloaded through Ktor or read from
+ * a local path, and gzip and tar are decoded in common code. A browser has no files, so nothing is cached on disk.
  */
 public class CIFAR10LoaderWasmJs(config: CIFAR10LoaderConfig) : CIFAR10LoaderCommon(config) {
 
+    private val batches = CommonCifar10Batches(config)
+
     override suspend fun downloadAndExtractBatch(batchFilename: String): ByteArray =
-        withContext(Dispatchers.Default) {
-            unsupportedDatasetLoader(
-                dataset = "CIFAR-10",
-                target = "wasmJs",
-                reason = "tar.gz extraction is not implemented for this browser target"
-            )
-        }
+        withContext(Dispatchers.Default) { batches.batch(batchFilename) }
 
     public companion object {
         public fun create(): CIFAR10LoaderWasmJs = CIFAR10LoaderWasmJs(CIFAR10LoaderConfig())
