@@ -114,17 +114,30 @@ class IndexOperationsTapeToHloTest {
     }
 
     @Test
-    fun gatherNd_with_batch_axes_is_refused() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
-        val data = ctx.fromFloatArray<FP32, Float>(Shape(2, 3, 4), FP32::class, FloatArray(24))
-        val rows = ctx.fromLongArray(Shape(2, 1), LongArray(2))
-        val ids = setOf(ctx.session.refOf(data).id, ctx.session.refOf(rows).id)
-        @Suppress("UNCHECKED_CAST")
-        val (tape, _) = ctx.record { ctx.ops.gatherNd(data, rows as Tensor<DType, *>, 1) }
-        val graph = tape!!.toComputeGraph(synthesizeExternalInputs = true, inputTensorIds = ids)
-        val failure = kotlin.runCatching { StableHloConverterFactory.createExtended().convert(graph, "batched").content }
-        val text = failure.exceptionOrNull()?.message ?: failure.getOrThrow()
-        assertContains(text, "batch axes")
+    fun gatherNd_with_a_batch_axis_puts_the_batch_position_in_front_of_the_rows() {
+        val content = export("gather_nd_batch", Shape(2, 3, 4), Shape(2, 1)) { ops, data, rows -> ops.gatherNd(data, rows, 1) }
+        assertContains(content, "stablehlo.iota dim = 0 : tensor<2xi64>")
+        assertContains(content, "dim = 1 : (tensor<2x1xi64>, tensor<2x1xi64>) -> tensor<2x2xi64>")
+        assertContains(
+            content,
+            "offset_dims = [1], collapsed_slice_dims = [0, 1], start_index_map = [0, 1], index_vector_dim = 1>, " +
+                "slice_sizes = array<i64: 1, 1, 4>",
+        )
+        assertContains(content, ": (tensor<2x3x4xf32>, tensor<2x2xi64>) -> tensor<2x4xf32>")
+    }
+
+    @Test
+    fun gatherNd_with_two_batch_axes_and_more_index_axes() {
+        val content = export("gather_nd_batch2", Shape(2, 3, 4, 5), Shape(2, 3, 6, 1)) { ops, data, rows -> ops.gatherNd(data, rows, 2) }
+        assertContains(content, "stablehlo.iota dim = 0 : tensor<2x3x6xi64>")
+        assertContains(content, "stablehlo.iota dim = 1 : tensor<2x3x6xi64>")
+        assertContains(content, "dim = 3 : (tensor<2x3x6x1xi64>, tensor<2x3x6x1xi64>, tensor<2x3x6x1xi64>) -> tensor<2x3x6x3xi64>")
+        assertContains(
+            content,
+            "offset_dims = [3], collapsed_slice_dims = [0, 1, 2], start_index_map = [0, 1, 2], index_vector_dim = 3>, " +
+                "slice_sizes = array<i64: 1, 1, 1, 5>",
+        )
+        assertContains(content, ": (tensor<2x3x4x5xf32>, tensor<2x3x6x3xi64>) -> tensor<2x3x6x5xf32>")
     }
 
     private var updates: Tensor<DType, Any?>? = null

@@ -4,13 +4,17 @@
 
 ### Added
 
+- **StableHLO export of `gatherNd` with batch axes** (`skainet-compile-hlo`, #1751): the index rows get the
+  position on each batch axis in front, from an `iota`, and the result is the same single `stablehlo.gather` as
+  without batch axes. One and two batch axes were compiled with `iree-compile` 3.11 and run, with the results of
+  NumPy. The export refused such a `gatherNd` before.
 - **StableHLO export of `gatherNd`, `gatherElements`, `scatterNd` and `topK`** (`skainet-compile-hlo`, #1751):
   `gatherNd` is one `stablehlo.gather` over the index rows, `gatherElements` a gather of single elements whose
   index vectors join the positions with an `iota` of the other axes, `scatterNd` one `stablehlo.scatter` with
   its reduction as the update computation, and `topK` a `chlo.top_k` (another axis is moved to the end and back;
   the smallest are the largest of `-x`, or of `~x` for integers, which has no overflow). `topK` is the first
   exported operation with two results that are not slices of one. Each form was compiled with `iree-compile`
-  3.11 and run, with the results of NumPy. Not exported yet: `gatherNd` with batch axes and `roiAlign`;
+  3.11 and run, with the results of NumPy. Not exported yet: `roiAlign`;
   `nonMaxSuppression` cannot be, its result has no static shape.
 - **The gradient gaps of the detection operations are marked** (`skainet-lang-core`, `skainet-compile-dag`, #1751):
   `gatherElements`, `gatherNd`, `scatterNd`, `roiAlign` and `topK` are differentiable and carry `@Diff`; their

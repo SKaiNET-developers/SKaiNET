@@ -11,7 +11,8 @@ import sk.ainet.lang.tensor.ops.TensorSpec
  * and `topK`. Every form here was compiled with `iree-compile` 3.11 and run; the results are
  * those of the CPU backend.
  *
- * - `gatherNd` is one `stablehlo.gather` whose index vectors are the index rows.
+ * - `gatherNd` is one `stablehlo.gather` whose index vectors are the index rows; with batch axes
+ *   the rows first get the position on each batch axis in front, from an `iota`.
  * - `gatherElements` is a `stablehlo.gather` of single elements: the positions along the axis
  *   are joined with an `iota` of every other axis to full index vectors.
  * - `scatterNd` is one `stablehlo.scatter`; its reduction is the update computation.
@@ -19,7 +20,7 @@ import sk.ainet.lang.tensor.ops.TensorSpec
  *   axis is moved to the end and back, and the smallest are the largest of the reversed order
  *   (the negation of floats, the complement of integers).
  *
- * Not exported: `gatherNd` with batch axes and `roiAlign` (#1751), and `nonMaxSuppression`,
+ * Not exported: `roiAlign` (#1751), and `nonMaxSuppression`,
  * whose result has no static shape.
  */
 public class IndexOperationsConverter : StableHloOperationConverter {
@@ -56,24 +57,46 @@ public class IndexOperationsConverter : StableHloOperationConverter {
         val data = shapeOf(node.inputs.getOrNull(0), "the data", node) ?: return failure(node)
         val index = shapeOf(node.inputs.getOrNull(1), "the indices", node) ?: return failure(node)
         val out = node.outputs.firstOrNull() ?: return ConversionResult.Failure("gatherNd has no output spec", null)
-        if (((node.operation.parameters["batchDims"] as? Number)?.toInt() ?: 0) != 0) {
-            return ConversionResult.Unsupported("gatherNd", "gatherNd with batch axes is not exported (#1751)")
+        val batch = (node.operation.parameters["batchDims"] as? Number)?.toInt() ?: 0
+        if (index.isEmpty() || batch < 0 || batch >= index.size || batch + index.last() > data.size) {
+            return ConversionResult.Failure(
+                "gatherNd: index rows of ${index.lastOrNull()} positions and $batch batch axes do not fit rank ${data.size}", null,
+            )
         }
-        if (index.isEmpty() || index.last() > data.size) {
-            return ConversionResult.Failure("gatherNd: index rows of ${index.lastOrNull()} positions do not fit rank ${data.size}", null)
+        val emitted = mutableListOf<String>()
+        // A batch axis is one more index column: the position of the row on that axis.
+        var rows = operands[1]
+        var rowsType = type(context, node.inputs[1])
+        if (batch > 0) {
+            val spec = node.inputs[1]
+            val lead = index.dropLast(1)
+            val flat = type(context, spec, lead)
+            val column = type(context, spec, lead + 1)
+            val columns = (0 until batch).map { axis ->
+                val iota = context.nextTempValue().also { emit(context, emitted, "$it = stablehlo.iota dim = $axis : $flat") }
+                context.nextTempValue().also { emit(context, emitted, "$it = stablehlo.reshape $iota : ($flat) -> $column") }
+            }
+            val joinedType = type(context, spec, lead + (batch + index.last()))
+            val joined = context.nextTempValue()
+            emit(
+                context, emitted,
+                "$joined = stablehlo.concatenate ${(columns + rows).joinToString(", ")}, dim = ${index.size - 1} : " +
+                    "(${(columns.map { column } + rowsType).joinToString(", ")}) -> $joinedType",
+            )
+            rows = joined
+            rowsType = joinedType
         }
-        val k = index.last()
+        val k = batch + index.last()
         val leading = (0 until k).joinToString(", ")
         val offsetDims = (0 until data.size - k).joinToString(", ") { (index.size - 1 + it).toString() }
         val sliceSizes = data.mapIndexed { i, d -> if (i < k) 1 else d }.joinToString(", ")
-        val emitted = mutableListOf<String>()
         val result = context.nextTempValue()
         emit(
             context, emitted,
-            "$result = \"stablehlo.gather\"(${operands[0]}, ${operands[1]}) <{dimension_numbers = #stablehlo.gather<" +
+            "$result = \"stablehlo.gather\"(${operands[0]}, $rows) <{dimension_numbers = #stablehlo.gather<" +
                 "offset_dims = [$offsetDims], collapsed_slice_dims = [$leading], start_index_map = [$leading], " +
                 "index_vector_dim = ${index.size - 1}>, slice_sizes = array<i64: $sliceSizes>, indices_are_sorted = false}> " +
-                ": (${type(context, node.inputs[0])}, ${type(context, node.inputs[1])}) -> ${type(context, out)}",
+                ": (${type(context, node.inputs[0])}, $rowsType) -> ${type(context, out)}",
         )
         return ConversionResult.Success(result, emitted)
     }
