@@ -71,13 +71,13 @@ internal object Inflater {
     }
 
     private class State(val input: ByteArray, var pos: Int, val maxOutput: Long, sizeHint: Int) {
-        // The hint is not trusted either: DEFLATE cannot expand more than 1032 times, so a hint beyond
-        // that for this input is ignored and cannot make a small file allocate a large array.
+        // Neither the default size nor the hint may pass the limit of the caller. The hint is not trusted
+        // either: DEFLATE cannot expand more than 1032 times, so a hint beyond that for this input is
+        // ignored and cannot make a small file allocate a large array.
         var out = ByteArray(
-            sizeHint.toLong().coerceIn(
-                INITIAL_OUTPUT.toLong(),
-                maxOf(INITIAL_OUTPUT.toLong(), minOf(maxOutput, MAX_ARRAY.toLong(), (input.size - pos).toLong() * MAX_EXPANSION))
-            ).toInt()
+            maxOf(sizeHint, INITIAL_OUTPUT).toLong()
+                .coerceAtMost(minOf(maxOutput, MAX_ARRAY.toLong(), (input.size - pos).toLong() * MAX_EXPANSION))
+                .toInt()
         )
         var outSize = 0
         private var bitBuffer = 0
@@ -218,7 +218,7 @@ internal object Inflater {
     private const val MAX_EXPANSION = 1032L
 
     /** The largest array every target can allocate. */
-    private const val MAX_ARRAY = Int.MAX_VALUE - 16
+    internal const val MAX_ARRAY = Int.MAX_VALUE - 16
 
     private val LENGTH_BASE = intArrayOf(3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258)
     private val LENGTH_EXTRA = intArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0)

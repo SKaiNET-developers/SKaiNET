@@ -21,13 +21,16 @@ internal object Gzip {
     fun decode(bytes: ByteArray, maxOutputBytes: Long = DEFAULT_MAX_OUTPUT_BYTES): ByteArray {
         require(maxOutputBytes >= 0) { "maxOutputBytes must be non-negative, got $maxOutputBytes" }
         var pos = 0
-        var result: ByteArray? = null
+        var out = EMPTY
+        var size = 0
+        var first = true
         do {
             val bodyStart = header(bytes, pos)
-            // ISIZE, the last four bytes of a single member, is a hint for the first allocation only.
-            val hint = if (bytes.size - bodyStart >= 8) u32(bytes, bytes.size - 4).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() else 0
-            val used = result?.size ?: 0
-            val member = Inflater.inflate(bytes, bodyStart, maxOutputBytes - used, sizeHint = hint)
+            // ISIZE, the last four bytes of the input, is a hint for the allocation of the first member only:
+            // it belongs to the last member, and used for each one it would let a file of many small members
+            // allocate a large array per member.
+            val hint = if (first && bytes.size - bodyStart >= 8) u32(bytes, bytes.size - 4).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() else 0
+            val member = Inflater.inflate(bytes, bodyStart, maxOutputBytes - size, sizeHint = hint)
             pos = member.nextOffset
             if (bytes.size - pos < 8) corrupt("gzip: the input ends before the CRC-32 and length")
             val crc = u32(bytes, pos)
@@ -35,11 +38,26 @@ internal object Gzip {
             pos += 8
             if (length != (member.size.toLong() and 0xFFFFFFFFL)) corrupt("gzip: the decoded length is ${member.size}, the stream says $length")
             if (crc != Crc32.of(member.bytes, 0, member.size)) corrupt("gzip: CRC-32 of the decoded bytes does not match")
-            val decoded = member.toByteArray()
-            result = result?.plus(decoded) ?: decoded
+            if (first) {
+                out = member.bytes
+                size = member.size
+            } else if (member.size > 0) {
+                // Later members are appended to one array that doubles, so that many small members cost
+                // time in proportion to the output and not to its square.
+                val needed = size.toLong() + member.size
+                if (needed > Inflater.MAX_ARRAY) corrupt("gzip: the output is longer than an array can hold")
+                if (needed > out.size) {
+                    out = out.copyOf(maxOf(needed, minOf(maxOf(out.size.toLong() * 2, 1024L), maxOutputBytes, Inflater.MAX_ARRAY.toLong())).toInt())
+                }
+                member.bytes.copyInto(out, size, 0, member.size)
+                size = needed.toInt()
+            }
+            first = false
         } while (pos < bytes.size && !onlyZeros(bytes, pos))
-        return result
+        return if (size == out.size) out else out.copyOf(size)
     }
+
+    private val EMPTY = ByteArray(0)
 
     /** Checks the header of the member at [start] and returns the offset of its DEFLATE stream. */
     private fun header(b: ByteArray, start: Int): Int {
