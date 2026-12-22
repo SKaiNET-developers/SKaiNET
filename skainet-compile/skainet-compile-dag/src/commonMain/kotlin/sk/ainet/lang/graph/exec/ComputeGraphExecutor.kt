@@ -590,6 +590,7 @@ public class ComputeGraphExecutor(
             "sign" -> listOf(ops.sign(inputs[0]))
             "floor" -> listOf(ops.floor(inputs[0]))
             "ceil" -> listOf(ops.ceil(inputs[0]))
+            "round" -> listOf(ops.round(inputs[0]))
             "onnxArgMax" -> {
                 val dims = inputs[0].shape.dimensions.toList()
                 val axis = ((params["axis"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + dims.size else it }

@@ -14,5 +14,5 @@ Generated from version `0.68.0` on 2026-12-22
 
 == Imported operators
 
-* xref:reference/onnx-operators.adoc[ONNX operators]: 89 operators, 82 of them checked against ONNX Runtime. xref:reference/ops-status-matrix.adoc#_onnx_operators[What each one runs as].
+* xref:reference/onnx-operators.adoc[ONNX operators]: 90 operators, 82 of them checked against ONNX Runtime. xref:reference/ops-status-matrix.adoc#_onnx_operators[What each one runs as].
 

@@ -4256,29 +4256,37 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, tensor.dtype, tensor)
     }
 
-    // floor, ceil: the plain loop is the kernel on every tier but Apple. On the JVM HotSpot
+    // floor, ceil, round: the plain loop is the kernel on every tier but Apple. On the JVM HotSpot
     // vectorises it to nearly the speed of a copy (measured on 1M floats: the loop 0.13 ms, a
     // copy 0.10 ms); a Vector API kernel that rounds through an int was 2.5 times slower as an op.
     @TensorOp()
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.floor(x) }?.let { return it }
         longUnaryFast(tensor) { x -> x }?.let { return it }
-        return wholeNumbers(tensor, up = false)
+        return wholeNumbers(tensor) { kotlin.math.floor(it) }
     }
 
     @TensorOp()
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.ceil(x) }?.let { return it }
         longUnaryFast(tensor) { x -> x }?.let { return it }
-        return wholeNumbers(tensor, up = true)
+        return wholeNumbers(tensor) { kotlin.math.ceil(it) }
     }
 
-    /** Floor or ceiling, one element at a time, for data the fast path does not read. An integer is whole already. */
-    private fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, up: Boolean): Tensor<T, V> {
+    // A half goes to the even neighbour on every target; roundHalfEven is the fastest form of it there.
+    @TensorOp()
+    override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> {
+        floatUnaryFast(tensor) { x -> roundHalfEven(x) }?.let { return it }
+        longUnaryFast(tensor) { x -> x }?.let { return it }
+        return wholeNumbers(tensor) { kotlin.math.round(it) }
+    }
+
+    /** Floor, ceiling or rounding, one element at a time, for data the fast path does not read. An integer is whole already. */
+    private inline fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, crossinline whole: (Double) -> Double): Tensor<T, V> {
         val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->
             val whole: Any? = when (val v = tensor.data.get(*idx)) {
-                is Float -> if (up) kotlin.math.ceil(v) else kotlin.math.floor(v)
-                is Double -> if (up) kotlin.math.ceil(v) else kotlin.math.floor(v)
+                is Float -> whole(v.toDouble()).toFloat()
+                is Double -> whole(v)
                 else -> v
             }
             @Suppress("UNCHECKED_CAST")

@@ -107,6 +107,9 @@ public fun <T : DType, V> Tensor<T, V>.sign(): Tensor<T, V> = ops.sign(this)
 public fun <T : DType, V> Tensor<T, V>.floor(): Tensor<T, V> = ops.floor(this)
 public fun <T : DType, V> Tensor<T, V>.ceil(): Tensor<T, V> = ops.ceil(this)
 
+/** Element-wise rounding to the nearest whole number, a half to the even one. */
+public fun <T : DType, V> Tensor<T, V>.round(): Tensor<T, V> = ops.round(this)
+
 /** One element along [dim] for every element of [indices]; see [sk.ainet.lang.tensor.ops.TensorOps.gatherElements]. */
 public fun <T : DType, V> Tensor<T, V>.gatherElements(indices: Tensor<*, *>, dim: Int): Tensor<T, V> {
     @Suppress("UNCHECKED_CAST")

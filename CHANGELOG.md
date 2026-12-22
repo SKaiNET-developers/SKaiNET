@@ -4,6 +4,14 @@
 
 ### Added
 
+- **`round`** (#1787): element-wise rounding to the nearest whole number, a half to the even neighbour (0.5 to 0,
+  1.5 to 2, 2.5 to 2), as IEEE 754, `torch.round` and ONNX `Round` round. `TensorOps.round`, the extension
+  `Tensor.round()`, `TensorJavaOps.round`; it runs in a `dag { }`, records on the tapes, exports as
+  `stablehlo.round_nearest_even`, and ONNX `Round` imports to it (the importer now reads 90 operators).
+  Non-differentiable, like `floor` and `ceil`; an integer tensor is returned as it is. One million floats take
+  the time of a `floor` on the JVM (0.47 ms), on macOS through vForce (0.50 ms) and on WASI (1.4 ms): the Wasm
+  targets round by adding and taking away 2^52, since `kotlin.math.round` takes 5 ms there. On JS it is
+  `kotlin.math.round`, 7 ms for one million.
 - **Reference streams for the inflate, gzip and tar readers** (tests, #1770): `ArchiveReferenceStreamsTest` in
   `skainet-data-simple` decodes, on every target, 44 DEFLATE streams (all ten zlib levels, four strategies, a small
   window, flushes, and six streams assembled bit by bit), 8 gzip files (among them the system `gzip`) and 6 tar

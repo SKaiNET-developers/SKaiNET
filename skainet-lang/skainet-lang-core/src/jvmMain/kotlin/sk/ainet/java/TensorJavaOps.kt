@@ -278,6 +278,14 @@ public object TensorJavaOps {
         return ta.ops.ceil(ta)
     }
 
+    /** Element-wise rounding to the nearest whole number; a half goes to the even one. */
+    @JvmStatic
+    public fun round(a: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.round(ta)
+    }
+
     /**
      * One element of [input] along [dim] for every element of [indices], an Int64 or Int32
      * tensor of the rank of [input]. The result has the shape of [indices].

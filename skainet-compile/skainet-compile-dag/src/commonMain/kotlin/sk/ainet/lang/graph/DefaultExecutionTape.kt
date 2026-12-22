@@ -200,6 +200,7 @@ public open class DefaultExecutionTape(
                     "sign" -> listOf(ops.sign(typedInputs[0]))
                     "floor" -> listOf(ops.floor(typedInputs[0]))
                     "ceil" -> listOf(ops.ceil(typedInputs[0]))
+                    "round" -> listOf(ops.round(typedInputs[0]))
                     "gatherElements" -> listOf(ops.gatherElements(typedInputs[0], inputs[1] as Tensor<DType, *>, params["dim"] as Int))
                     "gatherNd" -> listOf(ops.gatherNd(typedInputs[0], inputs[1] as Tensor<DType, *>, params["batchDims"] as Int))
                     "scatterNd" -> listOf(

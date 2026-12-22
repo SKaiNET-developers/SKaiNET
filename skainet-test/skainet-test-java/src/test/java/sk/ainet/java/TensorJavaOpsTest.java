@@ -263,6 +263,15 @@ class TensorJavaOpsTest {
     }
 
     @Test
+    void roundTakesAHalfToTheEvenNeighbour() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{6}, DType.fp32(),
+                new float[]{0.5f, 1.5f, 2.5f, -1.5f, 0.49f, 2.51f});
+
+        assertArrayEquals(new float[]{0f, 2f, 2f, -2f, 0f, 3f},
+                TensorJavaOps.round(a).getData().copyToFloatArray(), 0f);
+    }
+
+    @Test
     void topKGivesValuesAndPositions() {
         Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 4}, DType.fp32(),
                 new float[]{1f, 9f, 3f, 7f, -2f, -8f, 0f, -1f});

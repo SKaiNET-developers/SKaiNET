@@ -17,6 +17,7 @@ import platform.Accelerate.vDSP_mtrans
 import platform.Accelerate.vDSP_vthres
 import platform.Accelerate.vvceilf
 import platform.Accelerate.vvfloorf
+import platform.Accelerate.vvnintf
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.TensorDataFactory
@@ -201,14 +202,24 @@ public class AccelerateCpuOps(
 
     // ── rounding ────────────────────────────────────────────────────────
 
+    private val FLOOR = 0
+    private val CEIL = 1
+    private val NEAREST = 2
+
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> =
-        wholeNumbers(tensor, up = false) ?: super.floor(tensor)
+        wholeNumbers(tensor, FLOOR) ?: super.floor(tensor)
 
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> =
-        wholeNumbers(tensor, up = true) ?: super.ceil(tensor)
+        wholeNumbers(tensor, CEIL) ?: super.ceil(tensor)
 
-    /** vForce floor or ceiling over the whole array of dense FP32 data, or `null` for any other data. */
-    private fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, up: Boolean): Tensor<T, V>? {
+    override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> =
+        wholeNumbers(tensor, NEAREST) ?: super.round(tensor)
+
+    /**
+     * vForce floor, ceiling or rounding over the whole array of dense FP32 data, or `null` for
+     * any other data. `vvnintf` rounds a half to the even neighbour, as the shared kernel does.
+     */
+    private fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, mode: Int): Tensor<T, V>? {
         if (tensor.dtype != FP32::class) return null
         val buf = floatsFromZero(tensor.data) ?: return null
         val out = FloatArray(buf.size)
@@ -216,10 +227,10 @@ public class AccelerateCpuOps(
         buf.usePinned { pin ->
             out.usePinned { oPin ->
                 count.usePinned { nPin ->
-                    if (up) {
-                        vvceilf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
-                    } else {
-                        vvfloorf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
+                    when (mode) {
+                        CEIL -> vvceilf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
+                        NEAREST -> vvnintf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
+                        else -> vvfloorf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
                     }
                 }
             }

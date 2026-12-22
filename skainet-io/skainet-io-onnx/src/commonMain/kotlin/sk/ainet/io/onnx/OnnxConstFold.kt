@@ -337,14 +337,15 @@ internal class OnnxConstantFolder(
                     OnnxConstTensor.ofFloats(listOf(n.toInt()), FloatArray(n.toInt()) { s + it * d })
                 }
             }
-            "FLOOR", "CEIL" -> {
+            "FLOOR", "CEIL", "ROUND" -> {
                 val x = need(0) ?: return null
                 val values = x.floats ?: return null
-                val up = node.opType.uppercase() == "CEIL"
-                OnnxConstTensor.ofFloats(
-                    x.dims,
-                    FloatArray(values.size) { if (up) kotlin.math.ceil(values[it]) else kotlin.math.floor(values[it]) },
-                )
+                val whole: (Float) -> Float = when (node.opType.uppercase()) {
+                    "CEIL" -> { v -> kotlin.math.ceil(v) }
+                    "ROUND" -> { v -> kotlin.math.round(v) } // a half to the even neighbour, as ONNX rounds
+                    else -> { v -> kotlin.math.floor(v) }
+                }
+                OnnxConstTensor.ofFloats(x.dims, FloatArray(values.size) { whole(values[it]) })
             }
             "ADD", "SUB", "MUL", "DIV" -> {
                 val a = need(0) ?: return null

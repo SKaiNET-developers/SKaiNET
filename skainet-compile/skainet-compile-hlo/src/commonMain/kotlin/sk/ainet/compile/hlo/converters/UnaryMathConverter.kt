@@ -31,6 +31,7 @@ public class UnaryMathConverter : StableHloOperationConverter {
         "negate" to "stablehlo.negate",
         "neg" to "stablehlo.negate",
         "ceil" to "stablehlo.ceil",
+        "round" to "stablehlo.round_nearest_even",
         "floor" to "stablehlo.floor",
         "round" to "stablehlo.round_nearest_even",
         "cos" to "stablehlo.cosine",

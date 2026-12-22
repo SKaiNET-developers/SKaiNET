@@ -830,6 +830,7 @@ public class OnnxToComputeGraphImporter {
             "SIGN" -> OnnxMappedOperation(opName = "sign", type = "math")
             "FLOOR" -> OnnxMappedOperation(opName = "floor", type = "math")
             "CEIL" -> OnnxMappedOperation(opName = "ceil", type = "math")
+            "ROUND" -> OnnxMappedOperation(opName = "round", type = "math")
             "ARGMAX" -> if ((attrInt("select_last_index") ?: 0) != 0) {
                 unsupported("ArgMax with select_last_index is not supported")
             } else {

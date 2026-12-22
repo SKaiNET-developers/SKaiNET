@@ -1152,6 +1152,25 @@ fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V>
 
 `Tensor<T, V>`
 
+== round
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V>
+----
+
+=== Parameters
+
+* `tensor: Tensor<T, V>`
+
+=== Return Type
+
+`Tensor<T, V>`
+
 == clamp
 
 [.darc-none]#✖ Generated facts only (no human prose)#

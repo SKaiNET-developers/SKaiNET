@@ -164,6 +164,8 @@ class OnnxOperatorsGroundTruthTest {
             "Silu",
             // Deprecated since opset 10: ONNX Runtime does not run it in a model of opset 13 or later.
             "Upsample",
+            // Newer than the suite; its import test holds the halves by hand until the suite has a case.
+            "Round",
         )
     }
 }

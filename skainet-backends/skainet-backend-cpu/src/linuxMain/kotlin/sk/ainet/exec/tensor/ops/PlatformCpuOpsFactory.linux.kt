@@ -15,3 +15,5 @@ internal actual fun platformDefaultCpuOpsFactory(): (TensorDataFactory, sk.ainet
 
 internal actual fun platformDefaultSchedule(): sk.ainet.context.schedule.Schedule =
     sk.ainet.context.schedule.Schedule.Sequential
+
+internal actual fun roundHalfEven(x: Float): Float = kotlin.math.round(x)

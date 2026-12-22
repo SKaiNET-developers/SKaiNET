@@ -330,6 +330,15 @@ public interface TensorOps {
      */
     public fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V>
 
+    /**
+     * Element-wise rounding to the nearest whole number. A value halfway between two whole
+     * numbers goes to the even one: 0.5 to 0, 1.5 to 2, 2.5 to 2, -0.5 to -0. This is the
+     * rounding of IEEE 754, of `kotlin.math.round`, of `torch.round` and of ONNX `Round`. A
+     * whole number, an infinity and NaN stay as they are, and so does a tensor of an integer
+     * type. Non-differentiable.
+     */
+    public fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V>
+
     /** Element-wise clamp: min(max(x, minVal), maxVal) */
     @Diff
     public fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V>

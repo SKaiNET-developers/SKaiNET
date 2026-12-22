@@ -516,6 +516,7 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
     override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> = call("sign", "math", base.sign(tensor), tensor)
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> = call("floor", "math", base.floor(tensor), tensor)
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> = call("ceil", "math", base.ceil(tensor), tensor)
+    override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> = call("round", "math", base.round(tensor), tensor)
     override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> = call("exp", "math", base.exp(tensor), tensor)
     override fun <T : DType, V> expm1(tensor: Tensor<T, V>): Tensor<T, V> = call("expm1", "math", base.expm1(tensor), tensor)
     override fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V> = call("log1p", "math", base.log1p(tensor), tensor)

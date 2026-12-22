@@ -79,6 +79,7 @@ class RecordingDecoratorCoverageTest {
             "sign" to { it.sign(x) },
             "floor" to { it.floor(x) },
             "ceil" to { it.ceil(x) },
+            "round" to { it.round(x) },
             "exp" to { it.exp(x) },
             "expm1" to { it.expm1(x) },
             "log1p" to { it.log1p(x) },

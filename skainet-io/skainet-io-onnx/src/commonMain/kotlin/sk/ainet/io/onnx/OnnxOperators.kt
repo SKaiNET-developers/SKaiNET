@@ -122,6 +122,7 @@ public object OnnxOperators {
                 "modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`",
         ),
         OnnxOperatorSupport("RoiAlign"),
+        OnnxOperatorSupport("Round"),
         OnnxOperatorSupport("ScatterND"),
         OnnxOperatorSupport(
             "Shape",
