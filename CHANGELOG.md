@@ -4,6 +4,15 @@
 
 ### Added
 
+- **`conv1d`, `conv3d`, `convTranspose1d` and `convTranspose2d` of the shared CPU ops run over float arrays**
+  (`skainet-backend-cpu`, #1776), as `conv2d` does: dense FP32 tensors go to `Conv2dKernel` (a `conv1d` is one row
+  of a map), the new `Conv3dKernel` and the new `ConvTranspose2dKernel` (which also takes `convTranspose1d`); the
+  padding is settled by the loop bounds, nothing is boxed, and the output channels are split over the schedule
+  of the ops. The results are the same to the last bit. Before and after on a JVM without the vector module:
+  `conv1d` (64 channels, 1024 long, kernel 5) 212 ms and 7 ms, `conv3d` (16 channels, 12×16×16, kernel 3) 331 ms
+  and 13 ms, `convTranspose2d` (64 channels, 14×14, kernel 4, stride 2) 270 ms and 13 ms, `convTranspose1d`
+  (64 channels, 1024 long, kernel 4, stride 2) 207 ms and 29 ms. On WASI and on Wasm in the browser the four
+  take 13 to 23 ms where they took 375 to 940 ms. Other element types keep the element-by-element path.
 - **`conv2d` of the shared CPU ops runs over float arrays** (`skainet-backend-cpu`, #1776): dense FP32 input and
   weights go to `Conv2dKernel`, whose innermost loop is one weight times a stretch of an input row, with the
   padding settled by the loop bounds; nothing is boxed or allocated, and the output channels are split over the
