@@ -226,7 +226,6 @@ dependencies {
     dokka(project(":skainet-data:skainet-data-source"))
     dokka(project(":skainet-data:skainet-data-transform"))
     dokka(project(":skainet-data:skainet-data-simple"))
-    dokka(project(":skainet-data:skainet-data-media"))
 
     // skainet-io
     dokka(project(":skainet-io:skainet-io-core"))

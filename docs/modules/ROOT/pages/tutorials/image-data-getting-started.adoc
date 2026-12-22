@@ -26,6 +26,10 @@ https://github.com/SKaiNET-developers/SKaiNET/issues/1747[issue #1747].
 | `vision-media`, package `sk.ainet.vision.media`
 | `Image`, `ImageLayout`, `ColorSpace`, `BoundingBox`, `Letterbox`.
 
+| `skainet-data-media`, package `sk.ainet.data.media`
+| SKaiNET-audio `audio-media`, package `sk.ainet.audio.media`
+| `Audio`, `ChannelLayout`. The module `skainet-data-media` is removed from core.
+
 | `skainet-apps/skainet-grayscale-cli`
 | `samples/grayscale-cli`
 | The grayscale sample application.
@@ -36,7 +40,6 @@ https://github.com/SKaiNET-developers/SKaiNET/issues/1747[issue #1747].
 * `skainet-data-transform`: the general pipeline (`Transform`, `pipeline()`, `then`) and the tensor
   steps `normalize`, `rescale`, `scaleAndShift`, `clamp`, `reshape`, `flatten`, `squeeze`,
   `unsqueeze`. Image steps from SKaiNET-vision chain onto the same pipeline.
-* `skainet-data-media`: `Audio` and `ChannelLayout`.
 * `skainet-frontend-core`: the `ImageFrontEnd` contract and `RgbImage`.
 
 == What this means for you
@@ -44,7 +47,9 @@ https://github.com/SKaiNET-developers/SKaiNET/issues/1747[issue #1747].
 * `0.68.0` is the last version of `sk.ainet.core:skainet-io-image` on Maven Central, and the last
   version of `skainet-data-transform` and `skainet-data-media` that contains the image classes.
   These versions stay available.
-* Later SKaiNET releases and the SKaiNET BOM do not contain `skainet-io-image`.
+* Later SKaiNET releases and the SKaiNET BOM do not contain `skainet-io-image` and `skainet-data-media`.
+* Take `Audio` and `ChannelLayout` from SKaiNET-audio, on Maven Central as
+  `sk.ainet.audio:audio-media` since 0.3.0.
 * With a later SKaiNET release, take the image classes from SKaiNET-vision, on Maven Central as
   `sk.ainet.vision:vision-image`, `vision-transform` and `vision-media` since 0.1.0. Class and function names are unchanged; the packages are renamed as in the
   table above, so both can be on one classpath during a migration.
