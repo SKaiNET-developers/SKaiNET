@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Gradient of `scatterNd` with the reduction `MULTIPLY`** (`skainet-compile-dag`, #1751): a position holds the
+  input times every update written to it, and each of these factors takes the product of the others. The rule does
+  not divide by a factor that is zero: it works from the product of the updates that are not zero and the number of
+  those that are, so one zero among the updates of a position gives that update its gradient and the others none.
+  Checked against finite differences, with a position written three times. `backward()` failed here before; with
+  this rule every reduction of `scatterNd` has a gradient and no backward rule fails by design.
 - **StableHLO export of `roiAlign`** (`skainet-compile-hlo`, #1751): in the mode average with a fixed
   `samplingRatio`. The mean of the bilinear samples of a cell separates into the two axes, so the export computes
   one weight matrix per axis from the regions (`[cells, regions, pixels]`) and the result is two
