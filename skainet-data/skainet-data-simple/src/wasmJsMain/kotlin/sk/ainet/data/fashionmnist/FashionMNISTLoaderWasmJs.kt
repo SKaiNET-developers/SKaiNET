@@ -7,8 +7,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.call.body
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import sk.ainet.data.common.hasGzipHeader
-import sk.ainet.data.common.unsupportedDatasetLoader
+import sk.ainet.data.common.Gzip
 
 /**
  * WASM JS implementation of the Fashion-MNIST loader.
@@ -31,15 +30,8 @@ public class FashionMNISTLoaderWasmJs(config: FashionMNISTLoaderConfig) : Fashio
             println("Downloading Fashion-MNIST file: $url")
             val data = downloadFile(url)
 
-            if (data.hasGzipHeader()) {
-                unsupportedDatasetLoader(
-                    dataset = "Fashion-MNIST",
-                    target = "wasmJs",
-                    reason = "gzip decompression is not implemented; provide an uncompressed IDX URI"
-                )
-            }
-
-            return@withContext data
+            // The browser has no synchronous inflater that Kotlin/Wasm can call; the common one decodes.
+            return@withContext Gzip.decodeIfGzip(data)
         }
 
     /**
