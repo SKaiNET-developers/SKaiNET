@@ -62,7 +62,7 @@ public class ArgMaxOperationsConverter : StableHloOperationConverter {
 
         val tm = context.getTypeMapper()
         val valElem = tm.mapDType(inputSpec.dtype)     // e.g. "f32"
-        val idxElem = tm.mapDType(outputSpec.dtype)    // "i32"
+        val idxElem = tm.mapDType(outputSpec.dtype)    // "i64" from TensorOps.argMax; what the spec says otherwise
         fun typeOf(dims: List<Int>, elem: String): String =
             if (dims.isEmpty()) "tensor<$elem>" else "tensor<${dims.joinToString("x")}x$elem>"
 

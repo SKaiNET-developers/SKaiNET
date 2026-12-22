@@ -20,9 +20,9 @@ import sk.ainet.lang.types.Int64
  * ([Int64OpsGroundTruth]), on every target. The suite stores an integer tensor as exact
  * integers and a boolean tensor as 1 and 0.
  *
- * `convert`, the arithmetic, the comparisons, `where`, `sum`, `indexSelect` and `gather` are
- * checked here. [NOT_YET] names the one operation of the suite that is not, so that a case is
- * either checked or listed: `argMax` returns its positions in the type of its input (#1719).
+ * `convert`, the arithmetic, the comparisons, `where`, `sum`, `indexSelect`, `gather` and
+ * `argMax` are checked here. [NOT_YET] names the operations of the suite that are not, so that
+ * a case is either checked or listed; since `argMax` gives Int64 positions (#1766) it is empty.
  */
 class Int64OpsGroundTruthTest {
     private val ctx = DirectCpuExecutionContext()
@@ -100,6 +100,8 @@ class Int64OpsGroundTruthTest {
             }
             "index_select" -> ops.indexSelect(table(inputs[0]), indices(inputs[1]), assertNotNull(case.int("dim")))
             "gather" -> ops.gather(table(inputs[0]), indices(inputs[1]), assertNotNull(case.int("dim")))
+            // The positions of a float tensor, as int64.
+            "argmax" -> ops.argMax(table(inputs[0]), assertNotNull(case.int("dim")))
             else -> null
         }
     }
@@ -133,7 +135,7 @@ class Int64OpsGroundTruthTest {
                 assertContentEquals(case.result.data, result.data.copyToFloatArray(), case.name)
             }
         }
-        assertEquals(25, checked)
+        assertEquals(26, checked)
     }
 
     @Test
@@ -157,13 +159,13 @@ class Int64OpsGroundTruthTest {
     private companion object {
         val CHECKED = setOf(
             "convert", "add", "subtract", "multiply", "divide",
-            "greater", "greater_equal", "less", "less_equal", "equal", "not_equal", "where", "sum", "index_select", "gather",
+            "greater", "greater_equal", "less", "less_equal", "equal", "not_equal", "where", "sum", "index_select", "gather", "argmax",
         )
 
         /** Operations whose result is a float table when the case has no integers in it. */
         val MOVES_FLOATS = setOf("index_select", "gather")
 
-        /** Operations of the suite that are not checked yet (#1719, step 3). */
-        val NOT_YET = setOf("argmax")
+        /** Operations of the suite that are not checked yet. */
+        val NOT_YET = emptySet<String>()
     }
 }

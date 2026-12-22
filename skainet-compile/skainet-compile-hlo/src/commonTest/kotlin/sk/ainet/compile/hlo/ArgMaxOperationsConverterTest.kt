@@ -39,7 +39,8 @@ class ArgMaxOperationsConverterTest {
 
     @Test
     fun testArgMaxLoweringGemmaTail() {
-        // The FunctionGemma tail: [1, 24, 262153] f32 logits -> [1, 24] i32 token ids, dim = -1.
+        // The FunctionGemma tail: [1, 24, 262153] f32 logits -> [1, 24] i32 token ids, dim = -1. The
+        // converter writes the index type of the node's output spec; a graph that wants i32 says so.
         val operation = createMockOperation("argMax", mapOf("dim" to -1))
         val inputSpec = TensorSpec("logits", listOf(1, 24, 262153), "FP32")
         val outputSpec = TensorSpec("ids", listOf(1, 24), "Int32")
@@ -65,7 +66,7 @@ class ArgMaxOperationsConverterTest {
     @Test
     fun testArgMaxThroughDagBuilderProducesCompilableIr() {
         // Regression for SKaiNET#876. The dag{} builder path (not just a hand-built node) must infer the
-        // argMax output spec as a REDUCED, i32 index tensor. Before the fix `inferDagOutputSpecs` had no
+        // argMax output spec as a REDUCED, i64 index tensor (#1766). Before the fix `inferDagOutputSpecs` had no
         // argMax case, so it echoed operand-0's f32 dtype + full shape; the converter then emitted
         // `dense<N> : tensor<...xf32>` (an int literal for an f32 constant — iree-compile rejects it) and a
         // final reduce that didn't collapse the reduced dim (`1x4x8` instead of `1x4`).
@@ -75,9 +76,9 @@ class ArgMaxOperationsConverterTest {
         }
         val mlir = StableHloConverterFactory.createExtended().convert(program.toComputeGraph(), "argmax_dag").content
 
-        assertTrue(mlir.contains("dense<8> : tensor<1x4x8xi32>"), "sentinel must be an i32 tensor:\n$mlir")
+        assertTrue(mlir.contains("dense<8> : tensor<1x4x8xi64>"), "sentinel must be an i64 tensor:\n$mlir")
         assertFalse(mlir.contains("dense<8> : tensor<1x4x8xf32>"), "no int-literal f32 constant (the #876 bug):\n$mlir")
-        assertTrue(mlir.contains("-> tensor<1x4xi32>"), "final reduce must collapse to the reduced i32 shape:\n$mlir")
+        assertTrue(mlir.contains("-> tensor<1x4xi64>"), "final reduce must collapse to the reduced i64 shape:\n$mlir")
     }
 
     @Test

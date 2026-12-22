@@ -4,6 +4,7 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.ops.*
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
+import sk.ainet.lang.types.Int64
 
 /**
  * Global execution helper that manages a TapeStack and provides simple recording scopes
@@ -504,7 +505,7 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
         call("mean", "reduction", base.mean(tensor, dim), tensor, parameters = dimOf(dim))
     override fun <T : DType, V> variance(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
         call("variance", "reduction", base.variance(tensor, dim), tensor, parameters = dimOf(dim))
-    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> =
+    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> =
         call("argMax", "reduction", base.argMax(tensor, dim), tensor, parameters = mapOf("dim" to dim))
 
     override fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V> = call("sqrt", "math", base.sqrt(tensor), tensor)

@@ -4,6 +4,7 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.trace.GenerateTracingWrapper
 import sk.ainet.lang.trace.Diff
 import sk.ainet.lang.nn.dsl.GenerateNetworkDsl
@@ -267,16 +268,16 @@ public interface TensorOps {
      * the output (no keepdim); ties resolve to the LOWEST index (numpy/greedy
      * semantics). Non-differentiable by design (index selection).
      *
-     * Indices are integers: the traced/compiled form is a real `i32` tensor
-     * (see the StableHLO lowering), while the eager CPU path materializes them as
-     * index-valued floats in the input dtype so the result is a portable
-     * `Tensor<T, V>` (an i32 payload in a float tensor is unreadable on native/wasm).
+     * The positions are an `Int64` tensor whatever the type of [tensor], as in PyTorch and
+     * ONNX, and are the index type `gather` and `indexSelect` take (#1766). The StableHLO
+     * export gives `i64`; convert the result to `Int32` before the output where a target
+     * wants `i32`.
      *
      * Like [scaledDotProductAttention], this stays a single op and is lowered at the
      * StableHLO stage (`ArgMaxOperationsConverter`: reduce-max → broadcast → compare →
      * iota → select → reduce-min) rather than having a dedicated hardware kernel.
      */
-    public fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V>
+    public fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>
 
     // Mathematical functions
     @Diff
