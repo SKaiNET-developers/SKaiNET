@@ -13,6 +13,7 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
+import sk.ainet.lang.tensor.ops.RoiAlignMode
 import sk.ainet.lang.tensor.ops.ScatterReduction
 import sk.ainet.lang.tensor.withRequiresGrad
 import sk.ainet.lang.trace.GraphSink
@@ -386,21 +387,44 @@ class OpsAutodiffBackwardTest {
         }
     }
 
+    private val map = FloatArray(64) { ((it * 37) % 64 - 31.5f) * 0.11f } // [2, 2, 4, 4], distinct values
+
+    private fun roiAlignGradient(
+        mode: RoiAlignMode, samplingRatio: Int = 2, aligned: Boolean = true, scale: Float = 1f,
+        outH: Int = 2, outW: Int = 2,
+    ) {
+        assertGradMatchesFiniteDiff(Shape(2, 2, 4, 4), map) { c, x ->
+            // Three regions over two pictures; the last overlaps the first and leaves the map.
+            val regions = floatTensor(c, Shape(3, 4), floatArrayOf(0.3f, 0.4f, 2.9f, 3.1f, 1.1f, 0.2f, 3.6f, 2.3f, 1.5f, 1.2f, 5.5f, 4.8f))
+            x.ops.roiAlign(x, regions, longTensor(c, Shape(3), 0, 1, 0), outH, outW, samplingRatio, scale, aligned, mode)
+        }
+    }
+
+    @Test
+    fun roiAlign_backward_spreads_the_gradient_over_the_neighbours_of_each_point() {
+        roiAlignGradient(RoiAlignMode.AVERAGE)
+        roiAlignGradient(RoiAlignMode.AVERAGE, samplingRatio = 0) // points chosen from the size of the region
+        roiAlignGradient(RoiAlignMode.AVERAGE, aligned = false)
+        roiAlignGradient(RoiAlignMode.AVERAGE, scale = 0.5f, outH = 3, outW = 1)
+    }
+
+    @Test
+    fun roiAlign_backward_in_mode_max_goes_to_the_neighbour_that_won() {
+        roiAlignGradient(RoiAlignMode.MAX)
+        roiAlignGradient(RoiAlignMode.MAX, samplingRatio = 0, aligned = false)
+    }
+
     // ── differentiable, rule not written yet (#1751) ──────────────────────────
 
     @Test
     fun backward_through_an_operation_without_a_rule_fails_and_names_the_issue() {
-        // A gradient that reaches roiAlign, or scatterNd with MULTIPLY, must not be dropped without
-        // a word: training would go on with a wrong gradient.
+        // A gradient that reaches scatterNd with MULTIPLY must not be dropped without a word:
+        // training would go on with a wrong gradient.
         val cases: Map<String, (DefaultGraphExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>> = mapOf(
             "scatterNd" to { c, x ->
                 x.ops.scatterNd(
                     x, longTensor(c, Shape(1, 2), 0, 1), floatTensor(c, Shape(1), floatArrayOf(9f)), ScatterReduction.MULTIPLY,
                 )
-            },
-            "roiAlign" to { c, x ->
-                val map = x.ops.reshape(x, Shape(1, 1, 2, 2))
-                x.ops.roiAlign(map, floatTensor(c, Shape(1, 4), floatArrayOf(0f, 0f, 1f, 1f)), intTensor(c, Shape(1), intArrayOf(0)))
             },
         )
         for ((name, f) in cases) {
@@ -420,13 +444,12 @@ class OpsAutodiffBackwardTest {
 
     @Test
     fun an_operation_without_a_rule_is_no_obstacle_where_no_gradient_reaches_it() {
-        // A roiAlign on a branch the loss does not use: the loss trains as before.
+        // A scatterNd with MULTIPLY on a branch the loss does not use: the loss trains as before.
         val ctx = ctx()
         val x = floatTensor(ctx, Shape(2, 2), floatArrayOf(1f, 2f, 3f, 4f)).withRequiresGrad()
         val pair = ctx.record {
-            x.ops.roiAlign(
-                x.ops.reshape(x, Shape(1, 1, 2, 2)), floatTensor(this, Shape(1, 4), floatArrayOf(0f, 0f, 1f, 1f)),
-                intTensor(this, Shape(1), intArrayOf(0)),
+            x.ops.scatterNd(
+                x, longTensor(this, Shape(1, 2), 0, 1), floatTensor(this, Shape(1), floatArrayOf(9f)), ScatterReduction.MULTIPLY,
             )
             x.ops.sum(x.ops.multiply(x, x))
         }

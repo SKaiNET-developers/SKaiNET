@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Gradient of `roiAlign`** (`skainet-compile-dag`, #1751): for the feature map, in both modes. In mode average
+  each neighbour of a sample point takes its interpolation weight of the cell's gradient, divided by the number of
+  points; in mode max the one neighbour that gave the cell takes its weight of it. The regions get no gradient.
+  The rule runs over float arrays with the sampling tables of the forward kernel, and is checked against finite
+  differences. With it no `@Diff` operation is a stub; `scatterNd` with `MULTIPLY` is the one reduction that still
+  fails in `backward()`.
 - **Gradients of `gatherElements`, `gatherNd`, `scatterNd` and `topK`** (`skainet-compile-dag`, #1751): the
   backward rules replace the stubs that failed. `gatherElements`, `gatherNd` (with batch axes too) and `topK` add
   the gradient back at the elements or slices that were read, through the `scatterNd` kernel. `scatterNd` gives a
