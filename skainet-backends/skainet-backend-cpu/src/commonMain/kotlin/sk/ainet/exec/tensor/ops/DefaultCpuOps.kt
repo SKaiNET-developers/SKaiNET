@@ -5212,6 +5212,51 @@ public open class DefaultCpuOpsBase(
     }
 
     @TensorOp()
+    override fun <T : DType, V> roiAlign(
+        input: Tensor<T, V>,
+        rois: Tensor<T, V>,
+        batchIndices: Tensor<DType, *>,
+        outputHeight: Int,
+        outputWidth: Int,
+        samplingRatio: Int,
+        spatialScale: Float,
+        aligned: Boolean,
+        mode: sk.ainet.lang.tensor.ops.RoiAlignMode,
+    ): Tensor<T, V> {
+        val dims = input.shape.dimensions
+        require(dims.size == 4) {
+            "roiAlign: the input has shape ${dims.toList()}, [pictures, channels, height, width] is needed"
+        }
+        val roiDims = rois.shape.dimensions
+        require(roiDims.size == 2 && roiDims[1] == 4) {
+            "roiAlign: the regions have shape ${roiDims.toList()}, [regions, 4] is needed"
+        }
+        require(batchIndices.shape.dimensions.contentEquals(intArrayOf(roiDims[0]))) {
+            "roiAlign: the batch indices have shape ${batchIndices.shape.dimensions.toList()}, [${roiDims[0]}] is needed"
+        }
+        require(outputHeight >= 1 && outputWidth >= 1) { "roiAlign: the output is $outputHeight by $outputWidth" }
+        require(samplingRatio >= 0) { "roiAlign: samplingRatio is $samplingRatio" }
+        val pictures = indexValues(batchIndices, "roiAlign").let { values ->
+            IntArray(values.size) { i ->
+                val picture = values[i]
+                if (picture < 0 || picture >= dims[0]) {
+                    throw IndexOutOfBoundsException("roiAlign: batch index $picture at $i is outside 0 until ${dims[0]}")
+                }
+                picture.toInt()
+            }
+        }
+        val map = heapFloatWindow(input.data)
+        val regions = heapFloatWindow(rois.data)
+        val out = RoiAlignKernel.run(
+            map?.arr ?: input.data.copyToFloatArray(), map?.off ?: 0, dims[1], dims[2], dims[3],
+            regions?.arr ?: rois.data.copyToFloatArray(), regions?.off ?: 0, pictures,
+            outputHeight, outputWidth, samplingRatio, spatialScale, aligned,
+            mode == sk.ainet.lang.tensor.ops.RoiAlignMode.MAX,
+        )
+        return floatResult(Shape(roiDims[0], dims[1], outputHeight, outputWidth), input.dtype, out)
+    }
+
+    @TensorOp()
     override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): sk.ainet.lang.tensor.ops.TopK<T, V> {
         val rank = tensor.rank
         require(rank >= 1) { "topK: the input has no axis" }

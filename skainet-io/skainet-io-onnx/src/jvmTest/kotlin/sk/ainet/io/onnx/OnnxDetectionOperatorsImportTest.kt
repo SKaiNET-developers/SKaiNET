@@ -24,7 +24,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * `NonMaxSuppression` and `ScatterND` in a model of more than one node, where ground truth
+ * `NonMaxSuppression`, `ScatterND` and `RoiAlign` in a model of more than one node, where ground truth
  * suite TS-023 has one node per case: the rows a suppression gives, whose number is not known
  * at import, are read by the nodes behind it, and what the importer does not take is refused.
  * The expected values follow the ONNX definitions and are computed by hand.
@@ -188,5 +188,62 @@ class OnnxDetectionOperatorsImportTest {
         val problems = OnnxToComputeGraphImporter().problems(view)
         assertTrue(problems.any { "reductions none, add, mul, max and min" in it.reason }, "problems: $problems")
         assertFailsWith<OnnxImportException> { OnnxToComputeGraphImporter().import(view) }
+    }
+
+    private fun floatAttr(name: String, value: Float) =
+        AttributeProto(name = name, f = value, type = AttributeProto.AttributeType.FLOAT)
+
+    /** A 4 by 4 map whose value is 10 * row + column, and one region over pixels 0..2. */
+    private val ramp = floats(1, 1, 4, 4, values = FloatArray(16) { (it / 4) * 10f + it % 4 })
+    private val region = floats(1, 4, values = floatArrayOf(0f, 0f, 2f, 2f))
+    private val roiInputs = listOf(floatInput("map", 1, 1, 4, 4), floatInput("rois", 1, 4))
+    private val firstPicture = listOf(longInit("batch", listOf(1), 0))
+
+    private fun roiAlign(opset: Long, vararg attributes: AttributeProto): FloatArray {
+        val model = ModelProto(
+            graph = GraphProto(
+                node = listOf(node("y", "RoiAlign", listOf("map", "rois", "batch"), listOf("y"), *attributes)),
+                input = roiInputs,
+                initializer = firstPicture,
+            ),
+            opsetImport = listOf(onnx.OperatorSetIdProto(domain = "", version = opset)),
+        )
+        val view = model.toGraphView()
+        assertEquals(emptyList(), OnnxToComputeGraphImporter().problems(view))
+        val graph = OnnxToComputeGraphImporter().import(view)
+        assertEquals(listOf(1, 1, 2, 2), graph.nodes.single { it.id == "y" }.outputs.single().shape)
+        return ComputeGraphExecutor(graph, ops)
+            .executeMixed(OnnxWeightLoader.loadConstants(graph, ctx) + mapOf("map" to ramp, "rois" to region))
+            .getValue("y").data.copyToFloatArray()
+    }
+
+    @Test
+    fun a_roi_align_shifts_by_half_a_pixel_from_opset_16_and_not_before() {
+        val grid = arrayOf(attr("output_height", 2), attr("output_width", 2), attr("sampling_ratio", 1))
+        // From opset 16 the points lie half a pixel further up and left: on the pixels themselves.
+        assertContentEquals(floatArrayOf(0f, 1f, 10f, 11f), roiAlign(20, *grid))
+        assertContentEquals(floatArrayOf(0f, 1f, 10f, 11f), roiAlign(16, *grid))
+        // Before, and with the attribute that asks for the older form, they lie between them.
+        assertContentEquals(floatArrayOf(5.5f, 6.5f, 15.5f, 16.5f), roiAlign(13, *grid))
+        assertContentEquals(
+            floatArrayOf(5.5f, 6.5f, 15.5f, 16.5f),
+            roiAlign(20, *grid, attr("coordinate_transformation_mode", "output_half_pixel")),
+        )
+        // A region of a picture twice the size: the scale takes it to pixels 0..1 of the map, the shift
+        // to -0.5..0.5, and the points lie at -0.25, which is held at the border, and at 0.25.
+        assertContentEquals(floatArrayOf(0f, 0.25f, 2.5f, 2.75f), roiAlign(20, *grid, floatAttr("spatial_scale", 0.5f)))
+    }
+
+    @Test
+    fun a_roi_align_with_an_unknown_mode_or_transformation_is_refused_at_import() {
+        for ((attribute, reason) in listOf(
+            attr("mode", "median") to "modes avg and max",
+            attr("coordinate_transformation_mode", "align_corners") to "half_pixel and output_half_pixel",
+        )) {
+            val view = view(listOf(node("y", "RoiAlign", listOf("map", "rois", "batch"), listOf("y"), attribute)), roiInputs, firstPicture)
+            val problems = OnnxToComputeGraphImporter().problems(view)
+            assertTrue(problems.any { reason in it.reason }, "problems: $problems")
+            assertFailsWith<OnnxImportException> { OnnxToComputeGraphImporter().import(view) }
+        }
     }
 }

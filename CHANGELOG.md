@@ -4,6 +4,34 @@
 
 ### Added
 
+- **StableHLO export of `gatherNd`, `gatherElements`, `scatterNd` and `topK`** (`skainet-compile-hlo`, #1751):
+  `gatherNd` is one `stablehlo.gather` over the index rows, `gatherElements` a gather of single elements whose
+  index vectors join the positions with an `iota` of the other axes, `scatterNd` one `stablehlo.scatter` with
+  its reduction as the update computation, and `topK` a `chlo.top_k` (another axis is moved to the end and back;
+  the smallest are the largest of `-x`, or of `~x` for integers, which has no overflow). `topK` is the first
+  exported operation with two results that are not slices of one. Each form was compiled with `iree-compile`
+  3.11 and run, with the results of NumPy. Not exported yet: `gatherNd` with batch axes and `roiAlign`;
+  `nonMaxSuppression` cannot be, its result has no static shape.
+- **The gradient gaps of the detection operations are marked** (`skainet-lang-core`, `skainet-compile-dag`, #1751):
+  `gatherElements`, `gatherNd`, `scatterNd`, `roiAlign` and `topK` are differentiable and carry `@Diff`; their
+  backward rules are not written yet and are listed as stubs, so the operator coverage matrix shows ❌ in the
+  Backward column where it showed "not differentiable". A `backward()` that reaches one of them fails with
+  `UnsupportedOperationException` and the issue number, so that training cannot go on without that gradient
+  unnoticed. A graph where no gradient reaches the operation trains as before. Issue #1751 tracks the rules and the StableHLO export.
+- **`roiAlign`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`, `skainet-lang-dag`, #1698):
+  an operation of `TensorOps` with an extension on `Tensor`, an entry in `TensorJavaOps` and a `dag { }` builder.
+  `roiAlign(input, rois, batchIndices, outputHeight, outputWidth, samplingRatio, spatialScale, aligned, mode)`
+  reads a grid of fixed size out of each region `[x1, y1, x2, y2]` of a feature map
+  `[pictures, channels, height, width]` by bilinear interpolation, which gives the regions a detector proposes one
+  size. `aligned` moves a coordinate by half a pixel (the form of `torchvision` with `aligned=True` and of ONNX
+  from opset 16); `RoiAlignMode.MAX` computes what ONNX Runtime computes for `mode=max`. The CPU kernel works out
+  the neighbours and weights of the sample points once a region and reuses them for every channel: 1000 regions of
+  256 channels to 7 by 7 cells with 2 by 2 points take 132 ms on the JVM (148 ms when every point of every channel
+  is interpolated on its own). It is recorded on a tape and replayed by the graph executor; it has no gradient
+  and no StableHLO export.
+- **ONNX: `RoiAlign`** (`skainet-io-onnx`, #1698): the importer reads the operator, 89 in all, with both modes and
+  both coordinate forms; a model of an opset below 16 gets the form without the half pixel shift. Ground truth
+  suite TS-023 holds 425 cases (25 new). With this the operators of detection models planned in #1698 are in.
 - **`scatterNd` and `nonMaxSuppression`** (`skainet-lang-core`, `skainet-backend-cpu`, `skainet-compile-dag`,
   #1698): two more operations of `TensorOps`, with entries in `TensorJavaOps`. `scatterNd(indices, updates,
   reduction)` gives a copy of a tensor with the updates written at the index rows, the other direction of
@@ -304,6 +332,9 @@
 
 ### Fixed
 
+- **The exporter's validator read an operation with several results as undefined values** (`skainet-compile-hlo`):
+  of `%a, %b = …` only the last name counted as defined, so a module that used the first was refused with
+  "Undefined SSA value". Every name in front of the `=` is a definition now.
 - **ONNX: the shape of a `Gather` with indices given at run time** (`skainet-io-onnx`): the importer declared the
   shape of the data for the result when the two shapes happened to broadcast, for example `[5, 4]` for 4 rows
   picked from 5. It now declares the shape of the indices followed by the rest of the data. The values were right

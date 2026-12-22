@@ -477,8 +477,9 @@ public interface TensorOps {
      * it is at most as long as [input]. A position outside `0 until input.shape[dim]` throws
      * `IndexOutOfBoundsException`; positions are not counted from the end.
      *
-     * No gradient is defined yet.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> gatherElements(
         input: Tensor<T, V>,
         indices: Tensor<DType, *>,
@@ -500,8 +501,9 @@ public interface TensorOps {
      * [Int32][sk.ainet.lang.types.Int32] tensor. A position outside its axis throws
      * `IndexOutOfBoundsException`; positions are not counted from the end.
      *
-     * No gradient is defined yet.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> gatherNd(
         input: Tensor<T, V>,
         indices: Tensor<DType, *>,
@@ -522,8 +524,10 @@ public interface TensorOps {
      * [indices] is an [Int64][sk.ainet.lang.types.Int64] or
      * [Int32][sk.ainet.lang.types.Int32] tensor; a position outside its axis throws
      * `IndexOutOfBoundsException`. [input] is FP32, Int64 or Int32. This is the ONNX operator
-     * `ScatterND`. No gradient is defined yet.
+     * `ScatterND`.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> scatterNd(
         input: Tensor<T, V>,
         indices: Tensor<DType, *>,
@@ -561,6 +565,44 @@ public interface TensorOps {
     ): Tensor<sk.ainet.lang.types.Int64, Long>
 
     /**
+     * A grid of [outputHeight] by [outputWidth] values for every region of [rois], read out of
+     * the feature map [input] by bilinear interpolation: the operation that gives the regions a
+     * detector proposes one size, and the ONNX operator `RoiAlign`.
+     *
+     * [input] has the shape `[pictures, channels, height, width]`. [rois] has one row
+     * `[x1, y1, x2, y2]` for a region, in the coordinates of the picture, and [batchIndices]
+     * (an [Int64][sk.ainet.lang.types.Int64] or [Int32][sk.ainet.lang.types.Int32] tensor with
+     * one element for a region) names the picture it lies in. The result has the shape
+     * `[regions, channels, outputHeight, outputWidth]`.
+     *
+     * A coordinate is multiplied by [spatialScale], the size of the map divided by the size of
+     * the picture. With [aligned] it is then moved by half a pixel, so that it names the same
+     * place in the map as in the picture; without, a region is at least one pixel wide and high
+     * (the older form). Each output element stands for one cell of the region and is computed
+     * from [samplingRatio] by [samplingRatio] points spread evenly over the cell; with 0 the
+     * number of points on an axis is the size of the cell in pixels, rounded up. A point
+     * outside the map by more than a pixel counts as 0.
+     *
+     * [RoiAlignMode.AVERAGE] gives the mean of the interpolated points.
+     * [RoiAlignMode.MAX] gives, as ONNX Runtime and the reference implementation of ONNX do,
+     * the largest of the four neighbours of any point after each is multiplied by its
+     * interpolation weight; this is not the largest interpolated value.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
+     */
+    @Diff
+    public fun <T : DType, V> roiAlign(
+        input: Tensor<T, V>,
+        rois: Tensor<T, V>,
+        batchIndices: Tensor<DType, *>,
+        outputHeight: Int = 1,
+        outputWidth: Int = 1,
+        samplingRatio: Int = 0,
+        spatialScale: Float = 1f,
+        aligned: Boolean = true,
+        mode: RoiAlignMode = RoiAlignMode.AVERAGE
+    ): Tensor<T, V>
+
+    /**
      * The [k] largest elements of [tensor] along [dim], or the [k] smallest with
      * `largest = false`, and the positions they had. Both results have the shape of [tensor]
      * with [dim] of size [k], and are sorted: the largest first, or the smallest first.
@@ -569,8 +611,10 @@ public interface TensorOps {
      * `-0.0` and `0.0` are equal. `NaN` counts as larger than every number.
      *
      * The positions are [Int64][sk.ainet.lang.types.Int64], as in PyTorch (`torch.topk`) and in
-     * the ONNX operator `TopK`. No gradient is defined yet.
+     * the ONNX operator `TopK`.
+     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
      */
+    @Diff
     public fun <T : DType, V> topK(
         tensor: Tensor<T, V>,
         k: Int,

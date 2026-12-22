@@ -193,9 +193,29 @@ example a `Reshape` to a shape computed from the number of kept boxes. A graph w
 tensor has a static shape. To compile a detector, export the network up to its boxes and scores,
 where every shape is fixed, and run `nonMaxSuppression` on the result in Kotlin.
 
+The other index operations of a detector do compile: `gatherNd`, `gatherElements`, `scatterNd`
+and `topK` are exported, as a `stablehlo.gather`, a `stablehlo.scatter` and a `chlo.top_k`.
+`RoiAlign` and a `GatherND` with batch axes are not exported yet.
+
 The three limits of the operator (`max_output_boxes_per_class`, `iou_threshold`,
 `score_threshold`) have to be constants of the model. When `max_output_boxes_per_class` is left
 out it is 0, as the standard says, and no box is kept.
+
+== Where the standard and its implementations differ
+
+An imported model should compute what it computes in ONNX Runtime, so where the text of the
+standard and the implementations part, the importer follows the implementations.
+
+`RoiAlign` with `mode=max` is such a place. The standard describes the largest of the sampled
+values of a cell. ONNX Runtime and the reference implementation that ships with ONNX agree to
+the last bit on something else: for every sample point they take the largest of its four
+neighbouring pixels after each is multiplied by its interpolation weight, and then the largest
+of those over the points. `roiAlign` with `RoiAlignMode.MAX` computes that. With `mode=avg`,
+the usual choice, there is no difference.
+
+`RoiAlign` also changed its coordinates at opset 16: from there a coordinate is moved by half a
+pixel (`coordinate_transformation_mode=half_pixel`), before it is not. The importer reads the
+version of the model and picks the form.
 
 == What "supported" means
 
@@ -212,9 +232,6 @@ that limit as the reason.
 
 == What is not covered
 
-* *`RoiAlign`.* The other operators of detection models are imported (`TopK`,
-  `GatherElements`, `GatherND`, `ScatterND`, `NonMaxSuppression`); this one is planned in
-  issue #1698.
 * *Integer `MatMul` and `Pow`.* Both run on float tensors only; an integer tensor is refused
   when the graph runs.
 * *Other domains.* `ai.onnx.ml` (trees, scalers) and vendor domains such as `com.microsoft`
@@ -222,8 +239,8 @@ that limit as the reason.
 * *Training.* An imported graph is for inference. `Dropout` passes its data through and
   `BatchNormalization` uses its stored statistics.
 * *Operators without a reference case.* Agreement with ONNX Runtime is checked for one
-  whole model, Silero VAD, and for 81 of the operators one by one (suite TS-023 of
-  `skainet-ground-truth`: 400 models of one node, for opsets 13 to 20). The other operators
+  whole model, Silero VAD, and for 82 of the operators one by one (suite TS-023 of
+  `skainet-ground-truth`: 425 models of one node, for opsets 13 to 20). The other operators
   have tests with values computed by hand; `OnnxOperatorsGroundTruthTest` lists them.
 * *Writing ONNX* is a different path, described in
   xref:reference/graph-export-architecture.adoc[Graph export architecture].

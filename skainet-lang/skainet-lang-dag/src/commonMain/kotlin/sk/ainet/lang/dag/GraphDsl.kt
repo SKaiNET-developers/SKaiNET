@@ -243,6 +243,14 @@ public class DagBuilder {
                 val fits = data != null && index != null && index.isNotEmpty() && batchDims + index.last() <= data.size
                 return spec(if (fits) index!!.dropLast(1) + data!!.drop(batchDims + index.last()) else null)
             }
+            "roialign" -> {
+                // A grid for every region and channel.
+                val regions = inputs.getOrNull(1)?.spec?.shape?.firstOrNull()
+                val channels = input?.shape?.getOrNull(1)
+                val h = operation.parameters["outputHeight"] as? Int
+                val w = operation.parameters["outputWidth"] as? Int
+                return spec(if (regions != null && channels != null && h != null && w != null) listOf(regions, channels, h, w) else null)
+            }
             "topk" -> {
                 // Two outputs of one shape: the values, and their positions as Int64. No gradient.
                 val k = operation.parameters["k"] as? Int

@@ -11,6 +11,7 @@ import sk.ainet.lang.dag.gatherElements
 import sk.ainet.lang.dag.gatherNd
 import sk.ainet.lang.dag.nonMaxSuppression
 import sk.ainet.lang.dag.reshape
+import sk.ainet.lang.dag.roiAlign
 import sk.ainet.lang.dag.scatterNd
 import sk.ainet.lang.dag.topK
 import sk.ainet.lang.graph.dsl.toComputeGraph
@@ -175,5 +176,45 @@ class IndexOpsGraphTest {
         assertContentEquals(floatArrayOf(0.9f, 0.7f), outputs.getValue("picked").data.copyToFloatArray())
         // The two smallest scores, each added to itself.
         assertContentEquals(floatArrayOf(1f, 1.4f), outputs.getValue("twice").data.copyToFloatArray())
+    }
+
+    @Test
+    fun a_recorded_and_a_dsl_built_roi_align_run_to_the_eager_values() {
+        // A 4 by 4 map whose value is 10 * row + column; one region over pixels 0..2.
+        val ramp = FloatArray(16) { (it / 4) * 10f + it % 4 }
+        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val map = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 4, 4), FP32::class, ramp)
+        val rois = ctx.fromFloatArray<FP32, Float>(Shape(1, 4), FP32::class, floatArrayOf(0f, 0f, 2f, 2f))
+        val batch = ctx.fromLongArray(Shape(1), longArrayOf(0L))
+        val max = sk.ainet.lang.tensor.ops.RoiAlignMode.MAX
+
+        ctx.startRecording()
+        @Suppress("UNCHECKED_CAST")
+        val eager = ctx.ops.roiAlign(map, rois, batch as Tensor<DType, *>, 1, 1, 2, 1f, false, max)
+        val tape = ctx.stopRecording() as DefaultExecutionTape
+        assertContentEquals(floatArrayOf(5.5f), eager.data.copyToFloatArray())
+
+        val recorded = tape.toComputeGraph(synthesizeExternalInputs = true, embedConstants = false)
+        val node = recorded.nodes.single { it.operation.name == "roiAlign" }
+        assertEquals("MAX", node.operation.parameters["mode"])
+        assertEquals(listOf(1, 1, 1, 1), node.outputs.single().shape)
+        val session = ctx.session
+        @Suppress("UNCHECKED_CAST")
+        val byRef = mapOf(session.refOf(map).id to map, session.refOf(rois).id to rois, session.refOf(batch).id to batch)
+            as Map<String, Tensor<DType, Any>>
+        val replayed = ComputeGraphExecutor(recorded, DefaultCpuOps(dataFactory)).execute<DType, Any>(byRef)
+        assertContentEquals(floatArrayOf(5.5f), replayed.getValue(node.id).data.copyToFloatArray())
+
+        val program = sk.ainet.lang.dag.dag {
+            val m = input<FP32>("map", sk.ainet.lang.tensor.ops.TensorSpec("map", listOf(1, 1, 4, 4), "FP32"))
+            val r = input<FP32>("rois", sk.ainet.lang.tensor.ops.TensorSpec("rois", listOf(1, 4), "FP32"))
+            val b = input<Int64>("batch", sk.ainet.lang.tensor.ops.TensorSpec("batch", listOf(1), "Int64"))
+            output(roiAlign(m, r, b, 2, 2, 1, 1f, false, sk.ainet.lang.tensor.ops.RoiAlignMode.AVERAGE, id = "grid"))
+        }
+        assertEquals(listOf(1, 1, 2, 2), program.nodes.single { it.id == "grid" }.outputs.single().spec.shape)
+        @Suppress("UNCHECKED_CAST")
+        val byName = mapOf("map" to map, "rois" to rois, "batch" to batch) as Map<String, Tensor<DType, Any>>
+        val built = ComputeGraphExecutor(program.toComputeGraph(), DefaultCpuOps(dataFactory)).execute<DType, Any>(byName)
+        assertContentEquals(floatArrayOf(5.5f, 6.5f, 15.5f, 16.5f), built.getValue("grid").data.copyToFloatArray())
     }
 }

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import sk.ainet.context.ExecutionContext;
 import sk.ainet.lang.tensor.Tensor;
+import sk.ainet.lang.tensor.ops.RoiAlignMode;
 import sk.ainet.lang.tensor.ops.ScatterReduction;
 import sk.ainet.lang.tensor.ops.TopK;
 import sk.ainet.lang.types.DType;
@@ -320,5 +321,22 @@ class TensorJavaOpsTest {
         assertArrayEquals(new long[]{0, 0, 1, 0, 0, 2}, SKaiNET.toLongArray(kept));
         // With the default overlap threshold of 0 the result is the same here; one box at most:
         assertArrayEquals(new long[]{0, 0, 1}, SKaiNET.toLongArray(TensorJavaOps.nonMaxSuppression(boxes, scores, 1)));
+    }
+
+    @Test
+    void roiAlignReadsAGridOutOfARegion() {
+        // A 4 by 4 map whose value is 10 * row + column; one region over pixels 0..2.
+        float[] ramp = new float[16];
+        for (int i = 0; i < 16; i++) ramp[i] = (i / 4) * 10f + i % 4;
+        Tensor<?, ?> map = SKaiNET.tensor(ctx, new int[]{1, 1, 4, 4}, DType.fp32(), ramp);
+        Tensor<?, ?> rois = SKaiNET.tensor(ctx, new int[]{1, 4}, DType.fp32(), new float[]{0f, 0f, 2f, 2f});
+        Tensor<?, ?> batch = SKaiNET.tensorFromLongs(ctx, new int[]{1}, new long[]{0});
+
+        Tensor<?, ?> grid = TensorJavaOps.roiAlign(map, rois, batch, 2, 2, 1);
+        assertArrayEquals(new int[]{1, 1, 2, 2}, grid.getShape().getDimensions());
+        assertArrayEquals(new float[]{0f, 1f, 10f, 11f}, grid.getData().copyToFloatArray(), 1e-5f);
+
+        Tensor<?, ?> largest = TensorJavaOps.roiAlign(map, rois, batch, 1, 1, 2, 1f, false, RoiAlignMode.MAX);
+        assertArrayEquals(new float[]{5.5f}, largest.getData().copyToFloatArray(), 1e-5f);
     }
 }

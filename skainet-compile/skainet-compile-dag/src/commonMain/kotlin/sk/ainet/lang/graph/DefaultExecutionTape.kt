@@ -210,6 +210,14 @@ public open class DefaultExecutionTape(
                             params["centerPointBox"] as Boolean,
                         ) as Tensor<T, V>
                     )
+                    "roiAlign" -> listOf(
+                        ops.roiAlign(
+                            typedInputs[0], typedInputs[1], inputs[2] as Tensor<DType, *>,
+                            params["outputHeight"] as Int, params["outputWidth"] as Int, params["samplingRatio"] as Int,
+                            params["spatialScale"] as Float, params["aligned"] as Boolean,
+                            sk.ainet.lang.tensor.ops.RoiAlignMode.valueOf(params["mode"] as String),
+                        )
+                    )
                     "topK" -> ops.topK(typedInputs[0], params["k"] as Int, params["dim"] as Int, params["largest"] as Boolean)
                         .let { listOf(it.values, it.indices as Tensor<T, V>) }
                     "clamp" -> listOf(ops.clamp(typedInputs[0], params["minVal"] as Float, params["maxVal"] as Float))
@@ -1294,6 +1302,31 @@ public class DefaultGradientTape(
         return listOf(gradInput, null)
     }
 
+    /**
+     * The backward rule of an operation that is differentiable but has no rule yet (#1751). It
+     * is reached only when a gradient flows into the operation, and fails then: training on
+     * without that gradient would be wrong and give no sign of it.
+     */
+    private fun noBackwardRuleYet(op: String): Nothing = throw UnsupportedOperationException(
+        "$op has no gradient yet (issue #1751): backward() cannot pass through it. " +
+            "Compute it outside the recorded graph, or stop the gradient in front of it with stopGradient."
+    )
+
+    override fun gatherElementsBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        noBackwardRuleYet("gatherElements")
+
+    override fun gatherNdBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        noBackwardRuleYet("gatherNd")
+
+    override fun scatterNdBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        noBackwardRuleYet("scatterNd")
+
+    override fun roiAlignBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        noBackwardRuleYet("roiAlign")
+
+    override fun topKBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        noBackwardRuleYet("topK")
+
     override fun indexSelectBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // indexSelect(input, indices, dim) -> backward scatter-adds upstream slices into the selected positions.
         val input = inputs[0]
@@ -1581,6 +1614,11 @@ public class DefaultGradientTape(
             "fakeQuantize" to ::fakeQuantizeBackward,
             "gather" to ::gatherBackward,
             "indexSelect" to ::indexSelectBackward,
+            "gatherElements" to ::gatherElementsBackward,
+            "gatherNd" to ::gatherNdBackward,
+            "scatterNd" to ::scatterNdBackward,
+            "roiAlign" to ::roiAlignBackward,
+            "topK" to ::topKBackward,
             "unfold" to ::unfoldBackward,
             "scaledDotProductAttention" to ::scaledDotProductAttentionBackward,
         )
@@ -1589,12 +1627,13 @@ public class DefaultGradientTape(
     internal val dispatchedOpNames: Set<String> get() = backwardDispatch.keys
 
     /**
-     * Dispatched ops whose backward rule is still a stub that returns `null` gradients, so
-     * gradients silently stop there. Rendered as ❌ in the Backward column of the operator
-     * coverage matrix (BackwardCoverageDumpTest). Remove an entry in the change that
-     * implements its rule. Empty since scaledDotProductAttention gained its adjoint (#1384).
+     * Dispatched ops whose backward rule is still a stub. Rendered as ❌ in the Backward column
+     * of the operator coverage matrix (BackwardCoverageDumpTest). Remove an entry in the change
+     * that implements its rule. A stub fails when a gradient reaches it ([noBackwardRuleYet]):
+     * the detection operations of #1698, whose rules are tracked in #1751.
      */
-    internal val stubbedBackwardOpNames: Set<String> = emptySet()
+    internal val stubbedBackwardOpNames: Set<String> =
+        setOf("gatherElements", "gatherNd", "scatterNd", "roiAlign", "topK")
 
     private fun buildBackwardFromTrace(
         trace: OpTrace,

@@ -120,6 +120,7 @@ public object OnnxOperators {
             "`mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate " +
                 "modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`",
         ),
+        OnnxOperatorSupport("RoiAlign"),
         OnnxOperatorSupport("ScatterND"),
         OnnxOperatorSupport("Shape", CONSTANT_ONLY),
         OnnxOperatorSupport("Sigmoid"),

@@ -119,6 +119,21 @@ public fun <T : DType, V> Tensor<T, V>.gatherNd(indices: Tensor<*, *>, batchDims
     return ops.gatherNd(this, indices as Tensor<DType, *>, batchDims)
 }
 
+/** A grid of values for every region of [rois], read out of this feature map; see [sk.ainet.lang.tensor.ops.TensorOps.roiAlign]. */
+public fun <T : DType, V> Tensor<T, V>.roiAlign(
+    rois: Tensor<T, V>,
+    batchIndices: Tensor<*, *>,
+    outputHeight: Int = 1,
+    outputWidth: Int = 1,
+    samplingRatio: Int = 0,
+    spatialScale: Float = 1f,
+    aligned: Boolean = true,
+    mode: sk.ainet.lang.tensor.ops.RoiAlignMode = sk.ainet.lang.tensor.ops.RoiAlignMode.AVERAGE,
+): Tensor<T, V> {
+    @Suppress("UNCHECKED_CAST")
+    return ops.roiAlign(this, rois, batchIndices as Tensor<DType, *>, outputHeight, outputWidth, samplingRatio, spatialScale, aligned, mode)
+}
+
 /** A copy with [updates] written at the rows of [indices]; see [sk.ainet.lang.tensor.ops.TensorOps.scatterNd]. */
 public fun <T : DType, V> Tensor<T, V>.scatterNd(
     indices: Tensor<*, *>,
