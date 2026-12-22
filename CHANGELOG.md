@@ -4,6 +4,14 @@
 
 ### Added
 
+- **StableHLO export of `roiAlign`** (`skainet-compile-hlo`, #1751): in the mode average with a fixed
+  `samplingRatio`. The mean of the bilinear samples of a cell separates into the two axes, so the export computes
+  one weight matrix per axis from the regions (`[cells, regions, pixels]`) and the result is two
+  `stablehlo.dot_general`; no element is gathered, and the picture of a region is a one-hot factor of the row
+  weights. Compiled with `iree-compile` 3.11 and run, with the results of a NumPy port of the CPU kernel, for
+  regions inside the map, past its edges and outside it. Refused with a reason: the mode max, which does not
+  separate, and `samplingRatio = 0`, where the number of sample points depends on the regions. This closes the
+  export list of #1751; `nonMaxSuppression` cannot be exported, its result has no static shape.
 - **StableHLO export of `gatherNd` with batch axes** (`skainet-compile-hlo`, #1751): the index rows get the
   position on each batch axis in front, from an `iota`, and the result is the same single `stablehlo.gather` as
   without batch axes. One and two batch axes were compiled with `iree-compile` 3.11 and run, with the results of
@@ -20,7 +28,7 @@
   its reduction as the update computation, and `topK` a `chlo.top_k` (another axis is moved to the end and back;
   the smallest are the largest of `-x`, or of `~x` for integers, which has no overflow). `topK` is the first
   exported operation with two results that are not slices of one. Each form was compiled with `iree-compile`
-  3.11 and run, with the results of NumPy. Not exported yet: `roiAlign`;
+  3.11 and run, with the results of NumPy. `roiAlign` is exported by its own converter;
   `nonMaxSuppression` cannot be, its result has no static shape.
 - **The gradient gaps of the detection operations are marked** (`skainet-lang-core`, `skainet-compile-dag`, #1751):
   `gatherElements`, `gatherNd`, `scatterNd`, `roiAlign` and `topK` are differentiable and carry `@Diff`; their
