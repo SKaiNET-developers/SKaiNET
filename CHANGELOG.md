@@ -373,6 +373,14 @@
 
 ### Changed
 
+- **A JSON Schema for the JSON export is generated from the model; the unused Jackson entries are gone** (#578):
+  a JVM test of `skainet-compile-json` generates a schema from the `@Serializable` `SkJsonExport` with kotlinx-schema
+  0.6.0, and checks with the Kotlin validator the build already uses that the golden export is valid and that six
+  kinds of wrong document are refused. Both libraries are test dependencies of the JVM target only: kotlinx-schema is
+  experimental and has no wasmWasi and no Android-native build, which the module targets. The version catalog loses
+  the library entries `jackson-databind` and `com.networknt:json-schema-validator`, which no build script used. The
+  version `jacksonDatabind` stays: it pins the Jackson that Dokka and other build plugins bring to the build classpath.
+
 - **Breaking: `TensorOps.argMax` returns `Tensor<Int64, Long>` for every input type** (`skainet-lang-core`,
   `skainet-backend-cpu`, `skainet-compile-*`, #1766): for a float tensor the positions came back as whole-numbered
   floats in the type of the input, for an `Int64` tensor as `Int64`, and from the ONNX importer as `Int64`. Now

@@ -1,8 +1,8 @@
 [versions]
 agp = "9.5.3"
 jacksonDatabind = "2.23.1"
-jsonSchemaValidator = "3.0.9"
 jsonSchemaValidatorVersion = "0.5.5"
+kotlinxSchema = "0.6.0"
 junit = "4.13.2"
 junitJupiter = "6.1.3"
 kotlin = "2.5.0"
@@ -90,8 +90,6 @@ maven-jsoup = "1.23.1"             # GHSA-pmhh-3w7g-xqp8
 maven-opentelemetry-api = "1.62.0" # GHSA-rcgg-9c38-7xpx
 
 [libraries]
-jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jacksonDatabind" }
-json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "jsonSchemaValidator" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-test-junit = { module = "androidx.test.ext:junit", version = "1.3.0" }
 androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
@@ -137,6 +135,7 @@ dokka-core = { module = "org.jetbrains.dokka:dokka-core", version.ref = "dokka" 
 dokka-test-utils = { module = "org.jetbrains.dokka:dokka-test-utils", version.ref = "dokka" }
 
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logbackClassic" }
+kotlinx-schema-generator-json = { module = "org.jetbrains.kotlinx:kotlinx-schema-generator-json", version.ref = "kotlinxSchema" }
 optimumcode-json-schema-validator = { module = "io.github.optimumcode:json-schema-validator", version.ref = "jsonSchemaValidatorVersion" }
 pbandk-runtime = { module = "pro.streem.pbandk:pbandk-runtime", version.ref = "pbandk" }
 kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
