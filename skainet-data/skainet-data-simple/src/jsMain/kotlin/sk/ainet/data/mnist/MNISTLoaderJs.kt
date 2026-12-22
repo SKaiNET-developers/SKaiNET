@@ -1,63 +1,24 @@
 package sk.ainet.data.mnist
 
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.engine.js.Js
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.call.body
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.js.ExperimentalWasmJsInterop
-import kotlin.js.Promise
-import kotlinx.coroutines.await
-import sk.ainet.data.common.hasGzipHeader
-import sk.ainet.data.common.unsupportedDatasetLoader
-
-@OptIn(ExperimentalWasmJsInterop::class)
-@JsFun(
-    """
-        async function(input) {
-            try {
-                if (typeof DecompressionStream === 'undefined') return null;
-                const ds = new DecompressionStream('gzip');
-                const stream = new Blob([input]).stream().pipeThrough(ds);
-                const resp = new Response(stream);
-                const ab = await resp.arrayBuffer();
-                return new Uint8Array(ab);
-            } catch (e) {
-                return null;
-            }
-        }
-        """
-)
-private external fun gunzipJs(input: ByteArray): Promise<dynamic>?
-
+import sk.ainet.data.common.Gzip
 
 /**
- * JS (browser) implementation of the MNIST loader.
+ * JS (browser) implementation of the MNIST loader. gzip is decoded by the inflater in common
+ * code. A browser has no files, so every load downloads again.
  */
 public class MNISTLoaderJs(config: MNISTLoaderConfig) : MNISTLoaderCommon(config) {
 
     override suspend fun downloadAndCacheFile(url: String, filename: String): ByteArray =
         withContext(Dispatchers.Default) {
-            // No filesystem access in browser JS target; download each time.
             println("[MNIST][JS] Downloading file: $url")
-            val gzData = downloadFile(url)
-
-            // Try to gunzip via browser DecompressionStream if available.
-            val decompressed = tryGunzip(gzData)
-            if (decompressed != null) {
-                decompressed
-            } else {
-                if (gzData.hasGzipHeader()) {
-                    unsupportedDatasetLoader(
-                        dataset = "MNIST",
-                        target = "js",
-                        reason = "browser DecompressionStream is unavailable; provide an uncompressed IDX URI"
-                    )
-                }
-                gzData
-            }
+            Gzip.decodeIfGzip(downloadFile(url))
         }
 
     private suspend fun downloadFile(url: String): ByteArray {
@@ -69,16 +30,6 @@ public class MNISTLoaderJs(config: MNISTLoaderConfig) : MNISTLoaderCommon(config
             client.close()
         }
     }
-
-    private suspend fun tryGunzip(input: ByteArray): ByteArray? {
-        return try {
-            gunzipJs(input)?.await()?.unsafeCast<ByteArray?>()
-        } catch (t: Throwable) {
-            println("[MNIST][JS] Gzip decompression failed: ${t.message}")
-            null
-        }
-    }
-
 
     public companion object {
         public fun create(): MNISTLoaderJs = MNISTLoaderJs(MNISTLoaderConfig())

@@ -58,6 +58,7 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.ktor.client.core)
                 implementation(libs.kotlinx.coroutines)
+                implementation(libs.kotlinx.io.core)
             }
         }
 
@@ -73,6 +74,8 @@ kotlin {
 
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.kotlinx.io.core)
         }
         val jsMain by getting {
             dependencies {
