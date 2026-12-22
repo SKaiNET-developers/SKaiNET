@@ -67,3 +67,28 @@ kotlin {
         }
     }
 }
+
+// The WASI launcher that the Kotlin plugin generates for tests preopens no directory, so a test
+// cannot open a file. FileRangeTransferTest reads a temporary file through the wasmWasi actual of
+// writeFileRangeBytes; give the launcher the host's temporary directory as "/tmp", which is where
+// kotlinx-io puts SystemTemporaryDirectory on WASI.
+val wasiTestLauncher = layout.buildDirectory.file(
+    "compileSync/wasmWasi/test/testDevelopmentExecutable/kotlin/${rootProject.name}-${project.path.removePrefix(":").replace(':', '-')}-test.mjs"
+)
+tasks.matching { it.name == "wasmWasiNodeTest" }.configureEach {
+    val launcher = wasiTestLauncher
+    doFirst {
+        val file = launcher.get().asFile
+        val text = file.readText()
+        val plain = "new WASI({ version: 'preview1', args: argv, env, })"
+        check(plain in text || "preopens" in text) { "unexpected WASI launcher, cannot preopen /tmp: $file" }
+        if (plain in text) {
+            file.writeText(
+                text.replace(
+                    plain,
+                    "new WASI({ version: 'preview1', args: argv, env, preopens: { '/tmp': (await import('node:os')).tmpdir() } })"
+                )
+            )
+        }
+    }
+}

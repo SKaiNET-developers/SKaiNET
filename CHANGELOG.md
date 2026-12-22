@@ -22,8 +22,12 @@
   contributed by @jay23606): the native actual of the file-range transfer maps the range with `mmap(2)` and copies it
   into the archive, where it threw `NotImplementedError` before. A tensor stored as a byte range of a GGUF or
   safetensors file can so be exported to `.irpa` on macOS, iOS and Linux as on JVM and Android. A range that is not
-  inside the file is rejected with an `IllegalArgumentException`. wasmWasi is still open (#1759); wasmJs has no file
-  access.
+  inside the file is rejected with an `IllegalArgumentException`. wasmJs has no file access.
+- **IRPA: a `ConstantSource.FileRange` can be written on wasmWasi** (`skainet-io-iree-params`, #1759): WASI has no
+  `mmap`, so the range is read in chunks through kotlinx-io; the file has to be in a directory the host preopened. A
+  range outside the file is rejected as on the other targets. With this the transfer works wherever files exist; only
+  the browser (wasmJs) is left, as a platform limit. The tests of the transfer are common now and run on JVM,
+  Kotlin/Native and WASI.
 - **StableHLO export of `gatherNd` with batch axes** (`skainet-compile-hlo`, #1751): the index rows get the
   position on each batch axis in front, from an `iota`, and the result is the same single `stablehlo.gather` as
   without batch axes. One and two batch axes were compiled with `iree-compile` 3.11 and run, with the results of
