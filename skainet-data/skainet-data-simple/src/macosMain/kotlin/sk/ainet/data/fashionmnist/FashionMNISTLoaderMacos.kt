@@ -2,25 +2,27 @@ package sk.ainet.data.fashionmnist
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import sk.ainet.data.common.unsupportedDatasetLoader
+import sk.ainet.data.common.CommonDatasetSourceReader
 
 /**
- * macOS implementation of the Fashion-MNIST loader.
- * Minimal placeholder to satisfy expect/actual; avoids direct FS and HTTP until fully implemented.
+ * Macos implementation of the Fashion-MNIST loader: the files are downloaded through Ktor or read from
+ * a local path, kept under the cache directory, and gzip is decoded by the inflater in common code.
+ *
+ * @property config The configuration for the Fashion-MNIST loader.
  */
 public class FashionMNISTLoaderMacos(config: FashionMNISTLoaderConfig) : FashionMNISTLoaderCommon(config) {
 
+    private val sources = CommonDatasetSourceReader(config.cacheDir, config.useCache, config.huggingFaceTokenProvider)
+
     /**
-     * Placeholder: not implemented yet on macOS in this module. Throws at runtime if invoked.
+     * Downloads and caches a file.
+     *
+     * @param url The URL or local path to read.
+     * @param filename The name of the file; the cache names files after their URL.
+     * @return The bytes of the decompressed file.
      */
     override suspend fun downloadAndCacheFile(url: String, filename: String): ByteArray =
-        withContext(Dispatchers.Default) {
-            unsupportedDatasetLoader(
-                dataset = "Fashion-MNIST",
-                target = "macos",
-                reason = "gzip decompression and cache materialization are not implemented for this native target"
-            )
-        }
+        withContext(Dispatchers.Default) { sources.readGzipDecoded(url) }
 
     public companion object {
         public fun create(): FashionMNISTLoaderMacos = FashionMNISTLoaderMacos(FashionMNISTLoaderConfig())
