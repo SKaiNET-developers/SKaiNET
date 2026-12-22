@@ -19,10 +19,10 @@ class NormalizerAndPreTokenizerTest {
     }
 
     @Test
-    fun `nfc composes a decomposed e acute where the platform has tables`() {
+    fun `nfc composes a decomposed e acute`() {
         val n = Normalizer.fromJson(el("""{"type":"NFC"}"""))
         val out = n.apply("e\u0301")
-        if (UnicodeNormalization.isExact) assertEquals("é", out) else assertEquals("e\u0301", out)
+        assertEquals("é", out)
     }
 
     @Test
@@ -35,7 +35,7 @@ class NormalizerAndPreTokenizerTest {
     fun `bert normalizer lowercases strips accents and spaces CJK`() {
         val n = Normalizer.Bert(stripAccents = null, lowercase = true)
         val out = n.apply("Café 日本")
-        if (UnicodeNormalization.isExact) assertEquals("cafe  日  本 ", out) else assertEquals("café  日  本 ", out)
+        assertEquals("cafe  日  本 ", out)
     }
 
     @Test

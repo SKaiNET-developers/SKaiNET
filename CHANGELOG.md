@@ -384,6 +384,14 @@
 
 ### Fixed
 
+- **Unicode normalisation works on Kotlin/Native and Wasm/WASI; BERT accent stripping no longer does nothing there**
+  (`skainet-frontend-text`, #1661): `UnicodeNormalization.normalize` returned its input on these targets, so
+  `Normalizer.Bert` with accent stripping, `StripAccents`, and the `NFD`, `NFKD`, `NFKC` and `NFC` blocks of a
+  `tokenizer.json` left "ü" and "é" as they were, and an uncased BERT tokenizer gave other token ids on iOS, macOS and
+  Linux than on the JVM and than Hugging Face, without an error. These targets now normalise with tables of Unicode
+  16.0 that ship with the module (about 85 KB of source), in plain Kotlin, the same code on all of them.
+  `UnicodeNormalization.isExact` is `true` on every target. Checked on the JVM against `java.text.Normalizer` for
+  every code point in all four forms and for 200 000 random sequences of marks, Hangul jamo and composites.
 - **The MNIST and Fashion-MNIST loaders for Kotlin/JS can be linked** (`skainet-data-simple`): their gzip path was
   JavaScript with `async`/`await` in `@JsFun`, which the Kotlin/JS compiler cannot parse, so an executable that
   contained the loader did not link. Nothing linked one in this build before the module had common tests. The loaders

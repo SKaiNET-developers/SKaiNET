@@ -1,8 +1,8 @@
 package sk.ainet.frontend.tokenizer
 
-/** No normalisation tables on this target: pass-through, reported through [isExact]. */
+/** No normalisation in the platform library of this target: the tables and rules of [UnicodeNormalizer]. */
 public actual object UnicodeNormalization {
-    public actual val isExact: Boolean = false
+    public actual val isExact: Boolean = true
 
-    public actual fun normalize(text: String, form: NormalizationForm): String = text
+    public actual fun normalize(text: String, form: NormalizationForm): String = UnicodeNormalizer.normalize(text, form)
 }
