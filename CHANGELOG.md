@@ -430,6 +430,12 @@
 
 ### Fixed
 
+- **gzip and tar readers: three findings of the review** (`skainet-data-simple`, #1771): a gzip file of very many
+  small members was joined by copying the whole result once per member, and the length field at the end of the file
+  was used as the size of the first array of every member; the members are now appended to one array that doubles,
+  and the field is a hint for the first member only. The first output array of the inflater was at least 1024 bytes
+  even under a smaller limit; it now never passes the limit. The position after a tar entry is computed as a 64-bit
+  number, which matters for an archive within 511 bytes of the largest array.
 - **Nine docs pages had no page title** (docs, #978): their first heading was a section (`==` or `====`), so the
   site showed them without a title in the browser tab and in search results. The headings of these pages are
   promoted so that each page starts with one `=` title; the text is unchanged.

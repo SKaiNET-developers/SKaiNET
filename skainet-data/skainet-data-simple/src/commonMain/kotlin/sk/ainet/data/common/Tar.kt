@@ -37,8 +37,9 @@ internal object Tar {
                 }
                 else -> longName = null // directories, links, devices: nothing to read
             }
-            // The content is padded to whole blocks; size <= archive.size, so this cannot overflow.
-            pos = data + (length + BLOCK - 1) / BLOCK * BLOCK
+            // The content is padded to whole blocks. The sum is taken as Long: for an archive within one
+            // block of the largest array it would not fit an Int. A last entry without its padding ends the list.
+            pos = minOf(data.toLong() + (size + BLOCK - 1) / BLOCK * BLOCK, archive.size.toLong()).toInt()
         }
         return result
     }
