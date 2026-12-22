@@ -12,12 +12,12 @@ Modality: Composite
 
 [source,kotlin]
 ----
-fun cosineDistance(other:Tensor, dim:Int, eps:Double): Tensor
+fun <T : DType, V> cosineDistance(other: Tensor<T, V>, dim: Int, eps: Double): Tensor<T, V>
 ----
 
 === Parameters
 
-* `other: Tensor`
+* `other: Tensor<T, V>`
   The other tensor to calculate the distance to.
 * `dim: Int`
   The dimension along which to calculate the cosine distance. Default is -1 (last dimension).
@@ -26,7 +26,7 @@ fun cosineDistance(other:Tensor, dim:Int, eps:Double): Tensor
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 === Notes
 
