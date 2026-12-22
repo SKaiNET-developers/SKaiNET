@@ -1434,8 +1434,26 @@ public class DefaultGradientTape(
         }
     }
 
-    override fun roiAlignBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        noBackwardRuleYet("roiAlign")
+    override fun roiAlignBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        // For the feature map only: the regions and their picture numbers get no gradient.
+        val input = inputs[0]
+        val dims = input.shape.dimensions
+        val max = attributes["mode"]?.toString() == "MAX"
+        val grad = RoiAlignGradient.run(
+            upstream = upstream.data.copyToFloatArray(),
+            map = if (max) input.data.copyToFloatArray() else null,
+            pictureCount = dims[0], channels = dims[1], height = dims[2], width = dims[3],
+            rois = inputs[1].data.copyToFloatArray(),
+            pictures = indexValues(inputs[2]),
+            outH = (attributes["outputHeight"] as? Number)?.toInt() ?: 1,
+            outW = (attributes["outputWidth"] as? Number)?.toInt() ?: 1,
+            samplingRatio = (attributes["samplingRatio"] as? Number)?.toInt() ?: 0,
+            scale = (attributes["spatialScale"] as? Number)?.toFloat() ?: 1f,
+            aligned = attributes["aligned"] as? Boolean ?: true,
+        )
+        val data = indexData.fromFloatArray<DType, Any>(input.shape, input.dtype, grad)
+        return listOf(OpsBoundTensor.fromData(data, input.dtype, upstream.ops), null, null)
+    }
 
     override fun topKBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // The values are elements of the input: their gradient goes back to where each came
@@ -1751,11 +1769,11 @@ public class DefaultGradientTape(
     /**
      * Dispatched ops whose backward rule is still a stub. Rendered as ❌ in the Backward column
      * of the operator coverage matrix (BackwardCoverageDumpTest). Remove an entry in the change
-     * that implements its rule. A stub fails when a gradient reaches it ([noBackwardRuleYet]):
-     * `roiAlign`, whose rule is tracked in #1751.
+     * that implements its rule. A stub fails when a gradient reaches it ([noBackwardRuleYet]).
+     * Empty since `roiAlign` got its rule (#1751).
      */
     internal val stubbedBackwardOpNames: Set<String> =
-        setOf("roiAlign")
+        emptySet()
 
     private fun buildBackwardFromTrace(
         trace: OpTrace,
