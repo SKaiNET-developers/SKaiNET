@@ -21,7 +21,7 @@ import sk.ainet.lang.tensor.Shape
  *
  * 2. **Composability**: Transforms can be chained using [then] to create pipelines:
  *    ```kotlin
- *    val pipeline = loadImage then resize(224, 224) then toTensor then normalize
+ *    val pipeline = Rescale(ctx, 255f) then Normalize(ctx, mean, std) then Flatten(ctx)
  *    ```
  *
  * 3. **Shape Awareness**: Each transform can compute its output shape from the input
@@ -80,9 +80,9 @@ public interface Transform<I, O> {
      *
      * Example:
      * ```kotlin
-     * val resize = ImageResize(224, 224)
-     * val toTensor = ImageToTensor()
-     * val pipeline = resize then toTensor  // Creates Transform<Image, Tensor>
+     * val rescale = Rescale<FP32, Float>(ctx, 255f)
+     * val flatten = Flatten<FP32, Float>(ctx)
+     * val pipeline = rescale then flatten  // Creates Transform<Tensor, Tensor>
      * ```
      *
      * @param N The output type of the next transform
@@ -134,10 +134,9 @@ public class ChainedTransform<I, M, O>(
  * Example:
  * ```kotlin
  * // Start a pipeline with identity
- * val pipeline = pipeline<Image>()
- *     .resize(224, 224)
- *     .toTensor()
- *     .normalize(mean, std)
+ * val pipeline = pipeline<Tensor<FP32, Float>>()
+ *     .rescale(ctx, 255f)
+ *     .normalize(ctx, mean, std)
  * ```
  *
  * @param T The type that passes through unchanged
@@ -156,10 +155,15 @@ public class Identity<T> : Transform<T, T> {
  *
  * This is the idiomatic way to start building a transform pipeline:
  * ```kotlin
- * val preprocessing = pipeline<BufferedImage>()
- *     .resize(224, 224)
- *     .toTensor()
- *     .normalize(imagenetMean, imagenetStd)
+ * val preprocessing = pipeline<Tensor<FP32, Float>>()
+ *     .rescale(ctx, 255f)
+ *     .normalize(ctx, mean, std)
+ * ```
+ *
+ * Steps for a concrete input type, such as images, come from the library for that
+ * use case and chain onto the same pipeline:
+ * ```kotlin
+ * pipeline<PlatformBitmapImage>().resize(224, 224).toTensor(ctx).rescale(ctx, 255f)
  * ```
  *
  * @param T The input type for the pipeline

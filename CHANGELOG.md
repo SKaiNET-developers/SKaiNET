@@ -490,6 +490,22 @@
 
 ### Removed
 
+- **Image code moved to SKaiNET-vision** (#1747): core keeps the general transform pipeline and no use-case code,
+  as with audio. Removed: the whole `skainet-io-image` module (`PlatformBitmapImage`, image/tensor conversion); from
+  `skainet-data-transform` the image steps (`resize`, `crop`, `centerCrop`, `rotate`, `pad`, `toTensor`), the presets
+  `imageNetPreprocessing`, `mnistPreprocessing`, `cifar10Preprocessing` and the constants `ImageNet`, `CIFAR10Norm`,
+  `MNISTNorm`; from `skainet-data-media` the classes `Image`, `ImageLayout`, `ColorSpace`, `BoundingBox`,
+  `Letterbox`; and the `skainet-grayscale-cli` sample. `skainet-data-transform` keeps `Transform`, `pipeline()` and
+  the tensor steps and no longer depends on an image module.
+  `0.68.0` is the last version with these classes on Maven Central and stays there; with a later release take them
+  from https://github.com/SKaiNET-developers/SKaiNET-vision, where the packages are `sk.ainet.vision.image`,
+  `sk.ainet.vision.transform` and `sk.ainet.vision.media` and the names are unchanged. There is no deprecation release.
+- **`skainet-data-media` is removed; `Audio` and `ChannelLayout` moved to SKaiNET-audio** (#1748): after the image
+  classes went to SKaiNET-vision the module held only these two, which are audio value types. The module is no longer
+  built, published or listed in the BOM. `0.68.0` is its last version on Maven Central and stays there; with a later
+  release take the classes from `sk.ainet.audio:audio-media` (SKaiNET-audio 0.3.0 or later), where the package is
+  `sk.ainet.audio.media` and the names are unchanged. There is no deprecation release.
+
 - **`skainet-compile-c` moved to SKaiNET-labs** (#1735): Arduino C/C++ generation is no longer part of this
   repository or of the SKaiNET BOM. `sk.ainet.core:skainet-compile-c:0.68.0` is the last version on Maven Central
   and stays there. The code and its history continue as a standalone Gradle project at

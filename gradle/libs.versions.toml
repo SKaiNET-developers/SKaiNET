@@ -26,10 +26,10 @@ kctfork = "0.16.0"
 asciidoctorj = "3.0.1"
 dokka = "2.2.0"
 kotlinxCli = "0.3.6"
-kotlinxBenchmark = "0.5.0"
+kotlinxBenchmark = "0.6.0"
 kotlinxIo = "0.9.3"
 pbandk = "0.16.0"
-kotest = "6.2.7"
+kotest = "6.3.0"
 
 # --- npm pins -----------------------------------------------------------------
 # Versions for npm packages forced into BOTH kotlin-js-store lockfiles via Yarn

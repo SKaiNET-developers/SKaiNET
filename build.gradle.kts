@@ -14,7 +14,7 @@ plugins {
     alias(libs.plugins.skainet.docs)
     alias(libs.plugins.skainet.npmPins)
     alias(libs.plugins.skainet.mavenPins)
-    id("org.jetbrains.kotlinx.benchmark") version "0.5.0" apply false
+    id("org.jetbrains.kotlinx.benchmark") version "0.6.0" apply false
 }
 
 allprojects {
@@ -226,12 +226,10 @@ dependencies {
     dokka(project(":skainet-data:skainet-data-source"))
     dokka(project(":skainet-data:skainet-data-transform"))
     dokka(project(":skainet-data:skainet-data-simple"))
-    dokka(project(":skainet-data:skainet-data-media"))
 
     // skainet-io
     dokka(project(":skainet-io:skainet-io-core"))
     dokka(project(":skainet-io:skainet-io-gguf"))
-    dokka(project(":skainet-io:skainet-io-image"))
     dokka(project(":skainet-io:skainet-io-onnx"))
     dokka(project(":skainet-io:skainet-io-safetensors"))
 

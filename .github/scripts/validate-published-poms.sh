@@ -24,7 +24,7 @@ BOM_ROOT="${M2_ROOT}/sk/ainet/skainet-bom"
 # directory, and no POM or Gradle .module file that names one as a dependency. A name stands
 # for the module and its platform variants (`<name>-jvm`, ...), not for modules that merely
 # start alike (`skainet-compile-core`). Older versions in the repository are left alone.
-REMOVED_MODULES=(skainet-compile-c skainet-compile-minerva)
+REMOVED_MODULES=(skainet-compile-c skainet-compile-minerva skainet-io-image skainet-data-media)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CANDIDATE_VERSION="${SKAINET_CANDIDATE_VERSION:-$(sed -n 's/^VERSION_NAME=//p' "${SCRIPT_DIR}/../../gradle.properties")}"
 
