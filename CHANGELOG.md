@@ -18,6 +18,12 @@
   regions inside the map, past its edges and outside it. Refused with a reason: the mode max, which does not
   separate, and `samplingRatio = 0`, where the number of sample points depends on the regions. This closes the
   export list of #1751; `nonMaxSuppression` cannot be exported, its result has no static shape.
+- **IRPA: a `ConstantSource.FileRange` can be written on Kotlin/Native** (`skainet-io-iree-params`, #1423, #1756,
+  contributed by @jay23606): the native actual of the file-range transfer maps the range with `mmap(2)` and copies it
+  into the archive, where it threw `NotImplementedError` before. A tensor stored as a byte range of a GGUF or
+  safetensors file can so be exported to `.irpa` on macOS, iOS and Linux as on JVM and Android. A range that is not
+  inside the file is rejected with an `IllegalArgumentException`. wasmWasi is still open (#1759); wasmJs has no file
+  access.
 - **StableHLO export of `gatherNd` with batch axes** (`skainet-compile-hlo`, #1751): the index rows get the
   position on each batch axis in front, from an `iota`, and the result is the same single `stablehlo.gather` as
   without batch axes. One and two batch axes were compiled with `iree-compile` 3.11 and run, with the results of

@@ -7,7 +7,7 @@ import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
 
 /**
- * JVM actual for [writeFileBackedBytes]: opens the source file
+ * JVM actual for [writeFileRangeBytes]: opens the source file
  * read-only, memory-maps the declared byte range, and copies it in
  * chunks into [sink].
  *

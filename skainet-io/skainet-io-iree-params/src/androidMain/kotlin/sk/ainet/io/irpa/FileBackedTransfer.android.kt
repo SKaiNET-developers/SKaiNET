@@ -7,7 +7,7 @@ import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
 
 /**
- * Android actual for [writeFileBackedBytes]. Android's Dalvik/ART
+ * Android actual for [writeFileRangeBytes]. Android's Dalvik/ART
  * runtime supports the same `RandomAccessFile` + `FileChannel.map`
  * surface as the desktop JVM, so the mmap implementation is byte-for-
  * byte identical to the jvmMain version. Kept as a separate file

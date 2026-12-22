@@ -15,8 +15,9 @@ import sk.ainet.compile.hlo.ConstantSource
  * unworkable (Whisper-tiny ≈ 151 MB text MLIR under the inline
  * policy).
  *
- * JVM actual uses `FileChannel.map` for a true mmap window. Platforms
- * without mmap support throw with a pointer to the tracking issue —
+ * The JVM and Android actuals use `FileChannel.map` for a true mmap
+ * window, the Kotlin/Native actual `mmap(2)`. Platforms without mmap
+ * support (wasmJs, wasmWasi) throw with a pointer to the tracking issue —
  * rather than silently falling back to a slower read path that would
  * undermine the "zero-copy ingestion" contract callers rely on.
  *
