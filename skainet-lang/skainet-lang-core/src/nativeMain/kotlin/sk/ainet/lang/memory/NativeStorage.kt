@@ -4,8 +4,12 @@ package sk.ainet.lang.memory
 
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ByteVar
@@ -18,14 +22,20 @@ import platform.posix.MAP_FAILED
 import platform.posix.MAP_PRIVATE
 import platform.posix.O_RDONLY
 import platform.posix.PROT_READ
+import platform.posix._SC_PAGESIZE
 import platform.posix.close
+import platform.posix.errno
 import platform.posix.free
+import platform.posix.fstat
 import platform.posix.malloc
 import platform.posix.memcpy
 import platform.posix.memset
 import platform.posix.mmap
 import platform.posix.munmap
 import platform.posix.open
+import platform.posix.stat
+import platform.posix.strerror
+import platform.posix.sysconf
 
 /**
  * Kotlin/Native binding of [Storage.OffHeap]: `malloc`ed bytes (zeroed), freed on [close]
@@ -122,18 +132,42 @@ public class NativeMappedStorage private constructor(
     override fun onClose() { if (owner is Owner.Owned) munmap(base, mappedLength.convert()) }
 
     public companion object {
-        private const val PAGE: Long = 4096L
-
+        /**
+         * Maps `[fileOffset, fileOffset + length)` of the file at [path] read-only.
+         *
+         * `mmap` wants a file offset that is a multiple of the page size, so the mapping starts at
+         * the page that contains [fileOffset]. The page size is asked from the system: it is
+         * 16 KiB on Apple Silicon and on some arm64 Linux and Android kernels, and an offset
+         * aligned to 4 KiB only is refused there.
+         *
+         * The range is checked against the file size first. `mmap` itself accepts a length past
+         * the end of the file; the rest of the last page then reads as zeros and a later page
+         * raises `SIGBUS`, which ends the process and cannot be caught.
+         *
+         * @throws IllegalArgumentException if the file cannot be opened or the range is not
+         *   inside it.
+         */
         public fun map(path: String, fileOffset: Long, length: Long, scope: ScopeKind = ScopeKind.MODEL, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): NativeMappedStorage {
             require(fileOffset >= 0 && length >= 0) { "offset/length must be >= 0" }
             val fd = open(path, O_RDONLY)
-            require(fd >= 0) { "cannot open $path" }
+            require(fd >= 0) { "cannot open $path: ${lastError()}" }
             try {
-                val pageStart = fileOffset - (fileOffset % PAGE)
+                val fileSize = memScoped {
+                    val info = alloc<stat>()
+                    require(fstat(fd, info.ptr) == 0) { "cannot stat $path: ${lastError()}" }
+                    info.st_size.toLong()
+                }
+                // Written as a subtraction so that offset + length cannot overflow.
+                require(fileOffset <= fileSize && length <= fileSize - fileOffset) {
+                    "range [$fileOffset, +$length) is outside $path ($fileSize bytes)"
+                }
+                val page = sysconf(_SC_PAGESIZE).toLong()
+                check(page > 0) { "sysconf(_SC_PAGESIZE) returned $page" }
+                val pageStart = fileOffset - (fileOffset % page)
                 val delta = fileOffset - pageStart
                 val mapLen = maxOf(length + delta, 1L)
                 val p = mmap(null, mapLen.convert(), PROT_READ, MAP_PRIVATE, fd, pageStart.convert())
-                require(p != null && p != MAP_FAILED) { "mmap($path, $fileOffset, $length) failed" }
+                require(p != null && p != MAP_FAILED) { "mmap($path, $fileOffset, $length) failed: ${lastError()}" }
                 val s = NativeMappedStorage(StorageId.next(), path, fileOffset, p, (p.rawValue + delta).toLong().toCPointer(), length, mapLen, Owner.Owned(scope), origin, sink)
                 if (sink.isEnabled) sink.emit(TraceEvent.Allocation(s.id.value, scope, length, origin, site = path))
                 return s
@@ -143,6 +177,8 @@ public class NativeMappedStorage private constructor(
         }
     }
 }
+
+private fun lastError(): String = strerror(errno)?.toKString() ?: "errno $errno"
 
 private fun Long.toCPointer(): CPointer<ByteVar> = kotlinx.cinterop.interpretCPointer<ByteVar>(kotlinx.cinterop.nativeNullPtr + this)
     ?: throw IllegalStateException("null pointer")

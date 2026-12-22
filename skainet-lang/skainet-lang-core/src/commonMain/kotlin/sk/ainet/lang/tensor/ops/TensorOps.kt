@@ -589,7 +589,9 @@ public interface TensorOps {
      * [RoiAlignMode.MAX] gives, as ONNX Runtime and the reference implementation of ONNX do,
      * the largest of the four neighbours of any point after each is multiplied by its
      * interpolation weight; this is not the largest interpolated value.
-     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
+     * The gradient goes to [input] only: in mode average each neighbour of a sample point takes its
+     * interpolation weight of the cell's gradient, divided by the number of points; in mode max the
+     * one neighbour that gave the cell takes its weight of it. The regions have no gradient.
      */
     @Diff
     public fun <T : DType, V> roiAlign(

@@ -16,6 +16,12 @@
   position on each batch axis in front, from an `iota`, and the result is the same single `stablehlo.gather` as
   without batch axes. One and two batch axes were compiled with `iree-compile` 3.11 and run, with the results of
   NumPy. The export refused such a `gatherNd` before.
+- **Gradient of `roiAlign`** (`skainet-compile-dag`, #1751): for the feature map, in both modes. In mode average
+  each neighbour of a sample point takes its interpolation weight of the cell's gradient, divided by the number of
+  points; in mode max the one neighbour that gave the cell takes its weight of it. The regions get no gradient.
+  The rule runs over float arrays with the sampling tables of the forward kernel, and is checked against finite
+  differences. With it no `@Diff` operation is a stub; `scatterNd` with `MULTIPLY` is the one reduction that still
+  fails in `backward()`.
 - **Gradients of `gatherElements`, `gatherNd`, `scatterNd` and `topK`** (`skainet-compile-dag`, #1751): the
   backward rules replace the stubs that failed. `gatherElements`, `gatherNd` (with batch axes too) and `topK` add
   the gradient back at the elements or slices that were read, through the `scatterNd` kernel. `scatterNd` gives a
@@ -350,6 +356,12 @@
 
 ### Fixed
 
+- **Mapped files on Kotlin/Native: page size and range check** (`skainet-lang-core`, `NativeMappedStorage.map`):
+  the mapping assumed 4 KiB pages. Where pages are 16 KiB (Apple Silicon, some arm64 Linux and Android kernels) a
+  file offset that is not a multiple of 16 KiB was refused by `mmap`, so mapping a tensor at such an offset failed
+  with "mmap(...) failed". The page size is now asked from the system. A range that is not inside the file is
+  rejected with an `IllegalArgumentException`; until now `mmap` accepted it, the rest of the last page read as
+  zeros and a later page ended the process with `SIGBUS`. Failures of `open` and `mmap` carry the system error text.
 - **The exporter's validator read an operation with several results as undefined values** (`skainet-compile-hlo`):
   of `%a, %b = …` only the last name counted as defined, so a module that used the first was refused with
   "Undefined SSA value". Every name in front of the `=` is a definition now.
