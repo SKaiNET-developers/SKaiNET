@@ -87,9 +87,12 @@ internal object DatasetLimits {
 
 /** An HTTP GET whose body is read as it arrives and refused beyond a limit, so that it is never held whole first. */
 internal object DatasetDownload {
-    suspend fun get(client: HttpClient, uri: String, maxBytes: Long, bearerToken: String? = null): ByteArray {
+    suspend fun get(client: HttpClient, uri: String, maxBytes: Long, bearerToken: String? = null): ByteArray =
+        get(client, uri, maxBytes, if (bearerToken != null) mapOf("Authorization" to "Bearer $bearerToken") else emptyMap())
+
+    suspend fun get(client: HttpClient, uri: String, maxBytes: Long, headers: Map<String, String>): ByteArray {
         require(maxBytes in 0 until Int.MAX_VALUE) { "maxBytes must be between 0 and ${Int.MAX_VALUE - 1}, got $maxBytes" }
-        return client.prepareGet(uri) { if (bearerToken != null) header("Authorization", "Bearer $bearerToken") }.execute { response ->
+        return client.prepareGet(uri) { headers.forEach { (name, value) -> header(name, value) } }.execute { response ->
             check(response.status.isSuccess()) { "download of $uri failed: HTTP ${response.status.value}" }
             val declared = response.contentLength()
             if (declared != null && declared > maxBytes) tooLarge(uri, maxBytes)

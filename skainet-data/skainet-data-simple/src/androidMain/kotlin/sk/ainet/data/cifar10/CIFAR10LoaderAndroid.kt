@@ -2,14 +2,16 @@ package sk.ainet.data.cifar10
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
-import io.ktor.client.request.get
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.call.body
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sk.ainet.data.common.DatasetArchiveFormatException
+import sk.ainet.data.common.DatasetDownload
+import sk.ainet.data.common.DatasetLimits
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.zip.GZIPInputStream
 
 /**
@@ -73,9 +75,7 @@ public class CIFAR10LoaderAndroid(config: CIFAR10LoaderConfig) : CIFAR10LoaderCo
 
         try {
             val file = File(outputPath)
-
-            val httpResponse: HttpResponse = client.get(url)
-            val responseBody: ByteArray = httpResponse.body()
+            val responseBody = DatasetDownload.get(client, url, DatasetLimits.CIFAR10_DOWNLOAD_BYTES)
             file.writeBytes(responseBody)
 
             println("File saved to ${file.path} (${responseBody.size} bytes)")
@@ -84,75 +84,40 @@ public class CIFAR10LoaderAndroid(config: CIFAR10LoaderConfig) : CIFAR10LoaderCo
         }
     }
 
+    /**
+     * Writes the batch files of the `.tar.gz` archive into `cifar-10-batches-bin` under [outputDir], each
+     * under its file name. The names come from a fixed list, never from the archive, so nothing is written
+     * outside the directory.
+     */
     private fun extractTarGz(archivePath: String, outputDir: String) {
-        val outputDirFile = File(outputDir)
-
-        val tarBytes = GZIPInputStream(FileInputStream(archivePath)).use { gzipIn ->
-            gzipIn.readBytes()
-        }
-
-        extractTar(tarBytes, outputDirFile)
-    }
-
-    private fun extractTar(tarBytes: ByteArray, outputDir: File) {
-        var offset = 0
-        val headerSize = 512
-
-        while (offset + headerSize <= tarBytes.size) {
-            if (isZeroBlock(tarBytes, offset, headerSize)) {
-                break
-            }
-
-            val filename = parseString(tarBytes, offset, 100).trimEnd('\u0000', '/')
-            val fileSizeOctal = parseString(tarBytes, offset + 124, 12).trim('\u0000', ' ')
-            val typeFlag = tarBytes[offset + 156].toInt().toChar()
-
-            val fileSize = if (fileSizeOctal.isNotEmpty()) {
-                fileSizeOctal.toLongOrNull(8) ?: 0L
-            } else {
-                0L
-            }
-
-            offset += headerSize
-
-            if (typeFlag == '5' || typeFlag == 'x' || typeFlag == 'g' || filename.isEmpty()) {
-                offset += ((fileSize + 511) / 512 * 512).toInt()
-                continue
-            }
-
-            if (typeFlag == '0' || typeFlag == '\u0000') {
-                val outputFile = File(outputDir, filename)
-                outputFile.parentFile?.mkdirs()
-
-                if (fileSize > 0 && offset + fileSize <= tarBytes.size) {
-                    FileOutputStream(outputFile).use { fos ->
-                        fos.write(tarBytes, offset, fileSize.toInt())
+        val limit = Cifar10Archive.MAX_ARCHIVE_BYTES
+        val tarBytes = try {
+            GZIPInputStream(FileInputStream(archivePath)).use { gzipIn ->
+                // Read in pieces and counted: InputStream.readNBytes needs Android 13.
+                val decoded = ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val len = gzipIn.read(buffer)
+                    if (len < 0) break
+                    if (decoded.size() + len.toLong() > limit) {
+                        throw DatasetArchiveFormatException("gzip: the output is longer than the limit of $limit bytes")
                     }
-                    println("Extracted: ${outputFile.path}")
+                    decoded.write(buffer, 0, len)
                 }
+                decoded.toByteArray()
             }
-
-            offset += ((fileSize + 511) / 512 * 512).toInt()
+        } catch (e: IOException) {
+            throw DatasetArchiveFormatException("gzip: ${e.message}")
         }
-    }
 
-    private fun isZeroBlock(bytes: ByteArray, offset: Int, size: Int): Boolean {
-        for (i in 0 until size) {
-            if (offset + i >= bytes.size) return true
-            if (bytes[offset + i] != 0.toByte()) return false
+        val batches = Cifar10Archive.batchEntries(tarBytes)
+        val extractedDir = File(outputDir, "cifar-10-batches-bin")
+        extractedDir.mkdirs()
+        for (entry in batches) {
+            val outputFile = File(extractedDir, Cifar10Archive.fileName(entry))
+            FileOutputStream(outputFile).use { it.write(entry.bytes()) }
+            println("Extracted: ${outputFile.path}")
         }
-        return true
-    }
-
-    private fun parseString(bytes: ByteArray, offset: Int, length: Int): String {
-        val sb = StringBuilder()
-        for (i in 0 until length) {
-            if (offset + i >= bytes.size) break
-            val b = bytes[offset + i]
-            if (b == 0.toByte()) break
-            sb.append(b.toInt().toChar())
-        }
-        return sb.toString()
     }
 
     public companion object {

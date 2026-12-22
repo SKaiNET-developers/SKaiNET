@@ -450,6 +450,14 @@
   targets were held whole in memory whatever their size; they are now read as they arrive and refused beyond a limit
   (64 MiB for a MNIST or Fashion-MNIST file, 256 MiB for the CIFAR-10 archive), also when the server declares no
   length. The decoded size of a MNIST or Fashion-MNIST file is limited to 64 MiB, where it was 1 GiB.
+- **CIFAR-10 on the JVM and on Android: an archive could write files outside the cache directory**
+  (`skainet-data-simple`, #1771): both loaders had a tar reader of their own that wrote every regular entry under the
+  name the archive gave it, so an entry named `../x` was written outside the cache. They now read the archive with
+  the common tar reader, which refuses such names, and write only the six batch files, each under its fixed name; a
+  batch file that is in the archive twice is refused. The JVM and Android loaders for MNIST, Fashion-MNIST and
+  CIFAR-10 have the same limits as the other targets on what they download and decode (64 MiB for a MNIST or
+  Fashion-MNIST file; 256 MiB downloaded and 512 MiB decoded for CIFAR-10), and a damaged gzip stream is reported
+  as `DatasetArchiveFormatException`.
 - **Nine docs pages had no page title** (docs, #978): their first heading was a section (`==` or `====`), so the
   site showed them without a title in the browser tab and in search results. The headings of these pages are
   promoted so that each page starts with one `=` title; the text is unchanged.
