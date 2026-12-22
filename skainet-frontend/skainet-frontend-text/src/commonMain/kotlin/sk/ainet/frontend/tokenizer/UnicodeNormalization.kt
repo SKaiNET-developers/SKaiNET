@@ -4,16 +4,17 @@ package sk.ainet.frontend.tokenizer
 public enum class NormalizationForm { NFC, NFD, NFKC, NFKD }
 
 /**
- * Platform Unicode normalisation.
+ * Unicode normalisation.
  *
  * JVM and Android use `java.text.Normalizer`; JS and Wasm/JS use `String.prototype.normalize`.
- * Kotlin/Native and Wasm/WASI have no normalisation tables in the standard library and return the
- * input unchanged — [isExact] reports `false` there so goldens can mark the expectation, and a
- * `Normalizer` built for such a target still fails loudly on nothing: for pre-composed input
- * (the overwhelming majority of real text) the result is identical.
+ * Kotlin/Native and Wasm/WASI have no normalisation in their platform library and use tables of
+ * Unicode 16.0 that ship with this module, so every target implements the four forms.
+ *
+ * The Unicode version is the platform's where the platform normalises. For text in characters
+ * that are older than all of them, which is nearly all text, the targets agree.
  */
 public expect object UnicodeNormalization {
-    /** `true` when this target implements the forms, `false` when [normalize] is a pass-through. */
+    /** `true` when this target implements the forms. It is `true` on every target; kept for callers that ask. */
     public val isExact: Boolean
 
     public fun normalize(text: String, form: NormalizationForm): String
