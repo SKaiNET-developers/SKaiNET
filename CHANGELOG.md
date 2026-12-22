@@ -4,6 +4,12 @@
 
 ### Added
 
+- **IRPA: a `ConstantSource.FileRange` can be written on Kotlin/Native** (`skainet-io-iree-params`, #1423, #1756,
+  contributed by @jay23606): the native actual of the file-range transfer maps the range with `mmap(2)` and copies it
+  into the archive, where it threw `NotImplementedError` before. A tensor stored as a byte range of a GGUF or
+  safetensors file can so be exported to `.irpa` on macOS, iOS and Linux as on JVM and Android. A range that is not
+  inside the file is rejected with an `IllegalArgumentException`. wasmWasi is still open (#1759); wasmJs has no file
+  access.
 - **StableHLO export of `gatherNd`, `gatherElements`, `scatterNd` and `topK`** (`skainet-compile-hlo`, #1751):
   `gatherNd` is one `stablehlo.gather` over the index rows, `gatherElements` a gather of single elements whose
   index vectors join the positions with an `iota` of the other axes, `scatterNd` one `stablehlo.scatter` with
