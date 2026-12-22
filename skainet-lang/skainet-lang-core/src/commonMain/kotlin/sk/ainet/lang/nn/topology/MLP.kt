@@ -9,6 +9,10 @@ import sk.ainet.lang.types.DType
 public class MLP<T : DType, V>(vararg modules: Module<T, V>, override val name: String = "FeedForwardNetwork") :
     Module<T, V>(), ModuleParameters<T, V> {
     private val modulesList = modules.toList()
+
+    /** The roles the model definition gave this block. */
+    override var roles: Set<String> = emptySet()
+        internal set
     override val modules: List<Module<T, V>>
         get() = modulesList
 

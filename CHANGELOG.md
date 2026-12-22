@@ -4,6 +4,17 @@
 
 ### Added
 
+- **Layers are found by role and name** (`skainet-lang-core`, SKEEP-012, #1688): `model.select(".block[0] .norm")`
+  gives the normalization layers of the first block as a list of `SelectedLayer` (path and module). A step that starts
+  with a dot is a role and is found at any depth; any other step is a path, with `/` between levels; `[0]` and `[0..3]`
+  count within each result of the step before. Nothing found is an `IllegalArgumentException` that names the failing
+  step and, for a role no layer has, lists the roles of the model; `selectOrEmpty` returns an empty list. `ModuleNode`
+  has `roles`, empty unless said: the three normalization layers have `norm`, and `stage(id, roles = setOf(...))` gives
+  roles to a block (also `stage(id, dtype, roles)`). `forwardHooks` takes a selection in `observe` and `replace` and
+  recognizes the layers themselves, so `bindPaths` is not needed for it. New how-to page "Find layers in a model".
+  A class that implements `NeuralNetworkDsl` or `ForwardHooksBuilder` outside this repository has to add the new
+  members.
+
 - **Reference streams for the inflate, gzip and tar readers** (tests, #1770): `ArchiveReferenceStreamsTest` in
   `skainet-data-simple` decodes, on every target, 44 DEFLATE streams (all ten zlib levels, four strategies, a small
   window, flushes, and six streams assembled bit by bit), 8 gzip files (among them the system `gzip`) and 6 tar
@@ -375,8 +386,7 @@
 
 - **SKEEP-012 is reduced to the mechanism** (docs, #1688): the proposal for selecting layers by role and name now
   covers `roles`, `select` and the selector syntax in core and names no model family. The roles of transformer
-  layers, the structure of the transformer models and attention heads moved to SKaiNET-transformers #588. Status
-  stays Draft.
+  layers, the structure of the transformer models and attention heads moved to SKaiNET-transformers #588.
 - **Breaking: `TensorOps.argMax` returns `Tensor<Int64, Long>` for every input type** (`skainet-lang-core`,
   `skainet-backend-cpu`, `skainet-compile-*`, #1766): for a float tensor the positions came back as whole-numbered
   floats in the type of the input, for an `Int64` tensor as `Int64`, and from the ONNX importer as `Int64`. Now

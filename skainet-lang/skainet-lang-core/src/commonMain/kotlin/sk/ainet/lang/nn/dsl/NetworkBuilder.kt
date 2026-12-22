@@ -1,5 +1,6 @@
 package sk.ainet.lang.nn.dsl
 
+import sk.ainet.lang.nn.topology.requireRoleNames
 import sk.ainet.lang.nn.activations.ActivationsWrapperModule
 import sk.ainet.lang.nn.AvgPool1d
 import sk.ainet.lang.nn.AvgPool2d
@@ -621,6 +622,15 @@ public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
     public fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit)
 
     /**
+     * A [stage] with roles, which say what the stage is: `stage("block.0", roles = setOf("block")) { ... }`.
+     * `select(".block")` then finds it, whatever its name. See [sk.ainet.lang.nn.topology.select].
+     *
+     * @param roles each written in ASCII letters, digits and `_`, not starting with a digit
+     * @throws IllegalArgumentException if a role is not written that way
+     */
+    public fun stage(id: String, roles: Set<String>, content: NeuralNetworkDsl<T, V>.() -> Unit)
+
+    /**
      * Creates a stage whose layers all use [dtype] while the network stays in its own dtype:
      * the stage's input is cast to [dtype] and its output cast back (SKEEP-008, #1433).
      * The cast is `TensorOps.convert`, which is differentiable between floating-point dtypes,
@@ -634,6 +644,14 @@ public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
     public fun <TStage : DType> stage(
         id: String,
         dtype: TStage,
+        content: NeuralNetworkDsl<TStage, V>.() -> Unit,
+    )
+
+    /** A [stage] in its own [dtype] with roles; see the other overload with roles. */
+    public fun <TStage : DType> stage(
+        id: String,
+        dtype: TStage,
+        roles: Set<String>,
         content: NeuralNetworkDsl<TStage, V>.() -> Unit,
     )
 }
@@ -1587,7 +1605,10 @@ public class StageImpl<T : DType, V>(
         modules += sequentialImpl.create(getDefaultName("", "sequential", modules.size))
     }
 
-    override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
+    override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit): Unit = stage(id, emptySet(), content)
+
+    override fun stage(id: String, roles: Set<String>, content: NeuralNetworkDsl<T, V>.() -> Unit) {
+        requireRoleNames(roles, id)
         val stageImpl = StageImpl<T, V>(executionContext, id, kClass)
         stageImpl.seeds = seeds
         stageImpl.path = path + id + "."
@@ -1596,7 +1617,7 @@ public class StageImpl<T : DType, V>(
         stageImpl.content()
         lastDimension = stageImpl.lastDimension
         currentShape = stageImpl.currentShape?.copyOf()
-        modules += stageImpl.create()
+        modules += stageImpl.create().also { (it as MLP<T, V>).roles = roles.toSet() }
     }
 
     override fun <TLayer : DType> dense(
@@ -1632,7 +1653,15 @@ public class StageImpl<T : DType, V>(
         id: String,
         dtype: TStage,
         content: NeuralNetworkDsl<TStage, V>.() -> Unit,
+    ): Unit = stage(id, dtype, emptySet(), content)
+
+    override fun <TStage : DType> stage(
+        id: String,
+        dtype: TStage,
+        roles: Set<String>,
+        content: NeuralNetworkDsl<TStage, V>.() -> Unit,
     ) {
+        requireRoleNames(roles, id)
         val stageImpl = StageImpl<TStage, V>(executionContext, id, dtype.witnessOf())
         stageImpl.seeds = seeds
         stageImpl.path = path + id + "."
@@ -1646,7 +1675,7 @@ public class StageImpl<T : DType, V>(
             inner = stageImpl.create(),
             innerType = dtype,
             outerType = dtypeInstanceOf(kClass),
-        )
+        ).also { it.roles = roles.toSet() }
     }
 
     override fun batchNorm(
@@ -2111,7 +2140,10 @@ public class NeuralNetworkDslImpl<T : DType, V>(
         modules += sequentialImpl.create(getDefaultName("", "sequential", modules.size))
     }
 
-    override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit) {
+    override fun stage(id: String, content: NeuralNetworkDsl<T, V>.() -> Unit): Unit = stage(id, emptySet(), content)
+
+    override fun stage(id: String, roles: Set<String>, content: NeuralNetworkDsl<T, V>.() -> Unit) {
+        requireRoleNames(roles, id)
         val stageImpl = StageImpl<T, V>(executionContext, id, kClass)
         stageImpl.seeds = seeds
         stageImpl.path = path + id + "."
@@ -2120,7 +2152,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
         stageImpl.content()
         lastDimension = stageImpl.lastDimension
         currentShape = stageImpl.currentShape?.copyOf()
-        modules += stageImpl.create()
+        modules += stageImpl.create().also { (it as MLP<T, V>).roles = roles.toSet() }
     }
 
     override fun <TLayer : DType> dense(
@@ -2156,7 +2188,15 @@ public class NeuralNetworkDslImpl<T : DType, V>(
         id: String,
         dtype: TStage,
         content: NeuralNetworkDsl<TStage, V>.() -> Unit,
+    ): Unit = stage(id, dtype, emptySet(), content)
+
+    override fun <TStage : DType> stage(
+        id: String,
+        dtype: TStage,
+        roles: Set<String>,
+        content: NeuralNetworkDsl<TStage, V>.() -> Unit,
     ) {
+        requireRoleNames(roles, id)
         val stageImpl = StageImpl<TStage, V>(executionContext, id, dtype.witnessOf())
         stageImpl.seeds = seeds
         stageImpl.path = path + id + "."
@@ -2170,7 +2210,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
             inner = stageImpl.create(),
             innerType = dtype,
             outerType = dtypeInstanceOf(kClass),
-        )
+        ).also { it.roles = roles.toSet() }
     }
 
     override fun batchNorm(

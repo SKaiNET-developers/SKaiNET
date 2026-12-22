@@ -34,6 +34,10 @@ public class PrecisionBoundary<TOuter : DType, TInner : DType, V>(
     public val outerType: TOuter,
 ) : Module<TOuter, V>() {
 
+    /** The roles the model definition gave this stage. */
+    override var roles: Set<String> = emptySet()
+        internal set
+
     @Suppress("UNCHECKED_CAST")
     override val modules: List<Module<TOuter, V>>
         // The dtype parameter is erased at runtime; the inner module is listed so that

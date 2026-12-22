@@ -46,6 +46,8 @@ public class LayerNormalization<T : DType, V>(
         emptyList()
     }
 
+    override val roles: Set<String> get() = NORM_ROLES
+
     override val modules: List<Module<T, V>>
         get() = emptyList()
 
@@ -147,3 +149,5 @@ public class LayerNormalization<T : DType, V>(
         return (input - mean) / (variance + eps).sqrt()
     }
 }
+
+internal val NORM_ROLES: Set<String> = setOf(sk.ainet.lang.nn.topology.ROLE_NORM)
