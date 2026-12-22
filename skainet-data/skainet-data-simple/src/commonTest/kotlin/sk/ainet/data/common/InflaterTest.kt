@@ -42,8 +42,7 @@ class InflaterTest {
     fun every_truncation_of_a_valid_stream_is_refused() {
         for (case in ArchiveFixtures.DEFLATE.filter { it.name in setOf("stored", "fixed", "dynamic", "empty") }) {
             val stream = bytes(case.stream)
-            val step = maxOf(1, stream.size / 200)
-            for (cut in 0 until stream.size step step) {
+            for (cut in 0 until stream.size) {
                 assertFailsWith<DatasetArchiveFormatException>("${case.name} cut at $cut") { inflate(stream.copyOf(cut)) }
             }
         }

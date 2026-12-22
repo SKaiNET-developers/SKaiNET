@@ -443,6 +443,13 @@
   and the field is a hint for the first member only. The first output array of the inflater was at least 1024 bytes
   even under a smaller limit; it now never passes the limit. The position after a tar entry is computed as a 64-bit
   number, which matters for an archive within 511 bytes of the largest array.
+- **Dataset loaders: limits on what is downloaded and what reaches the cache** (`skainet-data-simple`, #1771): the
+  CIFAR-10 reader of the native and browser targets wrote every `.bin` entry of the archive into its cache under the
+  last segment of its path, so two entries with the same file name in different directories took each other's place.
+  It now keeps the six batch files only and refuses an archive that holds one of them twice. Downloads of these
+  targets were held whole in memory whatever their size; they are now read as they arrive and refused beyond a limit
+  (64 MiB for a MNIST or Fashion-MNIST file, 256 MiB for the CIFAR-10 archive), also when the server declares no
+  length. The decoded size of a MNIST or Fashion-MNIST file is limited to 64 MiB, where it was 1 GiB.
 - **Nine docs pages had no page title** (docs, #978): their first heading was a section (`==` or `====`), so the
   site showed them without a title in the browser tab and in search results. The headings of these pages are
   promoted so that each page starts with one `=` title; the text is unchanged.
