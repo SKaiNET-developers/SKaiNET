@@ -90,4 +90,31 @@ class DatasetDownloadLimitTest {
         val error = assertFailsWith<IllegalStateException> { reader().read(url("/missing")) }
         assertEquals(true, error.message?.contains("HTTP 404"))
     }
+
+    private fun jvmReader(maxDownloadBytes: Long) =
+        JvmDatasetSourceReader(createTempDirectory("skainet-download").toString(), useCache = false, maxDownloadBytes = maxDownloadBytes)
+
+    private fun messages(error: Throwable): String = generateSequence(error) { it.cause }.joinToString(" / ") { it.message.orEmpty() }
+
+    @Test
+    fun the_jvm_reader_reads_a_body_within_its_limit() = runBlocking {
+        for (path in listOf("/sized", "/chunked")) {
+            assertContentEquals(body, jvmReader(body.size.toLong()).read(url(path)), path)
+        }
+    }
+
+    @Test
+    fun the_jvm_reader_refuses_a_body_longer_than_its_limit() = runBlocking {
+        for (path in listOf("/sized", "/chunked")) {
+            val error = assertFailsWith<Exception>(path) { jvmReader(body.size - 1L).read(url(path)) }
+            assertTrue(messages(error).contains("larger than the limit of ${body.size - 1} bytes"), messages(error))
+        }
+    }
+
+    @Test
+    fun the_jvm_reader_gives_up_a_body_without_end_at_its_limit() = runBlocking {
+        val error = assertFailsWith<Exception> { jvmReader(1L shl 20).read(url("/endless")) }
+        assertTrue(messages(error).contains("larger than the limit"), messages(error))
+        assertTrue(endlessBytesSent < 64L * 1024 * 1024, "the server had sent $endlessBytesSent bytes")
+    }
 }
