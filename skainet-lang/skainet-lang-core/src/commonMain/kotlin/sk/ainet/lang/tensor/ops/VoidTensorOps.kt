@@ -414,14 +414,12 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, tensor.dtype)
     }
 
-    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
-        // Reduced shape (dim removed) with an Int32 index dtype — mirrors `convert`'s
-        // dtype-changing pattern (the traced graph node then carries i32 output).
+    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> {
+        // Reduced shape (dim removed) and the element type Int64 of the positions, so that the
+        // traced graph node carries an i64 output.
         val resultShape = calculateReductionShape(tensor.shape, dim, "argMax")
-        @Suppress("UNCHECKED_CAST")
-        val int32 = sk.ainet.lang.types.Int32::class as kotlin.reflect.KClass<T>
-        val resultData = dataFactory.zeros<T, V>(resultShape, int32)
-        return VoidOpsTensor(resultData, int32)
+        val resultData = dataFactory.zeros<Int64, Long>(resultShape, Int64::class)
+        return VoidOpsTensor(resultData, Int64::class)
     }
 
     override fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V> {

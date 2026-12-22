@@ -330,6 +330,16 @@
 
 ### Changed
 
+- **Breaking: `TensorOps.argMax` returns `Tensor<Int64, Long>` for every input type** (`skainet-lang-core`,
+  `skainet-backend-cpu`, `skainet-compile-*`, #1766): for a float tensor the positions came back as whole-numbered
+  floats in the type of the input, for an `Int64` tensor as `Int64`, and from the ONNX importer as `Int64`. Now
+  there is one result type, as in PyTorch and ONNX, and it is the index type `gather` and `indexSelect` take.
+  What changes for callers: code that reads the result as `Tensor<FP32, Float>` no longer compiles and reads `Long`
+  values; an implementation of `TensorOps` has to change the signature of its override. **The StableHLO export of
+  `argMax` is `i64`, it was `i32`**, both from a traced model and from `dag { }`: a host that reads the output buffer
+  of a compiled module as 32-bit integers has to read 64-bit ones, or the model converts before the output
+  (`ops.convert(ops.argMax(x, -1), Int32)`). `Int32` values are now compared exactly; they went through `Float`
+  before, where two values past 2^24 can be equal.
 - **SafeTensors `I64` as `Int32` is checked** (`skainet-io-safetensors`, #1719): loading an `I64` tensor as `Int32`
   cut each value to 32 bits and printed a warning, so a value outside the range of an `Int` came out as another
   number. It is refused now, with the value and its position; a tensor whose values fit loads as before, without

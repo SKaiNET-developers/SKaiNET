@@ -8,24 +8,26 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.dsl.tensor
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.DType
+import sk.ainet.lang.types.Int32
+import sk.ainet.lang.types.Int64
 
 class DefaultCpuOpsArgMaxTest {
     private val ctx = DirectCpuExecutionContext()
     private val ops get() = ctx.ops
 
-    // Eager argMax returns index-valued floats in the input dtype (portable across JVM/native/wasm);
-    // read them back as ints.
-    private fun idx(t: Tensor<FP32, Float>, vararg i: Int): Int = (t.data.get(*i) as Number).toInt()
+    // argMax gives its positions as an Int64 tensor whatever it searched (#1766).
+    private fun idx(t: Tensor<Int64, Long>, vararg i: Int): Int = t.data.get(*i).toInt()
 
     @Test
-    fun argmax_last_dim_returns_indices_drops_dim_and_is_int32() {
+    fun argmax_last_dim_returns_indices_drops_dim_and_is_int64() {
         data(ctx) { _ ->
             // [2,3]: row0 max at col2 (7), row1 max at col0 (9)
             val v = floatArrayOf(1f, 3f, 7f, 9f, 2f, 5f)
             val t = tensor<FP32, Float> { shape(2, 3) { init { v[it[0] * 3 + it[1]] } } }
             val r = ops.argMax(t, dim = -1)
             assertEquals(Shape(2), r.shape)
-            assertEquals<Any>(FP32::class, r.dtype) // eager result is the input dtype (index-valued floats)
+            assertEquals<Any>(Int64::class, r.dtype)
             assertEquals(2, idx(r, 0))
             assertEquals(0, idx(r, 1))
         }
@@ -53,5 +55,25 @@ class DefaultCpuOpsArgMaxTest {
             assertEquals(1, idx(r, 0, 0)) // row0 max 9 at mid=1
             assertEquals(2, idx(r, 1, 0)) // row1 max 8 at mid=2
         }
+    }
+
+    @Test
+    @Suppress("UNCHECKED_CAST")
+    fun the_positions_of_a_float_tensor_are_indices_for_index_select() {
+        data(ctx) { _ ->
+            val v = floatArrayOf(1f, 3f, 7f, 9f, 2f, 5f)
+            val t = tensor<FP32, Float> { shape(2, 3) { init { v[it[0] * 3 + it[1]] } } }
+            val positions = ops.argMax(t, dim = 1)                       // [2, 0]
+            val columns = ops.indexSelect(t, positions as Tensor<DType, *>, 1)               // columns 2 and 0
+            assertEquals(Shape(2, 2), columns.shape)
+            assertEquals(listOf(7f, 1f, 5f, 9f), listOf(columns.data[0, 0], columns.data[0, 1], columns.data[1, 0], columns.data[1, 1]))
+        }
+    }
+
+    @Test
+    fun int32_values_are_compared_exactly() {
+        // 16 777 217 and 16 777 216 are the same Float; the larger one is at position 1.
+        val ints = ctx.fromIntArray<Int32, Int>(Shape(1, 3), Int32::class, intArrayOf(16_777_216, 16_777_217, 5))
+        assertEquals(1, idx(ops.argMax(ints, 1), 0))
     }
 }

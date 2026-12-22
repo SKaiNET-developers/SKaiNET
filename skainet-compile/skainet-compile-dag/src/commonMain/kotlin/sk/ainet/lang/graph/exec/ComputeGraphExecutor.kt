@@ -592,16 +592,9 @@ public class ComputeGraphExecutor(
                 val axis = ((params["axis"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + dims.size else it }
                 val keepDims = params["keepDims"] as? Boolean ?: true
                 val outDims = dims.mapIndexedNotNull { i, d -> if (i != axis) d else if (keepDims) 1 else null }
-                // ONNX gives the indices as INT64. The backend gives them in the type of its
-                // input, so those of a float tensor are converted.
-                // Int32 values are compared as Int64, which holds each of them.
-                val values = if (inputs[0].dtype == sk.ainet.lang.types.Int32::class) {
-                    ops.convert(inputs[0], sk.ainet.lang.types.Int64) as Tensor<T, V>
-                } else {
-                    inputs[0]
-                }
-                val indices = ops.reshape(ops.argMax(values, axis), Shape(*outDims.toIntArray()))
-                listOf(ops.convert(indices, sk.ainet.lang.types.Int64) as Tensor<T, V>)
+                // ONNX gives the indices as INT64, and so does the backend for every input type.
+                val indices = ops.reshape(ops.argMax(inputs[0], axis), Shape(*outDims.toIntArray()))
+                listOf(indices as Tensor<T, V>)
             }
             // Expand and Tile repeat the data by joining copies of it along an axis.
             "onnxExpand" -> {
