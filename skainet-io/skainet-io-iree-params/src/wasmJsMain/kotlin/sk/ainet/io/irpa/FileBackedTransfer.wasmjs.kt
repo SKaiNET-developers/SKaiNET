@@ -13,7 +13,7 @@ import sk.ainet.compile.hlo.ConstantSource
 internal actual fun writeFileRangeBytes(sink: Sink, handle: ConstantSource.FileRange) {
     throw NotImplementedError(
         "FileRange transfer is not supported on wasmJs — no filesystem " +
-            "access in the browser sandbox. Produce .irpa archives on JVM, Android " +
-            "or Kotlin/Native and load them at runtime."
+            "access in the browser sandbox. Produce .irpa archives on JVM, Android, " +
+            "Kotlin/Native or WASI and load them at runtime."
     )
 }

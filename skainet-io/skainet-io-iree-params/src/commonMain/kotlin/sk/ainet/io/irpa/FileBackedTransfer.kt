@@ -16,8 +16,8 @@ import sk.ainet.compile.hlo.ConstantSource
  * policy).
  *
  * The JVM and Android actuals use `FileChannel.map` for a true mmap
- * window, the Kotlin/Native actual `mmap(2)`. Platforms without mmap
- * support (wasmJs, wasmWasi) throw with a pointer to the tracking issue —
+ * window, the Kotlin/Native actual `mmap(2)`. wasmWasi has no mmap and
+ * reads the range in chunks. wasmJs has no file access and throws —
  * rather than silently falling back to a slower read path that would
  * undermine the "zero-copy ingestion" contract callers rely on.
  *

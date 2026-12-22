@@ -23,7 +23,8 @@ internal actual fun platformDefaultCpuOpsFactory(): (TensorDataFactory, sk.ainet
     return if (useVector) {
         { factory: TensorDataFactory, schedule: sk.ainet.context.schedule.Schedule -> DefaultCpuOpsJvm(factory, schedule) }
     } else {
-        // Note: BLAS acceleration not yet implemented; falling back to DefaultCpuOps
+        // Without the Vector API the shared scalar ops run. The platform BLAS (JvmBlas) is used by
+        // DefaultCpuOpsJvm only, which needs the Vector API for everything that is not a dense product.
         { factory: TensorDataFactory, schedule: sk.ainet.context.schedule.Schedule -> DefaultCpuOps(factory, schedule) }
     }
 }
