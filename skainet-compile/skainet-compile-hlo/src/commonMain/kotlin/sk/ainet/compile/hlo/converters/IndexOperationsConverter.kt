@@ -20,7 +20,7 @@ import sk.ainet.lang.tensor.ops.TensorSpec
  *   axis is moved to the end and back, and the smallest are the largest of the reversed order
  *   (the negation of floats, the complement of integers).
  *
- * Not exported: `roiAlign` (#1751), and `nonMaxSuppression`,
+ * `roiAlign` is exported by [RoiAlignConverter]. Not exported: `nonMaxSuppression`,
  * whose result has no static shape.
  */
 public class IndexOperationsConverter : StableHloOperationConverter {
