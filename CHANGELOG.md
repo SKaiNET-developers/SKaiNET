@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Reference streams for the inflate, gzip and tar readers** (tests, #1770): `ArchiveReferenceStreamsTest` in
+  `skainet-data-simple` decodes, on every target, 44 DEFLATE streams (all ten zlib levels, four strategies, a small
+  window, flushes, and six streams assembled bit by bit), 8 gzip files (among them the system `gzip`) and 6 tar
+  archives from Python `tarfile` and `bsdtar`, and checks that 48 corrupt streams are refused, each with the reason it
+  was made for. `scripts/generate_archive_reference_streams.py` writes the fixture file and records what zlib and
+  Python did with every corrupt stream.
+
 - **ONNX: networks exported from PyTorch import** (`skainet-io-onnx`, `skainet-compile-dag`, #1772): three forms
   `torch.onnx.export` writes were refused. A bound of `Clip` that is the output of a `Constant` node (every
   `ReLU6`) now counts as constant, like an initializer. A `Shape` of a value inside the graph folds from the shape
