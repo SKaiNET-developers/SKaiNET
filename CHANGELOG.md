@@ -10,6 +10,14 @@
   written position's gradient to its update and the rest to the input; with `ADD` both take it, with `MAX` and
   `MIN` whichever gave the result. Each rule is checked against finite differences. Still without a rule, and
   failing with the issue number when a gradient reaches them: `roiAlign`, and `scatterNd` with `MULTIPLY`.
+- **StableHLO export of `gatherNd`, `gatherElements`, `scatterNd` and `topK`** (`skainet-compile-hlo`, #1751):
+  `gatherNd` is one `stablehlo.gather` over the index rows, `gatherElements` a gather of single elements whose
+  index vectors join the positions with an `iota` of the other axes, `scatterNd` one `stablehlo.scatter` with
+  its reduction as the update computation, and `topK` a `chlo.top_k` (another axis is moved to the end and back;
+  the smallest are the largest of `-x`, or of `~x` for integers, which has no overflow). `topK` is the first
+  exported operation with two results that are not slices of one. Each form was compiled with `iree-compile`
+  3.11 and run, with the results of NumPy. Not exported yet: `gatherNd` with batch axes and `roiAlign`;
+  `nonMaxSuppression` cannot be, its result has no static shape.
 - **The gradient gaps of the detection operations are marked** (`skainet-lang-core`, `skainet-compile-dag`, #1751):
   `gatherElements`, `gatherNd`, `scatterNd`, `roiAlign` and `topK` are differentiable and carry `@Diff`; their
   backward rules are not written yet and are listed as stubs, so the operator coverage matrix shows ❌ in the
@@ -330,6 +338,9 @@
 
 ### Fixed
 
+- **The exporter's validator read an operation with several results as undefined values** (`skainet-compile-hlo`):
+  of `%a, %b = …` only the last name counted as defined, so a module that used the first was refused with
+  "Undefined SSA value". Every name in front of the `=` is a definition now.
 - **ONNX: the shape of a `Gather` with indices given at run time** (`skainet-io-onnx`): the importer declared the
   shape of the data for the result when the two shapes happened to broadcast, for example `[5, 4]` for 4 rows
   picked from 5. It now declares the shape of the indices followed by the rest of the data. The values were right
