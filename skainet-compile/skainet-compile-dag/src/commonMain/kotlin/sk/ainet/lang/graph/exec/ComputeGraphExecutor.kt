@@ -310,6 +310,8 @@ public class ComputeGraphExecutor(
                 else listOf(ops.divide(inputs[0], inputs[0])) // fallback: x/x = 1
             }
             "pow" -> listOf(ops.pow(inputs[0], inputs[1]))
+            "remainder" -> listOf(ops.remainder(inputs[0], inputs[1]))
+            "fmod" -> listOf(ops.fmod(inputs[0], inputs[1]))
             "powScalar" -> {
                 val exponent = (params["exponent"] as? Number)
                     ?: error("powScalar requires 'exponent' parameter")

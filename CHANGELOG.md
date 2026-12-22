@@ -4,6 +4,17 @@
 
 ### Added
 
+- **`remainder` and `fmod`** (#1788): the remainder of a division in its two forms, element-wise with the
+  broadcasting of `divide`. `remainder` has the sign of the divisor (Python's `%`, `torch.remainder`:
+  `remainder(-7, 3) = 2`), `fmod` that of the dividend (C's `fmod`: `fmod(-7, 3) = -1`). A float divisor of
+  zero gives `NaN`; Int32 and Int64 are computed in integers, and an integer divisor of zero gives the
+  dividend. `TensorOps`, `Tensor.remainder()` / `Tensor.fmod()`, `TensorJavaOps`; both run in a `dag { }`,
+  record on the tapes and are differentiable (1 for the dividend, minus the whole quotient for the divisor).
+  StableHLO: `fmod` is `stablehlo.remainder`, `remainder` adds the divisor where the signs differ; the node
+  name `remainder`, which no operation produced before, no longer exports as the plain `stablehlo.remainder`.
+  ONNX `Mod` imports to one or the other by its `fmod` attribute (the importer now reads 94 operators).
+  The float kernel gives the bits of Kotlin's `%` without calling it: one million pairs take 2 to 3.5 ms on
+  the JVM and 3.7 ms on WASI, where `%` takes 10 ms and 20 ms; Apple targets use vForce (`fmod` 0.7 ms).
 - **`cumSum`** (#1790): the running sum along a dimension, `cumSum([1, 2, 3, 4]) = [1, 3, 6, 10]`, with the shape
   of the input. Int32 and Int64 are summed as integers; floats are summed in order, one running value for each
   line, so every platform gives the same bits. `TensorOps.cumSum`, `Tensor.cumSum()`, `TensorJavaOps.cumSum`; it

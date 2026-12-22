@@ -17,6 +17,7 @@ import platform.Accelerate.vDSP_mtrans
 import platform.Accelerate.vDSP_vthres
 import platform.Accelerate.vvceilf
 import platform.Accelerate.vvfloorf
+import platform.Accelerate.vvfmodf
 import platform.Accelerate.vvnintf
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -111,6 +112,22 @@ public class AccelerateCpuOps(
         val result = tryVdspBinary(a, b, ::vdspDiv)
         return result ?: super.divide(a, b)
     }
+
+    // vForce's fmod is the C one, exact and with the sign of the dividend, a zero included.
+    override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        tryVdspBinary(a, b, ::vforceFmod) ?: super.fmod(a, b)
+
+    // The same, then the divisor added where the signs differ; a zero takes the divisor's sign.
+    override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        tryVdspBinary(a, b) { x, y, out, n ->
+            vforceFmod(x, y, out, n)
+            for (i in 0 until n) {
+                val r = out[i]
+                val divisor = y[i]
+                if (r == 0f) out[i] = if (divisor < 0f) -0f else 0f
+                else if ((r < 0f) != (divisor < 0f)) out[i] = r + divisor
+            }
+        } ?: super.remainder(a, b)
 
     // ── reductions ──────────────────────────────────────────────────────
 
@@ -380,6 +397,20 @@ public class AccelerateCpuOps(
             b.usePinned { bPin ->
                 out.usePinned { oPin ->
                     vDSP_vmul(aPin.addressOf(0), 1, bPin.addressOf(0), 1, oPin.addressOf(0), 1, n.toULong())
+                }
+            }
+        }
+    }
+
+    /** `out = fmod(a, b)`: vvfmodf takes the result, the dividend, the divisor and the count. */
+    private fun vforceFmod(a: FloatArray, b: FloatArray, out: FloatArray, n: Int) {
+        val count = intArrayOf(n)
+        a.usePinned { aPin ->
+            b.usePinned { bPin ->
+                out.usePinned { oPin ->
+                    count.usePinned { nPin ->
+                        vvfmodf(oPin.addressOf(0), aPin.addressOf(0), bPin.addressOf(0), nPin.addressOf(0))
+                    }
                 }
             }
         }

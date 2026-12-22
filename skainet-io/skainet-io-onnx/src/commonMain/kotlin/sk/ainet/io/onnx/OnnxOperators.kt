@@ -95,6 +95,7 @@ public object OnnxOperators {
                 "the `Indices` output is not provided",
         ),
         OnnxOperatorSupport("Min"),
+        OnnxOperatorSupport("Mod"),
         OnnxOperatorSupport("Mul"),
         OnnxOperatorSupport("Neg"),
         OnnxOperatorSupport(

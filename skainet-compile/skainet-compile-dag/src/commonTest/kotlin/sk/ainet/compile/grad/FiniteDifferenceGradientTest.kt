@@ -296,4 +296,47 @@ class FiniteDifferenceGradientTest {
         // An axis of length 1: the running sum is the value, the gradient is the weight.
         assertGradient(floatArrayOf(1f, 2f, 3f), cumSumGradient(Shape(3, 1), floatArrayOf(1f, 2f, 3f), 1))
     }
+
+    /** The gradients of `(op(a, b) * weights).sum()` for a and b. */
+    private fun remainderGradients(
+        fmod: Boolean, aShape: Shape, a: FloatArray, bShape: Shape, b: FloatArray, weights: FloatArray,
+    ): Pair<FloatArray, FloatArray> {
+        val trainCtx = createTrainCtx()
+        val x = trainCtx.fromFloatArray<FP32, Float>(aShape, FP32::class, a).withRequiresGrad()
+        val y = trainCtx.fromFloatArray<FP32, Float>(bShape, FP32::class, b).withRequiresGrad()
+        val w = trainCtx.fromFloatArray<FP32, Float>(aShape, FP32::class, weights)
+        val (tape, loss) = trainCtx.record { ((if (fmod) x.fmod(y) else x.remainder(y)) * w).sum() }
+        (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = listOf(x, y))
+        return fbuf(x.grad!!) to fbuf(y.grad!!)
+    }
+
+    @Test
+    fun remainder_gradient_is_one_and_minus_the_floored_quotient() {
+        // 7 / 3 -> 2, -7 / 3 -> -3, 7 / -3 -> -3, -7.5 / 2 -> -4
+        val (da, db) = remainderGradients(
+            false, Shape(4), floatArrayOf(7f, -7f, 7f, -7.5f), Shape(4), floatArrayOf(3f, 3f, -3f, 2f), floatArrayOf(1f, 2f, 3f, 4f),
+        )
+        assertGradient(floatArrayOf(1f, 2f, 3f, 4f), da)
+        assertGradient(floatArrayOf(-2f, 6f, 9f, 16f), db)
+    }
+
+    @Test
+    fun fmod_gradient_is_one_and_minus_the_quotient_cut_toward_zero() {
+        // 7 / 3 -> 2, -7 / 3 -> -2, 7 / -3 -> -2, -7.5 / 2 -> -3
+        val (da, db) = remainderGradients(
+            true, Shape(4), floatArrayOf(7f, -7f, 7f, -7.5f), Shape(4), floatArrayOf(3f, 3f, -3f, 2f), floatArrayOf(1f, 2f, 3f, 4f),
+        )
+        assertGradient(floatArrayOf(1f, 2f, 3f, 4f), da)
+        assertGradient(floatArrayOf(-2f, 4f, 6f, 12f), db)
+    }
+
+    @Test
+    fun remainder_gradient_of_a_broadcast_divisor_is_summed_over_its_rows() {
+        // A grid of [2, 3] against a row of [3]: quotients 2, 2, 1 and -3, -2, -2 (-8 / 4 is whole).
+        val (da, db) = remainderGradients(
+            false, Shape(2, 3), floatArrayOf(7f, 8f, 9f, -7f, -8f, -9f), Shape(3), floatArrayOf(3f, 4f, 5f), FloatArray(6) { 1f },
+        )
+        assertGradient(FloatArray(6) { 1f }, da)
+        assertGradient(floatArrayOf(1f, 0f, 1f), db)
+    }
 }

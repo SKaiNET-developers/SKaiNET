@@ -70,6 +70,8 @@ class RecordingDecoratorCoverageTest {
             "sum" to { it.sum(x, 1) },
             "prod" to { it.prod(x, 1) },
             "cumSum" to { it.cumSum(x, 1) },
+            "remainder" to { it.remainder(x, x) },
+            "fmod" to { it.fmod(x, x) },
             "mean" to { it.mean(x, null) },
             "variance" to { it.variance(x, 1) },
             "argMax" to { it.argMax(x, 1) },

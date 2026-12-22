@@ -113,6 +113,16 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, a.dtype)
     }
 
+    override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        validateElementWiseShapes(a.shape, b.shape, "remainder")
+        return VoidOpsTensor(dataFactory.zeros<T, V>(calculateBroadcastShape(a.shape, b.shape), a.dtype), a.dtype)
+    }
+
+    override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        validateElementWiseShapes(a.shape, b.shape, "fmod")
+        return VoidOpsTensor(dataFactory.zeros<T, V>(calculateBroadcastShape(a.shape, b.shape), a.dtype), a.dtype)
+    }
+
     override fun <T : DType, V> divide(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         validateElementWiseShapes(a.shape, b.shape, "division")
         val resultShape = calculateBroadcastShape(a.shape, b.shape)

@@ -221,6 +221,26 @@ public object TensorJavaOps {
         return ta.ops.prod(ta, dim)
     }
 
+    /** The remainder of a / b with the sign of the divisor b, as Python's % gives it. */
+    @JvmStatic
+    public fun remainder(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.remainder(ta, tb)
+    }
+
+    /** The remainder of a / b with the sign of the dividend a, as C's fmod gives it. */
+    @JvmStatic
+    public fun fmod(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.fmod(ta, tb)
+    }
+
     /** The running sum along a dimension: element i is the sum of the elements 0..i. */
     @JvmStatic
     public fun cumSum(a: Tensor<*, *>, dim: Int): Tensor<*, *> {

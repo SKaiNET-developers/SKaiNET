@@ -1039,6 +1039,46 @@ fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V>
 
 `Tensor<T, V>`
 
+== remainder
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
+----
+
+=== Parameters
+
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
+
+=== Return Type
+
+`Tensor<T, V>`
+
+== fmod
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
+----
+
+=== Parameters
+
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
+
+=== Return Type
+
+`Tensor<T, V>`
+
 == pow
 
 [.darc-none]#✖ Generated facts only (no human prose)#

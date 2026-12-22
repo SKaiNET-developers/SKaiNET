@@ -189,6 +189,8 @@ public open class DefaultExecutionTape(
                     "subtract" -> listOf(ops.subtract(typedInputs[0], typedInputs[1]))
                     "multiply" -> listOf(ops.multiply(typedInputs[0], typedInputs[1]))
                     "divide" -> listOf(ops.divide(typedInputs[0], typedInputs[1]))
+                    "remainder" -> listOf(ops.remainder(typedInputs[0], typedInputs[1]))
+                    "fmod" -> listOf(ops.fmod(typedInputs[0], typedInputs[1]))
                     "matmul" -> listOf(ops.matmul(typedInputs[0], typedInputs[1]))
                     "relu" -> listOf(ops.relu(typedInputs[0]))
                     "sigmoid" -> listOf(ops.sigmoid(typedInputs[0]))
@@ -679,6 +681,28 @@ public class DefaultGradientTape(
         val gbRaw = upstream.ops.multiply(upstream, inputs[0]).let { tmp -> upstream.ops.divide(tmp, bSquared) }
         val gb = matchShape(upstream.ops.mulScalar(gbRaw, -1), inputs[1])
         return listOf(ga, gb)
+    }
+
+    // a - floor(a / b) * b: the quotient is constant almost everywhere, so the gradient is 1 for
+    // the dividend and minus the whole quotient for the divisor.
+    override fun remainderBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        val ops = upstream.ops
+        val quotient = ops.floor(ops.divide(inputs[0], inputs[1]))
+        return listOf(
+            matchShape(upstream, inputs[0]),
+            matchShape(ops.mulScalar(ops.multiply(upstream, quotient), -1), inputs[1]),
+        )
+    }
+
+    // The same with the quotient cut toward zero: trunc(q) = sign(q) * floor(|q|).
+    override fun fmodBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        val ops = upstream.ops
+        val exact = ops.divide(inputs[0], inputs[1])
+        val quotient = ops.multiply(ops.sign(exact), ops.floor(ops.abs(exact)))
+        return listOf(
+            matchShape(upstream, inputs[0]),
+            matchShape(ops.mulScalar(ops.multiply(upstream, quotient), -1), inputs[1]),
+        )
     }
 
     override fun addScalarBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
@@ -1724,6 +1748,8 @@ public class DefaultGradientTape(
             "multiply" to ::multiplyBackward,
             "mulScalar" to ::mulScalarBackward,
             "divide" to ::divideBackward,
+            "remainder" to ::remainderBackward,
+            "fmod" to ::fmodBackward,
             "divScalar" to ::divScalarBackward,
             "rdivScalar" to ::rdivScalarBackward,
             "matmul" to ::matmulBackward,

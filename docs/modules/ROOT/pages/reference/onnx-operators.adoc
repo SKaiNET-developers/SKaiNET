@@ -33,7 +33,7 @@ Only the version of the default domain is checked. A node of another domain, suc
 
 == Operators
 
-The importer reads 93 operators. The table is the list `OnnxOperators.supported`; a test
+The importer reads 94 operators. The table is the list `OnnxOperators.supported`; a test
 fails when the two differ. The generated
 xref:reference/ops-status-matrix.adoc#_onnx_operators[operator coverage matrix] shows which
 operation each operator runs as and how many models check it against ONNX Runtime.
@@ -197,6 +197,9 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1; the `Indices` output is not provided
 
 | `Min`
+| every form
+
+| `Mod`
 | every form
 
 | `Mul`

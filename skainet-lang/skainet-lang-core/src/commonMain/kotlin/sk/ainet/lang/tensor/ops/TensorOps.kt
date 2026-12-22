@@ -319,6 +319,33 @@ public interface TensorOps {
     public fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V>
 
     /**
+     * The remainder of the division of [a] by [b] with the sign of the divisor, element-wise
+     * and with the broadcasting of [divide]: `a - floor(a / b) * b`, Python's `%` and
+     * `torch.remainder`. `remainder(-7, 3) = 2`, `remainder(7, -3) = -2`. A float remainder of
+     * zero has the sign of the divisor as well, as in Python and NumPy.
+     *
+     * A float divisor of zero gives `NaN`. Int32 and Int64 are computed in integers; an
+     * integer divisor of zero gives the dividend, since the integer [divide] gives 0 there.
+     *
+     * The gradient is 1 for [a] and `-floor(a / b)` for [b].
+     */
+    @Diff
+    public fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
+
+    /**
+     * The remainder of the division of [a] by [b] with the sign of the dividend, element-wise
+     * and with the broadcasting of [divide]: `a - trunc(a / b) * b`, C's `fmod` and
+     * `torch.fmod`. `fmod(-7, 3) = -1`, `fmod(7, -3) = 1`.
+     *
+     * A float divisor of zero gives `NaN`. Int32 and Int64 are computed in integers; an
+     * integer divisor of zero gives the dividend, since the integer [divide] gives 0 there.
+     *
+     * The gradient is 1 for [a] and `-trunc(a / b)` for [b].
+     */
+    @Diff
+    public fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
+
+    /**
      * Element-wise power with a tensor exponent: `c[i] = a[i] ^ b[i]`.
      * Shape of [b] must broadcast against [a]. Mirror of `stablehlo.power`.
      */

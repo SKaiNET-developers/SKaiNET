@@ -73,6 +73,11 @@ public operator fun <T : DType, V> Number.div(t: Tensor<T, V>): Tensor<T, V> = t
 
 // Power — element-wise. `tensor.pow(other)` for binary, `tensor.pow(n)`
 // for scalar exponent. No operator form because Kotlin has no `**`.
+/** The remainder with the sign of the divisor; see [sk.ainet.lang.tensor.ops.TensorOps.remainder]. */
+public fun <T : DType, V> Tensor<T, V>.remainder(other: Tensor<T, V>): Tensor<T, V> = ops.remainder(this, other)
+
+/** The remainder with the sign of the dividend; see [sk.ainet.lang.tensor.ops.TensorOps.fmod]. */
+public fun <T : DType, V> Tensor<T, V>.fmod(other: Tensor<T, V>): Tensor<T, V> = ops.fmod(this, other)
 public fun <T : DType, V> Tensor<T, V>.pow(other: Tensor<T, V>): Tensor<T, V> = ops.pow(this, other)
 public fun <T : DType, V> Tensor<T, V>.pow(n: Number): Tensor<T, V> = ops.powScalar(this, n)
 

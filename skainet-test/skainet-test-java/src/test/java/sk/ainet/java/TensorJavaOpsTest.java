@@ -392,4 +392,20 @@ class TensorJavaOpsTest {
         assertArrayEquals(new long[]{9007199254740992L, 9007199254740993L, 9007199254740994L},
                 SKaiNET.toLongArray(TensorJavaOps.cumSum(longs, -1)));
     }
+
+    @Test
+    void remainderHasTheSignOfTheDivisorAndFmodThatOfTheDividend() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{4}, DType.fp32(), new float[]{7f, -7f, 7f, -7f});
+        Tensor<?, ?> b = SKaiNET.tensor(ctx, new int[]{4}, DType.fp32(), new float[]{3f, 3f, -3f, -3f});
+
+        assertArrayEquals(new float[]{1f, 2f, -2f, -1f},
+                TensorJavaOps.remainder(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, -1f, 1f, -1f},
+                TensorJavaOps.fmod(a, b).getData().copyToFloatArray(), 0f);
+
+        Tensor<?, ?> longs = SKaiNET.tensorFromLongs(ctx, new int[]{2}, new long[]{-9007199254740993L, 9007199254740993L});
+        Tensor<?, ?> by = SKaiNET.tensorFromLongs(ctx, new int[]{2}, new long[]{10L, 10L});
+        assertArrayEquals(new long[]{7L, 3L}, SKaiNET.toLongArray(TensorJavaOps.remainder(longs, by)));
+        assertArrayEquals(new long[]{-3L, 3L}, SKaiNET.toLongArray(TensorJavaOps.fmod(longs, by)));
+    }
 }

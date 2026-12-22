@@ -257,6 +257,37 @@ class OnnxIntegerTensorsImportTest {
     }
 
     @Test
+    fun mod_is_the_remainder_in_either_form() {
+        val info = listOf(valueInfo("a", 4), valueInfo("b", 4))
+        val feeds = mapOf(
+            "a" to longs(4, values = longArrayOf(7, -7, 7, -7)),
+            "b" to longs(4, values = longArrayOf(3, 3, -3, -3)),
+        )
+        // fmod=0, the default: the sign of the divisor.
+        assertEquals(listOf(1L, 2L, -2L, -1L), run(node("Mod", listOf("a", "b")), info, feeds = feeds).longValues())
+        // fmod=1: the sign of the dividend.
+        assertEquals(listOf(1L, -1L, 1L, -1L), run(node("Mod", listOf("a", "b"), attr("fmod", 1)), info, feeds = feeds).longValues())
+        // Integers beyond 2^53 are not rounded on the way.
+        val wide = run(
+            node("Mod", listOf("a", "b")), listOf(valueInfo("a", 1), valueInfo("b", 1)),
+            feeds = mapOf("a" to longs(1, values = longArrayOf(BIG + 1)), "b" to longs(1, values = longArrayOf(BIG))),
+        )
+        assertEquals(listOf(1L), wide.longValues())
+        // Floats, with fmod=1 as ONNX asks for them.
+        val floatInfo = listOf(
+            valueInfo("a", 3, type = TensorProto.DataType.FLOAT), valueInfo("b", 3, type = TensorProto.DataType.FLOAT),
+        )
+        val floats = run(
+            node("Mod", listOf("a", "b"), attr("fmod", 1)), floatInfo,
+            feeds = mapOf(
+                "a" to ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(5.5f, -5.5f, 5.5f)),
+                "b" to ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(2f, 2f, -2f)),
+            ),
+        )
+        assertEquals(listOf(1.5f, -1.5f, 1.5f), floats.data.copyToFloatArray().toList())
+    }
+
+    @Test
     fun arg_min_gives_int64_indices() {
         val f = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(4f, 1f, 1f, 2f, 9f, 0f))
         val info = listOf(valueInfo("f", 2, 3, type = TensorProto.DataType.FLOAT))

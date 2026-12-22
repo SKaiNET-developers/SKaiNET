@@ -3991,6 +3991,94 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, tensor.dtype, tensor)
     }
 
+    /**
+     * The remainder with the sign of the divisor. Kotlin's `%` is exact and has the sign of the
+     * dividend; the divisor is added where the two signs differ and the remainder is not zero.
+     */
+    @TensorOp()
+    override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        floatBinaryFast(a, b) { x, y ->
+            floatRemainder(x, y)
+        }?.let { return it }
+        longBinaryFast(a, b) { x, y ->
+            if (y == 0L) x else {
+                val r = x % y
+                if (r != 0L && (r < 0L) != (y < 0L)) r + y else r
+            }
+        }?.let { return it }
+        return elementwise(a, b) { av, bv, dtype ->
+            @Suppress("UNCHECKED_CAST")
+            when (dtype) {
+                sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
+                    val x = av as Float
+                    val y = bv as Float
+                    floatRemainder(x, y) as V
+                }
+                sk.ainet.lang.types.Int32::class -> {
+                    val x = av as Int
+                    val y = bv as Int
+                    if (y == 0) x as V else {
+                        val r = x % y
+                        (if (r != 0 && (r < 0) != (y < 0)) r + y else r) as V
+                    }
+                }
+                else -> throw IllegalArgumentException("Unsupported dtype for remainder: $dtype")
+            }
+        }
+    }
+
+    /** A zero remainder takes the sign of the divisor too, as in Python and NumPy. */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun floatRemainder(x: Float, y: Float): Float {
+        val r = floatFmod(x, y)
+        return when {
+            r == 0f -> if (y < 0f) -0f else 0f
+            (r < 0f) != (y < 0f) -> r + y
+            else -> r
+        }
+    }
+
+    /**
+     * `x % y` for floats, to the last bit, without the library call `%` is on every target
+     * (#1788: one million of them took 10 ms on the JVM and 20 ms on Wasm, a division 0.5 ms).
+     * Both floats are exact doubles, and while the quotient is below 2^28 the product of its
+     * whole part and the divisor is one too, so `x - trunc(x / y) * y` is exact in doubles; the
+     * quotient cannot be so near a whole number that its rounding moves it across. Anything
+     * else (a larger quotient, an infinity, a NaN) goes to `%`.
+     */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun floatFmod(x: Float, y: Float): Float {
+        val xd = x.toDouble()
+        val yd = y.toDouble()
+        val q = xd / yd
+        if (q > -2.68435456E8 && q < 2.68435456E8) {
+            val r = (xd - q.toInt().toDouble() * yd).toFloat()
+            // A zero has the sign of the dividend; a NaN here is 0 * infinity, which `%` answers.
+            if (r == r) return if (r == 0f) (if (x.toRawBits() < 0) -0f else 0f) else r
+        }
+        return x % y
+    }
+
+    /** The remainder with the sign of the dividend, exact as Kotlin's `%` is. */
+    @TensorOp()
+    override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        floatBinaryFast(a, b) { x, y -> floatFmod(x, y) }?.let { return it }
+        longBinaryFast(a, b) { x, y -> if (y == 0L) x else x % y }?.let { return it }
+        return elementwise(a, b) { av, bv, dtype ->
+            @Suppress("UNCHECKED_CAST")
+            when (dtype) {
+                sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class ->
+                    floatFmod(av as Float, bv as Float) as V
+                sk.ainet.lang.types.Int32::class -> {
+                    val x = av as Int
+                    val y = bv as Int
+                    (if (y == 0) x else x % y) as V
+                }
+                else -> throw IllegalArgumentException("Unsupported dtype for fmod: $dtype")
+            }
+        }
+    }
+
     /** The result of [argMax] and [argMin]: positions are Int64 whatever was searched, and carry no gradient. */
     private fun int64Positions(shape: Shape, positions: LongArray): Tensor<Int64, Long> {
         val data = dataFactory.wrapLongArray<Int64, Long>(shape, Int64::class, positions)

@@ -829,6 +829,8 @@ public class OnnxToComputeGraphImporter {
             "COS" -> OnnxMappedOperation(opName = "cos", type = "math")
             "SIGN" -> OnnxMappedOperation(opName = "sign", type = "math")
             "FLOOR" -> OnnxMappedOperation(opName = "floor", type = "math")
+            // fmod=0 (the default) has the sign of the divisor, fmod=1 that of the dividend.
+            "MOD" -> OnnxMappedOperation(opName = if ((attrInt("fmod") ?: 0) != 0) "fmod" else "remainder", type = "math")
             // The axis is the second input and has to be known at import.
             "CUMSUM" -> {
                 val axis = folder.constant(inputs.getOrNull(1))?.intList()?.singleOrNull()
