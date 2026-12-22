@@ -1,4 +1,4 @@
-== Java Getting Started Guide
+= Java Getting Started Guide
 
 [NOTE]
 ====
@@ -19,12 +19,12 @@ with extension functions and operator overloading.
 
 This guide gets you from zero to running tensor operations with SKaiNET in under 5 minutes. SKaiNET is a Kotlin Multiplatform AI framework, but every JVM-facing API is designed for idiomatic Java usage -- no Kotlin knowledge required.
 
-=== Prerequisites
+== Prerequisites
 
 * *JDK 21 or later* (CI builds on JDK 25; Vector API and virtual threads require 21{plus})
 * *Maven 3.8{plus}* or *Gradle 8.4{plus}*
 
-=== JVM Flags
+== JVM Flags
 
 SKaiNET uses the Java Vector API for SIMD-accelerated tensor operations. You must pass two flags every time you run your application:
 
@@ -36,9 +36,9 @@ For Maven Surefire / exec-maven-plugin, add them to `++<++jvmArgs++>++`. For Gra
 
 '''''
 
-=== Maven Setup
+== Maven Setup
 
-==== 1. Import the BOM
+=== 1. Import the BOM
 
 The `skainet-bom` manages all SKaiNET module versions so you never have to keep them in sync manually. Add it to your `++<++dependencyManagement++>++` section:
 
@@ -96,7 +96,7 @@ The `skainet-bom` manages all SKaiNET module versions so you never have to keep 
 </project>
 ----
 
-==== 2. Add More Modules as Needed
+=== 2. Add More Modules as Needed
 
 Because the BOM is imported, you can add any module without repeating the version:
 
@@ -129,7 +129,7 @@ Because the BOM is imported, you can add any module without repeating the versio
 
 '''''
 
-=== Gradle Kotlin DSL Setup
+== Gradle Kotlin DSL Setup
 
 [source,kotlin,subs="attributes+"]
 ----
@@ -168,7 +168,7 @@ tasks.withType<JavaCompile> {
 
 '''''
 
-=== Hello Tensor
+== Hello Tensor
 
 Create `src/main/java/com/example/HelloTensor.java`:
 
@@ -220,7 +220,7 @@ mvn compile exec:java
 ./gradlew run
 ----
 
-==== Success looks like this
+=== Success looks like this
 
 A successful first run prints a `2 x 2` result shape and the activated tensor
 values `58, 64, 139, 154` (the matmul of the two matrices above; all values are
@@ -238,7 +238,7 @@ xref:tutorials/java-getting-started.adoc#_jvm_flags[JVM Flags] section are appli
 
 '''''
 
-=== Key Entry Points
+== Key Entry Points
 
 All Java-facing classes live in the `sk.ainet.java` package:
 
@@ -254,7 +254,7 @@ All Java-facing classes live in the `sk.ainet.java` package:
 
 '''''
 
-=== Data Types
+== Data Types
 
 Access data types through static methods on `DType` (from `sk.ainet.lang.types`):
 
@@ -276,7 +276,7 @@ You can also use the constant fields if you prefer: `DType.FP32++_++TYPE`, `DTyp
 
 '''''
 
-=== Common Tensor Operations
+== Common Tensor Operations
 
 [source,java]
 ----
@@ -323,7 +323,7 @@ var usq  = TensorJavaOps.unsqueeze(a, 0);
 
 '''''
 
-=== Next Steps
+== Next Steps
 
 * xref:how-to/java-llm-inference.adoc[LLM Inference Guide] -- load GGUF/SafeTensors models, generate text, run BERT embeddings, and build tool-calling agents.
 * xref:how-to/java-model-training.adoc[Model Training Guide] -- build sequential models, train on MNIST, and run async training loops.

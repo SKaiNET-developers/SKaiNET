@@ -1,10 +1,10 @@
-==== Java 25 Advantages for the JVM CPU Backend
+= Java 25 Advantages for the JVM CPU Backend
 
 Java 25 (GA September 2025) delivers significant free performance improvements to the
 SKaiNET JVM CPU backend through JIT/C2 optimizations, faster Panama FFI, and new GC/startup
 features — all without requiring code changes.
 
-===== Compatibility
+== Compatibility
 
 The same code, same flags, and same runtime detection work across JDK 21–25:
 
@@ -21,7 +21,7 @@ Required flags remain:
 --enable-preview --add-modules jdk.incubator.vector
 ....
 
-===== JIT / C2 improvements mapped to SKaiNET ops
+== JIT / C2 improvements mapped to SKaiNET ops
 
 These are automatic — the JIT produces better native code for existing bytecode.
 
@@ -38,7 +38,7 @@ Source files:
 * `skainet-backends/skainet-backend-cpu/src/jvmMain/kotlin/sk/ainet/exec/tensor/ops/JvmVectorKernels.kt`
 * `skainet-backends/skainet-backend-cpu/src/jvmMain/kotlin/sk/ainet/exec/tensor/ops/JvmQuantizedVectorKernels.kt`
 
-===== Panama FFI improvements
+== Panama FFI improvements
 
 [cols=",,,",options="header",]
 |===
@@ -52,7 +52,7 @@ Source files:
 * `skainet-lang/skainet-lang-core/src/jvmMain/kotlin/sk/ainet/lang/tensor/data/MemorySegmentTensorData.kt`
 * `skainet-apps/skainet-kllama/src/jvmMain/kotlin/sk/ainet/apps/kllama/PagedKvCache.kt`
 
-===== Object layout and GC
+== Object layout and GC
 
 * *Compact Object Headers* (JEP 519) — reduces object header from 12 to 8 bytes.
 Meaningful for tensor metadata arrays with millions of small objects.
@@ -61,7 +61,7 @@ Opt-in: `-XX:{plus}UseCompactObjectHeaders`
 workloads (tensor creation, KV cache churn).
 Opt-in: `-XX:{plus}UseShenandoahGC -XX:ShenandoahGCMode=generational`
 
-===== Startup and warmup
+== Startup and warmup
 
 * *AOT profiling / caching* (JEP 515) — records JIT profile data from a training run
 and replays it on subsequent launches. Reduces warmup by 15–25%.
@@ -77,7 +77,7 @@ java -XX:AOTCacheOutput=app.aot -jar kllama.jar --prompt "warmup"
 java -XX:AOTCache=app.aot -jar kllama.jar --prompt "Hello"
 ....
 
-===== Recommended JVM flags for Java 25
+== Recommended JVM flags for Java 25
 
 Required (same as JDK 21–24):
 
@@ -94,7 +94,7 @@ Optional — enable for maximum benefit on JDK 25:
 -XX:AOTCache=app.aot          # after training run
 ....
 
-===== Summary
+== Summary
 
 [cols=",,",options="header",]
 |===
