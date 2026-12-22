@@ -11,6 +11,13 @@
   runs it in the graph executor; the four agree with ONNX Runtime to about one part in a million. The fixture
   exporter writes a string beyond 8000 characters in pieces, since a class file holds no longer constant than
   65535 bytes.
+- **Reference streams for the inflate, gzip and tar readers** (tests, #1770): `ArchiveReferenceStreamsTest` in
+  `skainet-data-simple` decodes, on every target, 44 DEFLATE streams (all ten zlib levels, four strategies, a small
+  window, flushes, and six streams assembled bit by bit), 8 gzip files (among them the system `gzip`) and 6 tar
+  archives from Python `tarfile` and `bsdtar`, and checks that 48 corrupt streams are refused, each with the reason it
+  was made for. `scripts/generate_archive_reference_streams.py` writes the fixture file and records what zlib and
+  Python did with every corrupt stream.
+
 - **`conv1d`, `conv3d`, `convTranspose1d` and `convTranspose2d` of the shared CPU ops run over float arrays**
   (`skainet-backend-cpu`, #1776), as `conv2d` does: dense FP32 tensors go to `Conv2dKernel` (a `conv1d` is one row
   of a map), the new `Conv3dKernel` and the new `ConvTranspose2dKernel` (which also takes `convTranspose1d`); the
