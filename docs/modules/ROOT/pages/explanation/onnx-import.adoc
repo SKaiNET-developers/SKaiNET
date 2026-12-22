@@ -118,6 +118,26 @@ The operators run on the same `TensorOps` as a network written in the Kotlin DSL
 second engine for imported models: `AveragePool` becomes `avgPool2d`, `Gemm` a matrix product
 and an addition, `HardSwish` a few element-wise operations.
 
+== Models exported from PyTorch
+
+`torch.onnx.export` writes a network in forms a model built by hand rarely has, and the importer
+reads them:
+
+* The bounds of a `Clip` (a `ReLU6`, a `Hardtanh`) are outputs of `Constant` nodes, not
+  initializers. Both count as constant.
+* No shape is declared for a value inside the graph. A `Shape` of such a value is computed at
+  import from the shape the importer worked out for it, and the `Reshape`, `Slice` or `Resize`
+  that reads it gets a constant.
+* `interpolate(size=...)` becomes a `Resize` with `sizes` and no `scales`, in every feature
+  pyramid. For the mode nearest the importer works out the source row and column of each output
+  position and reads them with `indexSelect`; the ratio need not be a whole number.
+
+The backbones with their heads of three `torchvision` detectors (SSDlite, RetinaNet, Faster
+R-CNN), exported with opset 17, import this way and give the results of ONNX Runtime. Their
+post-processing does not import: after the first filter by score every shape in it depends on the
+values (see <<_a_result_whose_length_depends_on_the_values>>). Export the network up to its raw
+outputs and decode them outside the core library.
+
 == Why a model is refused at import
 
 A model can be valid ONNX and still not run here: its opset is outside the range, it uses an

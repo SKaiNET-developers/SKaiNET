@@ -4,6 +4,17 @@
 
 ### Added
 
+- **ONNX: networks exported from PyTorch import** (`skainet-io-onnx`, `skainet-compile-dag`, #1772): three forms
+  `torch.onnx.export` writes were refused. A bound of `Clip` that is the output of a `Constant` node (every
+  `ReLU6`) now counts as constant, like an initializer. A `Shape` of a value inside the graph folds from the shape
+  the importer worked out, where the model declares none (PyTorch declares none), so the `Reshape`, `Slice` and
+  `Resize` behind it get their constants. A `Resize` in the mode nearest with constant `sizes`
+  (`interpolate(size=...)`, in every feature pyramid) imports as the node `resizeNearest`: the source row and column
+  of each output position are worked out at import and read with `indexSelect`, for a ratio that need not be a
+  whole number. No method is added to `TensorOps`. Checked by hand on the backbones and heads of three
+  `torchvision` detectors (SSDlite, RetinaNet, Faster R-CNN, opset 17), which import and give the results of ONNX
+  Runtime; a test of whole models in the build is the rest of #1772. The post-processing of a detector does not
+  import, its shapes depend on the values.
 - **MNIST, Fashion-MNIST and CIFAR-10 load from their compressed files on every target** (`skainet-data-simple`,
   #1424, #1769): the loaders on Linux, macOS and iOS refused `.gz` and `.tar.gz`, and so did not work with their
   default URIs; on Linux and macOS they did not download at all. They now read `http(s)` URIs through Ktor and local
