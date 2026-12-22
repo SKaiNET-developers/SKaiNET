@@ -62,7 +62,7 @@ class GzipTest {
 
     @Test
     fun every_truncation_is_refused() {
-        for (cut in 0 until text.size step maxOf(1, text.size / 150)) {
+        for (cut in 0 until text.size) {
             assertFailsWith<DatasetArchiveFormatException>("cut at $cut") { Gzip.decode(text.copyOf(cut)) }
         }
     }
@@ -93,13 +93,7 @@ class GzipTest {
         assertIsText(Gzip.decodeIfGzip(text))
     }
 
-    /** A member that holds [content] in one stored block. */
-    private fun storedMember(content: ByteArray): ByteArray {
-        fun le(value: Long, count: Int) = ByteArray(count) { (value ushr (8 * it)).toByte() }
-        val header = byteArrayOf(0x1F, 0x8B.toByte(), 8, 0, 0, 0, 0, 0, 0, 255.toByte())
-        val block = byteArrayOf(1) + le(content.size.toLong(), 2) + le(content.size.toLong().inv() and 0xFFFF, 2) + content
-        return header + block + le(Crc32.of(content), 4) + le(content.size.toLong(), 4)
-    }
+    private fun storedMember(content: ByteArray): ByteArray = ArchiveBuilders.gzipStored(content)
 
     @Test
     fun very_many_small_members_are_joined() {

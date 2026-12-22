@@ -1,12 +1,11 @@
 package sk.ainet.data.mnist
 
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.engine.js.Js
-import io.ktor.client.request.get
-import io.ktor.client.statement.HttpResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sk.ainet.data.common.DatasetDownload
+import sk.ainet.data.common.DatasetLimits
 import sk.ainet.data.common.Gzip
 
 /**
@@ -18,14 +17,13 @@ public class MNISTLoaderJs(config: MNISTLoaderConfig) : MNISTLoaderCommon(config
     override suspend fun downloadAndCacheFile(url: String, filename: String): ByteArray =
         withContext(Dispatchers.Default) {
             println("[MNIST][JS] Downloading file: $url")
-            Gzip.decodeIfGzip(downloadFile(url))
+            Gzip.decodeIfGzip(downloadFile(url), DatasetLimits.IDX_FILE_BYTES)
         }
 
     private suspend fun downloadFile(url: String): ByteArray {
         val client = HttpClient(Js) {}
         try {
-            val httpResponse: HttpResponse = client.get(url)
-            return httpResponse.body()
+            return DatasetDownload.get(client, url, DatasetLimits.IDX_FILE_BYTES)
         } finally {
             client.close()
         }
