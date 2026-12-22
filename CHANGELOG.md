@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Gradients of `gatherElements`, `gatherNd`, `scatterNd` and `topK`** (`skainet-compile-dag`, #1751): the
+  backward rules replace the stubs that failed. `gatherElements`, `gatherNd` (with batch axes too) and `topK` add
+  the gradient back at the elements or slices that were read, through the `scatterNd` kernel. `scatterNd` gives a
+  written position's gradient to its update and the rest to the input; with `ADD` both take it, with `MAX` and
+  `MIN` whichever gave the result. Each rule is checked against finite differences. Still without a rule, and
+  failing with the issue number when a gradient reaches them: `roiAlign`, and `scatterNd` with `MULTIPLY`.
 - **StableHLO export of `gatherNd`, `gatherElements`, `scatterNd` and `topK`** (`skainet-compile-hlo`, #1751):
   `gatherNd` is one `stablehlo.gather` over the index rows, `gatherElements` a gather of single elements whose
   index vectors join the positions with an `iota` of the other axes, `scatterNd` one `stablehlo.scatter` with

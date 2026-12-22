@@ -21,6 +21,11 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.sqrt
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
+import sk.ainet.lang.tensor.data.DenseTensorDataFactory
+import sk.ainet.lang.memory.Storage
+import sk.ainet.lang.tensor.ops.ScatterReduction
+import sk.ainet.lang.tensor.ops.TensorOps
+import sk.ainet.lang.types.Int64
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.operators.OpsBoundTensor
 import sk.ainet.lang.tensor.ops.AttentionMask
@@ -1312,20 +1317,137 @@ public class DefaultGradientTape(
             "Compute it outside the recorded graph, or stop the gradient in front of it with stopGradient."
     )
 
-    override fun gatherElementsBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        noBackwardRuleYet("gatherElements")
+    /**
+     * The values of an index tensor as 64-bit integers, in row-major order. Dense `Int64` data on
+     * the heap is read from its array, asked of the view; other data through its floats, which
+     * hold every position below 2^24 exactly.
+     */
+    private fun indexValues(indices: Tensor<*, *>): LongArray {
+        val data = indices.data
+        val count = indices.shape.volume
+        val view = data.view
+        val heap = view?.storage as? Storage.Heap
+        val longs = heap?.longs
+        if (view != null && heap != null && longs != null && view.format.isDense && view.isContiguous) {
+            val start = heap.arrayOffset + view.layout.offsetElements.toInt()
+            return longs.copyOfRange(start, start + count)
+        }
+        return data.copyToFloatArray().let { floats -> LongArray(count) { floats[it].toLong() } }
+    }
 
-    override fun gatherNdBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        noBackwardRuleYet("gatherNd")
+    private fun indexTensor(shape: Shape, values: LongArray, ops: TensorOps): Tensor<DType, Any> {
+        val data = indexData.fromLongArray<Int64, Long>(shape, Int64::class, values)
+        @Suppress("UNCHECKED_CAST")
+        return OpsBoundTensor.fromData(data, Int64::class, ops) as Tensor<DType, Any>
+    }
 
-    override fun scatterNdBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        noBackwardRuleYet("scatterNd")
+    private val indexData = DenseTensorDataFactory()
+
+    /**
+     * Index rows for `scatterNd` that name single elements: `[positions.shape..., rank]`, where
+     * column [dim] holds the position and every other column the place of the element on that
+     * axis. This is index bookkeeping; the scatter
+     * itself runs in the kernel.
+     */
+    private fun elementRows(positions: Tensor<*, *>, dim: Int, ops: TensorOps): Tensor<DType, Any> {
+        val dims = positions.shape.dimensions
+        val rank = dims.size
+        val values = indexValues(positions)
+        val rows = LongArray(values.size * rank)
+        val at = IntArray(rank)
+        for (flat in values.indices) {
+            val base = flat * rank
+            for (axis in 0 until rank) rows[base + axis] = at[axis].toLong()
+            rows[base + dim] = values[flat]
+            var axis = rank - 1
+            while (axis >= 0 && ++at[axis] == dims[axis]) at[axis--] = 0
+        }
+        return indexTensor(Shape(*(dims + rank)), rows, ops)
+    }
+
+    /** [upstream] added into zeros of the shape of [input] at the elements [positions] names along [dim]. */
+    private fun addBackAlong(input: Tensor<DType, Any>, positions: Tensor<*, *>, dim: Int, upstream: Tensor<DType, Any>): Tensor<DType, Any> {
+        val ops = upstream.ops
+        val axis = if (dim < 0) dim + input.rank else dim
+        val rows = elementRows(positions, axis, ops)
+        return ops.scatterNd(zerosLike(input), rows, upstream, ScatterReduction.ADD)
+    }
+
+    override fun gatherElementsBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        // Each output element came from one input element: its gradient is added back there, so
+        // an element read several times collects every one of them.
+        val dim = (attributes["dim"] as? Number)?.toInt() ?: 0
+        return listOf(addBackAlong(inputs[0], inputs[1], dim, upstream), null)
+    }
+
+    override fun gatherNdBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        // The inverse of reading slices at index rows is adding them back at the same rows.
+        val input = inputs[0]
+        val indices = inputs[1]
+        val ops = upstream.ops
+        val batchDims = (attributes["batchDims"] as? Number)?.toInt() ?: 0
+        val rows = if (batchDims == 0) indices else withBatchPositions(indices, batchDims, ops)
+        return listOf(ops.scatterNd(zerosLike(input), rows, upstream, ScatterReduction.ADD), null)
+    }
+
+    /**
+     * The index rows of a `gatherNd` with batch axes as rows into the whole tensor: the place of
+     * the row on each batch axis in front of its positions.
+     */
+    private fun withBatchPositions(indices: Tensor<*, *>, batchDims: Int, ops: TensorOps): Tensor<DType, Any> {
+        val dims = indices.shape.dimensions
+        val width = dims.last()
+        val rowCount = indices.shape.volume / width
+        val values = indexValues(indices)
+        val rows = LongArray(rowCount * (batchDims + width))
+        val at = IntArray(dims.size - 1)
+        for (row in 0 until rowCount) {
+            val base = row * (batchDims + width)
+            for (axis in 0 until batchDims) rows[base + axis] = at[axis].toLong()
+            for (column in 0 until width) rows[base + batchDims + column] = values[row * width + column]
+            var axis = at.size - 1
+            while (axis >= 0 && ++at[axis] == dims[axis]) at[axis--] = 0
+        }
+        return indexTensor(Shape(*(dims.copyOf(dims.size - 1) + (batchDims + width))), rows, ops)
+    }
+
+    override fun scatterNdBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        val input = inputs[0]
+        val indices = inputs[1]
+        val updates = inputs[2]
+        val ops = upstream.ops
+        val arrived = ops.gatherNd(upstream, indices, 0)
+        return when (val reduction = attributes["reduction"]?.toString() ?: "NONE") {
+            // A written position no longer depends on the input; the update that was written
+            // takes its gradient. Where one position is written twice the standard leaves the
+            // result open, and so is the gradient of those updates.
+            "NONE" -> listOf(ops.scatterNd(upstream, indices, zerosLike(updates), ScatterReduction.NONE), null, arrived)
+            "ADD" -> listOf(upstream, null, arrived)
+            // The gradient goes to what gave the result: the input where it stayed, the update
+            // where it won. Where several are equal, each of them takes it.
+            "MAX", "MIN" -> listOf(
+                ops.where(ops.equal(input, output), upstream, zerosLike(upstream)),
+                null,
+                ops.where(ops.equal(updates, ops.gatherNd(output, indices, 0)), arrived, zerosLike(arrived)),
+            )
+            else -> noBackwardRuleYet("scatterNd with the reduction $reduction")
+        }
+    }
 
     override fun roiAlignBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
         noBackwardRuleYet("roiAlign")
 
-    override fun topKBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        noBackwardRuleYet("topK")
+    override fun topKBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        // The values are elements of the input: their gradient goes back to where each came
+        // from. The positions (the second result) have none. They are found again here, which
+        // gives the same ones: the operation breaks ties by position.
+        val input = inputs[0]
+        val k = (attributes["k"] as Number).toInt()
+        val dim = (attributes["dim"] as? Number)?.toInt() ?: -1
+        val largest = attributes["largest"] as? Boolean ?: true
+        val positions = input.ops.topK(input, k, dim, largest).indices
+        return listOf(addBackAlong(input, positions, dim, upstream))
+    }
 
     override fun indexSelectBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // indexSelect(input, indices, dim) -> backward scatter-adds upstream slices into the selected positions.
@@ -1630,10 +1752,10 @@ public class DefaultGradientTape(
      * Dispatched ops whose backward rule is still a stub. Rendered as ❌ in the Backward column
      * of the operator coverage matrix (BackwardCoverageDumpTest). Remove an entry in the change
      * that implements its rule. A stub fails when a gradient reaches it ([noBackwardRuleYet]):
-     * the detection operations of #1698, whose rules are tracked in #1751.
+     * `roiAlign`, whose rule is tracked in #1751.
      */
     internal val stubbedBackwardOpNames: Set<String> =
-        setOf("gatherElements", "gatherNd", "scatterNd", "roiAlign", "topK")
+        setOf("roiAlign")
 
     private fun buildBackwardFromTrace(
         trace: OpTrace,
