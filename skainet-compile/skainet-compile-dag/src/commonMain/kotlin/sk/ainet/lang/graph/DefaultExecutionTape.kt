@@ -1308,16 +1308,6 @@ public class DefaultGradientTape(
     }
 
     /**
-     * The backward rule of an operation that is differentiable but has no rule yet (#1751). It
-     * is reached only when a gradient flows into the operation, and fails then: training on
-     * without that gradient would be wrong and give no sign of it.
-     */
-    private fun noBackwardRuleYet(op: String): Nothing = throw UnsupportedOperationException(
-        "$op has no gradient yet (issue #1751): backward() cannot pass through it. " +
-            "Compute it outside the recorded graph, or stop the gradient in front of it with stopGradient."
-    )
-
-    /**
      * The values of an index tensor as 64-bit integers, in row-major order. Dense `Int64` data on
      * the heap is read from its array, asked of the view; other data through its floats, which
      * hold every position below 2^24 exactly.
@@ -1430,7 +1420,32 @@ public class DefaultGradientTape(
                 null,
                 ops.where(ops.equal(updates, ops.gatherNd(output, indices, 0)), arrived, zerosLike(arrived)),
             )
-            else -> noBackwardRuleYet("scatterNd with the reduction $reduction")
+            "MULTIPLY" -> {
+                // A position holds the input times every update written to it. Each factor's
+                // gradient is the product of the others, taken here without dividing by a
+                // factor that is zero: the product of the updates that are not zero, and the
+                // number of those that are.
+                val zero = zerosLike(updates)
+                val one = onesLike(updates)
+                val isZero = ops.equal(updates, zero)
+                val product = ops.scatterNd(onesLike(input), indices, ops.where(isZero, one, updates), ScatterReduction.MULTIPLY)
+                val zeros = ops.scatterNd(zerosLike(input), indices, ops.where(isZero, one, zero), ScatterReduction.ADD)
+                val all = ops.where(ops.equal(zeros, zerosLike(input)), product, zerosLike(input))
+                val productAt = ops.gatherNd(product, indices, 0)
+                val zerosAt = ops.gatherNd(zeros, indices, 0)
+                val others = ops.where(
+                    isZero,
+                    // The only zero at its position: the others are the whole product.
+                    ops.where(ops.equal(zerosAt, one), productAt, zero),
+                    ops.where(ops.equal(zerosAt, zero), ops.divide(productAt, ops.where(isZero, one, updates)), zero),
+                )
+                listOf(
+                    ops.multiply(upstream, all),
+                    null,
+                    ops.multiply(ops.multiply(arrived, ops.gatherNd(input, indices, 0)), others),
+                )
+            }
+            else -> error("scatterNd: unknown reduction $reduction")
         }
     }
 
@@ -1769,8 +1784,7 @@ public class DefaultGradientTape(
     /**
      * Dispatched ops whose backward rule is still a stub. Rendered as ❌ in the Backward column
      * of the operator coverage matrix (BackwardCoverageDumpTest). Remove an entry in the change
-     * that implements its rule. A stub fails when a gradient reaches it ([noBackwardRuleYet]).
-     * Empty since `roiAlign` got its rule (#1751).
+     * that implements its rule. Empty since `roiAlign` got its rule (#1751).
      */
     internal val stubbedBackwardOpNames: Set<String> =
         emptySet()

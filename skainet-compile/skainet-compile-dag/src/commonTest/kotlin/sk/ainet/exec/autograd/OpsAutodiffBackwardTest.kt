@@ -364,7 +364,7 @@ class OpsAutodiffBackwardTest {
 
     @Test
     fun scatterNd_backward_for_the_input() {
-        for (reduction in listOf(ScatterReduction.NONE, ScatterReduction.ADD, ScatterReduction.MAX, ScatterReduction.MIN)) {
+        for (reduction in ScatterReduction.entries) {
             assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
                 // One update above and one below what it meets, so MAX and MIN each keep one.
                 x.ops.scatterNd(x, longTensor(c, Shape(2, 2), *rows), floatTensor(c, Shape(2), floatArrayOf(5f, -5f)), reduction)
@@ -374,16 +374,35 @@ class OpsAutodiffBackwardTest {
 
     @Test
     fun scatterNd_backward_for_the_updates() {
-        for (reduction in listOf(ScatterReduction.NONE, ScatterReduction.ADD, ScatterReduction.MAX, ScatterReduction.MIN)) {
+        for (reduction in ScatterReduction.entries) {
             assertGradMatchesFiniteDiff(Shape(2), floatArrayOf(0.4f, -0.2f)) { c, updates ->
                 val base = floatTensor(c, Shape(3, 4), FloatArray(12) { if (it == 1) -1f else 1f })
                 updates.ops.scatterNd(base, longTensor(c, Shape(2, 2), *rows), updates, reduction)
+            }
+        }
+        // The same element three times with MULTIPLY: each update's gradient is the product of
+        // the other two and the input. With one zero among them only that one has a gradient,
+        // with two zeros none (the finite difference of the product of two zeros is of second order).
+        for (values in listOf(floatArrayOf(0.5f, -2f, 3f), floatArrayOf(0.5f, 0f, 3f), floatArrayOf(0f, 0f, 3f))) {
+            assertGradMatchesFiniteDiff(Shape(3), values) { c, updates ->
+                val base = floatTensor(c, Shape(3, 4), FloatArray(12) { 1f + it * 0.25f })
+                updates.ops.scatterNd(base, longTensor(c, Shape(3, 2), 1, 2, 1, 2, 1, 2), updates, ScatterReduction.MULTIPLY)
             }
         }
         // Whole rows as updates, the same row twice: ADD gives each its gradient.
         assertGradMatchesFiniteDiff(Shape(2, 4), FloatArray(8) { it * 0.1f }) { c, updates ->
             val base = floatTensor(c, Shape(3, 4), FloatArray(12) { 1f })
             updates.ops.scatterNd(base, longTensor(c, Shape(2, 1), 1, 1), updates, ScatterReduction.ADD)
+        }
+    }
+
+    @Test
+    fun scatterNd_multiply_backward_for_the_input_with_repeated_rows_and_a_zero() {
+        for (values in listOf(floatArrayOf(2f, -3f, 0.5f), floatArrayOf(2f, 0f, 0.5f))) {
+            assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
+                // [0, 1] twice and [2, 3] once.
+                x.ops.scatterNd(x, longTensor(c, Shape(3, 2), 0, 1, 0, 1, 2, 3), floatTensor(c, Shape(3), values), ScatterReduction.MULTIPLY)
+            }
         }
     }
 
@@ -412,48 +431,5 @@ class OpsAutodiffBackwardTest {
     fun roiAlign_backward_in_mode_max_goes_to_the_neighbour_that_won() {
         roiAlignGradient(RoiAlignMode.MAX)
         roiAlignGradient(RoiAlignMode.MAX, samplingRatio = 0, aligned = false)
-    }
-
-    // ── differentiable, rule not written yet (#1751) ──────────────────────────
-
-    @Test
-    fun backward_through_an_operation_without_a_rule_fails_and_names_the_issue() {
-        // A gradient that reaches scatterNd with MULTIPLY must not be dropped without a word:
-        // training would go on with a wrong gradient.
-        val cases: Map<String, (DefaultGraphExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>> = mapOf(
-            "scatterNd" to { c, x ->
-                x.ops.scatterNd(
-                    x, longTensor(c, Shape(1, 2), 0, 1), floatTensor(c, Shape(1), floatArrayOf(9f)), ScatterReduction.MULTIPLY,
-                )
-            },
-        )
-        for ((name, f) in cases) {
-            val ctx = ctx()
-            val x = floatTensor(ctx, Shape(2, 2), floatArrayOf(1f, 2f, 3f, 4f)).withRequiresGrad()
-            val pair = ctx.record {
-                val out = f(this, x)
-                out.ops.sum(out)
-            }
-            val tape = pair.first as DefaultGradientTape
-            val failure = kotlin.test.assertFailsWith<UnsupportedOperationException>(name) {
-                tape.computeGradients(targets = listOf(pair.second), sources = listOf(x))
-            }
-            assertTrue(name in failure.message!! && "#1751" in failure.message!!, "$name: ${failure.message}")
-        }
-    }
-
-    @Test
-    fun an_operation_without_a_rule_is_no_obstacle_where_no_gradient_reaches_it() {
-        // A scatterNd with MULTIPLY on a branch the loss does not use: the loss trains as before.
-        val ctx = ctx()
-        val x = floatTensor(ctx, Shape(2, 2), floatArrayOf(1f, 2f, 3f, 4f)).withRequiresGrad()
-        val pair = ctx.record {
-            x.ops.scatterNd(
-                x, longTensor(this, Shape(1, 2), 0, 1), floatTensor(this, Shape(1), floatArrayOf(9f)), ScatterReduction.MULTIPLY,
-            )
-            x.ops.sum(x.ops.multiply(x, x))
-        }
-        (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(x))
-        kotlin.test.assertContentEquals(floatArrayOf(2f, 4f, 6f, 8f), buf(assertNotNull(x.grad)))
     }
 }

@@ -526,8 +526,8 @@ public interface TensorOps {
      * `IndexOutOfBoundsException`. [input] is FP32, Int64 or Int32. This is the ONNX operator
      * `ScatterND`.
      * The gradient of a written position goes to its update and the rest to the input; with `ADD`
-     * both take it, and with `MAX` and `MIN` whichever gave the result. `MULTIPLY` has no backward
-     * rule yet (#1751): `backward()` fails when it reaches the operation with that reduction.
+     * both take it, with `MAX` and `MIN` whichever gave the result, and with `MULTIPLY` each factor
+     * of a position (the input and every update written to it) takes the product of the others.
      */
     @Diff
     public fun <T : DType, V> scatterNd(

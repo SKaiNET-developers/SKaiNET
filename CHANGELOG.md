@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Gradient of `scatterNd` with the reduction `MULTIPLY`** (`skainet-compile-dag`, #1751): a position holds the
+  input times every update written to it, and each of these factors takes the product of the others. The rule does
+  not divide by a factor that is zero: it works from the product of the updates that are not zero and the number of
+  those that are, so one zero among the updates of a position gives that update its gradient and the others none.
+  Checked against finite differences, with a position written three times. `backward()` failed here before; with
+  this rule every reduction of `scatterNd` has a gradient and no backward rule fails by design.
 - **Gradient of `roiAlign`** (`skainet-compile-dag`, #1751): for the feature map, in both modes. In mode average
   each neighbour of a sample point takes its interpolation weight of the cell's gradient, divided by the number of
   points; in mode max the one neighbour that gave the cell takes its weight of it. The regions get no gradient.
