@@ -1,4 +1,4 @@
-= AI-NET Operators Reference
+= SKaiNET Operators Reference
 
 Generated from version `0.68.0` on 2026-12-22
 
