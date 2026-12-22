@@ -13,6 +13,7 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
+import sk.ainet.lang.tensor.ops.ScatterReduction
 import sk.ainet.lang.tensor.withRequiresGrad
 import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.DType
@@ -315,19 +316,88 @@ class OpsAutodiffBackwardTest {
         }
     }
 
+    // ── the index operations of detection models (#1751) ──────────────────────
+
+    private fun longTensor(c: DefaultGraphExecutionContext, shape: Shape, vararg values: Long): Tensor<DType, Any> {
+        @Suppress("UNCHECKED_CAST")
+        return c.fromLongArray(shape, values) as Tensor<DType, Any>
+    }
+
+    private val spread = FloatArray(12) { ((it * 7) % 12 - 5.5f) * 0.3f } // twelve distinct values, 0.3 apart
+
+    @Test
+    fun gatherElements_backward_adds_each_gradient_back_where_the_element_came_from() {
+        // Row 0 reads column 3 twice, row 2 reads nothing of columns 0 and 1.
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
+            x.ops.gatherElements(x, longTensor(c, Shape(3, 2), 3, 3, 0, 2, 3, 2), 1)
+        }
+        // Along the first axis, with 32-bit positions.
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
+            x.ops.gatherElements(x, intTensor(c, Shape(2, 4), intArrayOf(0, 2, 2, 1, 1, 2, 0, 1)), 0)
+        }
+    }
+
+    @Test
+    fun gatherNd_backward_adds_the_slices_back_at_their_rows() {
+        // Whole rows of a [3, 4] tensor, one of them twice.
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x -> x.ops.gatherNd(x, longTensor(c, Shape(3, 1), 2, 0, 2), 0) }
+        // Single elements.
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x -> x.ops.gatherNd(x, longTensor(c, Shape(2, 2), 0, 3, 2, 1), 0) }
+    }
+
+    @Test
+    fun gatherNd_backward_with_a_batch_axis_stays_in_its_batch() {
+        // [2, 3, 2]: each batch reads two of its three rows; batch 1 reads row 2 twice.
+        assertGradMatchesFiniteDiff(Shape(2, 3, 2), spread) { c, x ->
+            x.ops.gatherNd(x, longTensor(c, Shape(2, 2, 1), 0, 1, 2, 2), 1)
+        }
+    }
+
+    @Test
+    fun topK_backward_sends_the_gradient_to_the_chosen_elements() {
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { _, x -> x.ops.topK(x, 2).values }
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { _, x -> x.ops.topK(x, 2, 0, false).values }
+    }
+
+    private val rows = longArrayOf(0, 1, 2, 3) // two elements of a [3, 4] tensor: [0, 1] and [2, 3]
+
+    @Test
+    fun scatterNd_backward_for_the_input() {
+        for (reduction in listOf(ScatterReduction.NONE, ScatterReduction.ADD, ScatterReduction.MAX, ScatterReduction.MIN)) {
+            assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
+                // One update above and one below what it meets, so MAX and MIN each keep one.
+                x.ops.scatterNd(x, longTensor(c, Shape(2, 2), *rows), floatTensor(c, Shape(2), floatArrayOf(5f, -5f)), reduction)
+            }
+        }
+    }
+
+    @Test
+    fun scatterNd_backward_for_the_updates() {
+        for (reduction in listOf(ScatterReduction.NONE, ScatterReduction.ADD, ScatterReduction.MAX, ScatterReduction.MIN)) {
+            assertGradMatchesFiniteDiff(Shape(2), floatArrayOf(0.4f, -0.2f)) { c, updates ->
+                val base = floatTensor(c, Shape(3, 4), FloatArray(12) { if (it == 1) -1f else 1f })
+                updates.ops.scatterNd(base, longTensor(c, Shape(2, 2), *rows), updates, reduction)
+            }
+        }
+        // Whole rows as updates, the same row twice: ADD gives each its gradient.
+        assertGradMatchesFiniteDiff(Shape(2, 4), FloatArray(8) { it * 0.1f }) { c, updates ->
+            val base = floatTensor(c, Shape(3, 4), FloatArray(12) { 1f })
+            updates.ops.scatterNd(base, longTensor(c, Shape(2, 1), 1, 1), updates, ScatterReduction.ADD)
+        }
+    }
+
     // ── differentiable, rule not written yet (#1751) ──────────────────────────
 
     @Test
     fun backward_through_an_operation_without_a_rule_fails_and_names_the_issue() {
-        // A gradient that reaches gatherNd, scatterNd, gatherElements, roiAlign or topK must not
-        // be dropped without a word: training would go on with a wrong gradient.
+        // A gradient that reaches roiAlign, or scatterNd with MULTIPLY, must not be dropped without
+        // a word: training would go on with a wrong gradient.
         val cases: Map<String, (DefaultGraphExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>> = mapOf(
-            "gatherNd" to { c, x -> x.ops.gatherNd(x, intTensor(c, Shape(1, 2), intArrayOf(1, 0)), 0) },
-            "gatherElements" to { c, x -> x.ops.gatherElements(x, intTensor(c, Shape(2, 1), intArrayOf(1, 0)), 1) },
             "scatterNd" to { c, x ->
-                x.ops.scatterNd(x, intTensor(c, Shape(1, 2), intArrayOf(0, 1)), floatTensor(c, Shape(1), floatArrayOf(9f)))
+                x.ops.scatterNd(
+                    x, longTensor(c, Shape(1, 2), 0, 1), floatTensor(c, Shape(1), floatArrayOf(9f)), ScatterReduction.MULTIPLY,
+                )
             },
-            "topK" to { _, x -> x.ops.topK(x, 1).values },
             "roiAlign" to { c, x ->
                 val map = x.ops.reshape(x, Shape(1, 1, 2, 2))
                 x.ops.roiAlign(map, floatTensor(c, Shape(1, 4), floatArrayOf(0f, 0f, 1f, 1f)), intTensor(c, Shape(1), intArrayOf(0)))
@@ -350,11 +420,14 @@ class OpsAutodiffBackwardTest {
 
     @Test
     fun an_operation_without_a_rule_is_no_obstacle_where_no_gradient_reaches_it() {
-        // The positions of a topK carry no gradient: a loss on another branch trains as before.
+        // A roiAlign on a branch the loss does not use: the loss trains as before.
         val ctx = ctx()
         val x = floatTensor(ctx, Shape(2, 2), floatArrayOf(1f, 2f, 3f, 4f)).withRequiresGrad()
         val pair = ctx.record {
-            x.ops.topK(x, 1)
+            x.ops.roiAlign(
+                x.ops.reshape(x, Shape(1, 1, 2, 2)), floatTensor(this, Shape(1, 4), floatArrayOf(0f, 0f, 1f, 1f)),
+                intTensor(this, Shape(1), intArrayOf(0)),
+            )
             x.ops.sum(x.ops.multiply(x, x))
         }
         (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(x))

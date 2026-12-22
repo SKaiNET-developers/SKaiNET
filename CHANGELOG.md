@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Gradients of `gatherElements`, `gatherNd`, `scatterNd` and `topK`** (`skainet-compile-dag`, #1751): the
+  backward rules replace the stubs that failed. `gatherElements`, `gatherNd` (with batch axes too) and `topK` add
+  the gradient back at the elements or slices that were read, through the `scatterNd` kernel. `scatterNd` gives a
+  written position's gradient to its update and the rest to the input; with `ADD` both take it, with `MAX` and
+  `MIN` whichever gave the result. Each rule is checked against finite differences. Still without a rule, and
+  failing with the issue number when a gradient reaches them: `roiAlign`, and `scatterNd` with `MULTIPLY`.
 - **The gradient gaps of the detection operations are marked** (`skainet-lang-core`, `skainet-compile-dag`, #1751):
   `gatherElements`, `gatherNd`, `scatterNd`, `roiAlign` and `topK` are differentiable and carry `@Diff`; their
   backward rules are not written yet and are listed as stubs, so the operator coverage matrix shows ❌ in the
