@@ -1,6 +1,6 @@
-== Native macOS SIMD acceleration via Apple Accelerate framework
+= Native macOS SIMD acceleration via Apple Accelerate framework
 
-=== Problem
+== Problem
 
 The `skainet-backend-cpu` module on Kotlin/Native macOS (macosArm64) uses plain scalar loops
 for all tensor operations (`DefaultCpuOps`). On JVM, the same module uses the JDK Vector API
@@ -11,13 +11,13 @@ When running LLM inference benchmarks via the `llm-performance` native binary, t
 is 5-10x slower than it needs to be because every matmul is a triple-nested scalar loop
 (`DefaultCpuOps.kt:264-272`).
 
-=== Proposed solution
+== Proposed solution
 
 Add an Accelerate-backed `TensorOps` implementation for the macOS native target, mirroring
 how the JVM target has `DefaultCpuOpsJvm`. Apple's Accelerate framework provides
 hardware-optimized BLAS and vector DSP routines that leverage ARM NEON and AMX under the hood.
 
-==== Architecture
+=== Architecture
 
 ....
 PlatformCpuOpsFactory
@@ -27,7 +27,7 @@ PlatformCpuOpsFactory
   └── linuxMain  → DefaultCpuOps (scalar, or OpenBLAS in future)    ← unchanged
 ....
 
-==== Key changes
+=== Key changes
 
 *1. Cinterop definition* — `src/nativeInterop/cinterop/accelerate.def`
 
@@ -92,7 +92,7 @@ macosArm64 {
 
 Add linker opts for the Accelerate framework to all macOS/iOS binaries.
 
-==== Implementation notes
+=== Implementation notes
 
 * `AccelerateCpuOps` should extend `DefaultCpuOps` and override only the operations above.
 Non-accelerated operations fall through to the scalar implementation.
@@ -105,7 +105,7 @@ and only dispatch the contiguous inner loop to Accelerate.
 * The same approach works for iOS targets (`iosArm64`, `iosSimulatorArm64`) since
 Accelerate is available on all Apple platforms.
 
-==== Testing
+=== Testing
 
 * Existing `DefaultCpuOps` tests in `commonTest` should pass unchanged (numerical equivalence).
 * Add macOS-specific tests verifying Accelerate dispatch actually occurs (e.g., check log output
@@ -113,7 +113,7 @@ or add a query method).
 * Benchmark comparison: run `llm-performance` native benchmark with the current scalar backend
 vs Accelerate backend on the same model.
 
-==== Expected impact
+=== Expected impact
 
 Based on JVM BLAS vs scalar measurements and Apple's published Accelerate performance data:
 
@@ -122,7 +122,7 @@ Based on JVM BLAS vs scalar measurements and Apple's published Accelerate perfor
 * *reductions*: 4-8x speedup (NEON vectorization)
 * *overall LLM inference*: 5-20x speedup on native macOS CPU backend
 
-==== Files to create/modify
+=== Files to create/modify
 
 ....
 skainet-backends/skainet-backend-cpu/
@@ -134,7 +134,7 @@ skainet-backends/skainet-backend-cpu/
 └── src/nativeMain/kotlin/.../PlatformCpuOpsFactory.native.kt # REMOVE (split to platform-specific)
 ....
 
-==== References
+=== References
 
 * JVM SIMD implementation: `src/jvmMain/kotlin/.../DefaultCpuOpsJvm.kt`
 * JVM BLAS integration: `src/jvmMain/kotlin/.../JvmBlas.kt`
