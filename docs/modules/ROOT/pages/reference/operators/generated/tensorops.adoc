@@ -904,6 +904,26 @@ fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V>
 
 `Tensor<T, V>`
 
+== cumSum
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V>
+----
+
+=== Parameters
+
+* `tensor: Tensor<T, V>`
+* `dim: Int`
+
+=== Return Type
+
+`Tensor<T, V>`
+
 == mean
 
 [.darc-none]#✖ Generated facts only (no human prose)#

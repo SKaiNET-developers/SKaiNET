@@ -376,4 +376,20 @@ class TensorJavaOpsTest {
         Tensor<?, ?> longs = SKaiNET.tensorFromLongs(ctx, new int[]{2}, new long[]{3037000500L, 3037000499L});
         assertArrayEquals(new long[]{3037000500L * 3037000499L}, SKaiNET.toLongArray(TensorJavaOps.prod(longs, 0)));
     }
+
+    @Test
+    void cumSumIsTheRunningSumAlongADimension() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(),
+                new float[]{1f, 2f, 3f, 4f, 5f, 6f});
+
+        Tensor<?, ?> rows = TensorJavaOps.cumSum(a, 1);
+        assertArrayEquals(new int[]{2, 3}, rows.getShape().getDimensions());
+        assertArrayEquals(new float[]{1f, 3f, 6f, 4f, 9f, 15f}, rows.getData().copyToFloatArray(), 1e-6f);
+        assertArrayEquals(new float[]{1f, 2f, 3f, 5f, 7f, 9f},
+                TensorJavaOps.cumSum(a, 0).getData().copyToFloatArray(), 1e-6f);
+
+        Tensor<?, ?> longs = SKaiNET.tensorFromLongs(ctx, new int[]{3}, new long[]{9007199254740992L, 1L, 1L});
+        assertArrayEquals(new long[]{9007199254740992L, 9007199254740993L, 9007199254740994L},
+                SKaiNET.toLongArray(TensorJavaOps.cumSum(longs, -1)));
+    }
 }

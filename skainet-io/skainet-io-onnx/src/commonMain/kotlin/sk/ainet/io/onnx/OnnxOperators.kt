@@ -45,6 +45,7 @@ public object OnnxOperators {
             "1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; no `output_shape`",
         ),
         OnnxOperatorSupport("Cos"),
+        OnnxOperatorSupport("CumSum", "a constant `axis`; `reverse=0`; `exclusive=0`"),
         OnnxOperatorSupport("Div"),
         OnnxOperatorSupport("Dropout", "inference: the data passes through; the `mask` output is not provided"),
         OnnxOperatorSupport("Elu"),

@@ -4,6 +4,14 @@
 
 ### Added
 
+- **`cumSum`** (#1790): the running sum along a dimension, `cumSum([1, 2, 3, 4]) = [1, 3, 6, 10]`, with the shape
+  of the input. Int32 and Int64 are summed as integers; floats are summed in order, one running value for each
+  line, so every platform gives the same bits. `TensorOps.cumSum`, `Tensor.cumSum()`, `TensorJavaOps.cumSum`; it
+  runs in a `dag { }`, records on the tapes, exports as one `stablehlo.reduce_window` with `stablehlo.add`
+  (`CumSumConverter`), and ONNX `CumSum` imports to it with a constant `axis` (`reverse=1` and `exclusive=1`
+  are refused; the importer now reads 93 operators). Differentiable: an element gets the upstream gradient
+  summed from its position to the end of its line. One million floats take the time of one pass over the
+  array: 0.7 to 0.9 ms on the JVM, 1.1 to 1.3 ms on WASI, 4.0 to 4.7 ms on macOS (debug).
 - **`prod`** (#1789): the product of all elements or along a dimension, with the shapes of `sum`; the product
   over no element is 1, and Int32 and Int64 are multiplied as integers. `TensorOps.prod`, `Tensor.prod()`,
   `TensorJavaOps.prod`; it runs in a `dag { }`, records on the tapes, exports as `stablehlo.reduce` with

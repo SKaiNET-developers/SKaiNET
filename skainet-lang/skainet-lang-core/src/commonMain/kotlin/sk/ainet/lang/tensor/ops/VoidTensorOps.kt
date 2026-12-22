@@ -379,6 +379,12 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, tensor.dtype)
     }
 
+    override fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
+        val axis = if (dim < 0) dim + tensor.rank else dim
+        require(axis in 0 until tensor.rank) { "cumSum: dim $dim is outside a tensor of rank ${tensor.rank}" }
+        return VoidOpsTensor(dataFactory.zeros<T, V>(tensor.shape, tensor.dtype), tensor.dtype)
+    }
+
     override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
         val resultShape = calculateReductionShape(tensor.shape, dim, "prod")
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)

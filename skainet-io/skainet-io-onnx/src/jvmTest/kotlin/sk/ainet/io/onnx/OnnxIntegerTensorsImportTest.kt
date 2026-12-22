@@ -229,6 +229,34 @@ class OnnxIntegerTensorsImportTest {
     }
 
     @Test
+    fun cum_sum_runs_along_a_constant_axis() {
+        val f = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f))
+        val info = listOf(valueInfo("f", 2, 3, type = TensorProto.DataType.FLOAT))
+        fun cumSum(axis: Long, vararg attributes: AttributeProto) = run(
+            node("CumSum", listOf("f", "axis"), *attributes), info, listOf(longInit("axis", emptyList(), axis)), mapOf("f" to f),
+        )
+        assertEquals(listOf(1f, 3f, 6f, 4f, 9f, 15f), cumSum(1).data.copyToFloatArray().toList())
+        assertEquals(listOf(1f, 3f, 6f, 4f, 9f, 15f), cumSum(-1).data.copyToFloatArray().toList())
+        assertEquals(listOf(1f, 2f, 3f, 5f, 7f, 9f), cumSum(0).data.copyToFloatArray().toList())
+        assertEquals(listOf(2, 3), cumSum(0).shape.dimensions.toList())
+        // The axis in a tensor of one element, and as Int32, are the other forms an exporter writes.
+        val int32Axis = run(
+            node("CumSum", listOf("f", "axis")), info, listOf(intInit("axis", listOf(1), 1)), mapOf("f" to f),
+        )
+        assertEquals(listOf(1f, 3f, 6f, 4f, 9f, 15f), int32Axis.data.copyToFloatArray().toList())
+        // Integers stay integers.
+        val longs = run(
+            node("CumSum", listOf("x", "axis")), listOf(valueInfo("x", 3)), listOf(longInit("axis", emptyList(), 0)),
+            mapOf("x" to longs(3, values = longArrayOf(BIG, 1, 1))),
+        )
+        assertEquals(listOf(BIG, BIG + 1, BIG + 2), longs.longValues())
+        for (flag in listOf("reverse", "exclusive")) {
+            val refused = assertFailsWith<Throwable> { cumSum(1, attr(flag, 1)) }
+            assertTrue("CumSum" in refused.message.orEmpty() && flag in refused.message.orEmpty(), refused.message)
+        }
+    }
+
+    @Test
     fun arg_min_gives_int64_indices() {
         val f = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(4f, 1f, 1f, 2f, 9f, 0f))
         val info = listOf(valueInfo("f", 2, 3, type = TensorProto.DataType.FLOAT))

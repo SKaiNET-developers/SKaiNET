@@ -499,6 +499,8 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
 
     private fun dimOf(dim: Int?): Map<String, Any> = if (dim == null) emptyMap() else mapOf("dim" to dim)
 
+    override fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> =
+        call("cumSum", "math", base.cumSum(tensor, dim), tensor, parameters = mapOf("dim" to dim))
     override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
         call("prod", "reduction", base.prod(tensor, dim), tensor, parameters = dimOf(dim))
     override fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =

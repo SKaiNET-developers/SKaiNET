@@ -829,6 +829,20 @@ public class OnnxToComputeGraphImporter {
             "COS" -> OnnxMappedOperation(opName = "cos", type = "math")
             "SIGN" -> OnnxMappedOperation(opName = "sign", type = "math")
             "FLOOR" -> OnnxMappedOperation(opName = "floor", type = "math")
+            // The axis is the second input and has to be known at import.
+            "CUMSUM" -> {
+                val axis = folder.constant(inputs.getOrNull(1))?.intList()?.singleOrNull()
+                when {
+                    axis == null -> unsupported("CumSum needs an axis that is known at import (a constant input)")
+                    (attrInt("reverse") ?: 0) != 0 -> unsupported("CumSum with reverse=1 is not supported")
+                    (attrInt("exclusive") ?: 0) != 0 -> unsupported("CumSum with exclusive=1 is not supported")
+                    else -> OnnxMappedOperation(
+                        opName = "cumSum",
+                        type = "math",
+                        parameters = mapOf("dim" to axis, ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
+                    )
+                }
+            }
             "CEIL" -> OnnxMappedOperation(opName = "ceil", type = "math")
             "ROUND" -> OnnxMappedOperation(opName = "round", type = "math")
             "ARGMAX", "ARGMIN" -> if ((attrInt("select_last_index") ?: 0) != 0) {

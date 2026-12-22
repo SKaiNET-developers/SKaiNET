@@ -101,6 +101,8 @@ public fun <T : DType, V> Tensor<T, V>.logSoftmax(dim: Int = -1): Tensor<T, V> =
 public fun <T : DType, V> Tensor<T, V>.sum(dim: Int? = null): Tensor<T, V> = ops.sum(this, dim)
 /** The product of all elements, or along [dim]; see [sk.ainet.lang.tensor.ops.TensorOps.prod]. */
 public fun <T : DType, V> Tensor<T, V>.prod(dim: Int? = null): Tensor<T, V> = ops.prod(this, dim)
+/** The running sum along [dim]; see [sk.ainet.lang.tensor.ops.TensorOps.cumSum]. */
+public fun <T : DType, V> Tensor<T, V>.cumSum(dim: Int): Tensor<T, V> = ops.cumSum(this, dim)
 public fun <T : DType, V> Tensor<T, V>.mean(dim: Int? = null): Tensor<T, V> = ops.mean(this, dim)
 public fun <T : DType, V> Tensor<T, V>.variance(dim: Int? = null): Tensor<T, V> = ops.variance(this, dim)
 public fun <T : DType, V> Tensor<T, V>.sqrt(): Tensor<T, V> = ops.sqrt(this)

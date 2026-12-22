@@ -3911,6 +3911,86 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, tensor.dtype, tensor)
     }
 
+    /**
+     * The running sum along [dim]. One pass over the array for Int64, Int32 and dense FP32: a
+     * row of the block is the row before it plus the input row, so the array is read and
+     * written in order and every line is summed from its start.
+     */
+    @TensorOp()
+    override fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
+        val rank = tensor.rank
+        val dims = tensor.shape.dimensions
+        val nd = if (dim < 0) dim + rank else dim
+        require(nd in 0 until rank) { "cumSum: dim $dim is outside a tensor of rank $rank" }
+        val n = dims[nd]
+        var inner = 1
+        for (i in nd + 1 until rank) inner *= dims[i]
+        val volume = tensor.shape.volume
+        val block = n * inner
+        val outer = if (block == 0) 0 else volume / block
+        int64Window(tensor)?.let { src ->
+            val out = src.arr.copyOfRange(src.off, src.off + volume)
+            for (o in 0 until outer) {
+                val base = o * block
+                if (inner == 1) {
+                    var acc = 0L
+                    for (k in 0 until n) { acc += out[base + k]; out[base + k] = acc }
+                } else {
+                    for (i in base + inner until base + block) out[i] += out[i - inner]
+                }
+            }
+            return longResult(tensor.shape, tensor.dtype, out, tensor)
+        }
+        int32Window(tensor)?.let { src ->
+            val out = src.arr.copyOfRange(src.off, src.off + volume)
+            for (o in 0 until outer) {
+                val base = o * block
+                if (inner == 1) {
+                    var acc = 0
+                    for (k in 0 until n) { acc += out[base + k]; out[base + k] = acc }
+                } else {
+                    for (i in base + inner until base + block) out[i] += out[i - inner]
+                }
+            }
+            @Suppress("UNCHECKED_CAST")
+            return newTensor(dataFactory.wrapIntArray<T, Int>(tensor.shape, tensor.dtype, out) as TensorData<T, V>, tensor.dtype, tensor)
+        }
+        if (tensor.dtype == sk.ainet.lang.types.FP32::class) heapFloatWindow(tensor.data)?.let { src ->
+            val out = src.arr.copyOfRange(src.off, src.off + volume)
+            for (o in 0 until outer) {
+                val base = o * block
+                if (inner == 1) {
+                    var acc = 0f
+                    for (k in 0 until n) { acc += out[base + k]; out[base + k] = acc }
+                } else {
+                    for (i in base + inner until base + block) out[i] += out[i - inner]
+                }
+            }
+            return floatResult(tensor.shape, tensor.dtype, out, tensor)
+        }
+        // Every other type: element by element, as a Double, which holds each of their values.
+        val out = DoubleArray(volume)
+        val at = IntArray(rank)
+        for (flat in 0 until volume) {
+            var rest = flat
+            for (d in rank - 1 downTo 0) { at[d] = rest % dims[d]; rest /= dims[d] }
+            val before = if (at[nd] == 0) 0.0 else out[flat - inner]
+            out[flat] = before + (tensor.data.get(*at) as Number).toDouble()
+        }
+        val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { index ->
+            var flat = 0
+            for (d in index.indices) flat = flat * dims[d] + index[d]
+            @Suppress("UNCHECKED_CAST")
+            when (tensor.dtype) {
+                sk.ainet.lang.types.FP64::class -> out[flat]
+                sk.ainet.lang.types.Int16::class -> out[flat].toInt().toShort()
+                sk.ainet.lang.types.Int8::class -> out[flat].toInt().toByte()
+                else -> out[flat].toFloat()
+            } as V
+        }
+        return newTensor(outData, tensor.dtype, tensor)
+    }
+
     /** The result of [argMax] and [argMin]: positions are Int64 whatever was searched, and carry no gradient. */
     private fun int64Positions(shape: Shape, positions: LongArray): Tensor<Int64, Long> {
         val data = dataFactory.wrapLongArray<Int64, Long>(shape, Int64::class, positions)

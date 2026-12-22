@@ -270,6 +270,18 @@ public interface TensorOps {
      */
     @Diff
     public fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int? = null): Tensor<T, V>
+
+    /**
+     * The running sum along [dim]: the result has the shape of [tensor], and element `i` along
+     * [dim] is the sum of the elements `0..i`, so `cumSum([1, 2, 3, 4]) = [1, 3, 6, 10]`.
+     * Integers are summed as integers. Floats are summed in order, one running value for each
+     * line along the axis, so every platform gives the same bits.
+     *
+     * The gradient of an element is the sum of the upstream gradient from its position to the
+     * end of the line.
+     */
+    @Diff
+    public fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V>
     @Diff
     public fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int? = null): Tensor<T, V>
     @Diff

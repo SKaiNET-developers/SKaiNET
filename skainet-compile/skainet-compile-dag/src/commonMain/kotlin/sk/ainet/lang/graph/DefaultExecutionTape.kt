@@ -195,6 +195,7 @@ public open class DefaultExecutionTape(
                     "tanh" -> listOf(ops.tanh(typedInputs[0]))
                     "sum" -> listOf(ops.sum(typedInputs[0], params["dim"] as? Int))
                     "prod" -> listOf(ops.prod(typedInputs[0], params["dim"] as? Int))
+                    "cumSum" -> listOf(ops.cumSum(typedInputs[0], (params["dim"] as Number).toInt()))
                     "mean" -> listOf(ops.mean(typedInputs[0], params["dim"] as? Int))
                     "concat" -> listOf(ops.concat(typedInputs, params["dim"] as Int))
                     "abs" -> listOf(ops.abs(typedInputs[0]))
@@ -751,6 +752,9 @@ public class DefaultGradientTape(
         val dim = (attributes["dim"] as? Int) ?: -1
         return listOf(sumGrad(upstream, inputs[0], dim))
     }
+
+    override fun cumSumBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        listOf(cumSumGrad(upstream, (attributes["dim"] as Number).toInt()))
 
     override fun prodBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
         listOf(prodGrad(upstream, inputs[0], attributes["dim"] as? Int))
@@ -1730,6 +1734,7 @@ public class DefaultGradientTape(
             "elu" to ::eluBackward,
             "sum" to ::sumBackward,
             "prod" to ::prodBackward,
+            "cumSum" to ::cumSumBackward,
             "mean" to ::meanBackward,
             "softmax" to ::softmaxBackward,
             "logSoftmax" to ::logSoftmaxBackward,
@@ -1888,6 +1893,9 @@ public class DefaultGradientTape(
                 val dim = (operation.parameters["dim"] as? Int) ?: -1
                 listOf(sumGrad(upstream, inputs[0], dim))
             }
+            operation.name == "cumSum" -> BackwardOp(inputs, output) { upstream ->
+                listOf(cumSumGrad(upstream, (operation.parameters["dim"] as Number).toInt()))
+            }
             operation.name == "prod" -> BackwardOp(inputs, output) { upstream ->
                 listOf(prodGrad(upstream, inputs[0], operation.parameters["dim"] as? Int))
             }
@@ -1961,6 +1969,18 @@ public class DefaultGradientTape(
         } else {
             broadcastToInput(upstream, input, dim)
         }
+    }
+
+    /**
+     * The gradient of a running sum: element `i` reaches the outputs `i..n-1`, so it gets the
+     * sum of the upstream gradient from `i` to the end of its line. That is the whole sum of
+     * the line, less the running sum up to `i`, plus the element itself.
+     */
+    private fun <T : DType, V> cumSumGrad(upstream: Tensor<T, V>, dim: Int): Tensor<T, V> {
+        val ops = upstream.ops
+        val axis = if (dim < 0) dim + upstream.rank else dim
+        val whole = ops.add(zerosLike(upstream), ops.unsqueeze(ops.sum(upstream, axis), axis))
+        return ops.add(ops.subtract(whole, ops.cumSum(upstream, axis)), upstream)
     }
 
     /**

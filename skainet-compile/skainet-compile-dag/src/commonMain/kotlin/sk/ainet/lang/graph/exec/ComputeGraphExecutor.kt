@@ -543,6 +543,7 @@ public class ComputeGraphExecutor(
             }
             // No dim is the product of every element.
             "prod" -> listOf(ops.prod(inputs[0], params["dim"] as? Int))
+            "cumSum" -> listOf(ops.cumSum(inputs[0], (params["dim"] as Number).toInt()))
             // The positions are Int64 whatever was searched.
             "argMax" -> listOf(ops.argMax(inputs[0], params["dim"] as? Int ?: -1) as Tensor<T, V>)
             "argMin" -> listOf(ops.argMin(inputs[0], params["dim"] as? Int ?: -1) as Tensor<T, V>)

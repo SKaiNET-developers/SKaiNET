@@ -221,6 +221,14 @@ public object TensorJavaOps {
         return ta.ops.prod(ta, dim)
     }
 
+    /** The running sum along a dimension: element i is the sum of the elements 0..i. */
+    @JvmStatic
+    public fun cumSum(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.cumSum(ta, dim)
+    }
+
     /** Sum all elements, or sum along a dimension if dim is specified. */
     @JvmStatic
     public fun sum(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {

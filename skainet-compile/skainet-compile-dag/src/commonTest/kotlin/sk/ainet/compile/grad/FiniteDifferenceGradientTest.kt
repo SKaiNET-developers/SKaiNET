@@ -274,4 +274,26 @@ class FiniteDifferenceGradientTest {
         }
         assertTrue(approxEqual(analytic, numeric, 1e-2f), "analytic ${analytic.toList()}, numeric ${numeric.toList()}")
     }
+
+    /** The gradient of `(cumSum(x, dim) * weights).sum()`: each element gets the weights from its position to the end of its line. */
+    private fun cumSumGradient(shape: Shape, weights: FloatArray, dim: Int): FloatArray {
+        val trainCtx = createTrainCtx()
+        val x = trainCtx.fromFloatArray<FP32, Float>(shape, FP32::class, FloatArray(weights.size) { it * 0.5f - 1f }).withRequiresGrad()
+        val w = trainCtx.fromFloatArray<FP32, Float>(shape, FP32::class, weights)
+        val (tape, loss) = trainCtx.record { (x.cumSum(dim) * w).sum() }
+        (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = listOf(x))
+        return fbuf(x.grad!!)
+    }
+
+    @Test
+    fun cumSum_gradient_is_the_sum_of_the_upstream_from_the_element_to_the_end() {
+        assertGradient(floatArrayOf(10f, 9f, 7f, 4f), cumSumGradient(Shape(4), floatArrayOf(1f, 2f, 3f, 4f), 0))
+        val weights = floatArrayOf(1f, 2f, 3f, 10f, 20f, 30f)
+        // Along the last axis, each row for itself; along the first, each column.
+        assertGradient(floatArrayOf(6f, 5f, 3f, 60f, 50f, 30f), cumSumGradient(Shape(2, 3), weights, 1))
+        assertGradient(floatArrayOf(6f, 5f, 3f, 60f, 50f, 30f), cumSumGradient(Shape(2, 3), weights, -1))
+        assertGradient(floatArrayOf(11f, 22f, 33f, 10f, 20f, 30f), cumSumGradient(Shape(2, 3), weights, 0))
+        // An axis of length 1: the running sum is the value, the gradient is the weight.
+        assertGradient(floatArrayOf(1f, 2f, 3f), cumSumGradient(Shape(3, 1), floatArrayOf(1f, 2f, 3f), 1))
+    }
 }
