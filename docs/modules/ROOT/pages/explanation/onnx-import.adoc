@@ -254,6 +254,33 @@ Limits are part of the list. `Conv` is supported with the same padding on both s
 axis, because that is what SKaiNET's convolution takes; a node outside a limit is refused with
 that limit as the reason.
 
+== How far the coverage goes
+
+SKaiNET does not claim to support all of ONNX, and does not aim to. The standard defines about
+two hundred operators in its default domain, and most models use a small part of them. What the
+importer holds to is narrower and checked:
+
+* *Opsets 13 to 20* of the default domain, as described in
+  <<_operator_sets_and_why_one_is_pinned>>.
+* *The operators on the xref:reference/onnx-operators.adoc[reference list]*, each within the
+  limits the list states, and nearly all of them compared with ONNX Runtime node by node.
+* *The kinds of network those operators make up:* convolutional classifiers and the backbones,
+  feature pyramids and heads of detectors as PyTorch exports them, recurrent audio models such
+  as Silero VAD, and fully connected networks.
+* *A refusal at import for everything else,* which names the operator and the node. A model
+  either imports and gives the values of ONNX Runtime, or it does not import. It does not import
+  and then give other values.
+
+The list grows by demand. An operator is added when a model someone wants to run is refused
+for it, with a kernel for every platform and a case in the ground truth suite, not to complete
+the standard's list. A refusal is therefore worth reporting: open an issue with the message of
+the refusal and, if it can be shared, the model or the export script.
+
+Language models are outside this. A transformer exported to ONNX uses operators and graph
+forms (attention with a cache of keys and values, loops over tokens) that the core library
+does not import. Language models reach SKaiNET as GGUF or SafeTensors weights through
+`SKaiNET-transformers`, which builds the network itself.
+
 == What is not covered
 
 * *Integer `MatMul` and `Pow`.* Both run on float tensors only; an integer tensor is refused

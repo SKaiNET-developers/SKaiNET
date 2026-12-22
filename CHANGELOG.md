@@ -4,6 +4,11 @@
 
 ### Added
 
+- **What ONNX support means, in the docs**: the page "How SKaiNET imports ONNX" has a section "How far the
+  coverage goes". It states what the importer holds to (opsets 13 to 20, the operators of the reference list
+  within their limits, a refusal that names operator and node for everything else), that the list grows when a
+  model is refused and not to complete the standard's list, and that language models come as GGUF or
+  SafeTensors through `SKaiNET-transformers` and not as ONNX.
 - **`remainder` and `fmod`** (#1788): the remainder of a division in its two forms, element-wise with the
   broadcasting of `divide`. `remainder` has the sign of the divisor (Python's `%`, `torch.remainder`:
   `remainder(-7, 3) = 2`), `fmod` that of the dividend (C's `fmod`: `fmod(-7, 3) = -1`). A float divisor of
