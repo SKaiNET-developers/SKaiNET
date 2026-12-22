@@ -210,7 +210,7 @@ public class OnnxToComputeGraphImporter {
         val producers = mutableMapOf<String, ProducedTensor>()
 
         val tensorInfo = buildTensorInfo(graph)
-        val folder = OnnxConstantFolder(graph.initializers, tensorInfo, pinned)
+        val folder = OnnxConstantFolder(graph.initializers, tensorInfo, pinned) { producers[it]?.tensorSpec?.shape }
 
         // Add initializer-backed constant nodes first so downstream edges can connect.
         graph.initializers.values.forEach { initializer ->
@@ -607,13 +607,13 @@ public class OnnxToComputeGraphImporter {
                 // inputs. A min/max fed by a *dynamic* tensor cannot fold to a clamp — keep the
                 // placeholder so execution fails loudly instead of silently not clipping.
                 // A bound of an integer tensor is an integer and is kept as one, every bit of it.
+                // A bound can also be the output of a `Constant` node, which the folder holds.
                 fun bound(input: String?): Number? = resolveScalarFloatInitializer(input, initializers)
-                    ?: input?.takeIf { it in initializers }
-                        ?.let { folder.constant(it) }?.takeIf { it.isInt && !it.isBool }?.scalarLong()
+                    ?: folder.constant(input)?.let { if (it.isInt && !it.isBool) it.scalarLong() else it.scalarFloat() }
                 val minResolved: Number? = attributes["min"]?.floats?.firstOrNull() ?: bound(inputs.getOrNull(1))
                 val maxResolved: Number? = attributes["max"]?.floats?.firstOrNull() ?: bound(inputs.getOrNull(2))
                 val hasDynamicBound = listOfNotNull(inputs.getOrNull(1), inputs.getOrNull(2))
-                    .any { it.isNotEmpty() && it !in initializers }
+                    .any { it.isNotEmpty() && it !in initializers && !folder.isConstant(it) }
                 if (hasDynamicBound) {
                     OnnxPlaceholderOperation(
                         opType = opType,
@@ -756,12 +756,26 @@ public class OnnxToComputeGraphImporter {
                     (coordinates in setOf("half_pixel", "pytorch_half_pixel") && nearest == "round_prefer_floor")
                 val wholeScales = scales != null && scales.size == 4 && scales[0] == 1f && scales[1] == 1f &&
                     scales.drop(2).all { it >= 1f && it == it.toInt().toFloat() }
+                // Resize to a given size (`sizes`, input 3): what `interpolate(size=...)` of
+                // PyTorch exports, in every feature pyramid. The source row and column of each
+                // output position are worked out here, from the shape of the input.
+                val from = folder.shapeOf(inputs.getOrNull(0))
+                val sizes = if (upper == "RESIZE" && scales == null) folder.constant(inputs.getOrNull(3))?.intList() else null
+                val toSize = sizes != null && from != null && from.size == 4 && sizes.size == 4 &&
+                    sizes[0] == from[0] && sizes[1] == from[1] && sizes[2] > 0 && sizes[3] > 0
                 if (mode == "nearest" && sameAsRepeat && wholeScales) {
                     OnnxUpsampleOperation(scaleH = scales!![2].toInt(), scaleW = scales[3].toInt())
+                } else if (mode == "nearest" && sameAsRepeat && toSize) {
+                    val halfPixel = coordinates != "asymmetric"
+                    OnnxResizeNearestOperation(
+                        rows = nearestSources(from!![2], sizes!![2], halfPixel),
+                        columns = nearestSources(from[3], sizes[3], halfPixel),
+                    )
                 } else {
                     unsupported(
-                        "$opType supports mode=nearest on a 4D input with constant whole-number `scales` " +
-                            "for H and W (coordinate modes asymmetric+floor or half_pixel+round_prefer_floor)"
+                        "$opType supports mode=nearest on a 4D input with constant whole-number `scales` for H and W, " +
+                            "or with constant `sizes` and an input of known shape " +
+                            "(coordinate modes asymmetric+floor or half_pixel+round_prefer_floor)"
                     )
                 }
             }
@@ -1289,6 +1303,7 @@ private fun opShapeInference(op: Operation, inputs: List<TensorSpec>, outputInde
         is OnnxGlobalPoolOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxFlattenOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxUpsampleOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
+        is OnnxResizeNearestOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxCastOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxLstmOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
         is OnnxGruOperation -> op.inferOutputs(inputs).getOrNull(outputIndex)?.shape
@@ -1752,6 +1767,43 @@ private class OnnxUpsampleOperation(
             TensorSpec(
                 name = "upsample2d_output",
                 shape = if (x != null && x.size == 4) listOf(x[0], x[1], x[2] * scaleH, x[3] * scaleW) else null,
+                dtype = inputs.firstOrNull()?.dtype ?: "unknown"
+            )
+        )
+    }
+}
+
+/**
+ * The source position of every output position of a nearest-neighbour `Resize` from [from] to
+ * [to] elements: `floor(i * from / to)` for the coordinate mode asymmetric with `floor`, and
+ * the position nearest to `(i + 0.5) * from / to - 0.5` (a tie goes down) for half_pixel with
+ * `round_prefer_floor`.
+ */
+private fun nearestSources(from: Int, to: Int, halfPixel: Boolean): List<Int> = List(to) { i ->
+    val source = if (halfPixel) {
+        val x = (i + 0.5) * from / to - 0.5
+        kotlin.math.ceil(x - 0.5).toInt()
+    } else {
+        (i.toLong() * from / to).toInt()
+    }
+    source.coerceIn(0, from - 1)
+}
+
+/** ONNX `Resize` (nearest) of a 4D tensor to a given size: the rows and columns it reads. */
+private class OnnxResizeNearestOperation(
+    private val rows: List<Int>,
+    private val columns: List<Int>,
+) : BasePlaceholderOperation(
+    "resizeNearest",
+    mapOf("rows" to rows, "columns" to columns, ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
+    "nn",
+) {
+    override fun inferOutputs(inputs: List<TensorSpec>): List<TensorSpec> {
+        val x = inputs.firstOrNull()?.shape
+        return listOf(
+            TensorSpec(
+                name = "resizeNearest_output",
+                shape = if (x != null && x.size == 4) listOf(x[0], x[1], rows.size, columns.size) else null,
                 dtype = inputs.firstOrNull()?.dtype ?: "unknown"
             )
         )

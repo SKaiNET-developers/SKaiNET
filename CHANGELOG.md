@@ -4,6 +4,17 @@
 
 ### Added
 
+- **ONNX: networks exported from PyTorch import** (`skainet-io-onnx`, `skainet-compile-dag`, #1772): three forms
+  `torch.onnx.export` writes were refused. A bound of `Clip` that is the output of a `Constant` node (every
+  `ReLU6`) now counts as constant, like an initializer. A `Shape` of a value inside the graph folds from the shape
+  the importer worked out, where the model declares none (PyTorch declares none), so the `Reshape`, `Slice` and
+  `Resize` behind it get their constants. A `Resize` in the mode nearest with constant `sizes`
+  (`interpolate(size=...)`, in every feature pyramid) imports as the node `resizeNearest`: the source row and column
+  of each output position are worked out at import and read with `indexSelect`, for a ratio that need not be a
+  whole number. No method is added to `TensorOps`. Checked by hand on the backbones and heads of three
+  `torchvision` detectors (SSDlite, RetinaNet, Faster R-CNN, opset 17), which import and give the results of ONNX
+  Runtime; a test of whole models in the build is the rest of #1772. The post-processing of a detector does not
+  import, its shapes depend on the values.
 - **Gradient of `scatterNd` with the reduction `MULTIPLY`** (`skainet-compile-dag`, #1751): a position holds the
   input times every update written to it, and each of these factors takes the product of the others. The rule does
   not divide by a factor that is zero: it works from the product of the updates that are not zero and the number of

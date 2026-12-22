@@ -252,8 +252,8 @@ class OnnxClassifierOpsExecuteTest {
             node("Resize", inputs = inputs, attributes = arrayOf(string("coordinate_transformation_mode", "asymmetric"))),
             1, 1, 2, 2, initializers = whole,
         )
-        // Sizes in place of scales.
-        reasonOf(node("Resize", inputs = listOf("x", "", "", "sizes")), 1, 1, 2, 2, initializers = listOf(int64s("sizes", 1, 1, 4, 4)))
+        // Sizes in place of scales run (#1772), but not sizes that change the batch or the channels.
+        reasonOf(node("Resize", inputs = listOf("x", "", "", "sizes")), 1, 1, 2, 2, initializers = listOf(int64s("sizes", 1, 2, 4, 4)))
     }
 
     // ── Reductions ─────────────────────────────────────────────────────────────

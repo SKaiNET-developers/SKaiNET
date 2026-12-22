@@ -9,6 +9,9 @@ import sk.ainet.lang.tensor.globalMaxPool2d
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
+import sk.ainet.lang.tensor.data.DenseTensorDataFactory
+import sk.ainet.lang.types.Int64
+import sk.ainet.lang.tensor.operators.OpsBoundTensor
 
 /**
  * Executes an optimized [ComputeGraph] by walking nodes in topological order
@@ -675,6 +678,22 @@ public class ComputeGraphExecutor(
                 val scale = (params["scale"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
                     ?.takeIf { it.size == 2 } ?: error("upsample2d requires 'scale' with two entries")
                 listOf(ops.upsample2d(inputs[0], scale[0] to scale[1]))
+            }
+            "resizeNearest" -> {
+                // A nearest-neighbour resize to a given size: the rows, then the columns, that
+                // the importer worked out for each output position.
+                fun positions(key: String): Tensor<DType, *> {
+                    val at = (params[key] as? List<*>)?.mapNotNull { (it as? Number)?.toLong() }
+                        ?: error("resizeNearest requires '$key'")
+                    val data = DenseTensorDataFactory().fromLongArray<Int64, Long>(Shape(at.size), Int64::class, at.toLongArray())
+                    @Suppress("UNCHECKED_CAST")
+                    return OpsBoundTensor.fromData(data, Int64::class, ops) as Tensor<DType, *>
+                }
+                val rows = (params["rows"] as? List<*>)?.size
+                val identityRows = (params["rows"] as? List<*>)?.withIndex()?.all { (i, v) -> (v as? Number)?.toInt() == i } == true &&
+                    rows == inputs[0].shape[2]
+                val byRows = if (identityRows) inputs[0] else ops.indexSelect(inputs[0], positions("rows"), 2)
+                listOf(ops.indexSelect(byRows, positions("columns"), 3))
             }
             "onnxFlatten" -> {
                 val dims = inputs[0].shape.dimensions
