@@ -960,6 +960,26 @@ include::partial$ops/tensorops/argmax.adoc[tag=examples,optional]
 
 include::partial$ops/tensorops/argmax.adoc[tag=references,optional]
 
+== argMin
+
+[.darc-none]#✖ Generated facts only (no human prose)#
+
+=== Signature
+
+[source,kotlin]
+----
+fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>
+----
+
+=== Parameters
+
+* `tensor: Tensor<T, V>`
+* `dim: Int`
+
+=== Return Type
+
+`Tensor<Int64, Long>`
+
 == sqrt
 
 [.darc-none]#✖ Generated facts only (no human prose)#

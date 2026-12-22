@@ -505,6 +505,8 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
         call("mean", "reduction", base.mean(tensor, dim), tensor, parameters = dimOf(dim))
     override fun <T : DType, V> variance(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
         call("variance", "reduction", base.variance(tensor, dim), tensor, parameters = dimOf(dim))
+    override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> =
+        call("argMin", "reduction", base.argMin(tensor, dim), tensor, parameters = mapOf("dim" to dim))
     override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> =
         call("argMax", "reduction", base.argMax(tensor, dim), tensor, parameters = mapOf("dim" to dim))
 

@@ -541,6 +541,9 @@ public class ComputeGraphExecutor(
                 val dim = params["dim"] as? Int ?: -1
                 listOf(ops.sum(inputs[0], dim))
             }
+            // The positions are Int64 whatever was searched.
+            "argMax" -> listOf(ops.argMax(inputs[0], params["dim"] as? Int ?: -1) as Tensor<T, V>)
+            "argMin" -> listOf(ops.argMin(inputs[0], params["dim"] as? Int ?: -1) as Tensor<T, V>)
             "softmax" -> {
                 val dim = params["dim"] as? Int ?: -1
                 listOf(ops.softmax(inputs[0], dim))
@@ -591,13 +594,14 @@ public class ComputeGraphExecutor(
             "floor" -> listOf(ops.floor(inputs[0]))
             "ceil" -> listOf(ops.ceil(inputs[0]))
             "round" -> listOf(ops.round(inputs[0]))
-            "onnxArgMax" -> {
+            "onnxArgMax", "onnxArgMin" -> {
                 val dims = inputs[0].shape.dimensions.toList()
                 val axis = ((params["axis"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + dims.size else it }
                 val keepDims = params["keepDims"] as? Boolean ?: true
                 val outDims = dims.mapIndexedNotNull { i, d -> if (i != axis) d else if (keepDims) 1 else null }
                 // ONNX gives the indices as INT64, and so does the backend for every input type.
-                val indices = ops.reshape(ops.argMax(inputs[0], axis), Shape(*outDims.toIntArray()))
+                val positions = if (opName == "onnxArgMin") ops.argMin(inputs[0], axis) else ops.argMax(inputs[0], axis)
+                val indices = ops.reshape(positions, Shape(*outDims.toIntArray()))
                 listOf(indices as Tensor<T, V>)
             }
             // Expand and Tile repeat the data by joining copies of it along an axis.

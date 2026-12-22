@@ -198,6 +198,30 @@ class OnnxIntegerTensorsImportTest {
     }
 
     @Test
+    fun arg_min_gives_int64_indices() {
+        val f = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(4f, 1f, 1f, 2f, 9f, 0f))
+        val info = listOf(valueInfo("f", 2, 3, type = TensorProto.DataType.FLOAT))
+        // keepdims is 1 unless the node says otherwise; equal values give the lowest index.
+        val kept = run(node("ArgMin", listOf("f"), attr("axis", 1)), info, feeds = mapOf("f" to f))
+        assertEquals(listOf(1L, 2L), kept.longValues())
+        assertEquals(listOf(2, 1), kept.shape.dimensions.toList())
+        val dropped = run(node("ArgMin", listOf("f"), attr("axis", -2), attr("keepdims", 0)), info, feeds = mapOf("f" to f))
+        assertEquals(listOf(1L, 0L, 1L), dropped.longValues())
+        assertEquals(listOf(3), dropped.shape.dimensions.toList())
+        // Two integers that are one float: the smaller is the first.
+        val close = run(
+            node("ArgMin", listOf("x"), attr("axis", 0), attr("keepdims", 0)),
+            listOf(valueInfo("x", 3)),
+            feeds = mapOf("x" to longs(3, values = longArrayOf(BIG, BIG - 1, BIG))),
+        )
+        assertEquals(listOf(1L), close.longValues())
+        val refused = assertFailsWith<Throwable> {
+            run(node("ArgMin", listOf("f"), attr("axis", 1), attr("select_last_index", 1)), info, feeds = mapOf("f" to f))
+        }
+        assertTrue("ArgMin" in refused.message.orEmpty() && "select_last_index" in refused.message.orEmpty(), refused.message)
+    }
+
+    @Test
     fun arg_max_gives_int64_indices() {
         val ofLongs = run(node("ArgMax", listOf("x"), attr("axis", 1)), xInfo, feeds = mapOf("x" to x))
         assertEquals(listOf(0L, 2L), ofLongs.longValues())

@@ -4,6 +4,14 @@
 
 ### Added
 
+- **`argMin`** (#1786): the index of the smallest value along a dimension, the mirror of `argMax`: the dimension
+  is removed, equal values give the lowest index, the positions are `Int64`, and a `NaN` is never the smallest.
+  `TensorOps.argMin`, `TensorJavaOps.argMin` (and `TensorJavaOps.argMax`, which had no Java entry); a `dag { }`
+  node `argMin` and `argMax` now runs in the graph executor; StableHLO export through
+  `ArgMaxOperationsConverter` with the minimum in place of the maximum; ONNX `ArgMin` imports
+  (`select_last_index=1` is refused, as for `ArgMax`; the importer now reads 91 operators).
+  Both searches read a dense FP32 tensor as an array: one million floats take 0.6 ms on the JVM and 0.5 to 2.7 ms
+  on WASI, where the element-by-element path they took before needs 8 ms and 27 ms.
 - **`round`** (#1787): element-wise rounding to the nearest whole number, a half to the even neighbour (0.5 to 0,
   1.5 to 2, 2.5 to 2), as IEEE 754, `torch.round` and ONNX `Round` round. `TensorOps.round`, the extension
   `Tensor.round()`, `TensorJavaOps.round`; it runs in a `dag { }`, records on the tapes, exports as

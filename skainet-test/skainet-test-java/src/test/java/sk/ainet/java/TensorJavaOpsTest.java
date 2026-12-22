@@ -348,4 +348,17 @@ class TensorJavaOpsTest {
         Tensor<?, ?> largest = TensorJavaOps.roiAlign(map, rois, batch, 1, 1, 2, 1f, false, RoiAlignMode.MAX);
         assertArrayEquals(new float[]{5.5f}, largest.getData().copyToFloatArray(), 1e-5f);
     }
+
+    @Test
+    void argMinAndArgMaxGiveInt64Positions() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(),
+                new float[]{4f, 1f, 1f, 2f, 9f, 9f});
+
+        Tensor<?, ?> least = TensorJavaOps.argMin(a, 1);
+        assertArrayEquals(new int[]{2}, least.getShape().getDimensions());
+        // Equal values give the lowest index.
+        assertArrayEquals(new long[]{1, 0}, SKaiNET.toLongArray(least));
+        assertArrayEquals(new long[]{0, 1}, SKaiNET.toLongArray(TensorJavaOps.argMax(a, -1)));
+        assertArrayEquals(new long[]{1, 0, 0}, SKaiNET.toLongArray(TensorJavaOps.argMin(a, 0)));
+    }
 }

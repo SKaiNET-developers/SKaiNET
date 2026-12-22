@@ -3706,25 +3706,35 @@ public open class DefaultCpuOpsBase(
     }
 
     @TensorOp()
-    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> {
+    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> = argExtreme(tensor, dim, max = true)
+
+    @TensorOp()
+    override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> = argExtreme(tensor, dim, max = false)
+
+    /**
+     * The position of the largest ([max]) or the smallest value along [dim]. A strict comparison
+     * keeps the LOWEST index among equal values, and a NaN, which compares false, never wins.
+     */
+    private fun <T : DType, V> argExtreme(tensor: Tensor<T, V>, dim: Int, max: Boolean): Tensor<Int64, Long> {
+        val name = if (max) "argMax" else "argMin"
         val rank = tensor.rank
-        require(rank >= 1) { "argMax: input must have rank >= 1" }
+        require(rank >= 1) { "$name: input must have rank >= 1" }
         val nd = if (dim < 0) dim + rank else dim
-        require(nd in 0 until rank) { "argMax: dim $dim out of range for rank $rank" }
+        require(nd in 0 until rank) { "$name: dim $dim out of range for rank $rank" }
         val inDims = tensor.shape.dimensions
         // Reduced (dim removed) shape; scalar -> Shape(1) to match VoidTensorOps.
         val reduced = IntArray(rank - 1)
         run { var o = 0; for (i in 0 until rank) if (i != nd) reduced[o++] = inDims[i] }
         val outShape = if (reduced.isEmpty()) Shape(1) else Shape(reduced)
         val outCount = reduced.fold(1) { a, b -> a * b }
+        val n = inDims[nd]
+        var inner = 1
+        for (i in nd + 1 until rank) inner *= inDims[i]
+        val outer = if (n * inner == 0) 0 else tensor.shape.volume / (n * inner)
         // Int64: the values are compared as integers, since two of them past 2^53 can be the
         // same double.
         int64Window(tensor)?.let { w ->
             val arr = w.arr
-            val n = inDims[nd]
-            var inner = 1
-            for (i in nd + 1 until rank) inner *= inDims[i]
-            val outer = if (n * inner == 0) 0 else tensor.shape.volume / (n * inner)
             val out = LongArray(outCount)
             for (o in 0 until outer) {
                 val base = w.off + o * n * inner
@@ -3733,9 +3743,48 @@ public open class DefaultCpuOpsBase(
                     var bestV = arr[base + s]
                     for (k in 1 until n) {
                         val v = arr[base + k * inner + s]
-                        if (v > bestV) { bestV = v; bestK = k } // strict > keeps the LOWEST index on ties
+                        if (if (max) v > bestV else v < bestV) { bestV = v; bestK = k }
                     }
                     out[o * inner + s] = bestK.toLong()
+                }
+            }
+            return int64Positions(outShape, out)
+        }
+        // Dense FP32: over the array, without a boxed read for each element. The best value
+        // starts at the infinity no value beats, as in the path below, so the two agree on NaN.
+        if (tensor.dtype == sk.ainet.lang.types.FP32::class) heapFloatWindow(tensor.data)?.let { w ->
+            val arr = w.arr
+            val out = LongArray(outCount)
+            if (inner == 1) {
+                // The last axis: one run of the array for each position.
+                for (o in 0 until outer) {
+                    val base = w.off + o * n
+                    var bestK = 0
+                    var bestV = if (max) Float.NEGATIVE_INFINITY else Float.POSITIVE_INFINITY
+                    if (max) {
+                        for (k in 0 until n) { val v = arr[base + k]; if (v > bestV) { bestV = v; bestK = k } }
+                    } else {
+                        for (k in 0 until n) { val v = arr[base + k]; if (v < bestV) { bestV = v; bestK = k } }
+                    }
+                    out[o] = bestK.toLong()
+                }
+            } else {
+                // Any other axis: one pass over the rows of the block, with the best value of
+                // every position kept beside its index, so the array is read in order.
+                val best = FloatArray(inner)
+                for (o in 0 until outer) {
+                    val base = w.off + o * n * inner
+                    val to = o * inner
+                    best.fill(if (max) Float.NEGATIVE_INFINITY else Float.POSITIVE_INFINITY)
+                    for (k in 0 until n) {
+                        val row = base + k * inner
+                        val position = k.toLong()
+                        if (max) {
+                            for (s in 0 until inner) { val v = arr[row + s]; if (v > best[s]) { best[s] = v; out[to + s] = position } }
+                        } else {
+                            for (s in 0 until inner) { val v = arr[row + s]; if (v < best[s]) { best[s] = v; out[to + s] = position } }
+                        }
+                    }
                 }
             }
             return int64Positions(outShape, out)
@@ -3748,11 +3797,11 @@ public open class DefaultCpuOpsBase(
         for (flat in 0 until outCount) {
             run { var o = 0; for (i in 0 until rank) if (i != nd) inIdx[i] = outIdx[o++] }
             var bestK = 0
-            var bestV = Double.NEGATIVE_INFINITY
+            var bestV = if (max) Double.NEGATIVE_INFINITY else Double.POSITIVE_INFINITY
             for (k in 0 until inDims[nd]) {
                 inIdx[nd] = k
                 val v = (tensor.data.get(*inIdx) as Number).toDouble()
-                if (v > bestV) { bestV = v; bestK = k } // strict > keeps the LOWEST index on ties
+                if (if (max) v > bestV else v < bestV) { bestV = v; bestK = k }
             }
             positions[flat] = bestK.toLong()
             var d = reduced.size - 1
@@ -3761,7 +3810,7 @@ public open class DefaultCpuOpsBase(
         return int64Positions(outShape, positions)
     }
 
-    /** The result of [argMax]: positions are Int64 whatever was searched, and carry no gradient. */
+    /** The result of [argMax] and [argMin]: positions are Int64 whatever was searched, and carry no gradient. */
     private fun int64Positions(shape: Shape, positions: LongArray): Tensor<Int64, Long> {
         val data = dataFactory.wrapLongArray<Int64, Long>(shape, Int64::class, positions)
         return CpuTensor(data, this, Int64::class, GradState(requiresGrad = false))

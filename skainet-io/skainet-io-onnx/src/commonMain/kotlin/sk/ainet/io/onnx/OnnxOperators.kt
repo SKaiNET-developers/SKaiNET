@@ -27,6 +27,7 @@ public object OnnxOperators {
         OnnxOperatorSupport("Add"),
         OnnxOperatorSupport("And"),
         OnnxOperatorSupport("ArgMax", "`select_last_index=0`"),
+        OnnxOperatorSupport("ArgMin", "`select_last_index=0`"),
         OnnxOperatorSupport(
             "AveragePool",
             "2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1",

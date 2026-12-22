@@ -71,6 +71,7 @@ class RecordingDecoratorCoverageTest {
             "mean" to { it.mean(x, null) },
             "variance" to { it.variance(x, 1) },
             "argMax" to { it.argMax(x, 1) },
+            "argMin" to { it.argMin(x, 1) },
             "sqrt" to { it.sqrt(x) },
             "log" to { it.log(x) },
             "log2" to { it.log2(x) },

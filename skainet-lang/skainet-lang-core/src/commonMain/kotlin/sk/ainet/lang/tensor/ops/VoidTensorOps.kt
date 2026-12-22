@@ -422,6 +422,12 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, Int64::class)
     }
 
+    override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> {
+        val resultShape = calculateReductionShape(tensor.shape, dim, "argMin")
+        val resultData = dataFactory.zeros<Int64, Long>(resultShape, Int64::class)
+        return VoidOpsTensor(resultData, Int64::class)
+    }
+
     override fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V> {
         // Square root function preserves shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)

@@ -279,6 +279,17 @@ public interface TensorOps {
      */
     public fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>
 
+    /**
+     * Index of the minimum value along [dim], the mirror of [argMax]: the reduced dimension is
+     * removed from the output, equal values resolve to the LOWEST index, and the positions are
+     * an `Int64` tensor whatever the type of [tensor]. A `NaN` is never the minimum; where every
+     * value along [dim] is `NaN` the position is 0. Non-differentiable (index selection).
+     *
+     * Exported to StableHLO by `ArgMaxOperationsConverter`, with the minimum in place of the
+     * maximum.
+     */
+    public fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>
+
     // Mathematical functions
     @Diff
     public fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V>

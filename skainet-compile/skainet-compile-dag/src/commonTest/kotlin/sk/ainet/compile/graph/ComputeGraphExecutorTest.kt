@@ -278,6 +278,9 @@ private class TestTensorOps : TensorOps {
     @Suppress("UNCHECKED_CAST")
     override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<sk.ainet.lang.types.Int64, Long> =
         tensor as Tensor<sk.ainet.lang.types.Int64, Long>
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<sk.ainet.lang.types.Int64, Long> =
+        tensor as Tensor<sk.ainet.lang.types.Int64, Long>
     override fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> pow(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = a
     override fun <T : DType, V> powScalar(a: Tensor<T, V>, n: Number): Tensor<T, V> = a

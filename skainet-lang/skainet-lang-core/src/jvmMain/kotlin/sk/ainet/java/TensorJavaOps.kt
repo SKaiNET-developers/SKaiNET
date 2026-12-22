@@ -287,6 +287,28 @@ public object TensorJavaOps {
     }
 
     /**
+     * Index of the largest value along [dim], an Int64 tensor without that dimension. Equal
+     * values give the lowest index.
+     */
+    @JvmStatic
+    public fun argMax(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.argMax(ta, dim)
+    }
+
+    /**
+     * Index of the smallest value along [dim], an Int64 tensor without that dimension. Equal
+     * values give the lowest index.
+     */
+    @JvmStatic
+    public fun argMin(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.argMin(ta, dim)
+    }
+
+    /**
      * One element of [input] along [dim] for every element of [indices], an Int64 or Int32
      * tensor of the rank of [input]. The result has the shape of [indices].
      */

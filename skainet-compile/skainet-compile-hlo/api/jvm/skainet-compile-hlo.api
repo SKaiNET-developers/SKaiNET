@@ -389,6 +389,7 @@ public final class sk/ainet/compile/hlo/TypeMapper {
 	public final fun createTensorType (Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;
 	public final fun formatShape (Ljava/util/List;)Ljava/lang/String;
 	public final fun getScalarType (Ljava/lang/String;)Ljava/lang/String;
+	public final fun highestLiteral (Ljava/lang/String;)Ljava/lang/String;
 	public final fun inferBroadcastType (Lsk/ainet/lang/tensor/ops/TensorSpec;Lsk/ainet/lang/tensor/ops/TensorSpec;)Lsk/ainet/lang/tensor/ops/TensorSpec;
 	public final fun isFloatElement (Ljava/lang/String;)Z
 	public final fun lowestLiteral (Ljava/lang/String;)Ljava/lang/String;
