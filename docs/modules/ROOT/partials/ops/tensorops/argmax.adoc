@@ -27,9 +27,10 @@ from ops the exporter already emits:
 . `select` mask ? index : stem:[n] (an out-of-range sentinel), then reduce-`minimum` — the lowest
   index among the maxima.
 
-*Output dtype.* Indices are `i32` in the compiled StableHLO. The *eager* CPU path materializes them
-as index-valued floats in the input dtype, so the eager result is a portable `Tensor<T, V>` — an
-`i32` payload inside a float tensor is unreadable on Kotlin/Native and Wasm.
+*Output dtype.* The positions are an `Int64` tensor whatever the type of the input, as in PyTorch
+and ONNX, which is the index type `gather` and `indexSelect` take. The compiled StableHLO has `i64`
+for them. Where a target wants `i32`, convert the result before the output:
+`ops.convert(ops.argMax(logits, -1), Int32)`.
 // end::intuition[]
 
 // tag::examples[]
@@ -37,7 +38,7 @@ as index-valued floats in the input dtype, so the eager result is a portable `Te
 ----
 // [batch, vocab] logits -> [batch] token ids (greedy decode)
 val logits: Tensor<FP32, FloatArray> = tensor(shape(1, 4)) { float(0.1f, 3.2f, 0.5f, 2.0f) }
-val ids = ops.argMax(logits, dim = -1)   // shape(1); value 1 (the max, 3.2, is at index 1)
+val ids: Tensor<Int64, Long> = ops.argMax(logits, dim = -1)   // shape(1); value 1 (the max, 3.2, is at index 1)
 ----
 // end::examples[]
 

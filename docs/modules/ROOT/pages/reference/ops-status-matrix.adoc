@@ -209,7 +209,7 @@ The 89 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `BatchNormalization` | `batchNorm` | 3 | inference form: one output, the stored mean and variance are used
 | `Cast` | `cast` | 9 | to a float, signed integer or Bool type
 | `Ceil` | *`ceil`* | 4 | every form
-| `Clip` | *`clamp`* | 4 | `min` and `max` as attributes or constant inputs
+| `Clip` | *`clamp`* | 4 | `min` and `max` as attributes or constant inputs (initializers or `Constant` nodes)
 | `Concat` | *`concat`* | 6 | every form
 | `Constant` | — | 0 | only when every input is known at import; the node is then computed at import
 | `ConstantOfShape` | — | 0 | only when every input is known at import; the node is then computed at import
@@ -267,10 +267,10 @@ The 89 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `ReduceSum` | `onnxReduce` | 5 | `axes` as attribute or constant input
 | `Relu` | *`relu`* | 1 | every form
 | `Reshape` | *`reshape`* | 6 | constant `shape`
-| `Resize` | *`upsample2d`* | 5 | `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
+| `Resize` | *`upsample2d`* | 5 | `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C, or constant `sizes` for H and W on an input of known shape; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
 | `RoiAlign` | *`roiAlign`* | 25 | every form
 | `ScatterND` | *`scatterNd`* | 17 | every form
-| `Shape` | — | 0 | only when every input is known at import; the node is then computed at import
+| `Shape` | — | 0 | only when the shape of its input is known at import, declared by the model or worked out by the importer; the node is then computed at import
 | `Sigmoid` | *`sigmoid`* | 1 | every form
 | `Sign` | *`sign`* | 2 | every form
 | `Silu` | — | 0 | not an operator of the standard; some exporters write it

@@ -126,6 +126,12 @@ internal class OnnxConstantFolder(
     initializers: Map<String, OnnxTensorView>,
     private val tensorInfo: Map<String, OnnxValueInfoView>,
     pinned: Map<String, OnnxConstTensor> = emptyMap(),
+    /**
+     * The shape the importer worked out for a value a node before this one produces, where
+     * the model declares none: an exporter that writes no `value_info` (PyTorch) leaves every
+     * `Shape` inside the graph to this.
+     */
+    private val inferredShape: (String) -> List<Int>? = { null },
 ) {
     private val values = mutableMapOf<String, OnnxConstTensor>()
 
@@ -139,6 +145,11 @@ internal class OnnxConstantFolder(
     fun constant(name: String?): OnnxConstTensor? = name?.takeIf { it.isNotEmpty() }?.let { values[it] }
 
     fun isConstant(name: String): Boolean = name in values
+
+    /** The static shape of [name]: declared by the model, or worked out by the importer. */
+    fun shapeOf(name: String?): List<Int>? = name?.takeIf { it.isNotEmpty() }?.let {
+        tensorInfo[it]?.shape ?: inferredShape(it)?.takeIf { dims -> dims.all { d -> d > 0 } }
+    }
 
     /** Evaluates [node] if every needed input is constant; true = folded, outputs recorded. */
     fun tryFold(node: OnnxNodeView): Boolean {
@@ -164,7 +175,7 @@ internal class OnnxConstantFolder(
             }
             "SHAPE" -> {
                 val dims = need(0)?.dims
-                    ?: tensorInfo[node.inputs.getOrNull(0)]?.shape
+                    ?: shapeOf(node.inputs.getOrNull(0))
                     ?: return null
                 val start = node.attributes["start"]?.ints?.firstOrNull()?.toSafeIntValue() ?: 0
                 val end = node.attributes["end"]?.ints?.firstOrNull()?.toSafeIntValue() ?: dims.size

@@ -9,6 +9,9 @@ import sk.ainet.lang.tensor.globalMaxPool2d
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
+import sk.ainet.lang.tensor.data.DenseTensorDataFactory
+import sk.ainet.lang.types.Int64
+import sk.ainet.lang.tensor.operators.OpsBoundTensor
 
 /**
  * Executes an optimized [ComputeGraph] by walking nodes in topological order
@@ -592,16 +595,9 @@ public class ComputeGraphExecutor(
                 val axis = ((params["axis"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + dims.size else it }
                 val keepDims = params["keepDims"] as? Boolean ?: true
                 val outDims = dims.mapIndexedNotNull { i, d -> if (i != axis) d else if (keepDims) 1 else null }
-                // ONNX gives the indices as INT64. The backend gives them in the type of its
-                // input, so those of a float tensor are converted.
-                // Int32 values are compared as Int64, which holds each of them.
-                val values = if (inputs[0].dtype == sk.ainet.lang.types.Int32::class) {
-                    ops.convert(inputs[0], sk.ainet.lang.types.Int64) as Tensor<T, V>
-                } else {
-                    inputs[0]
-                }
-                val indices = ops.reshape(ops.argMax(values, axis), Shape(*outDims.toIntArray()))
-                listOf(ops.convert(indices, sk.ainet.lang.types.Int64) as Tensor<T, V>)
+                // ONNX gives the indices as INT64, and so does the backend for every input type.
+                val indices = ops.reshape(ops.argMax(inputs[0], axis), Shape(*outDims.toIntArray()))
+                listOf(indices as Tensor<T, V>)
             }
             // Expand and Tile repeat the data by joining copies of it along an axis.
             "onnxExpand" -> {
@@ -675,6 +671,22 @@ public class ComputeGraphExecutor(
                 val scale = (params["scale"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
                     ?.takeIf { it.size == 2 } ?: error("upsample2d requires 'scale' with two entries")
                 listOf(ops.upsample2d(inputs[0], scale[0] to scale[1]))
+            }
+            "resizeNearest" -> {
+                // A nearest-neighbour resize to a given size: the rows, then the columns, that
+                // the importer worked out for each output position.
+                fun positions(key: String): Tensor<DType, *> {
+                    val at = (params[key] as? List<*>)?.mapNotNull { (it as? Number)?.toLong() }
+                        ?: error("resizeNearest requires '$key'")
+                    val data = DenseTensorDataFactory().fromLongArray<Int64, Long>(Shape(at.size), Int64::class, at.toLongArray())
+                    @Suppress("UNCHECKED_CAST")
+                    return OpsBoundTensor.fromData(data, Int64::class, ops) as Tensor<DType, *>
+                }
+                val rows = (params["rows"] as? List<*>)?.size
+                val identityRows = (params["rows"] as? List<*>)?.withIndex()?.all { (i, v) -> (v as? Number)?.toInt() == i } == true &&
+                    rows == inputs[0].shape[2]
+                val byRows = if (identityRows) inputs[0] else ops.indexSelect(inputs[0], positions("rows"), 2)
+                listOf(ops.indexSelect(byRows, positions("columns"), 3))
             }
             "onnxFlatten" -> {
                 val dims = inputs[0].shape.dimensions

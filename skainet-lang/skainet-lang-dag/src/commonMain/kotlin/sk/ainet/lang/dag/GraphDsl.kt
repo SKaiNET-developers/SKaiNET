@@ -214,13 +214,13 @@ public class DagBuilder {
             }
             "argmax", "argmin" -> {
                 // Index reduction: removes the reduced dim (like sum/mean) AND changes the dtype to an
-                // integer index (i32) — NOT the input's float dtype. Without this the node echoes operand-0's
+                // integer index (i64, as TensorOps.argMax gives it, #1766) — NOT the input's float dtype. Without this the node echoes operand-0's
                 // f32, and the StableHloConverter then emits an int literal for an f32 constant + a final
                 // reduce that doesn't collapse the reduced dim, producing IR iree-compile rejects. (SKaiNET#876)
                 input ?: return null
                 return spec(
                     reductionOutputShape(input.shape, operation.parameters["dim"] as? Int ?: operation.parameters["axis"] as? Int),
-                    dtype = "Int32",
+                    dtype = "Int64",
                 )
             }
             "greater", "greaterequal", "less", "lessequal", "equal", "notequal",
