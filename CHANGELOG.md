@@ -11,6 +11,17 @@
   was made for. `scripts/generate_archive_reference_streams.py` writes the fixture file and records what zlib and
   Python did with every corrupt stream.
 
+- **`conv2d` of the shared CPU ops runs over float arrays** (`skainet-backend-cpu`, #1776): dense FP32 input and
+  weights go to `Conv2dKernel`, whose innermost loop is one weight times a stretch of an input row, with the
+  padding settled by the loop bounds; nothing is boxed or allocated, and the output channels are split over the
+  schedule of the ops. The shared kernel is what runs on a JVM started without `--add-modules
+  jdk.incubator.vector` and on every platform without a convolution of its own, and it computed each element
+  through boxed reads. The results are the same to the last bit. One 3×3 convolution of 64 channels on 28×28,
+  before and after: JVM 419 ms and 11 ms, Wasm in the browser 905 ms and 25 ms, WASI 1491 ms and 23 ms, macOS
+  arm64 (debug binary of the tests) 6795 ms and 147 ms; JS in the browser 20 ms after (no figure before). A
+  ResNet-50 backbone with a pyramid and a RetinaNet head on a 224×224 picture, on a JVM without the vector
+  module: 163 s before, 4.8 s on one thread and 1.1 s with the default schedule. FP16, BF16 and integer
+  tensors keep the element-by-element path, as do `conv1d`, `conv3d` and the transposed convolutions.
 - **ONNX: networks exported from PyTorch import** (`skainet-io-onnx`, `skainet-compile-dag`, #1772): three forms
   `torch.onnx.export` writes were refused. A bound of `Clip` that is the output of a `Constant` node (every
   `ReLU6`) now counts as constant, like an initializer. A `Shape` of a value inside the graph folds from the shape
@@ -411,6 +422,10 @@
   a layer in an unnamed nested block by its path.
 
 ### Fixed
+
+- **Nine docs pages had no page title** (docs, #978): their first heading was a section (`==` or `====`), so the
+  site showed them without a title in the browser tab and in search results. The headings of these pages are
+  promoted so that each page starts with one `=` title; the text is unchanged.
 
 - **Unicode normalisation works on Kotlin/Native and Wasm/WASI; BERT accent stripping no longer does nothing there**
   (`skainet-frontend-text`, #1661): `UnicodeNormalization.normalize` returned its input on these targets, so

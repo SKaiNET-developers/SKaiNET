@@ -1,4 +1,4 @@
-== Java Model Training Guide
+= Java Model Training Guide
 
 [NOTE]
 ====
@@ -9,12 +9,12 @@ the Kotlin side — only the surface differs.
 
 This guide covers building neural networks, defining loss functions and optimizers, loading datasets, and running training loops -- all from plain Java.
 
-=== Prerequisites
+== Prerequisites
 
 * JDK 21{plus} (CI builds on JDK 25); Gradle passes `--enable-preview --add-modules jdk.incubator.vector` automatically
 * See xref:tutorials/java-getting-started.adoc[Java Getting Started] for project setup
 
-==== Maven Dependencies
+=== Maven Dependencies
 
 [source,xml,subs="attributes+"]
 ----
@@ -59,7 +59,7 @@ This guide covers building neural networks, defining loss functions and optimize
 
 '''''
 
-=== Building a Model with SequentialModelBuilder
+== Building a Model with SequentialModelBuilder
 
 `SequentialModelBuilder` provides a fluent API for stacking dense layers and activations. It lives in `sk.ainet.java`.
 
@@ -80,7 +80,7 @@ Module model = new SequentialModelBuilder(ctx)
         .build();
 ----
 
-==== Available Layers and Activations
+=== Available Layers and Activations
 
 [cols=",",options="header",]
 |===
@@ -109,7 +109,7 @@ Module model = new SequentialModelBuilder(ctx, DType.fp16())
 
 '''''
 
-=== Losses
+== Losses
 
 The `Losses` factory (in `sk.ainet.java`) creates loss function instances:
 
@@ -135,7 +135,7 @@ Loss mape = Losses.mape();                           // mean absolute percentage
 
 '''''
 
-=== Optimizers
+== Optimizers
 
 The `Optimizers` factory (in `sk.ainet.java`) creates optimizer instances:
 
@@ -176,7 +176,7 @@ pick it.
 
 '''''
 
-=== TrainingLoop
+== TrainingLoop
 
 `TrainingLoop` ties together a model, loss function, optimizer, and execution context.
 
@@ -200,7 +200,7 @@ TrainingLoop loop = TrainingLoop.builder()
         .build();
 ----
 
-==== Single Training Step
+=== Single Training Step
 
 `step(x, y)` performs one forward pass, computes the loss, backpropagates, and updates weights. It returns the loss as a `float`:
 
@@ -210,7 +210,7 @@ float loss = loop.step(inputBatch, targetBatch);
 System.out.printf("Step loss: %.4f%n", loss);
 ----
 
-==== Full Training with `.train()`
+=== Full Training with `.train()`
 
 `train()` accepts a `Supplier` that produces an `Iterator` of `(input, target)` pairs for each epoch:
 
@@ -230,7 +230,7 @@ System.out.printf("Trained %d epochs, final loss: %.4f%n",
 
 Each call to the supplier should return a fresh iterator over the training batches for that epoch. This allows reshuffling between epochs.
 
-==== A history, validation and early stopping with `.fit()`
+=== A history, validation and early stopping with `.fit()`
 
 `fit()` returns one `EpochReport` per epoch. With validation data it evaluates after every epoch,
 and with a `patience` above 0 it ends the run when the validation loss has not improved for that
@@ -253,7 +253,7 @@ System.out.println(last.getEpoch() + " epochs, ended by: " + last.getStoppedBy()
 `getStoppedBy()` is `null` when the epoch limit ended the run. In Kotlin the same run is a
 sequence with operators; see xref:how-to/train-and-stop.adoc[Train a model and decide when to stop].
 
-==== Save and resume a run
+=== Save and resume a run
 
 A checkpoint is one file with the weights, the buffers of the layers, the optimizer state and the number of
 the last finished epoch. `Checkpoints` is in `skainet-io-safetensors-jvm`. The long form of `fit()` counts
@@ -295,7 +295,7 @@ the optimizer is refused with an `IllegalArgumentException` that lists every pro
 model without its optimizer. xref:how-to/save-and-resume-training.adoc[Save and resume a training run]
 explains what is in the file and what is not saved.
 
-==== Async Training with `.trainAsync()`
+=== Async Training with `.trainAsync()`
 
 `trainAsync()` runs the training loop on a virtual thread and returns a `CompletableFuture++<++TrainingResult++>++`:
 
@@ -325,7 +325,7 @@ loop.trainAsync(() -> batches.iterator(), 10)
 
 '''''
 
-=== Loading MNIST Data
+== Loading MNIST Data
 
 The MNIST dataset loader lives in `sk.ainet.data.mnist`. The `MNISTBlocking` class provides blocking (non-suspend) methods for Java:
 
@@ -344,7 +344,7 @@ System.out.println("Test samples:     " + test.getImages().size());   // 10000
 
 The first call downloads the dataset from the internet and caches it. Subsequent calls load from disk.
 
-==== Custom Cache Directory
+=== Custom Cache Directory
 
 [source,java]
 ----
@@ -354,7 +354,7 @@ MNISTLoaderConfig config = new MNISTLoaderConfig("/tmp/my-mnist-cache", true);
 MNISTDataset train = MNISTBlocking.loadTrain(config);
 ----
 
-==== Working with MNIST Data
+=== Working with MNIST Data
 
 Each `MNISTDataset` contains a list of `MNISTImage` objects. Each image has a `byte++[]++` of 784 pixels (28x28) and a `byte` label (0-9):
 
@@ -365,7 +365,7 @@ byte label = firstImage.getLabel();       // e.g. 5
 byte[] pixels = firstImage.getImage();    // 784 bytes, 0-255
 ----
 
-==== Creating Tensor Batches
+=== Creating Tensor Batches
 
 To feed MNIST data into the training loop, convert images to tensors:
 
@@ -409,7 +409,7 @@ for (int i = 0; i < images.size(); i += batchSize) {
 
 '''''
 
-=== Complete MNIST Training Example
+== Complete MNIST Training Example
 
 Putting it all together:
 
@@ -514,7 +514,7 @@ java --enable-preview --add-modules jdk.incubator.vector \
 
 '''''
 
-=== Async Training Example
+== Async Training Example
 
 For non-blocking training, use `trainAsync()` and handle the result with `CompletableFuture`:
 
@@ -533,7 +533,7 @@ future.thenAccept(result -> {
 
 '''''
 
-=== Package Reference
+== Package Reference
 
 [cols=",",options="header",]
 |===
@@ -547,7 +547,7 @@ future.thenAccept(result -> {
 
 '''''
 
-=== Next Steps
+== Next Steps
 
 * xref:tutorials/java-getting-started.adoc[Java Getting Started] -- tensor operations, project setup, and dependency management.
 * xref:how-to/java-llm-inference.adoc[LLM Inference Guide] -- load GGUF/SafeTensors models, generate text, and build agents.

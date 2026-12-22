@@ -1,8 +1,8 @@
-== SKaiNET Graph DSL
+= SKaiNET Graph DSL
 
 The SKaiNET Graph DSL provides a way to define complex directed acyclic graphs (DAGs) for machine learning models. Unlike the sequential `nn` DSL, the `dag` DSL allows for arbitrary wiring of nodes, multi-output graphs, and reusable modules.
 
-=== Basic Usage
+== Basic Usage
 
 To define a graph, use the `dag` block:
 
@@ -21,19 +21,19 @@ val program = dag {
 }
 ----
 
-=== Key Concepts
+== Key Concepts
 
-==== Inputs, Parameters, and Constants
+=== Inputs, Parameters, and Constants
 
 * `input++<++T++>++(name, spec)`: Defines an input node for the graph.
 * `parameter++<++T, V++>++(name) ++{++ ... }`: Defines a learnable parameter node. You can use a builder to specify shape and initialization.
 * `constant++<++T, V++>++(name) ++{++ ... }`: Defines a constant node (e.g., fixed biases or weights).
 
-==== Operations
+=== Operations
 
 Standard operations like `conv2d`, `relu`, `matmul`, `add`, etc., are available as extension functions within the `DagBuilder` (operations are in sync with TensorOps and implemented extention method via KSP).
 
-==== Outputs
+=== Outputs
 
 A graph can have one or more outputs, defined using the `output()` function.
 
@@ -42,7 +42,7 @@ A graph can have one or more outputs, defined using the `output()` function.
 output(branch1, branch2)
 ----
 
-=== Reusable Modules
+== Reusable Modules
 
 You can define reusable graph components using `dagModule`:
 
@@ -64,7 +64,7 @@ val program = dag {
 }
 ----
 
-=== Compiling and Validating
+== Compiling and Validating
 
 Once a `GraphProgram` is built, it can be converted to a `ComputeGraph` for execution or compilation:
 
@@ -77,7 +77,7 @@ if (validation is ValidationResult.Valid) {
 }
 ----
 
-=== Multi-scale Head Example
+== Multi-scale Head Example
 
 The Graph DSL is particularly useful for complex architectures such as multi-scale detector heads:
 
@@ -98,7 +98,7 @@ val program = dag {
 ----
 
 
-=== Merging branches
+== Merging branches
 
 Two branches are merged with operations; there is no merge layer.
 
