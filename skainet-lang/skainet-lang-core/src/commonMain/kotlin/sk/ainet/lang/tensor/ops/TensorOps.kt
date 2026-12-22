@@ -258,6 +258,18 @@ public interface TensorOps {
     // Reduction operations
     @Diff
     public fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int? = null): Tensor<T, V>
+
+    /**
+     * The product of the elements: of all of them when [dim] is `null`, along [dim] otherwise,
+     * which is then removed from the shape. The shapes are those of [sum]. The product over no
+     * element is 1. Integers are multiplied as integers and wrap around past the end of their
+     * range, as a `Long` or an `Int` does.
+     *
+     * The gradient of an element is the product of the other elements of its group, taken
+     * without a division by the element, so a zero among the values gives a finite gradient.
+     */
+    @Diff
+    public fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int? = null): Tensor<T, V>
     @Diff
     public fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int? = null): Tensor<T, V>
     @Diff

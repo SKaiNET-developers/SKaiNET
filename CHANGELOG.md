@@ -4,6 +4,13 @@
 
 ### Added
 
+- **`prod`** (#1789): the product of all elements or along a dimension, with the shapes of `sum`; the product
+  over no element is 1, and Int32 and Int64 are multiplied as integers. `TensorOps.prod`, `Tensor.prod()`,
+  `TensorJavaOps.prod`; it runs in a `dag { }`, records on the tapes, exports as `stablehlo.reduce` with
+  `stablehlo.multiply` from 1, and ONNX `ReduceProd` imports to it (the importer now reads 92 operators).
+  Differentiable: the gradient of an element is the product of the others of its group, taken without a
+  division by the element, so a zero among the values gives the exact gradient and no `NaN`. One million
+  floats take the time of a `sum`: 0.3 to 1.9 ms on the JVM, 0.8 ms on WASI, 2.4 to 4.3 ms on macOS (debug).
 - **`argMin`** (#1786): the index of the smallest value along a dimension, the mirror of `argMax`: the dimension
   is removed, equal values give the lowest index, the positions are `Int64`, and a `NaN` is never the smallest.
   `TensorOps.argMin`, `TensorJavaOps.argMin` (and `TensorJavaOps.argMax`, which had no Java entry); a `dag { }`

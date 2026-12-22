@@ -99,6 +99,8 @@ public fun <T : DType, V> Tensor<T, V>.fakeQuantize(mode: sk.ainet.lang.tensor.o
 public fun <T : DType, V> Tensor<T, V>.softmax(dim: Int = -1): Tensor<T, V> = ops.softmax(this, dim)
 public fun <T : DType, V> Tensor<T, V>.logSoftmax(dim: Int = -1): Tensor<T, V> = ops.logSoftmax(this, dim)
 public fun <T : DType, V> Tensor<T, V>.sum(dim: Int? = null): Tensor<T, V> = ops.sum(this, dim)
+/** The product of all elements, or along [dim]; see [sk.ainet.lang.tensor.ops.TensorOps.prod]. */
+public fun <T : DType, V> Tensor<T, V>.prod(dim: Int? = null): Tensor<T, V> = ops.prod(this, dim)
 public fun <T : DType, V> Tensor<T, V>.mean(dim: Int? = null): Tensor<T, V> = ops.mean(this, dim)
 public fun <T : DType, V> Tensor<T, V>.variance(dim: Int? = null): Tensor<T, V> = ops.variance(this, dim)
 public fun <T : DType, V> Tensor<T, V>.sqrt(): Tensor<T, V> = ops.sqrt(this)

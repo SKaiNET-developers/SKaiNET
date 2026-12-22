@@ -212,6 +212,15 @@ public object TensorJavaOps {
 
     // ---- Reduction ----
 
+    /** The product of all elements, or along a dimension if dim is specified. */
+    @JvmStatic
+    @JvmOverloads
+    public fun prod(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.prod(ta, dim)
+    }
+
     /** Sum all elements, or sum along a dimension if dim is specified. */
     @JvmStatic
     public fun sum(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {

@@ -113,6 +113,7 @@ public object OnnxOperators {
         OnnxOperatorSupport("ReduceMax", "`axes` as attribute or constant input"),
         OnnxOperatorSupport("ReduceMean", "`axes` as attribute or constant input"),
         OnnxOperatorSupport("ReduceMin", "`axes` as attribute or constant input"),
+        OnnxOperatorSupport("ReduceProd", "`axes` as attribute or constant input"),
         OnnxOperatorSupport("ReduceSum", "`axes` as attribute or constant input"),
         OnnxOperatorSupport("Relu"),
         OnnxOperatorSupport("Reshape", "constant `shape`"),

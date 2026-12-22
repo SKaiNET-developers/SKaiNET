@@ -361,4 +361,19 @@ class TensorJavaOpsTest {
         assertArrayEquals(new long[]{0, 1}, SKaiNET.toLongArray(TensorJavaOps.argMax(a, -1)));
         assertArrayEquals(new long[]{1, 0, 0}, SKaiNET.toLongArray(TensorJavaOps.argMin(a, 0)));
     }
+
+    @Test
+    void prodOfAllElementsAndAlongADimension() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(),
+                new float[]{1f, 2f, 3f, 4f, 0.5f, -1f});
+
+        assertEquals(-12f, TensorJavaOps.prod(a).getData().copyToFloatArray()[0], 1e-5f);
+        Tensor<?, ?> rows = TensorJavaOps.prod(a, 1);
+        assertArrayEquals(new int[]{2}, rows.getShape().getDimensions());
+        assertArrayEquals(new float[]{6f, -2f}, rows.getData().copyToFloatArray(), 1e-5f);
+
+        // Integers are multiplied as integers.
+        Tensor<?, ?> longs = SKaiNET.tensorFromLongs(ctx, new int[]{2}, new long[]{3037000500L, 3037000499L});
+        assertArrayEquals(new long[]{3037000500L * 3037000499L}, SKaiNET.toLongArray(TensorJavaOps.prod(longs, 0)));
+    }
 }

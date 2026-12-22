@@ -541,6 +541,8 @@ public class ComputeGraphExecutor(
                 val dim = params["dim"] as? Int ?: -1
                 listOf(ops.sum(inputs[0], dim))
             }
+            // No dim is the product of every element.
+            "prod" -> listOf(ops.prod(inputs[0], params["dim"] as? Int))
             // The positions are Int64 whatever was searched.
             "argMax" -> listOf(ops.argMax(inputs[0], params["dim"] as? Int ?: -1) as Tensor<T, V>)
             "argMin" -> listOf(ops.argMin(inputs[0], params["dim"] as? Int ?: -1) as Tensor<T, V>)
@@ -716,6 +718,7 @@ public class ComputeGraphExecutor(
                     result = when (kind) {
                         "mean" -> ops.mean(result, axis)
                         "sum" -> ops.sum(result, axis)
+                        "prod" -> ops.prod(result, axis)
                         // The core has no maximum over an axis: the slices of the axis are
                         // compared two at a time, max(a, b) = a + relu(b - a).
                         "max", "min" -> (0 until result.shape[axis]).map { ops.narrow(result, axis, it, 1) }

@@ -3810,6 +3810,107 @@ public open class DefaultCpuOpsBase(
         return int64Positions(outShape, positions)
     }
 
+    /**
+     * The product of every element, or along [dim]. One loop over the array for Int64, Int32
+     * and dense FP32, in the order of the elements, so every platform gives the same bits.
+     */
+    @TensorOp()
+    override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
+        val rank = tensor.rank
+        val dims = tensor.shape.dimensions
+        val volume = tensor.shape.volume
+        val nd = dim?.let { if (it < 0) it + rank else it }
+        if (nd != null) require(nd in 0 until rank) { "prod: dim $dim is outside a tensor of rank $rank" }
+        // The blocks of the reduction: [outer] groups of [red] rows of [inner] elements.
+        var outer = 1
+        var inner = 1
+        val red = if (nd == null) volume else dims[nd]
+        if (nd != null) {
+            for (i in 0 until nd) outer *= dims[i]
+            for (i in nd + 1 until rank) inner *= dims[i]
+        }
+        val outShape = if (nd == null) Shape() else Shape(IntArray(rank - 1) { dims[if (it < nd) it else it + 1] })
+        int64Window(tensor)?.let { src ->
+            val arr = src.arr
+            val out = LongArray(outer * inner) { 1L }
+            for (o in 0 until outer) {
+                val base = src.off + o * red * inner
+                val to = o * inner
+                if (inner == 1) {
+                    var acc = 1L
+                    for (k in 0 until red) acc *= arr[base + k]
+                    out[to] = acc
+                } else {
+                    for (k in 0 until red) {
+                        val row = base + k * inner
+                        for (x in 0 until inner) out[to + x] *= arr[row + x]
+                    }
+                }
+            }
+            return longResult(outShape, tensor.dtype, out, tensor)
+        }
+        int32Window(tensor)?.let { src ->
+            val arr = src.arr
+            val out = IntArray(outer * inner) { 1 }
+            for (o in 0 until outer) {
+                val base = src.off + o * red * inner
+                val to = o * inner
+                if (inner == 1) {
+                    var acc = 1
+                    for (k in 0 until red) acc *= arr[base + k]
+                    out[to] = acc
+                } else {
+                    for (k in 0 until red) {
+                        val row = base + k * inner
+                        for (x in 0 until inner) out[to + x] *= arr[row + x]
+                    }
+                }
+            }
+            @Suppress("UNCHECKED_CAST")
+            return newTensor(dataFactory.wrapIntArray<T, Int>(outShape, tensor.dtype, out) as TensorData<T, V>, tensor.dtype, tensor)
+        }
+        if (tensor.dtype == sk.ainet.lang.types.FP32::class) heapFloatWindow(tensor.data)?.let { src ->
+            val arr = src.arr
+            val out = FloatArray(outer * inner) { 1f }
+            for (o in 0 until outer) {
+                val base = src.off + o * red * inner
+                val to = o * inner
+                if (inner == 1) {
+                    var acc = 1f
+                    for (k in 0 until red) acc *= arr[base + k]
+                    out[to] = acc
+                } else {
+                    for (k in 0 until red) {
+                        val row = base + k * inner
+                        for (x in 0 until inner) out[to + x] *= arr[row + x]
+                    }
+                }
+            }
+            return floatResult(outShape, tensor.dtype, out, tensor)
+        }
+        // Every other type: element by element, as a Double, which holds each of their values.
+        val out = DoubleArray(outer * inner) { 1.0 }
+        val at = IntArray(rank)
+        for (flat in 0 until volume) {
+            var rest = flat
+            for (d in rank - 1 downTo 0) { at[d] = rest % dims[d]; rest /= dims[d] }
+            val group = if (nd == null) 0 else (flat / (red * inner)) * inner + flat % inner
+            out[group] *= (tensor.data.get(*at) as Number).toDouble()
+        }
+        val outData = dataFactory.init<T, V>(outShape, tensor.dtype) { index ->
+            var flat = 0
+            for (d in index.indices) flat = flat * outShape.dimensions[d] + index[d]
+            @Suppress("UNCHECKED_CAST")
+            when (tensor.dtype) {
+                sk.ainet.lang.types.FP64::class -> out[flat]
+                sk.ainet.lang.types.Int16::class -> out[flat].toInt().toShort()
+                sk.ainet.lang.types.Int8::class -> out[flat].toInt().toByte()
+                else -> out[flat].toFloat()
+            } as V
+        }
+        return newTensor(outData, tensor.dtype, tensor)
+    }
+
     /** The result of [argMax] and [argMin]: positions are Int64 whatever was searched, and carry no gradient. */
     private fun int64Positions(shape: Shape, positions: LongArray): Tensor<Int64, Long> {
         val data = dataFactory.wrapLongArray<Int64, Long>(shape, Int64::class, positions)

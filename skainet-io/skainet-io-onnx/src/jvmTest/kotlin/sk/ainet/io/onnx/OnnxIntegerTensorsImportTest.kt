@@ -63,6 +63,9 @@ class OnnxIntegerTensorsImportTest {
     private fun node(opType: String, inputs: List<String>, vararg attributes: AttributeProto) =
         NodeProto(name = "y", opType = opType, input = inputs, output = listOf("y"), attribute = attributes.toList())
 
+    private fun axes(vararg values: Long) =
+        AttributeProto(name = "axes", ints = values.toList(), type = AttributeProto.AttributeType.INTS)
+
     private fun attr(name: String, value: Long) =
         AttributeProto(name = name, i = value, type = AttributeProto.AttributeType.INT)
 
@@ -195,6 +198,34 @@ class OnnxIntegerTensorsImportTest {
         // A bound no float holds is compared as the integer it is: 2^53 + 1 stays, 2^53 + 2 would not.
         assertEquals(listOf(BIG, 0L, 7L), clip(0, BIG))
         assertEquals(listOf(BIG - 1, 0L, 7L), clip(0, BIG - 1))
+    }
+
+    @Test
+    fun reduce_prod_multiplies_along_the_axes() {
+        val f = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(2f, 3f, 4f, 0.5f, -2f, 5f))
+        val info = listOf(valueInfo("f", 2, 3, type = TensorProto.DataType.FLOAT))
+        // The axes as an attribute, the form up to opset 17; keepdims is 1 unless the node says otherwise.
+        val kept = run(node("ReduceProd", listOf("f"), axes(1)), info, feeds = mapOf("f" to f))
+        assertEquals(listOf(24f, -5f), kept.data.copyToFloatArray().toList())
+        assertEquals(listOf(2, 1), kept.shape.dimensions.toList())
+        // The axes as a constant input, the form from opset 18.
+        val dropped = run(
+            node("ReduceProd", listOf("f", "axes"), attr("keepdims", 0)), info, listOf(longInit("axes", listOf(1), 0)),
+            mapOf("f" to f),
+        )
+        assertEquals(listOf(1f, -6f, 20f), dropped.data.copyToFloatArray().toList())
+        assertEquals(listOf(3), dropped.shape.dimensions.toList())
+        // No axes: every element.
+        val all = run(node("ReduceProd", listOf("f"), attr("keepdims", 0)), info, feeds = mapOf("f" to f))
+        assertEquals(listOf(-120f), all.data.copyToFloatArray().toList())
+        // Integers stay integers: 2^31 * 2^31 is beyond every float's exact range of neighbours.
+        val big = 1L shl 31
+        val longs = run(
+            node("ReduceProd", listOf("x"), axes(0), attr("keepdims", 0)),
+            listOf(valueInfo("x", 3)),
+            feeds = mapOf("x" to longs(3, values = longArrayOf(big, big + 1, 1))),
+        )
+        assertEquals(listOf(big * (big + 1)), longs.longValues())
     }
 
     @Test

@@ -194,6 +194,7 @@ public open class DefaultExecutionTape(
                     "sigmoid" -> listOf(ops.sigmoid(typedInputs[0]))
                     "tanh" -> listOf(ops.tanh(typedInputs[0]))
                     "sum" -> listOf(ops.sum(typedInputs[0], params["dim"] as? Int))
+                    "prod" -> listOf(ops.prod(typedInputs[0], params["dim"] as? Int))
                     "mean" -> listOf(ops.mean(typedInputs[0], params["dim"] as? Int))
                     "concat" -> listOf(ops.concat(typedInputs, params["dim"] as Int))
                     "abs" -> listOf(ops.abs(typedInputs[0]))
@@ -750,6 +751,9 @@ public class DefaultGradientTape(
         val dim = (attributes["dim"] as? Int) ?: -1
         return listOf(sumGrad(upstream, inputs[0], dim))
     }
+
+    override fun prodBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        listOf(prodGrad(upstream, inputs[0], attributes["dim"] as? Int))
 
     override fun meanBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         val dim = (attributes["dim"] as? Int) ?: -1
@@ -1725,6 +1729,7 @@ public class DefaultGradientTape(
             "leakyRelu" to ::leakyReluBackward,
             "elu" to ::eluBackward,
             "sum" to ::sumBackward,
+            "prod" to ::prodBackward,
             "mean" to ::meanBackward,
             "softmax" to ::softmaxBackward,
             "logSoftmax" to ::logSoftmaxBackward,
@@ -1883,6 +1888,9 @@ public class DefaultGradientTape(
                 val dim = (operation.parameters["dim"] as? Int) ?: -1
                 listOf(sumGrad(upstream, inputs[0], dim))
             }
+            operation.name == "prod" -> BackwardOp(inputs, output) { upstream ->
+                listOf(prodGrad(upstream, inputs[0], operation.parameters["dim"] as? Int))
+            }
             operation.name == "mean" -> BackwardOp(inputs, output) { upstream ->
                 val dim = (operation.parameters["dim"] as? Int) ?: -1
                 listOf(meanGrad(upstream, inputs[0], dim))
@@ -1953,6 +1961,32 @@ public class DefaultGradientTape(
         } else {
             broadcastToInput(upstream, input, dim)
         }
+    }
+
+    /**
+     * The gradient of a product: for each element the product of the others of its group
+     * ([dim], or the whole tensor when it is `null`). Taken without dividing by an element that
+     * is zero: the product of the elements that are not zero, and the number of those that are.
+     */
+    private fun <T : DType, V> prodGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, dim: Int?): Tensor<T, V> {
+        val ops = input.ops
+        val zero = zerosLike(input)
+        val one = onesLike(input)
+        val isZero = ops.equal(input, zero)
+        val notZero = ops.where(isZero, one, input)
+        val axis = dim?.let { if (it < 0) it + input.rank else it }
+        // A value for each group, repeated over the elements of the group.
+        fun overTheGroup(perGroup: Tensor<T, V>): Tensor<T, V> =
+            ops.add(zero, if (axis == null) perGroup else ops.unsqueeze(perGroup, axis))
+        val product = overTheGroup(ops.prod(notZero, axis))
+        val zeros = overTheGroup(ops.sum(ops.where(isZero, one, zero), axis))
+        val others = ops.where(
+            isZero,
+            // The only zero of its group: the others are the whole product.
+            ops.where(ops.equal(zeros, one), product, zero),
+            ops.where(ops.equal(zeros, zero), ops.divide(product, notZero), zero),
+        )
+        return ops.multiply(overTheGroup(upstream), others)
     }
 
     private fun <T : DType, V> meanGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, dim: Int): Tensor<T, V> {

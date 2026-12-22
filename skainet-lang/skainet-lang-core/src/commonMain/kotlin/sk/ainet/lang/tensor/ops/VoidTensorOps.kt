@@ -379,6 +379,12 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, tensor.dtype)
     }
 
+    override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
+        val resultShape = calculateReductionShape(tensor.shape, dim, "prod")
+        val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
+        return VoidOpsTensor(resultData, tensor.dtype)
+    }
+
     override fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
         val resultShape = calculateReductionShape(tensor.shape, dim, "mean")
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)

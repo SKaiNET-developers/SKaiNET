@@ -68,6 +68,7 @@ class RecordingDecoratorCoverageTest {
             "elu" to { it.elu(x, 1.0f) },
             "avgPool2d" to { it.avgPool2d(image, 2 to 2, 2 to 2, 0 to 0, true) },
             "sum" to { it.sum(x, 1) },
+            "prod" to { it.prod(x, 1) },
             "mean" to { it.mean(x, null) },
             "variance" to { it.variance(x, 1) },
             "argMax" to { it.argMax(x, 1) },

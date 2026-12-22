@@ -22,7 +22,7 @@ import sk.ainet.lang.tensor.ops.TensorSpec
  */
 public class ReductionOperationsConverter : StableHloOperationConverter {
 
-    override val supportedOperations: Set<String> = setOf("sum", "mean", "variance")
+    override val supportedOperations: Set<String> = setOf("sum", "prod", "mean", "variance")
 
     override fun convert(
         node: GraphNode,
@@ -30,7 +30,9 @@ public class ReductionOperationsConverter : StableHloOperationConverter {
         context: ConversionContext
     ): ConversionResult {
         return when (node.operation.name.lowercase()) {
-            "sum" -> convertSum(node, operands, context)
+            "sum" -> convertSum(node, operands, context, "stablehlo.add", "0.0")
+            // The product starts at 1, the value that changes no factor.
+            "prod" -> convertSum(node, operands, context, "stablehlo.multiply", "1.0")
             "mean" -> convertMean(node, operands, context)
             "variance" -> convertVariance(node, operands, context)
             else -> ConversionResult.Unsupported(
@@ -43,7 +45,9 @@ public class ReductionOperationsConverter : StableHloOperationConverter {
     private fun convertSum(
         node: GraphNode,
         operands: List<String>,
-        context: ConversionContext
+        context: ConversionContext,
+        combinator: String,
+        initLiteral: String,
     ): ConversionResult {
         if (operands.size != 1) {
             return ConversionResult.Failure(
@@ -68,8 +72,8 @@ public class ReductionOperationsConverter : StableHloOperationConverter {
             input = operands[0],
             inputSpec = inputSpec,
             outputSpec = outputSpec,
-            combinator = "stablehlo.add",
-            initLiteral = "0.0",
+            combinator = combinator,
+            initLiteral = initLiteral,
             dims = dims,
             context = context,
             outOps = ops

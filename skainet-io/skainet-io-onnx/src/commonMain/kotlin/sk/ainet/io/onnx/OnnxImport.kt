@@ -678,7 +678,7 @@ public class OnnxToComputeGraphImporter {
             )
             "TANH" -> OnnxMappedOperation(opName = "tanh", type = "activation")
             "SQRT" -> OnnxMappedOperation(opName = "sqrt", type = "math")
-            "REDUCEMEAN", "REDUCESUM", "REDUCEMAX", "REDUCEMIN" -> {
+            "REDUCEMEAN", "REDUCESUM", "REDUCEPROD", "REDUCEMAX", "REDUCEMIN" -> {
                 // Opset <= 17 (ReduceSum: <= 12) carries axes as an attribute, later versions
                 // as an optional input that must be known at import. No axes reduces every axis.
                 val axesInput = inputs.getOrNull(1)?.takeIf { it.isNotEmpty() }

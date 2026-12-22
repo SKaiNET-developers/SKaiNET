@@ -224,4 +224,54 @@ class FiniteDifferenceGradientTest {
 
         assertTrue(approxEqual(analytic, num, tol = 1e-2f))
     }
+
+    /** The gradient of `prod(x, dim).sum()` for [values] of [shape]: the product of the other elements of each group. */
+    private fun prodGradient(shape: Shape, values: FloatArray, dim: Int?): FloatArray {
+        val trainCtx = createTrainCtx()
+        val x = trainCtx.fromFloatArray<FP32, Float>(shape, FP32::class, values).withRequiresGrad()
+        val (tape, loss) = trainCtx.record { x.prod(dim).sum() }
+        (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = listOf(x))
+        return fbuf(x.grad!!)
+    }
+
+    private fun assertGradient(expected: FloatArray, actual: FloatArray) =
+        assertTrue(approxEqual(expected, actual, 1e-4f), "expected ${expected.toList()}, got ${actual.toList()}")
+
+    @Test
+    fun prod_gradient_is_the_product_of_the_other_elements() {
+        assertGradient(floatArrayOf(-12f, 8f, -6f), prodGradient(Shape(3), floatArrayOf(2f, -3f, 4f), null))
+        assertGradient(floatArrayOf(-12f, 8f, -6f), prodGradient(Shape(3), floatArrayOf(2f, -3f, 4f), 0))
+        // Along the last axis and along the first.
+        val grid = floatArrayOf(2f, 3f, 4f, 1f, 5f, 6f)
+        assertGradient(floatArrayOf(12f, 8f, 6f, 30f, 6f, 5f), prodGradient(Shape(2, 3), grid, 1))
+        assertGradient(floatArrayOf(12f, 8f, 6f, 30f, 6f, 5f), prodGradient(Shape(2, 3), grid, -1))
+        assertGradient(floatArrayOf(1f, 5f, 6f, 2f, 3f, 4f), prodGradient(Shape(2, 3), grid, 0))
+        assertGradient(floatArrayOf(360f, 240f, 180f, 720f, 144f, 120f), prodGradient(Shape(2, 3), grid, null))
+    }
+
+    @Test
+    fun prod_gradient_with_zeros_is_finite_and_exact() {
+        val grid = floatArrayOf(2f, 3f, 4f, 0f, 5f, 6f, 0f, 7f, 0f)
+        // One zero in a group: only the zero has a gradient, the product of the others. Two: none has.
+        assertGradient(floatArrayOf(12f, 8f, 6f, 30f, 0f, 0f, 0f, 0f, 0f), prodGradient(Shape(3, 3), grid, 1))
+        assertGradient(floatArrayOf(0f, 35f, 0f, 0f, 21f, 0f, 0f, 15f, 24f), prodGradient(Shape(3, 3), grid, 0))
+        assertGradient(floatArrayOf(0f, 8f, 0f), prodGradient(Shape(3), floatArrayOf(2f, 0f, 4f), null))
+        assertGradient(FloatArray(9), prodGradient(Shape(3, 3), grid, null))
+    }
+
+    @Test
+    fun prod_gradient_matches_finite_difference() {
+        val values = floatArrayOf(1.5f, -0.5f, 2f, 0.25f, 3f, -1.25f, 0.75f, 1f)
+        val analytic = prodGradient(Shape(2, 2, 2), values, 1)
+        val ctx = createTrainCtx()
+        val eps = 1e-3f
+        val numeric = FloatArray(values.size) { i ->
+            fun loss(delta: Float): Float {
+                val moved = values.copyOf().also { it[i] += delta }
+                return fbuf(ctx.fromFloatArray<FP32, Float>(Shape(2, 2, 2), FP32::class, moved).prod(1).sum())[0]
+            }
+            (loss(eps) - loss(-eps)) / (2 * eps)
+        }
+        assertTrue(approxEqual(analytic, numeric, 1e-2f), "analytic ${analytic.toList()}, numeric ${numeric.toList()}")
+    }
 }

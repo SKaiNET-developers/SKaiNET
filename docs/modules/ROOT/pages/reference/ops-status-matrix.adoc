@@ -55,6 +55,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.silu` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.gelu` | ✖ | composite · decompose | ✅ | ✅ | `Gelu` | — | ✅ | — 
 | `TensorOps.sum` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
+| `TensorOps.prod` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.mean` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.variance` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.argMax` | ⚠ | — | ✅ | — | — | — | ✅ | — 
@@ -108,7 +109,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 91* | *4 / 91* | *87 / 91* | *69 / 69* | *54 / 91* | *1 / 91* | *91 / 91* | *1 / 91* 
+| *Done* | *2 / 92* | *4 / 92* | *88 / 92* | *70 / 70* | *54 / 92* | *1 / 92* | *92 / 92* | *1 / 92* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].
@@ -197,7 +198,7 @@ Every concrete `Metric` implementation. *Validated* has the same meaning as in t
 
 == ONNX operators
 
-The 91 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs as* names the operation of the compute graph a node becomes; a name in bold is a `TensorOps` function of the matrix above, the others are operations of the graph executor that are composed of several functions. *Cases* counts the one-node models of ground truth suite TS-023 that check the operator against ONNX Runtime; an operator with none is folded at import or checked inside a whole model. For versions and details see xref:reference/onnx-operators.adoc[ONNX operators].
+The 92 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs as* names the operation of the compute graph a node becomes; a name in bold is a `TensorOps` function of the matrix above, the others are operations of the graph executor that are composed of several functions. *Cases* counts the one-node models of ground truth suite TS-023 that check the operator against ONNX Runtime; an operator with none is folded at import or checked inside a whole model. For versions and details see xref:reference/onnx-operators.adoc[ONNX operators].
 
 [cols="2,3,1,4", options="header"]
 |===
@@ -267,6 +268,7 @@ The 91 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `ReduceMax` | `onnxReduce` | 6 | `axes` as attribute or constant input
 | `ReduceMean` | `identity`, `onnxReduce` | 10 | `axes` as attribute or constant input
 | `ReduceMin` | `onnxReduce` | 6 | `axes` as attribute or constant input
+| `ReduceProd` | — | 0 | `axes` as attribute or constant input
 | `ReduceSum` | `onnxReduce` | 5 | `axes` as attribute or constant input
 | `Relu` | *`relu`* | 1 | every form
 | `Reshape` | *`reshape`* | 6 | constant `shape`
@@ -295,5 +297,5 @@ The 91 operators the ONNX importer reads, from `OnnxOperators.supported`. *Runs 
 | `Where` | *`where`* | 7 | every form
 | `Xor` | *`logicalXor`* | 3 | every form
 
-| *Checked* | | *82 / 91* |
+| *Checked* | | *82 / 92* |
 |===
