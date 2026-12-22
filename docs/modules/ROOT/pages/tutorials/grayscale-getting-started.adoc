@@ -89,6 +89,5 @@ grey among the primary colors because it has the largest weight.
 The output shape is (1, 1, 2, 3). The picture kept its height and width
 while the three colors became one shade of grey.
 
-Next, follow the same idea into the
-https://github.com/SKaiNET-developers/SKaiNET/tree/develop/skainet-apps/skainet-grayscale-cli[grayscale CLI]
-to convert a photo.
+The grayscale CLI, which applies the same idea to a photo, moved to SKaiNET-vision; see
+xref:tutorials/image-data-getting-started.adoc[Image API (moved)].

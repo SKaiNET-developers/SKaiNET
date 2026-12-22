@@ -231,7 +231,6 @@ dependencies {
     // skainet-io
     dokka(project(":skainet-io:skainet-io-core"))
     dokka(project(":skainet-io:skainet-io-gguf"))
-    dokka(project(":skainet-io:skainet-io-image"))
     dokka(project(":skainet-io:skainet-io-onnx"))
     dokka(project(":skainet-io:skainet-io-safetensors"))
 

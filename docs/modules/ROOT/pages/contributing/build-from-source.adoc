@@ -56,7 +56,7 @@ The plugin is applied to 21 library modules:
 |skainet-compile |`skainet-compile-core`, `skainet-compile-dag`, `skainet-compile-json`, `skainet-compile-hlo`
 |skainet-backends |`skainet-backend-cpu`
 |skainet-data |`skainet-data-api`, `skainet-data-transform`, `skainet-data-simple`, `skainet-data-media`
-|skainet-io |`skainet-io-core`, `skainet-io-gguf`, `skainet-io-image`, `skainet-io-onnx`, `skainet-io-safetensors`
+|skainet-io |`skainet-io-core`, `skainet-io-gguf`, `skainet-io-onnx`, `skainet-io-safetensors`
 |Other |`skainet-pipeline`
 |===
 

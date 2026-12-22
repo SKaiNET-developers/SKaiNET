@@ -18,7 +18,7 @@ import sk.ainet.lang.types.DType
  * ```kotlin
  * val preprocessing = pipeline<Tensor<FP32, Float>>()
  *     .rescale(255f)
- *     .normalize(imagenetMean, imagenetStd)
+ *     .normalize(mean, std)
  *     .unsqueeze(0)  // Add batch dimension
  * ```
  */
@@ -133,51 +133,6 @@ public fun <I, T : DType, V> Transform<I, Tensor<T, V>>.squeeze(
 ): Transform<I, Tensor<T, V>> = this then Squeeze(ctx, dim)
 
 // ============================================================================
-// Common normalization presets
-// ============================================================================
-
-/**
- * ImageNet normalization statistics.
- *
- * These values are commonly used for models trained on ImageNet.
- * The mean and std are computed over the ImageNet training set.
- *
- * Usage:
- * ```kotlin
- * pipeline.normalize(ctx, ImageNet.mean, ImageNet.std)
- * ```
- */
-public object ImageNet {
-    /** Per-channel mean values (RGB order) */
-    public val mean: FloatArray = floatArrayOf(0.485f, 0.456f, 0.406f)
-
-    /** Per-channel standard deviation values (RGB order) */
-    public val std: FloatArray = floatArrayOf(0.229f, 0.224f, 0.225f)
-}
-
-/**
- * CIFAR-10 normalization statistics.
- */
-public object CIFAR10Norm {
-    /** Per-channel mean values (RGB order) */
-    public val mean: FloatArray = floatArrayOf(0.4914f, 0.4822f, 0.4465f)
-
-    /** Per-channel standard deviation values (RGB order) */
-    public val std: FloatArray = floatArrayOf(0.2470f, 0.2435f, 0.2616f)
-}
-
-/**
- * MNIST normalization statistics (grayscale).
- */
-public object MNISTNorm {
-    /** Mean value for MNIST */
-    public val mean: FloatArray = floatArrayOf(0.1307f)
-
-    /** Standard deviation for MNIST */
-    public val std: FloatArray = floatArrayOf(0.3081f)
-}
-
-// ============================================================================
 // Context-scoped DSL for cleaner syntax
 // ============================================================================
 
@@ -190,7 +145,7 @@ public object MNISTNorm {
  * val pipeline = executionContext.transforms {
  *     pipeline<Tensor<FP32, Float>>()
  *         .rescale(255f)
- *         .normalize(ImageNet.mean, ImageNet.std)
+ *         .normalize(mean, std)
  * }
  * ```
  */
@@ -274,7 +229,7 @@ public class TransformScope<T : DType, V>(
  * val preprocessing = transforms(ctx) {
  *     pipeline<Tensor<FP32, Float>>()
  *         .rescale(255f)
- *         .normalize(ImageNet.mean, ImageNet.std)
+ *         .normalize(mean, std)
  * }
  * ```
  *
