@@ -8,6 +8,7 @@ import com.tschuchort.compiletesting.configureKsp
 import com.tschuchort.compiletesting.symbolProcessorProviders
 import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi
 import org.junit.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class OperatorDocProcessorTest {
@@ -240,6 +241,60 @@ class OperatorDocProcessorTest {
         // Check if JSON output was generated
         assertTrue(output.contains("Generated operators.json"), 
             "Processor should generate operators.json file")
+    }
+
+    @Test
+    fun signaturesKeepTheirTypeArguments() {
+        val annotations = SourceFile.kotlin("sk/ainet/lang/ops/Annotations.kt", """
+            package sk.ainet.lang.ops
+
+            @Target(AnnotationTarget.CLASS)
+            @Retention(AnnotationRetention.SOURCE)
+            annotation class Backend(val id: String, val displayName: String = "", val internal: Boolean = false)
+        """.trimIndent())
+        val ops = SourceFile.kotlin("sk/ainet/lang/tensor/ops/TensorOps.kt", """
+            package sk.ainet.lang.tensor.ops
+
+            import sk.ainet.lang.ops.Backend
+
+            interface DType
+            class Int64 : DType
+            interface Tensor<T : DType, V>
+
+            interface TensorOps {
+                fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>
+                fun <T : DType, V> conv(input: Tensor<T, V>, bias: Tensor<T, V>?, stride: Pair<Int, Int>): Tensor<T, V>
+                fun <T : DType, V> split(tensor: Tensor<T, V>, size: Int): List<Tensor<T, V>>
+                fun <T : DType, V> build(vararg dims: Int, fill: (Int) -> V): Tensor<T, V>
+                fun <V> cast(tensor: Tensor<*, *>): Tensor<out DType, V>
+            }
+
+            @Backend(id = "cpu")
+            abstract class CpuOps : TensorOps
+        """.trimIndent())
+        val compilation = KotlinCompilation().apply {
+            sources = listOf(annotations, ops)
+            configureKsp {}
+            symbolProcessorProviders = mutableListOf(OperatorDocProcessorProvider())
+            inheritClassPath = true
+        }
+        compilation.compile()
+        val text = compilation.workingDir.walkTopDown()
+            .first { it.isFile && it.name == "operators.json" }.readText()
+
+        fun field(fn: String, name: String): String =
+            Regex("\"name\": \"$fn\"[\\s\\S]*?\"$name\": \"([^\"]*)\"").find(text)!!.groupValues[1]
+
+        assertEquals("fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>", field("argMax", "signature"), text)
+        assertEquals("Tensor<Int64, Long>", field("argMax", "returnType"), text)
+        assertEquals(
+            "fun <T : DType, V> conv(input: Tensor<T, V>, bias: Tensor<T, V>?, stride: Pair<Int, Int>): Tensor<T, V>",
+            field("conv", "signature"), text,
+        )
+        assertEquals("List<Tensor<T, V>>", field("split", "returnType"), text)
+        assertEquals("fun <T : DType, V> build(vararg dims: Int, fill: (Int) -> V): Tensor<T, V>", field("build", "signature"), text)
+        assertEquals("fun <V> cast(tensor: Tensor<*, *>): Tensor<out DType, V>", field("cast", "signature"), text)
+        assertTrue(text.contains("\"type\": \"Tensor<T, V>?\""), text)
     }
 
     @Test

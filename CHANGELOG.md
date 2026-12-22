@@ -4,6 +4,11 @@
 
 ### Added
 
+- **The operator reference shows types with their arguments** (`skainet-lang-ksp-processor`): signatures, parameters
+  and return types on the generated pages carry the type parameters and arguments of the source, as in
+  `fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>`. They held the class name
+  alone, so `argMax` (Int64 positions, #1766), the comparisons (`Tensor<Bool, Boolean>`) and `split`
+  (`List<Tensor<T, V>>`) all read `Tensor` or `List`, like the operators that keep the type of their input.
 - **`conv2d` of the shared CPU ops runs over float arrays** (`skainet-backend-cpu`, #1776): dense FP32 input and
   weights go to `Conv2dKernel`, whose innermost loop is one weight times a stretch of an input row, with the
   padding settled by the loop bounds; nothing is boxed or allocated, and the output channels are split over the
