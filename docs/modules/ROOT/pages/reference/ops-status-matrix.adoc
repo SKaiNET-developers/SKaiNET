@@ -1,7 +1,7 @@
 = Operator Coverage Matrix
 :description: Cross-backend status for every operator function in SKaiNET.
 
-Generated from `operators.json` version `0.68.0` on 2026-12-21.
+Generated from `operators.json` version `0.68.0` on 2026-12-22.
 
 Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemented(reason = …, issue = …)` (or `@InProgress`) and shows up here as ❌ (or 🚧) linked to its tracking issue; the PR that closes the gap removes the annotation. See xref:contributing/issue-taxonomy.adoc[Issue taxonomy] to pick one up.
 
@@ -90,12 +90,12 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.fakeQuantize` | ✖ | composite · decompose | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.gather` | ✖ | — | ✅ | ✅ | `Gather` | — | ✅ | — 
 | `TensorOps.indexSelect` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
-| `TensorOps.gatherElements` | ✖ | — | ✅ | ❌ stub | `GatherElements` | — | ✅ | — 
-| `TensorOps.gatherNd` | ✖ | — | ✅ | ❌ stub | `GatherND` | — | ✅ | — 
-| `TensorOps.scatterNd` | ✖ | — | ✅ | ❌ stub | `ScatterND` | — | ✅ | — 
+| `TensorOps.gatherElements` | ✖ | — | ✅ | ✅ | `GatherElements` | — | ✅ | — 
+| `TensorOps.gatherNd` | ✖ | — | ✅ | ✅ | `GatherND` | — | ✅ | — 
+| `TensorOps.scatterNd` | ✖ | — | ✅ | ✅ | `ScatterND` | — | ✅ | — 
 | `TensorOps.nonMaxSuppression` | ✖ | — | ❌ | — | `NonMaxSuppression` | — | ✅ | — 
-| `TensorOps.roiAlign` | ✖ | — | ❌ | ❌ stub | `RoiAlign` | — | ✅ | — 
-| `TensorOps.topK` | ✖ | — | ✅ | ❌ stub | `TopK` | — | ✅ | — 
+| `TensorOps.roiAlign` | ✖ | — | ❌ | ✅ | `RoiAlign` | — | ✅ | — 
+| `TensorOps.topK` | ✖ | — | ✅ | ✅ | `TopK` | — | ✅ | — 
 | `TensorOps.exp` | ✖ | — | ✅ | ✅ | `Exp` | — | ✅ | — 
 | `TensorOps.expm1` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
 | `TensorOps.log1p` | ✖ | — | ✅ | ✅ | — | — | ✅ | — 
@@ -106,7 +106,7 @@ Rows are `Operator.function` pairs. A gap is marked in source with `@NotImplemen
 | `TensorOps.scaledDotProductAttention` | ✖ | composite · decompose | ✅ | ✅ | — | — | ✅ | — 
 | `Similarity.cosineDistance` | ✖ | — | ❌ | — | — | ✅ | ✅ | ✅ 
 
-| *Done* | *2 / 89* | *4 / 89* | *84 / 89* | *64 / 69* | *54 / 89* | *1 / 89* | *89 / 89* | *1 / 89* 
+| *Done* | *2 / 89* | *4 / 89* | *84 / 89* | *69 / 69* | *54 / 89* | *1 / 89* | *89 / 89* | *1 / 89* 
 |===
 
 Per-function detail including notes lives in xref:reference/operators/generated/index.adoc[Operator reference].

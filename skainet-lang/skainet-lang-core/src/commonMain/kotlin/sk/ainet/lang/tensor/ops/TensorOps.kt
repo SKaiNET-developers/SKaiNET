@@ -477,7 +477,7 @@ public interface TensorOps {
      * it is at most as long as [input]. A position outside `0 until input.shape[dim]` throws
      * `IndexOutOfBoundsException`; positions are not counted from the end.
      *
-     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
+     * The gradient of each element goes back to the element it was read from; the positions have none.
      */
     @Diff
     public fun <T : DType, V> gatherElements(
@@ -501,7 +501,7 @@ public interface TensorOps {
      * [Int32][sk.ainet.lang.types.Int32] tensor. A position outside its axis throws
      * `IndexOutOfBoundsException`; positions are not counted from the end.
      *
-     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
+     * The gradient of each slice is added back at its index row; the indices have none.
      */
     @Diff
     public fun <T : DType, V> gatherNd(
@@ -525,7 +525,9 @@ public interface TensorOps {
      * [Int32][sk.ainet.lang.types.Int32] tensor; a position outside its axis throws
      * `IndexOutOfBoundsException`. [input] is FP32, Int64 or Int32. This is the ONNX operator
      * `ScatterND`.
-     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
+     * The gradient of a written position goes to its update and the rest to the input; with `ADD`
+     * both take it, and with `MAX` and `MIN` whichever gave the result. `MULTIPLY` has no backward
+     * rule yet (#1751): `backward()` fails when it reaches the operation with that reduction.
      */
     @Diff
     public fun <T : DType, V> scatterNd(
@@ -587,7 +589,9 @@ public interface TensorOps {
      * [RoiAlignMode.MAX] gives, as ONNX Runtime and the reference implementation of ONNX do,
      * the largest of the four neighbours of any point after each is multiplied by its
      * interpolation weight; this is not the largest interpolated value.
-     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
+     * The gradient goes to [input] only: in mode average each neighbour of a sample point takes its
+     * interpolation weight of the cell's gradient, divided by the number of points; in mode max the
+     * one neighbour that gave the cell takes its weight of it. The regions have no gradient.
      */
     @Diff
     public fun <T : DType, V> roiAlign(
@@ -612,7 +616,7 @@ public interface TensorOps {
      *
      * The positions are [Int64][sk.ainet.lang.types.Int64], as in PyTorch (`torch.topk`) and in
      * the ONNX operator `TopK`.
-     * The backward rule is not written yet (#1751): `backward()` fails when it reaches this operation.
+     * The gradient of each value goes back to the element it was taken from; the positions have none.
      */
     @Diff
     public fun <T : DType, V> topK(
