@@ -338,6 +338,12 @@
 
 ### Fixed
 
+- **Mapped files on Kotlin/Native: page size and range check** (`skainet-lang-core`, `NativeMappedStorage.map`):
+  the mapping assumed 4 KiB pages. Where pages are 16 KiB (Apple Silicon, some arm64 Linux and Android kernels) a
+  file offset that is not a multiple of 16 KiB was refused by `mmap`, so mapping a tensor at such an offset failed
+  with "mmap(...) failed". The page size is now asked from the system. A range that is not inside the file is
+  rejected with an `IllegalArgumentException`; until now `mmap` accepted it, the rest of the last page read as
+  zeros and a later page ended the process with `SIGBUS`. Failures of `open` and `mmap` carry the system error text.
 - **The exporter's validator read an operation with several results as undefined values** (`skainet-compile-hlo`):
   of `%a, %b = …` only the last name counted as defined, so a module that used the first was refused with
   "Undefined SSA value". Every name in front of the `=` is a definition now.
