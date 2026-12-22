@@ -11,6 +11,20 @@
   was made for. `scripts/generate_archive_reference_streams.py` writes the fixture file and records what zlib and
   Python did with every corrupt stream.
 
+- **`conv1d`, `conv3d`, `convTranspose1d` and `convTranspose2d` of the shared CPU ops run over float arrays**
+  (`skainet-backend-cpu`, #1776), as `conv2d` does: dense FP32 tensors go to `Conv2dKernel` (a `conv1d` is one row
+  of a map), the new `Conv3dKernel` and the new `ConvTranspose2dKernel` (which also takes `convTranspose1d`); the
+  padding is settled by the loop bounds, nothing is boxed, and the output channels are split over the schedule
+  of the ops. The results are the same to the last bit. Before and after on a JVM without the vector module:
+  `conv1d` (64 channels, 1024 long, kernel 5) 212 ms and 7 ms, `conv3d` (16 channels, 12×16×16, kernel 3) 331 ms
+  and 13 ms, `convTranspose2d` (64 channels, 14×14, kernel 4, stride 2) 270 ms and 13 ms, `convTranspose1d`
+  (64 channels, 1024 long, kernel 4, stride 2) 207 ms and 29 ms. On WASI and on Wasm in the browser the four
+  take 13 to 23 ms where they took 375 to 940 ms. Other element types keep the element-by-element path.
+- **The operator reference shows types with their arguments** (`skainet-lang-ksp-processor`): signatures, parameters
+  and return types on the generated pages carry the type parameters and arguments of the source, as in
+  `fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>`. They held the class name
+  alone, so `argMax` (Int64 positions, #1766), the comparisons (`Tensor<Bool, Boolean>`) and `split`
+  (`List<Tensor<T, V>>`) all read `Tensor` or `List`, like the operators that keep the type of their input.
 - **`conv2d` of the shared CPU ops runs over float arrays** (`skainet-backend-cpu`, #1776): dense FP32 input and
   weights go to `Conv2dKernel`, whose innermost loop is one weight times a stretch of an input row, with the
   padding settled by the loop bounds; nothing is boxed or allocated, and the output channels are split over the
@@ -423,6 +437,12 @@
 
 ### Fixed
 
+- **gzip and tar readers: three findings of the review** (`skainet-data-simple`, #1771): a gzip file of very many
+  small members was joined by copying the whole result once per member, and the length field at the end of the file
+  was used as the size of the first array of every member; the members are now appended to one array that doubles,
+  and the field is a hint for the first member only. The first output array of the inflater was at least 1024 bytes
+  even under a smaller limit; it now never passes the limit. The position after a tar entry is computed as a 64-bit
+  number, which matters for an archive within 511 bytes of the largest array.
 - **Nine docs pages had no page title** (docs, #978): their first heading was a section (`==` or `====`), so the
   site showed them without a title in the browser tab and in search results. The headings of these pages are
   promoted so that each page starts with one `=` title; the text is unchanged.

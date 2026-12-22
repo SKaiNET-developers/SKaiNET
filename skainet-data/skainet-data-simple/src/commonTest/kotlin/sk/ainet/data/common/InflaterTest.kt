@@ -89,4 +89,18 @@ class InflaterTest {
         val result = inflate(bytes(ArchiveFixtures.DEFLATE.first { it.name == "rle" }.stream))
         assertContentEquals(ByteArray(70_000) { 'a'.code.toByte() }, result.toByteArray())
     }
+
+    @Test
+    fun the_output_array_is_never_larger_than_the_limit() {
+        val empty = bytes("0300")
+        assertEquals(0, inflate(empty, max = 0).bytes.size)
+        assertEquals(10, inflate(empty, max = 10).bytes.size)
+        val text = bytes(ArchiveFixtures.DEFLATE.first { it.name == "fixed" }.stream)
+        val length = inflate(text).size
+        for (limit in listOf(length.toLong(), length + 1L, 5000L)) {
+            val result = Inflater.inflate(text, maxOutputBytes = limit, sizeHint = Int.MAX_VALUE)
+            assertTrue(result.bytes.size <= limit, "an array of ${result.bytes.size} bytes for a limit of $limit")
+            assertEquals(length, result.size)
+        }
+    }
 }

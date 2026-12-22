@@ -92,4 +92,38 @@ class GzipTest {
         assertSame(plain, Gzip.decodeIfGzip(plain))
         assertIsText(Gzip.decodeIfGzip(text))
     }
+
+    /** A member that holds [content] in one stored block. */
+    private fun storedMember(content: ByteArray): ByteArray {
+        fun le(value: Long, count: Int) = ByteArray(count) { (value ushr (8 * it)).toByte() }
+        val header = byteArrayOf(0x1F, 0x8B.toByte(), 8, 0, 0, 0, 0, 0, 0, 255.toByte())
+        val block = byteArrayOf(1) + le(content.size.toLong(), 2) + le(content.size.toLong().inv() and 0xFFFF, 2) + content
+        return header + block + le(Crc32.of(content), 4) + le(content.size.toLong(), 4)
+    }
+
+    @Test
+    fun very_many_small_members_are_joined() {
+        // 100 000 members of one byte each. Joined by copying the whole result per member this was five
+        // gigabytes of copies; the result is checked here, the time is what the change is for.
+        val count = 100_000
+        val members = (0 until 251).map { storedMember(byteArrayOf(it.toByte())) }
+        val memberSize = members[0].size
+        val stream = ByteArray(count * memberSize)
+        for (i in 0 until count) members[i % 251].copyInto(stream, i * memberSize)
+        val decoded = Gzip.decode(stream)
+        assertEquals(count, decoded.size)
+        for (i in 0 until count step 997) assertEquals((i % 251).toByte(), decoded[i], "byte $i")
+        assertEquals(count, Gzip.decode(stream, maxOutputBytes = count.toLong()).size)
+        assertFailsWith<DatasetArchiveFormatException> { Gzip.decode(stream, maxOutputBytes = count - 1L) }
+    }
+
+    @Test
+    fun empty_members_between_others_and_a_member_after_an_empty_first_one_are_joined() {
+        val a = storedMember("first".encodeToByteArray())
+        val none = storedMember(ByteArray(0))
+        val b = storedMember(ByteArray(3000) { 'x'.code.toByte() })
+        assertEquals("first" + "x".repeat(3000), Gzip.decode(a + none + b + none).decodeToString())
+        assertEquals("x".repeat(3000) + "first", Gzip.decode(none + b + a).decodeToString())
+        assertEquals(0, Gzip.decode(none + none).size)
+    }
 }

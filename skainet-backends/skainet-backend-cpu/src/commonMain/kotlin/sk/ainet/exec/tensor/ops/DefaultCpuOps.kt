@@ -1884,6 +1884,38 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, tensor.dtype, tensor)
     }
 
+    /**
+     * A convolution of dense FP32 tensors on the heap, through a kernel over their arrays (#1776):
+     * [kernel] computes the output channels `[from, to)` into a zeroed array, and the channels are
+     * split over the [schedule] when there is enough work. [workPerElement] is the number of
+     * multiplications that one output element takes. `null` for any other element type, for data
+     * that is not an array on the heap and for an output without elements: the caller then goes
+     * element by element.
+     */
+    private inline fun <T : DType, V> floatConvolution(
+        input: Tensor<T, V>,
+        weight: Tensor<T, V>,
+        bias: Tensor<T, V>?,
+        outShape: Shape,
+        outChannels: Int,
+        workPerElement: Long,
+        crossinline kernel: (x: FloatWindow, w: FloatWindow, b: FloatWindow?, out: FloatArray, from: Int, to: Int) -> Unit,
+    ): Tensor<T, V>? {
+        if (input.dtype != sk.ainet.lang.types.FP32::class || outShape.volume == 0) return null
+        val x = heapFloatWindow(input.data) ?: return null
+        val w = heapFloatWindow(weight.data) ?: return null
+        val b = if (bias == null) null else heapFloatWindow(bias.data) ?: return null
+        val out = FloatArray(outShape.volume)
+        val body = { from: Int, to: Int -> kernel(x, w, b, out, from, to) }
+        if (outChannels > 1 && schedule.parallelism > 1 && outShape.volume * workPerElement >= BATCHED_PARALLEL_MIN_WORK) {
+            schedule.forRange(outChannels, 1, body)
+        } else {
+            body(0, outChannels)
+        }
+        return if (bias != null) floatResult(outShape, input.dtype, out, input, weight, bias)
+        else floatResult(outShape, input.dtype, out, input, weight)
+    }
+
     @TensorOp()
     override fun <T : DType, V> conv2d(
         input: Tensor<T, V>,
@@ -1940,32 +1972,12 @@ public open class DefaultCpuOpsBase(
         }
 
         val outShape = Shape(n, cOut, outH, outW)
-        // Dense FP32 on the heap: the kernel over the arrays (#1776). Everything else, and a
-        // tensor without elements, takes the element-by-element path below.
-        if (input.dtype == sk.ainet.lang.types.FP32::class && outShape.volume > 0) {
-            val inputFloats = heapFloatWindow(input.data)
-            val weightFloats = heapFloatWindow(weight.data)
-            val biasFloats = bias?.let { heapFloatWindow(it.data) }
-            if (inputFloats != null && weightFloats != null && (bias == null || biasFloats != null)) {
-                val out = FloatArray(outShape.volume)
-                val body = { from: Int, to: Int ->
-                    Conv2dKernel.run(
-                        inputFloats.arr, inputFloats.off, n, cIn, inH, inW,
-                        weightFloats.arr, weightFloats.off, cOut, kH, kW,
-                        biasFloats?.arr, biasFloats?.off ?: 0,
-                        sH, sW, pH, pW, dH, dW, groups, outH, outW, out, from, to,
-                    )
-                }
-                val work = outShape.volume.toLong() * cInPerGroup * kH * kW
-                if (cOut > 1 && schedule.parallelism > 1 && work >= BATCHED_PARALLEL_MIN_WORK) {
-                    schedule.forRange(cOut, 1, body)
-                } else {
-                    body(0, cOut)
-                }
-                return if (bias != null) floatResult(outShape, input.dtype, out, input, weight, bias)
-                else floatResult(outShape, input.dtype, out, input, weight)
-            }
-        }
+        floatConvolution(input, weight, bias, outShape, cOut, cInPerGroup.toLong() * kH * kW) { x, w, b, out, from, to ->
+            Conv2dKernel.run(
+                x.arr, x.off, n, cIn, inH, inW, w.arr, w.off, cOut, kH, kW, b?.arr, b?.off ?: 0,
+                sH, sW, pH, pW, dH, dW, groups, outH, outW, out, from, to,
+            )
+        }?.let { return it }
         val outData = dataFactory.init<T, V>(outShape, input.dtype) { outIdx ->
             val bIdx = outIdx[0]
             val oc = outIdx[1]
@@ -2114,6 +2126,13 @@ public open class DefaultCpuOpsBase(
         }
 
         val outShape = Shape(n, cOut, outL)
+        // One row of a map: the kernel of conv2d, with the same order of the terms (#1776).
+        floatConvolution(input, weight, bias, outShape, cOut, cInPerGroup.toLong() * kL) { x, w, b, out, from, to ->
+            Conv2dKernel.run(
+                x.arr, x.off, n, cIn, 1, inL, w.arr, w.off, cOut, 1, kL, b?.arr, b?.off ?: 0,
+                1, stride, 0, padding, 1, dilation, groups, 1, outL, out, from, to,
+            )
+        }?.let { return it }
         val outData = dataFactory.init<T, V>(outShape, input.dtype) { outIdx ->
             val bIdx = outIdx[0]
             val oc = outIdx[1]
@@ -2250,6 +2269,16 @@ public open class DefaultCpuOpsBase(
             }
         }
 
+        // One row of a map: the kernel of convTranspose2d, with the same order of the terms (#1776).
+        floatConvolution(
+            input, weight, bias, Shape(batch, outChannels, outLength), outChannels,
+            (inChannels / groups).toLong() * kernelSize * inLength / maxOf(1, outLength),
+        ) { x, w, b, out, from, to ->
+            ConvTranspose2dKernel.run(
+                x.arr, x.off, batch, inChannels, 1, inLength, w.arr, w.off, outChannelsPerGroup, 1, kernelSize, b?.arr, b?.off ?: 0,
+                1, stride, 0, padding, 1, dilation, groups, 1, outLength, out, from, to,
+            )
+        }?.let { return it }
         val outData = dataFactory.zeros<T, V>(Shape(batch, outChannels, outLength), input.dtype)
 
         val inData = input.data
@@ -2383,6 +2412,15 @@ public open class DefaultCpuOpsBase(
             }
         }
 
+        floatConvolution(
+            input, weight, bias, Shape(batch, outChannels, outH, outW), outChannels,
+            (inChannels / groups).toLong() * kH * kW * inH * inW / maxOf(1, outH * outW),
+        ) { x, w, b, out, from, to ->
+            ConvTranspose2dKernel.run(
+                x.arr, x.off, batch, inChannels, inH, inW, w.arr, w.off, outChannelsPerGroup, kH, kW, b?.arr, b?.off ?: 0,
+                sH, sW, pH, pW, dH, dW, groups, outH, outW, out, from, to,
+            )
+        }?.let { return it }
         val outData = dataFactory.zeros<T, V>(Shape(batch, outChannels, outH, outW), input.dtype)
         val inData = input.data
         val wData = weight.data
@@ -2506,6 +2544,12 @@ public open class DefaultCpuOpsBase(
         }
 
         val outShape = Shape(n, cOut, outD, outH, outW)
+        floatConvolution(input, weight, bias, outShape, cOut, cInPerGroup.toLong() * kD * kH * kW) { x, w, b, out, from, to ->
+            Conv3dKernel.run(
+                x.arr, x.off, n, cIn, inD, inH, inW, w.arr, w.off, cOut, kD, kH, kW, b?.arr, b?.off ?: 0,
+                sD, sH, sW, pD, pH, pW, dD, dH, dW, groups, outD, outH, outW, out, from, to,
+            )
+        }?.let { return it }
         val outData = dataFactory.init<T, V>(outShape, input.dtype) { outIdx ->
             val bIdx = outIdx[0]
             val oc = outIdx[1]
