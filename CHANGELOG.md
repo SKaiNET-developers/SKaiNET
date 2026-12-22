@@ -4,6 +4,17 @@
 
 ### Added
 
+- **`conv2d` of the shared CPU ops runs over float arrays** (`skainet-backend-cpu`, #1776): dense FP32 input and
+  weights go to `Conv2dKernel`, whose innermost loop is one weight times a stretch of an input row, with the
+  padding settled by the loop bounds; nothing is boxed or allocated, and the output channels are split over the
+  schedule of the ops. The shared kernel is what runs on a JVM started without `--add-modules
+  jdk.incubator.vector` and on every platform without a convolution of its own, and it computed each element
+  through boxed reads. The results are the same to the last bit. One 3×3 convolution of 64 channels on 28×28,
+  before and after: JVM 419 ms and 11 ms, Wasm in the browser 905 ms and 25 ms, WASI 1491 ms and 23 ms, macOS
+  arm64 (debug binary of the tests) 6795 ms and 147 ms; JS in the browser 20 ms after (no figure before). A
+  ResNet-50 backbone with a pyramid and a RetinaNet head on a 224×224 picture, on a JVM without the vector
+  module: 163 s before, 4.8 s on one thread and 1.1 s with the default schedule. FP16, BF16 and integer
+  tensors keep the element-by-element path, as do `conv1d`, `conv3d` and the transposed convolutions.
 - **Gradient of `scatterNd` with the reduction `MULTIPLY`** (`skainet-compile-dag`, #1751): a position holds the
   input times every update written to it, and each of these factors takes the product of the others. The rule does
   not divide by a factor that is zero: it works from the product of the updates that are not zero and the number of

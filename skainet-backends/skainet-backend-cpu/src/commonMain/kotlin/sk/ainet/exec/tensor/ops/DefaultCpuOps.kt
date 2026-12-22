@@ -1940,6 +1940,32 @@ public open class DefaultCpuOpsBase(
         }
 
         val outShape = Shape(n, cOut, outH, outW)
+        // Dense FP32 on the heap: the kernel over the arrays (#1776). Everything else, and a
+        // tensor without elements, takes the element-by-element path below.
+        if (input.dtype == sk.ainet.lang.types.FP32::class && outShape.volume > 0) {
+            val inputFloats = heapFloatWindow(input.data)
+            val weightFloats = heapFloatWindow(weight.data)
+            val biasFloats = bias?.let { heapFloatWindow(it.data) }
+            if (inputFloats != null && weightFloats != null && (bias == null || biasFloats != null)) {
+                val out = FloatArray(outShape.volume)
+                val body = { from: Int, to: Int ->
+                    Conv2dKernel.run(
+                        inputFloats.arr, inputFloats.off, n, cIn, inH, inW,
+                        weightFloats.arr, weightFloats.off, cOut, kH, kW,
+                        biasFloats?.arr, biasFloats?.off ?: 0,
+                        sH, sW, pH, pW, dH, dW, groups, outH, outW, out, from, to,
+                    )
+                }
+                val work = outShape.volume.toLong() * cInPerGroup * kH * kW
+                if (cOut > 1 && schedule.parallelism > 1 && work >= BATCHED_PARALLEL_MIN_WORK) {
+                    schedule.forRange(cOut, 1, body)
+                } else {
+                    body(0, cOut)
+                }
+                return if (bias != null) floatResult(outShape, input.dtype, out, input, weight, bias)
+                else floatResult(outShape, input.dtype, out, input, weight)
+            }
+        }
         val outData = dataFactory.init<T, V>(outShape, input.dtype) { outIdx ->
             val bIdx = outIdx[0]
             val oc = outIdx[1]
