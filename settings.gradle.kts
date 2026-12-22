@@ -52,7 +52,6 @@ include("skainet-data:skainet-data-api")
 include("skainet-data:skainet-data-source")
 include("skainet-data:skainet-data-transform")
 include("skainet-data:skainet-data-simple")
-include("skainet-data:skainet-data-media")
 
 // ====== PIPELINE
 include("skainet-pipeline")
@@ -60,7 +59,6 @@ include("skainet-pipeline")
 // ====== IO
 include("skainet-io:skainet-io-core")
 include("skainet-io:skainet-io-gguf")
-include("skainet-io:skainet-io-image")
 include("skainet-io:skainet-io-onnx")
 
 // ====== models
@@ -85,7 +83,6 @@ include("skainet-test:skainet-test-groundtruth")
 include("skainet-test:skainet-test-java")
 
 // ====== APPS
-include("skainet-apps:skainet-grayscale-cli")
 include("skainet-apps:skainet-tensor-tools")
 include("skainet-apps:skainet-plan")
 include("skainet-io:skainet-io-safetensors")

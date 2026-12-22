@@ -1,218 +1,55 @@
-== Image and Data API Getting Started
+= Image API (moved)
+:description: Image input, image transforms and image metadata moved from SKaiNET core to SKaiNET-vision.
 
-[NOTE]
-====
-**Audience: Kotlin consumers.** This page uses Kotlin syntax and the
-Kotlin-first image/data DSL surface. JVM users can run the snippets as-is.
-If you are still setting up a JVM project, start with
-xref:tutorials/java-getting-started.adoc[Java getting started] for BOM
-setup and JVM flags, then come back here.
-====
+Image code is no longer part of SKaiNET core. It lives in
+https://github.com/SKaiNET-developers/SKaiNET-vision[SKaiNET-vision], a library on top of core, in
+the same way as audio code lives in SKaiNET-audio. The move is tracked in
+https://github.com/SKaiNET-developers/SKaiNET/issues/1747[issue #1747].
 
-This guide shows how the three image-oriented modules fit together:
+== What moved
 
-[cols="1,3",options="header"]
+[cols="2,2,3"]
 |===
-| Module | Responsibility
-| `skainet-io-image` | Convert between a platform image type and a tensor.
-| `skainet-data-transform` | Build resize / crop / pad / normalize preprocessing pipelines.
-| `skainet-data-media` | Attach image metadata such as layout and color space to an existing tensor.
+| From | To | What
+
+| `skainet-io-image` (whole module), package `sk.ainet.io.image`
+| `vision-image`, package `sk.ainet.vision.image`
+| `PlatformBitmapImage` and the conversion between a platform image and a tensor.
+
+| `skainet-data-transform`, package `sk.ainet.data.transform`
+| `vision-transform`, package `sk.ainet.vision.transform`
+| The image steps `resize`, `crop`, `centerCrop`, `rotate`, `pad`, `toTensor`; the presets
+`imageNetPreprocessing`, `mnistPreprocessing`, `cifar10Preprocessing`; the constants `ImageNet`,
+`CIFAR10Norm`, `MNISTNorm`.
+
+| `skainet-data-media`, package `sk.ainet.data.media`
+| `vision-media`, package `sk.ainet.vision.media`
+| `Image`, `ImageLayout`, `ColorSpace`, `BoundingBox`, `Letterbox`.
+
+| `skainet-data-media`, package `sk.ainet.data.media`
+| SKaiNET-audio `audio-media`, package `sk.ainet.audio.media`
+| `Audio`, `ChannelLayout`. The module `skainet-data-media` is removed from core.
+
+| `skainet-apps/skainet-grayscale-cli`
+| `samples/grayscale-cli`
+| The grayscale sample application.
 |===
 
-By the end you will:
+== What stays in core
 
-. Load an image from disk on the JVM.
-. Letterbox it into a detector-style `(1, 3, H, W)` tensor.
-. Wrap that tensor in the `Image` metadata API.
+* `skainet-data-transform`: the general pipeline (`Transform`, `pipeline()`, `then`) and the tensor
+  steps `normalize`, `rescale`, `scaleAndShift`, `clamp`, `reshape`, `flatten`, `squeeze`,
+  `unsqueeze`. Image steps from SKaiNET-vision chain onto the same pipeline.
+* `skainet-frontend-core`: the `ImageFrontEnd` contract and `RgbImage`.
 
-=== Add the modules
+== What this means for you
 
-For a JVM project, add the image/data modules alongside the CPU backend:
-
-[source,kotlin,subs="attributes+"]
-----
-dependencies {
-    implementation(platform("sk.ainet:skainet-bom:{skainet_version}"))
-
-    implementation("sk.ainet:skainet-backend-cpu-jvm")
-    implementation("sk.ainet:skainet-io-image-jvm")
-    implementation("sk.ainet:skainet-data-transform-jvm")
-    implementation("sk.ainet:skainet-data-media-jvm")
-}
-----
-
-If you only need tensor metadata and do not load or transform platform
-images, `skainet-data-media-jvm` is enough.
-
-=== Step 1: Load a platform image
-
-On the JVM, `PlatformBitmapImage` is backed by `BufferedImage`, so you
-can use `ImageIO` and immediately hand the result to SKaiNET:
-
-[source,kotlin]
-----
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.io.image.PlatformBitmapImage
-import sk.ainet.io.image.platformImageSize
-import java.io.File
-import javax.imageio.ImageIO
-
-val ctx = DirectCpuExecutionContext.create()
-
-val input: PlatformBitmapImage =
-    ImageIO.read(File("input.jpg"))
-        ?: error("Could not decode input.jpg")
-
-val (width, height) = platformImageSize(input)
-println("Loaded image: ${width}x${height}")
-----
-
-`platformImageSize(...)` is the portable way to inspect dimensions.
-
-=== Step 2: Letterbox an image for a detector
-
-Single-shot object detectors commonly keep aspect ratio, resize the
-image to fit inside a square canvas, and pad the remaining area with a
-constant color. This is usually called *letterboxing*.
-
-The image transform DSL makes that flow explicit. `toTensor(ctx)`
-converts the letterboxed platform image to an RGB tensor with shape
-`(1, 3, H, W)`, and `rescale(ctx, 255f)` moves pixel values into the
-`[0, 1]` range most detector exports expect.
-
-[source,kotlin]
-----
-import sk.ainet.data.transform.pad
-import sk.ainet.data.transform.pipeline
-import sk.ainet.data.transform.rescale
-import sk.ainet.data.transform.resize
-import sk.ainet.data.transform.toTensor
-import sk.ainet.io.image.PlatformBitmapImage
-import kotlin.math.min
-import kotlin.math.roundToInt
-
-val targetSize = 640
-val scale = min(
-    targetSize.toFloat() / width,
-    targetSize.toFloat() / height
-)
-
-val resizedWidth = (width * scale).roundToInt().coerceAtLeast(1)
-val resizedHeight = (height * scale).roundToInt().coerceAtLeast(1)
-
-val padX = targetSize - resizedWidth
-val padY = targetSize - resizedHeight
-val left = padX / 2
-val right = padX - left
-val top = padY / 2
-val bottom = padY - top
-
-val detectorInput = pipeline<PlatformBitmapImage>()
-    .resize(resizedWidth, resizedHeight)
-    .pad(
-        top = top,
-        bottom = bottom,
-        left = left,
-        right = right,
-        red = 114,
-        green = 114,
-        blue = 114
-    )
-    .toTensor(ctx)
-    .rescale(ctx, 255f)
-    .apply(input)
-
-println("Tensor shape: ${detectorInput.shape}")
-println("Letterbox scale: $scale")
-println("Top/left padding: $top / $left")
-----
-
-Success looks like a tensor shape of `[1, 3, 640, 640]`.
-
-Keep `scale`, `left`, and `top` around. `left` and `top` are the
-letterbox offsets from the top-left corner, and together with `scale`
-they are the values you need later when mapping predicted boxes back to
-the original image space.
-
-=== Step 3: Add image metadata to an existing tensor
-
-The `Image` API does not load files and it does not transform pixels.
-Its job is to tell SKaiNET how to interpret a tensor that already
-represents image data.
-
-[source,kotlin]
-----
-import sk.ainet.data.media.ColorSpace
-import sk.ainet.data.media.Image
-import sk.ainet.data.media.ImageLayout
-
-val image = Image.fromTensor(
-    tensor = detectorInput,
-    layout = ImageLayout.NCHW,
-    colorSpace = ColorSpace.RGB
-)
-
-println(image.width)       // 640
-println(image.height)      // 640
-println(image.channels)    // 3
-println(image.batchSize)   // 1
-println(image.isConsistent) // true
-----
-
-That wrapper is useful when you need layout-aware code without manually
-tracking which axis is width, height, or channels.
-
-[NOTE]
-====
-The same geometry is available without a platform image as
-`sk.ainet.data.media.Letterbox` (`skainet-data-media`): `Letterbox.fit(...)`
-computes `scale` and the offsets, `fillNchw(rgb888)` letterboxes raw RGB888
-bytes, and `toSource(box)` remaps a detection back to the original image.
-`nonMaxSuppression(...)` in the same module does class-aware NMS.
-====
-
-=== Step 4: Start from a tensor you already have
-
-If your image data already exists as a tensor, you can use
-`skainet-data-media` on its own:
-
-[source,kotlin]
-----
-import sk.ainet.context.data
-import sk.ainet.data.media.ColorSpace
-import sk.ainet.data.media.Image
-import sk.ainet.data.media.ImageLayout
-import sk.ainet.lang.tensor.dsl.tensor
-import sk.ainet.lang.types.FP32
-
-val chw = data<FP32, Float>(ctx) {
-    tensor {
-        shape(3, 32, 32) { zeros() }
-    }
-}
-
-val sample = Image.fromTensor(chw, ImageLayout.CHW, ColorSpace.RGB)
-
-println(sample.pixelCount) // 1024
-println(sample.shape)      // [3, 32, 32]
-----
-
-This path is a good fit for model outputs, synthetic fixtures, dataset
-adapters, or tensors loaded from another source.
-
-[IMPORTANT]
-====
-`Image.withLayout(...)` and `Image.withColorSpace(...)` only change
-metadata. They do not transpose tensor memory or convert channel order.
-Use them when you are relabeling already-correct data, not when you are
-converting HWC to CHW or RGB to BGR.
-====
-
-=== Where to go next
-
-- xref:how-to/build-tensors.adoc[Build tensors with the data DSL] for
-  lower-level tensor construction patterns.
-- xref:reference/api.adoc[API reference (Dokka)] for the full image/data
-  surface.
-- xref:tutorials/graph-dsl.adoc[Graph DSL] if the next step is feeding
-  these tensors into a compiled compute graph.
+* `0.68.0` is the last version of `sk.ainet.core:skainet-io-image` on Maven Central, and the last
+  version of `skainet-data-transform` and `skainet-data-media` that contains the image classes.
+  These versions stay available.
+* Later SKaiNET releases and the SKaiNET BOM do not contain `skainet-io-image` and `skainet-data-media`.
+* Take `Audio` and `ChannelLayout` from SKaiNET-audio, on Maven Central as
+  `sk.ainet.audio:audio-media` since 0.3.0.
+* With a later SKaiNET release, take the image classes from SKaiNET-vision, on Maven Central as
+  `sk.ainet.vision:vision-image`, `vision-transform` and `vision-media` since 0.1.0. Class and function names are unchanged; the packages are renamed as in the
+  table above, so both can be on one classpath during a migration.
