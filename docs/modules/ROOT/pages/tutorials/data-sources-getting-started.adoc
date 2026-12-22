@@ -1,4 +1,4 @@
-== Data sources and Hugging Face
+= Data sources and Hugging Face
 
 SKaiNET separates artifact resolution from dataset parsing and preprocessing.
 Use `skainet-data-source` when a dataset, tokenizer, model sidecar, or fixture
@@ -23,7 +23,7 @@ can live either on disk or behind a remote URI.
 | Expand to a Hugging Face dataset repository resolve URL.
 |===
 
-=== Add the modules
+== Add the modules
 
 For JVM consumers, add the source module beside the data loaders you use:
 
@@ -42,7 +42,7 @@ The source module also publishes Kotlin/JS and Kotlin/Wasm variants
 consumer depends on `sk.ainet.core:skainet-data-source` and Gradle picks the
 variant). See <<_in_a_browser>> for what changes there.
 
-=== Resolve one artifact
+== Resolve one artifact
 
 `JvmDataSourceResolver` materializes remote artifacts into a cache and returns
 a `DataSourceArtifact` that opens a `kotlinx.io.Source`. Public Hugging Face
@@ -103,7 +103,7 @@ val resolver = JvmDataSourceResolver(
 ----
 
 [#_in_a_browser]
-=== In a browser
+== In a browser
 
 `WebDataSourceResolver` is the Kotlin/JS and Kotlin/Wasm resolver: the same
 URIs, cache policies, checksum verification and token handling, over the
@@ -143,7 +143,7 @@ Kotlin that every target may use (`crypto.subtle` is asynchronous and cannot
 serve the resolver's incremental hash). The response body is read whole:
 `fetch` hands the page the bytes, and the store keeps them in memory anyway.
 
-=== Use sources with built-in loaders
+== Use sources with built-in loaders
 
 MNIST and Fashion-MNIST expose per-file URI overrides. CIFAR-10 exposes an
 archive URI override. Defaults still point to the historical public dataset
@@ -180,7 +180,7 @@ val (train, test) = runBlocking {
 }
 ----
 
-=== Cache behavior
+== Cache behavior
 
 Use `CachePolicy.Use` for normal operation, `Refresh` to re-download,
 `Offline` to require a cached copy, and `Bypass` to avoid writing the cache.
@@ -202,7 +202,7 @@ val refreshed = resolver.resolve(
 )
 ----
 
-=== Keep preprocessing separate
+== Keep preprocessing separate
 
 After bytes are parsed into a dataset, continue using the existing transform
 DSL for image/tensor preprocessing:

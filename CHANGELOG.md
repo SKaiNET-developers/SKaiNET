@@ -416,6 +416,10 @@
 
 ### Fixed
 
+- **Nine docs pages had no page title** (docs, #978): their first heading was a section (`==` or `====`), so the
+  site showed them without a title in the browser tab and in search results. The headings of these pages are
+  promoted so that each page starts with one `=` title; the text is unchanged.
+
 - **Unicode normalisation works on Kotlin/Native and Wasm/WASI; BERT accent stripping no longer does nothing there**
   (`skainet-frontend-text`, #1661): `UnicodeNormalization.normalize` returned its input on these targets, so
   `Normalizer.Bert` with accent stripping, `StripAccents`, and the `NFD`, `NFKD`, `NFKC` and `NFC` blocks of a

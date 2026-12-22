@@ -1,8 +1,8 @@
-==== JVM CPU Backend Performance Benchmarks (JMH)
+= JVM CPU Backend Performance Benchmarks (JMH)
 
 This page explains how to run the JMH benchmarks for the JVM CPU backend and how to capture evidence for performance targets.
 
-===== What’s included
+== What’s included
 
 * Elementwise: FP32 `add` on 1,000,000 elements
 * Reductions: FP32 `sum` and `mean` on 1,000,000 elements
@@ -20,7 +20,7 @@ Source files:
 * `src/jmh/kotlin/sk/ainet/bench/MatmulBench.kt`
 * `src/jmh/kotlin/sk/ainet/bench/KernelMatmulBench.kt`
 
-===== Prerequisites
+== Prerequisites
 
 * JDK 21{plus} (CI builds on JDK 25)
 * Gradle passes the required JVM flags automatically:
@@ -29,7 +29,7 @@ Source files:
 
 For JDK 25-specific performance advantages, see xref:explanation/perf/java-25-cpu-backend.adoc[Java 25 CPU Backend notes].
 
-===== Feature flags
+== Feature flags
 
 You can toggle acceleration paths at runtime using system properties or environment variables:
 
@@ -44,7 +44,7 @@ You can toggle acceleration paths at runtime using system properties or environm
 
 Each benchmark also exposes `@Param` to toggle these flags without modifying Gradle args.
 
-===== How to run all benchmarks
+== How to run all benchmarks
 
 From repository root:
 
@@ -54,7 +54,7 @@ From repository root:
 
 This will build and execute all JMH benchmarks with the default parameters defined in sources.
 
-===== Run specific benchmarks
+== Run specific benchmarks
 
 * Elementwise add (both vector on/off):
 
@@ -101,7 +101,7 @@ Notes:
 * You can also pass system properties via `-D` if preferred (e.g., `-Dskainet.cpu.vector.enabled=false`).
 * JMH JSON/text results can be configured via standard JMH plugin options if you need files for CI artifacts.
 
-===== Recording environment details
+== Recording environment details
 
 Include at minimum:
 
@@ -113,7 +113,7 @@ Include at minimum:
 * JVM flags in use (`--enable-preview --add-modules jdk.incubator.vector`)
 * SKaiNET flags used (vector, BLAS)
 
-===== Performance targets (to be validated on your hardware)
+== Performance targets (to be validated on your hardware)
 
 * ≥ 4× speedup on FP32 `matmul` 512×512 vs baseline scalar
 * ≥ 3× speedup on FP32 `add` with 1M elements vs baseline scalar

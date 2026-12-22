@@ -1,8 +1,8 @@
-== SKaiNET I/O Readers Guide
+= SKaiNET I/O Readers Guide
 
 This guide demonstrates how to use SKaiNET's GGUF and ONNX readers in your Kotlin Multiplatform projects.
 
-=== Overview
+== Overview
 
 SKaiNET provides two main I/O modules for reading AI model formats:
 
@@ -13,11 +13,11 @@ Both modules are built on Kotlin Multiplatform and support JVM, Android, iOS, JS
 `skainet-io-safetensors` reads single-file and sharded SafeTensors checkpoints the same way. What a
 target cannot offer — a file system in a browser, memory mapping — is listed in <<_what_each_target_can_do>>.
 
-=== Dependencies
+== Dependencies
 
 Add the following dependencies to your `build.gradle.kts`:
 
-==== For GGUF Support
+=== For GGUF Support
 
 [source,kotlin,subs="attributes+"]
 ----
@@ -29,7 +29,7 @@ dependencies {
 }
 ----
 
-==== For ONNX Support
+=== For ONNX Support
 
 [source,kotlin,subs="attributes+"]
 ----
@@ -42,7 +42,7 @@ dependencies {
 }
 ----
 
-=== GGUF Reader Usage
+== GGUF Reader Usage
 
 ____
 *Recommended:* For large model files, use `StreamingGGUFReader` instead of `GGUFReader`.
@@ -51,7 +51,7 @@ files over 100 GB without heap-loading the entire file. It also supports quantiz
 (Q4++_++K, Q8++_++0, etc.) via `StreamingGgufParametersLoader`. See the streaming examples below.
 ____
 
-==== Streaming GGUF Reading (Recommended)
+=== Streaming GGUF Reading (Recommended)
 
 [source,kotlin]
 ----
@@ -88,14 +88,14 @@ by default and the tensor's own shape with
 xref:explanation/gguf-handling.adoc#dimension-order[Dimension order] has every case, and the
 same page describes the files `GGUFWriter` writes.
 
-==== Legacy GGUF Reading
+=== Legacy GGUF Reading
 
 ____
 *Note:* The legacy `GGUFReader` loads the entire file into memory and only supports
 F32/I32 tensors. Prefer `StreamingGGUFReader` for new code.
 ____
 
-==== Basic GGUF Reading
+=== Basic GGUF Reading
 
 [source,kotlin]
 ----
@@ -145,7 +145,7 @@ suspend fun readGGUFModel(filePath: String) {
 }
 ----
 
-==== Working with Tensor Data
+=== Working with Tensor Data
 
 [source,kotlin]
 ----
@@ -187,7 +187,7 @@ fun processTensorData(reader: GGUFReader) {
 }
 ----
 
-==== Lazy Loading for Large Models
+=== Lazy Loading for Large Models
 
 [source,kotlin]
 ----
@@ -217,14 +217,14 @@ fun readGGUFMetadataOnly(filePath: String) {
 }
 ----
 
-=== ONNX Reader Usage
+== ONNX Reader Usage
 
 NOTE: To turn an ONNX model into a graph that runs, import it with `OnnxToComputeGraphImporter`.
 It accepts opsets 13 to 20 and refuses a model it could not run, with every reason in one
 message. See xref:explanation/onnx-import.adoc[How SKaiNET imports ONNX] and the list of
 xref:reference/onnx-operators.adoc[ONNX operators].
 
-==== Basic ONNX Reading
+=== Basic ONNX Reading
 
 [source,kotlin]
 ----
@@ -268,7 +268,7 @@ suspend fun readONNXModel(filePath: String) {
 }
 ----
 
-==== Working with ONNX Graph Structure
+=== Working with ONNX Graph Structure
 
 [source,kotlin]
 ----
@@ -326,7 +326,7 @@ fun getTensorShapeString(tensor: TensorProto): String {
 }
 ----
 
-==== Custom ONNX Loader with Error Handling
+=== Custom ONNX Loader with Error Handling
 
 [source,kotlin]
 ----
@@ -393,9 +393,9 @@ suspend fun safeLoadOnnx(filePath: String) {
 }
 ----
 
-=== Platform-Specific Considerations
+== Platform-Specific Considerations
 
-==== JVM Platform
+=== JVM Platform
 
 [source,kotlin]
 ----
@@ -408,7 +408,7 @@ fun readFromFile(path: Path): Source {
 }
 ----
 
-==== Android Platform
+=== Android Platform
 
 [source,kotlin]
 ----
@@ -421,7 +421,7 @@ fun readFromAssets(context: Context, fileName: String): Source {
 }
 ----
 
-==== iOS/Native Platform
+=== iOS/Native Platform
 
 [source,kotlin]
 ----
@@ -435,7 +435,7 @@ fun readFromNativePath(pathString: String): Source {
 }
 ----
 
-==== Browser (Kotlin/JS, Kotlin/Wasm)
+=== Browser (Kotlin/JS, Kotlin/Wasm)
 
 There is no file system, so a model arrives as a `Blob` — a `File` from an `<input>`, a fetched body,
 a Cache API entry — and `JsBlobRandomAccessSource` (`skainet-io-core`) is the `RandomAccessSource`
@@ -488,7 +488,7 @@ The same two forms exist on `StreamingShardedSafeTensorsReader` (`openFromIndexC
 `openFromParsedIndex`). Mapped loading (`loadTensorViewMapped`) needs file-backed shards and
 throws for Blobs.
 
-=== What each target can do
+== What each target can do
 
 The IO layer is one code base; where a platform lacks the facility an entry point needs, the entry
 point says so rather than failing later, and a counterpart exists where one can. The remaining
@@ -509,9 +509,9 @@ differences and their reasons:
 | Parallel loading and compute | all cores (`CoroutineSchedule.hardware()`) | all cores | `Schedule.Sequential` in Kotlin; the sidecar's pthreads inside kernels on cross-origin-isolated pages | Kotlin/Wasm has no shared-memory threads; parallelism lives in the C kernels.
 |===
 
-=== Performance Tips
+== Performance Tips
 
-==== Memory Management
+=== Memory Management
 
 [source,kotlin]
 ----
@@ -530,7 +530,7 @@ fun processLargeModel(reader: GGUFReader) {
 }
 ----
 
-==== Lazy Loading Strategy
+=== Lazy Loading Strategy
 
 [source,kotlin]
 ----
@@ -551,7 +551,7 @@ class ModelManager {
 }
 ----
 
-=== Error Handling Best Practices
+== Error Handling Best Practices
 
 [source,kotlin]
 ----
@@ -580,9 +580,9 @@ suspend fun loadModelSafely(filePath: String): ModelLoadResult<GGUFReader> {
 }
 ----
 
-=== Integration Examples
+== Integration Examples
 
-==== Using with Coroutines
+=== Using with Coroutines
 
 [source,kotlin]
 ----
