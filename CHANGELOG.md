@@ -4,6 +4,11 @@
 
 ### Added
 
+- **The operator reference shows types with their arguments** (`skainet-lang-ksp-processor`): signatures, parameters
+  and return types on the generated pages carry the type parameters and arguments of the source, as in
+  `fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>`. They held the class name
+  alone, so `argMax` (Int64 positions, #1766), the comparisons (`Tensor<Bool, Boolean>`) and `split`
+  (`List<Tensor<T, V>>`) all read `Tensor` or `List`, like the operators that keep the type of their input.
 - **MNIST, Fashion-MNIST and CIFAR-10 load from their compressed files on every target** (`skainet-data-simple`,
   #1424, #1769): the loaders on Linux, macOS and iOS refused `.gz` and `.tar.gz`, and so did not work with their
   default URIs; on Linux and macOS they did not download at all. They now read `http(s)` URIs through Ktor and local

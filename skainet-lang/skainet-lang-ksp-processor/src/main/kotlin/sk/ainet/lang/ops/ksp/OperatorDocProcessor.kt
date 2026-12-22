@@ -417,12 +417,42 @@ class OperatorDocProcessor(
         )
     }
 
+    /**
+     * The signature as it is written in the source, short names only: the type parameters with
+     * their bounds, and every type with its arguments. `argMax` returns `Tensor<Int64, Long>` and a
+     * comparison `Tensor<Bool, Boolean>`; with the class name alone both read `Tensor`, like the
+     * operators that keep the type of their input.
+     */
     private fun KSFunctionDeclaration.toSignatureString(): String {
-        val params = parameters.joinToString(", ") { param ->
-            "${param.name?.asString() ?: ""}:${param.type.resolve().declaration.simpleName.asString()}"
+        val generics = typeParameters.joinToString(", ") { parameter ->
+            val bounds = parameter.bounds.map { it.resolve().toDocString() }.filter { it != "Any?" }.toList()
+            if (bounds.isEmpty()) parameter.name.asString() else "${parameter.name.asString()} : ${bounds.joinToString(" & ")}"
         }
-        val returnType = returnType?.resolve()?.declaration?.simpleName?.asString() ?: "Unit"
-        return "fun ${simpleName.asString()}($params): $returnType"
+        val params = parameters.joinToString(", ") { param ->
+            "${if (param.isVararg) "vararg " else ""}${param.name?.asString() ?: ""}: ${param.type.resolve().toDocString()}"
+        }
+        val returnType = returnType?.resolve()?.toDocString() ?: "Unit"
+        return "fun ${if (generics.isEmpty()) "" else "<$generics> "}${simpleName.asString()}($params): $returnType"
+    }
+
+    /** A type as the source writes it, without packages: `Tensor<T, V>?`, `Pair<Int, Int>`, `(Int) -> V`. */
+    private fun KSType.toDocString(): String {
+        val mark = if (isMarkedNullable) "?" else ""
+        val types = arguments.map { argument ->
+            val type = argument.type?.resolve()
+            when {
+                type == null || argument.variance == Variance.STAR -> "*"
+                argument.variance == Variance.CONTRAVARIANT -> "in ${type.toDocString()}"
+                argument.variance == Variance.COVARIANT -> "out ${type.toDocString()}"
+                else -> type.toDocString()
+            }
+        }
+        if (isFunctionType && types.isNotEmpty()) {
+            val function = "(${types.dropLast(1).joinToString(", ")}) -> ${types.last()}"
+            return if (isMarkedNullable) "($function)?" else function
+        }
+        val name = declaration.simpleName.asString()
+        return if (types.isEmpty()) "$name$mark" else "$name<${types.joinToString(", ")}>$mark"
     }
 
     private fun extractParameters(function: KSFunctionDeclaration): List<ParameterDoc> {
@@ -431,7 +461,7 @@ class OperatorDocProcessor(
             val name = param.name?.asString() ?: ""
             ParameterDoc(
                 name = name,
-                type = param.type.resolve().declaration.simpleName.asString(),
+                type = param.type.resolve().toDocString(),
                 description = paramDocs[name].orEmpty(),
             )
         }
@@ -484,7 +514,7 @@ class OperatorDocProcessor(
     }
 
     private fun extractReturnType(function: KSFunctionDeclaration): String {
-        return function.returnType?.resolve()?.declaration?.simpleName?.asString() ?: "Unit"
+        return function.returnType?.resolve()?.toDocString() ?: "Unit"
     }
 
     private fun deriveStatusByBackend(declaration: KSDeclaration): Map<String, String> {

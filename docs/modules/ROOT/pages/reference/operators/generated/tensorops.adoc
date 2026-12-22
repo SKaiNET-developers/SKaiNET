@@ -12,17 +12,17 @@ Modality: Core
 
 [source,kotlin]
 ----
-fun add(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> add(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == subtract
 
@@ -32,17 +32,17 @@ fun add(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun subtract(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> subtract(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == multiply
 
@@ -52,17 +52,17 @@ fun subtract(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun multiply(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> multiply(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == divide
 
@@ -72,17 +72,17 @@ fun multiply(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun divide(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> divide(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == addScalar
 
@@ -92,17 +92,17 @@ fun divide(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun addScalar(a:Tensor, b:Number): Tensor
+fun <T : DType, V> addScalar(a: Tensor<T, V>, b: Number): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
+* `a: Tensor<T, V>`
 * `b: Number`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == subScalar
 
@@ -112,17 +112,17 @@ fun addScalar(a:Tensor, b:Number): Tensor
 
 [source,kotlin]
 ----
-fun subScalar(a:Tensor, b:Number): Tensor
+fun <T : DType, V> subScalar(a: Tensor<T, V>, b: Number): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
+* `a: Tensor<T, V>`
 * `b: Number`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == mulScalar
 
@@ -132,17 +132,17 @@ fun subScalar(a:Tensor, b:Number): Tensor
 
 [source,kotlin]
 ----
-fun mulScalar(a:Tensor, b:Number): Tensor
+fun <T : DType, V> mulScalar(a: Tensor<T, V>, b: Number): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
+* `a: Tensor<T, V>`
 * `b: Number`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == divScalar
 
@@ -152,17 +152,17 @@ fun mulScalar(a:Tensor, b:Number): Tensor
 
 [source,kotlin]
 ----
-fun divScalar(a:Tensor, b:Number): Tensor
+fun <T : DType, V> divScalar(a: Tensor<T, V>, b: Number): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
+* `a: Tensor<T, V>`
 * `b: Number`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == rsubScalar
 
@@ -172,17 +172,17 @@ fun divScalar(a:Tensor, b:Number): Tensor
 
 [source,kotlin]
 ----
-fun rsubScalar(a:Number, b:Tensor): Tensor
+fun <T : DType, V> rsubScalar(a: Number, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
 * `a: Number`
-* `b: Tensor`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == rdivScalar
 
@@ -192,17 +192,17 @@ fun rsubScalar(a:Number, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun rdivScalar(a:Number, b:Tensor): Tensor
+fun <T : DType, V> rdivScalar(a: Number, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
 * `a: Number`
-* `b: Tensor`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == matmul
 
@@ -212,19 +212,19 @@ fun rdivScalar(a:Number, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun matmul(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> matmul(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
+* `a: Tensor<T, V>`
   left operand, shape `[…, m, k]`. The last dimension `k` must match the second-to-last dimension of [b].
-* `b: Tensor`
+* `b: Tensor<T, V>`
   right operand, shape `[…, k, n]`. Leading dimensions are broadcast against [a] using the usual broadcasting rules.
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 === Definition
 
@@ -250,19 +250,19 @@ include::partial$ops/tensorops/matmul.adoc[tag=references,optional]
 
 [source,kotlin]
 ----
-fun matmulWeightTransposed(x:Tensor, weight:Tensor): Tensor
+fun <T : DType, V> matmulWeightTransposed(x: Tensor<T, V>, weight: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `x: Tensor`
+* `x: Tensor<T, V>`
   activations, `[batch, in]` or `[in]`
-* `weight: Tensor`
+* `weight: Tensor<T, V>`
   `[out, in]` — **not** pre-transposed
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == relayoutPackedWeightForKernels
 
@@ -272,16 +272,16 @@ fun matmulWeightTransposed(x:Tensor, weight:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun relayoutPackedWeightForKernels(weight:Tensor): Tensor
+fun <T : DType, V> relayoutPackedWeightForKernels(weight: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `weight: Tensor`
+* `weight: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == transpose
 
@@ -291,16 +291,16 @@ fun relayoutPackedWeightForKernels(weight:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun transpose(tensor:Tensor): Tensor
+fun <T : DType, V> transpose(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == permute
 
@@ -310,19 +310,19 @@ fun transpose(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun permute(tensor:Tensor, axes:IntArray): Tensor
+fun <T : DType, V> permute(tensor: Tensor<T, V>, axes: IntArray): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
   input tensor, any rank ≥ 1
 * `axes: IntArray`
   a permutation of `0..tensor.rank-1` (length must equal `tensor.rank`, every value in `[0, rank)` exactly once)
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == conv1d
 
@@ -332,14 +332,14 @@ fun permute(tensor:Tensor, axes:IntArray): Tensor
 
 [source,kotlin]
 ----
-fun conv1d(input:Tensor, weight:Tensor, bias:Tensor, stride:Int, padding:Int, dilation:Int, groups:Int): Tensor
+fun <T : DType, V> conv1d(input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?, stride: Int, padding: Int, dilation: Int, groups: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `weight: Tensor`
-* `bias: Tensor`
+* `input: Tensor<T, V>`
+* `weight: Tensor<T, V>`
+* `bias: Tensor<T, V>?`
 * `stride: Int`
 * `padding: Int`
 * `dilation: Int`
@@ -347,7 +347,7 @@ fun conv1d(input:Tensor, weight:Tensor, bias:Tensor, stride:Int, padding:Int, di
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == conv2d
 
@@ -357,22 +357,22 @@ fun conv1d(input:Tensor, weight:Tensor, bias:Tensor, stride:Int, padding:Int, di
 
 [source,kotlin]
 ----
-fun conv2d(input:Tensor, weight:Tensor, bias:Tensor, stride:Pair, padding:Pair, dilation:Pair, groups:Int): Tensor
+fun <T : DType, V> conv2d(input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?, stride: Pair<Int, Int>, padding: Pair<Int, Int>, dilation: Pair<Int, Int>, groups: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `weight: Tensor`
-* `bias: Tensor`
-* `stride: Pair`
-* `padding: Pair`
-* `dilation: Pair`
+* `input: Tensor<T, V>`
+* `weight: Tensor<T, V>`
+* `bias: Tensor<T, V>?`
+* `stride: Pair<Int, Int>`
+* `padding: Pair<Int, Int>`
+* `dilation: Pair<Int, Int>`
 * `groups: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == conv3d
 
@@ -382,22 +382,22 @@ fun conv2d(input:Tensor, weight:Tensor, bias:Tensor, stride:Pair, padding:Pair, 
 
 [source,kotlin]
 ----
-fun conv3d(input:Tensor, weight:Tensor, bias:Tensor, stride:Triple, padding:Triple, dilation:Triple, groups:Int): Tensor
+fun <T : DType, V> conv3d(input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?, stride: Triple<Int, Int, Int>, padding: Triple<Int, Int, Int>, dilation: Triple<Int, Int, Int>, groups: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `weight: Tensor`
-* `bias: Tensor`
-* `stride: Triple`
-* `padding: Triple`
-* `dilation: Triple`
+* `input: Tensor<T, V>`
+* `weight: Tensor<T, V>`
+* `bias: Tensor<T, V>?`
+* `stride: Triple<Int, Int, Int>`
+* `padding: Triple<Int, Int, Int>`
+* `dilation: Triple<Int, Int, Int>`
 * `groups: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == convTranspose1d
 
@@ -407,14 +407,14 @@ fun conv3d(input:Tensor, weight:Tensor, bias:Tensor, stride:Triple, padding:Trip
 
 [source,kotlin]
 ----
-fun convTranspose1d(input:Tensor, weight:Tensor, bias:Tensor, stride:Int, padding:Int, outputPadding:Int, dilation:Int, groups:Int): Tensor
+fun <T : DType, V> convTranspose1d(input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?, stride: Int, padding: Int, outputPadding: Int, dilation: Int, groups: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `weight: Tensor`
-* `bias: Tensor`
+* `input: Tensor<T, V>`
+* `weight: Tensor<T, V>`
+* `bias: Tensor<T, V>?`
 * `stride: Int`
 * `padding: Int`
 * `outputPadding: Int`
@@ -423,7 +423,7 @@ fun convTranspose1d(input:Tensor, weight:Tensor, bias:Tensor, stride:Int, paddin
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == convTranspose2d
 
@@ -433,23 +433,23 @@ fun convTranspose1d(input:Tensor, weight:Tensor, bias:Tensor, stride:Int, paddin
 
 [source,kotlin]
 ----
-fun convTranspose2d(input:Tensor, weight:Tensor, bias:Tensor, stride:Pair, padding:Pair, outputPadding:Pair, dilation:Pair, groups:Int): Tensor
+fun <T : DType, V> convTranspose2d(input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?, stride: Pair<Int, Int>, padding: Pair<Int, Int>, outputPadding: Pair<Int, Int>, dilation: Pair<Int, Int>, groups: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `weight: Tensor`
-* `bias: Tensor`
-* `stride: Pair`
-* `padding: Pair`
-* `outputPadding: Pair`
-* `dilation: Pair`
+* `input: Tensor<T, V>`
+* `weight: Tensor<T, V>`
+* `bias: Tensor<T, V>?`
+* `stride: Pair<Int, Int>`
+* `padding: Pair<Int, Int>`
+* `outputPadding: Pair<Int, Int>`
+* `dilation: Pair<Int, Int>`
 * `groups: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 === Definition
 
@@ -475,19 +475,19 @@ include::partial$ops/tensorops/convtranspose2d.adoc[tag=references,optional]
 
 [source,kotlin]
 ----
-fun maxPool2d(input:Tensor, kernelSize:Pair, stride:Pair, padding:Pair): Tensor
+fun <T : DType, V> maxPool2d(input: Tensor<T, V>, kernelSize: Pair<Int, Int>, stride: Pair<Int, Int>, padding: Pair<Int, Int>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `kernelSize: Pair`
-* `stride: Pair`
-* `padding: Pair`
+* `input: Tensor<T, V>`
+* `kernelSize: Pair<Int, Int>`
+* `stride: Pair<Int, Int>`
+* `padding: Pair<Int, Int>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == avgPool2d
 
@@ -497,20 +497,20 @@ fun maxPool2d(input:Tensor, kernelSize:Pair, stride:Pair, padding:Pair): Tensor
 
 [source,kotlin]
 ----
-fun avgPool2d(input:Tensor, kernelSize:Pair, stride:Pair, padding:Pair, countIncludePad:Boolean): Tensor
+fun <T : DType, V> avgPool2d(input: Tensor<T, V>, kernelSize: Pair<Int, Int>, stride: Pair<Int, Int>, padding: Pair<Int, Int>, countIncludePad: Boolean): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `kernelSize: Pair`
-* `stride: Pair`
-* `padding: Pair`
+* `input: Tensor<T, V>`
+* `kernelSize: Pair<Int, Int>`
+* `stride: Pair<Int, Int>`
+* `padding: Pair<Int, Int>`
 * `countIncludePad: Boolean`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == upsample2d
 
@@ -520,19 +520,19 @@ fun avgPool2d(input:Tensor, kernelSize:Pair, stride:Pair, padding:Pair, countInc
 
 [source,kotlin]
 ----
-fun upsample2d(input:Tensor, scale:Pair, mode:UpsampleMode, alignCorners:Boolean): Tensor
+fun <T : DType, V> upsample2d(input: Tensor<T, V>, scale: Pair<Int, Int>, mode: UpsampleMode, alignCorners: Boolean): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `scale: Pair`
+* `input: Tensor<T, V>`
+* `scale: Pair<Int, Int>`
 * `mode: UpsampleMode`
 * `alignCorners: Boolean`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == reshape
 
@@ -542,17 +542,17 @@ fun upsample2d(input:Tensor, scale:Pair, mode:UpsampleMode, alignCorners:Boolean
 
 [source,kotlin]
 ----
-fun reshape(tensor:Tensor, newShape:Shape): Tensor
+fun <T : DType, V> reshape(tensor: Tensor<T, V>, newShape: Shape): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `newShape: Shape`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == flatten
 
@@ -562,18 +562,18 @@ fun reshape(tensor:Tensor, newShape:Shape): Tensor
 
 [source,kotlin]
 ----
-fun flatten(tensor:Tensor, startDim:Int, endDim:Int): Tensor
+fun <T : DType, V> flatten(tensor: Tensor<T, V>, startDim: Int, endDim: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `startDim: Int`
 * `endDim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == concat
 
@@ -583,17 +583,17 @@ fun flatten(tensor:Tensor, startDim:Int, endDim:Int): Tensor
 
 [source,kotlin]
 ----
-fun concat(tensors:List, dim:Int): Tensor
+fun <T : DType, V> concat(tensors: List<Tensor<T, V>>, dim: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensors: List`
+* `tensors: List<Tensor<T, V>>`
 * `dim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == split
 
@@ -603,18 +603,18 @@ fun concat(tensors:List, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun split(tensor:Tensor, splitSize:Int, dim:Int): List
+fun <T : DType, V> split(tensor: Tensor<T, V>, splitSize: Int, dim: Int): List<Tensor<T, V>>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `splitSize: Int`
 * `dim: Int`
 
 === Return Type
 
-`List`
+`List<Tensor<T, V>>`
 
 == squeeze
 
@@ -624,17 +624,17 @@ fun split(tensor:Tensor, splitSize:Int, dim:Int): List
 
 [source,kotlin]
 ----
-fun squeeze(tensor:Tensor, dim:Int): Tensor
+fun <T : DType, V> squeeze(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
-* `dim: Int`
+* `tensor: Tensor<T, V>`
+* `dim: Int?`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == unsqueeze
 
@@ -644,17 +644,17 @@ fun squeeze(tensor:Tensor, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun unsqueeze(tensor:Tensor, dim:Int): Tensor
+fun <T : DType, V> unsqueeze(tensor: Tensor<T, V>, dim: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `dim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == relu
 
@@ -664,16 +664,16 @@ fun unsqueeze(tensor:Tensor, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun relu(tensor:Tensor): Tensor
+fun <T : DType, V> relu(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == leakyRelu
 
@@ -683,17 +683,17 @@ fun relu(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun leakyRelu(tensor:Tensor, negativeSlope:Float): Tensor
+fun <T : DType, V> leakyRelu(tensor: Tensor<T, V>, negativeSlope: Float): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `negativeSlope: Float`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == elu
 
@@ -703,17 +703,17 @@ fun leakyRelu(tensor:Tensor, negativeSlope:Float): Tensor
 
 [source,kotlin]
 ----
-fun elu(tensor:Tensor, alpha:Float): Tensor
+fun <T : DType, V> elu(tensor: Tensor<T, V>, alpha: Float): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `alpha: Float`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == softmax
 
@@ -723,17 +723,17 @@ fun elu(tensor:Tensor, alpha:Float): Tensor
 
 [source,kotlin]
 ----
-fun softmax(tensor:Tensor, dim:Int): Tensor
+fun <T : DType, V> softmax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `dim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 === Definition
 
@@ -759,17 +759,17 @@ include::partial$ops/tensorops/softmax.adoc[tag=references,optional]
 
 [source,kotlin]
 ----
-fun logSoftmax(tensor:Tensor, dim:Int): Tensor
+fun <T : DType, V> logSoftmax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `dim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 === Definition
 
@@ -795,16 +795,16 @@ include::partial$ops/tensorops/logsoftmax.adoc[tag=references,optional]
 
 [source,kotlin]
 ----
-fun sigmoid(tensor:Tensor): Tensor
+fun <T : DType, V> sigmoid(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == tanh
 
@@ -814,16 +814,16 @@ fun sigmoid(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun tanh(tensor:Tensor): Tensor
+fun <T : DType, V> tanh(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == silu
 
@@ -833,16 +833,16 @@ fun tanh(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun silu(tensor:Tensor): Tensor
+fun <T : DType, V> silu(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == gelu
 
@@ -852,17 +852,17 @@ fun silu(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun gelu(tensor:Tensor, approximate:Boolean): Tensor
+fun <T : DType, V> gelu(tensor: Tensor<T, V>, approximate: Boolean): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `approximate: Boolean`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == sum
 
@@ -872,17 +872,17 @@ fun gelu(tensor:Tensor, approximate:Boolean): Tensor
 
 [source,kotlin]
 ----
-fun sum(tensor:Tensor, dim:Int): Tensor
+fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
-* `dim: Int`
+* `tensor: Tensor<T, V>`
+* `dim: Int?`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == mean
 
@@ -892,17 +892,17 @@ fun sum(tensor:Tensor, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun mean(tensor:Tensor, dim:Int): Tensor
+fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
-* `dim: Int`
+* `tensor: Tensor<T, V>`
+* `dim: Int?`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == variance
 
@@ -912,17 +912,17 @@ fun mean(tensor:Tensor, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun variance(tensor:Tensor, dim:Int): Tensor
+fun <T : DType, V> variance(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
-* `dim: Int`
+* `tensor: Tensor<T, V>`
+* `dim: Int?`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == argMax
 
@@ -932,17 +932,17 @@ fun variance(tensor:Tensor, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun argMax(tensor:Tensor, dim:Int): Tensor
+fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `dim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<Int64, Long>`
 
 === Definition
 
@@ -968,16 +968,16 @@ include::partial$ops/tensorops/argmax.adoc[tag=references,optional]
 
 [source,kotlin]
 ----
-fun sqrt(tensor:Tensor): Tensor
+fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == pow
 
@@ -987,17 +987,17 @@ fun sqrt(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun pow(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> pow(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == powScalar
 
@@ -1007,17 +1007,17 @@ fun pow(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun powScalar(a:Tensor, n:Number): Tensor
+fun <T : DType, V> powScalar(a: Tensor<T, V>, n: Number): Tensor<T, V>
 ----
 
 === Parameters
 
-* `a: Tensor`
+* `a: Tensor<T, V>`
 * `n: Number`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == log
 
@@ -1027,16 +1027,16 @@ fun powScalar(a:Tensor, n:Number): Tensor
 
 [source,kotlin]
 ----
-fun log(tensor:Tensor): Tensor
+fun <T : DType, V> log(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == log2
 
@@ -1046,16 +1046,16 @@ fun log(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun log2(tensor:Tensor): Tensor
+fun <T : DType, V> log2(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == log10
 
@@ -1065,16 +1065,16 @@ fun log2(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun log10(tensor:Tensor): Tensor
+fun <T : DType, V> log10(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == abs
 
@@ -1084,16 +1084,16 @@ fun log10(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun abs(tensor:Tensor): Tensor
+fun <T : DType, V> abs(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == sign
 
@@ -1103,16 +1103,16 @@ fun abs(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun sign(tensor:Tensor): Tensor
+fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == floor
 
@@ -1122,16 +1122,16 @@ fun sign(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun floor(tensor:Tensor): Tensor
+fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == ceil
 
@@ -1141,16 +1141,16 @@ fun floor(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun ceil(tensor:Tensor): Tensor
+fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == clamp
 
@@ -1160,18 +1160,18 @@ fun ceil(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun clamp(tensor:Tensor, minVal:Float, maxVal:Float): Tensor
+fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `minVal: Float`
 * `maxVal: Float`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == narrow
 
@@ -1181,19 +1181,19 @@ fun clamp(tensor:Tensor, minVal:Float, maxVal:Float): Tensor
 
 [source,kotlin]
 ----
-fun narrow(tensor:Tensor, dim:Int, start:Int, length:Int): Tensor
+fun <T : DType, V> narrow(tensor: Tensor<T, V>, dim: Int, start: Int, length: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `dim: Int`
 * `start: Int`
 * `length: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == pad2d
 
@@ -1203,12 +1203,12 @@ fun narrow(tensor:Tensor, dim:Int, start:Int, length:Int): Tensor
 
 [source,kotlin]
 ----
-fun pad2d(tensor:Tensor, padLeft:Int, padRight:Int, padTop:Int, padBottom:Int): Tensor
+fun <T : DType, V> pad2d(tensor: Tensor<T, V>, padLeft: Int, padRight: Int, padTop: Int, padBottom: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `padLeft: Int`
 * `padRight: Int`
 * `padTop: Int`
@@ -1216,7 +1216,7 @@ fun pad2d(tensor:Tensor, padLeft:Int, padRight:Int, padTop:Int, padBottom:Int): 
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == unfold
 
@@ -1226,19 +1226,19 @@ fun pad2d(tensor:Tensor, padLeft:Int, padRight:Int, padTop:Int, padBottom:Int): 
 
 [source,kotlin]
 ----
-fun unfold(tensor:Tensor, dim:Int, size:Int, step:Int): Tensor
+fun <T : DType, V> unfold(tensor: Tensor<T, V>, dim: Int, size: Int, step: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `dim: Int`
 * `size: Int`
 * `step: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == lt
 
@@ -1248,17 +1248,17 @@ fun unfold(tensor:Tensor, dim:Int, size:Int, step:Int): Tensor
 
 [source,kotlin]
 ----
-fun lt(tensor:Tensor, value:Float): Tensor
+fun <T : DType, V> lt(tensor: Tensor<T, V>, value: Float): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `value: Float`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == ge
 
@@ -1268,17 +1268,17 @@ fun lt(tensor:Tensor, value:Float): Tensor
 
 [source,kotlin]
 ----
-fun ge(tensor:Tensor, value:Float): Tensor
+fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `value: Float`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == greater
 
@@ -1288,17 +1288,17 @@ fun ge(tensor:Tensor, value:Float): Tensor
 
 [source,kotlin]
 ----
-fun greater(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> greater(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == greaterEqual
 
@@ -1308,17 +1308,17 @@ fun greater(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun greaterEqual(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> greaterEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == less
 
@@ -1328,17 +1328,17 @@ fun greaterEqual(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun less(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> less(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == lessEqual
 
@@ -1348,17 +1348,17 @@ fun less(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun lessEqual(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> lessEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == equal
 
@@ -1368,17 +1368,17 @@ fun lessEqual(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun equal(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> equal(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == notEqual
 
@@ -1388,17 +1388,17 @@ fun equal(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun notEqual(a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> notEqual(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == logicalNot
 
@@ -1408,16 +1408,16 @@ fun notEqual(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun logicalNot(tensor:Tensor): Tensor
+fun logicalNot(tensor: Tensor<Bool, Boolean>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<Bool, Boolean>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == logicalAnd
 
@@ -1427,17 +1427,17 @@ fun logicalNot(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun logicalAnd(a:Tensor, b:Tensor): Tensor
+fun logicalAnd(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<Bool, Boolean>`
+* `b: Tensor<Bool, Boolean>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == logicalOr
 
@@ -1447,17 +1447,17 @@ fun logicalAnd(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun logicalOr(a:Tensor, b:Tensor): Tensor
+fun logicalOr(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<Bool, Boolean>`
+* `b: Tensor<Bool, Boolean>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == logicalXor
 
@@ -1467,17 +1467,17 @@ fun logicalOr(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun logicalXor(a:Tensor, b:Tensor): Tensor
+fun logicalXor(a: Tensor<Bool, Boolean>, b: Tensor<Bool, Boolean>): Tensor<Bool, Boolean>
 ----
 
 === Parameters
 
-* `a: Tensor`
-* `b: Tensor`
+* `a: Tensor<Bool, Boolean>`
+* `b: Tensor<Bool, Boolean>`
 
 === Return Type
 
-`Tensor`
+`Tensor<Bool, Boolean>`
 
 == where
 
@@ -1487,18 +1487,18 @@ fun logicalXor(a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun where(condition:Tensor, a:Tensor, b:Tensor): Tensor
+fun <T : DType, V> where(condition: Tensor<Bool, Boolean>, a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `condition: Tensor`
-* `a: Tensor`
-* `b: Tensor`
+* `condition: Tensor<Bool, Boolean>`
+* `a: Tensor<T, V>`
+* `b: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == tril
 
@@ -1508,17 +1508,17 @@ fun where(condition:Tensor, a:Tensor, b:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun tril(tensor:Tensor, k:Int): Tensor
+fun <T : DType, V> tril(tensor: Tensor<T, V>, k: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `k: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == convert
 
@@ -1528,17 +1528,17 @@ fun tril(tensor:Tensor, k:Int): Tensor
 
 [source,kotlin]
 ----
-fun convert(tensor:Tensor, targetType:TTo): Tensor
+fun <TFrom : DType, TTo : DType, V> convert(tensor: Tensor<TFrom, V>, targetType: TTo): Tensor<TTo, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<TFrom, V>`
 * `targetType: TTo`
 
 === Return Type
 
-`Tensor`
+`Tensor<TTo, V>`
 
 == fakeQuantize
 
@@ -1548,17 +1548,17 @@ fun convert(tensor:Tensor, targetType:TTo): Tensor
 
 [source,kotlin]
 ----
-fun fakeQuantize(x:Tensor, mode:FakeQuantMode): Tensor
+fun <T : DType, V> fakeQuantize(x: Tensor<T, V>, mode: FakeQuantMode): Tensor<T, V>
 ----
 
 === Parameters
 
-* `x: Tensor`
+* `x: Tensor<T, V>`
 * `mode: FakeQuantMode`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == gather
 
@@ -1568,18 +1568,18 @@ fun fakeQuantize(x:Tensor, mode:FakeQuantMode): Tensor
 
 [source,kotlin]
 ----
-fun gather(input:Tensor, indices:Tensor, dim:Int): Tensor
+fun <T : DType, V> gather(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `indices: Tensor`
+* `input: Tensor<T, V>`
+* `indices: Tensor<DType, *>`
 * `dim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == indexSelect
 
@@ -1589,18 +1589,18 @@ fun gather(input:Tensor, indices:Tensor, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun indexSelect(input:Tensor, indices:Tensor, dim:Int): Tensor
+fun <T : DType, V> indexSelect(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `indices: Tensor`
+* `input: Tensor<T, V>`
+* `indices: Tensor<DType, *>`
 * `dim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == gatherElements
 
@@ -1610,18 +1610,18 @@ fun indexSelect(input:Tensor, indices:Tensor, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun gatherElements(input:Tensor, indices:Tensor, dim:Int): Tensor
+fun <T : DType, V> gatherElements(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `indices: Tensor`
+* `input: Tensor<T, V>`
+* `indices: Tensor<DType, *>`
 * `dim: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == gatherNd
 
@@ -1631,18 +1631,18 @@ fun gatherElements(input:Tensor, indices:Tensor, dim:Int): Tensor
 
 [source,kotlin]
 ----
-fun gatherNd(input:Tensor, indices:Tensor, batchDims:Int): Tensor
+fun <T : DType, V> gatherNd(input: Tensor<T, V>, indices: Tensor<DType, *>, batchDims: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `indices: Tensor`
+* `input: Tensor<T, V>`
+* `indices: Tensor<DType, *>`
 * `batchDims: Int`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == scatterNd
 
@@ -1652,19 +1652,19 @@ fun gatherNd(input:Tensor, indices:Tensor, batchDims:Int): Tensor
 
 [source,kotlin]
 ----
-fun scatterNd(input:Tensor, indices:Tensor, updates:Tensor, reduction:ScatterReduction): Tensor
+fun <T : DType, V> scatterNd(input: Tensor<T, V>, indices: Tensor<DType, *>, updates: Tensor<T, V>, reduction: ScatterReduction): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `indices: Tensor`
-* `updates: Tensor`
+* `input: Tensor<T, V>`
+* `indices: Tensor<DType, *>`
+* `updates: Tensor<T, V>`
 * `reduction: ScatterReduction`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == nonMaxSuppression
 
@@ -1674,13 +1674,13 @@ fun scatterNd(input:Tensor, indices:Tensor, updates:Tensor, reduction:ScatterRed
 
 [source,kotlin]
 ----
-fun nonMaxSuppression(boxes:Tensor, scores:Tensor, maxOutputBoxesPerClass:Int, iouThreshold:Float, scoreThreshold:Float, centerPointBox:Boolean): Tensor
+fun <T : DType, V> nonMaxSuppression(boxes: Tensor<T, V>, scores: Tensor<T, V>, maxOutputBoxesPerClass: Int, iouThreshold: Float, scoreThreshold: Float, centerPointBox: Boolean): Tensor<Int64, Long>
 ----
 
 === Parameters
 
-* `boxes: Tensor`
-* `scores: Tensor`
+* `boxes: Tensor<T, V>`
+* `scores: Tensor<T, V>`
 * `maxOutputBoxesPerClass: Int`
 * `iouThreshold: Float`
 * `scoreThreshold: Float`
@@ -1688,7 +1688,7 @@ fun nonMaxSuppression(boxes:Tensor, scores:Tensor, maxOutputBoxesPerClass:Int, i
 
 === Return Type
 
-`Tensor`
+`Tensor<Int64, Long>`
 
 == roiAlign
 
@@ -1698,14 +1698,14 @@ fun nonMaxSuppression(boxes:Tensor, scores:Tensor, maxOutputBoxesPerClass:Int, i
 
 [source,kotlin]
 ----
-fun roiAlign(input:Tensor, rois:Tensor, batchIndices:Tensor, outputHeight:Int, outputWidth:Int, samplingRatio:Int, spatialScale:Float, aligned:Boolean, mode:RoiAlignMode): Tensor
+fun <T : DType, V> roiAlign(input: Tensor<T, V>, rois: Tensor<T, V>, batchIndices: Tensor<DType, *>, outputHeight: Int, outputWidth: Int, samplingRatio: Int, spatialScale: Float, aligned: Boolean, mode: RoiAlignMode): Tensor<T, V>
 ----
 
 === Parameters
 
-* `input: Tensor`
-* `rois: Tensor`
-* `batchIndices: Tensor`
+* `input: Tensor<T, V>`
+* `rois: Tensor<T, V>`
+* `batchIndices: Tensor<DType, *>`
 * `outputHeight: Int`
 * `outputWidth: Int`
 * `samplingRatio: Int`
@@ -1715,7 +1715,7 @@ fun roiAlign(input:Tensor, rois:Tensor, batchIndices:Tensor, outputHeight:Int, o
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == topK
 
@@ -1725,19 +1725,19 @@ fun roiAlign(input:Tensor, rois:Tensor, batchIndices:Tensor, outputHeight:Int, o
 
 [source,kotlin]
 ----
-fun topK(tensor:Tensor, k:Int, dim:Int, largest:Boolean): TopK
+fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): TopK<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 * `k: Int`
 * `dim: Int`
 * `largest: Boolean`
 
 === Return Type
 
-`TopK`
+`TopK<T, V>`
 
 == exp
 
@@ -1747,16 +1747,16 @@ fun topK(tensor:Tensor, k:Int, dim:Int, largest:Boolean): TopK
 
 [source,kotlin]
 ----
-fun exp(tensor:Tensor): Tensor
+fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == expm1
 
@@ -1766,16 +1766,16 @@ fun exp(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun expm1(tensor:Tensor): Tensor
+fun <T : DType, V> expm1(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == log1p
 
@@ -1785,16 +1785,16 @@ fun expm1(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun log1p(tensor:Tensor): Tensor
+fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == stopGradient
 
@@ -1804,16 +1804,16 @@ fun log1p(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun stopGradient(tensor:Tensor): Tensor
+fun <T : DType, V> stopGradient(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == erf
 
@@ -1823,16 +1823,16 @@ fun stopGradient(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun erf(tensor:Tensor): Tensor
+fun <T : DType, V> erf(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == sin
 
@@ -1842,16 +1842,16 @@ fun erf(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun sin(tensor:Tensor): Tensor
+fun <T : DType, V> sin(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == cos
 
@@ -1861,16 +1861,16 @@ fun sin(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun cos(tensor:Tensor): Tensor
+fun <T : DType, V> cos(tensor: Tensor<T, V>): Tensor<T, V>
 ----
 
 === Parameters
 
-* `tensor: Tensor`
+* `tensor: Tensor<T, V>`
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
 == scaledDotProductAttention
 
@@ -1880,24 +1880,24 @@ fun cos(tensor:Tensor): Tensor
 
 [source,kotlin]
 ----
-fun scaledDotProductAttention(query:Tensor, key:Tensor, value:Tensor, mask:Tensor, scale:Float, causal:Boolean, keyLengths:Tensor, window:Int, rightContext:Int): Tensor
+fun <T : DType, V> scaledDotProductAttention(query: Tensor<T, V>, key: Tensor<T, V>, value: Tensor<T, V>, mask: Tensor<T, V>?, scale: Float, causal: Boolean, keyLengths: Tensor<DType, *>?, window: Int, rightContext: Int): Tensor<T, V>
 ----
 
 === Parameters
 
-* `query: Tensor`
+* `query: Tensor<T, V>`
   [batch, nHeads, seqLen, headDim]
-* `key: Tensor`
+* `key: Tensor<T, V>`
   [batch, nKVHeads, kvLen, headDim]
-* `value: Tensor`
+* `value: Tensor<T, V>`
   [batch, nKVHeads, kvLen, headDim]
-* `mask: Tensor`
+* `mask: Tensor<T, V>?`
   optional additive mask broadcastable to [batch, 1, seqLen, kvLen]
 * `scale: Float`
   scaling factor, `0` selects 1/sqrt(headDim)
 * `causal: Boolean`
   if true, query `q` attends to keys `k <= kvLen - seqLen + q` only
-* `keyLengths: Tensor`
+* `keyLengths: Tensor<DType, *>?`
   optional `[batch]` integer tensor: row `b` attends to keys `< keyLengths[b]`
 * `window: Int`
   sliding-window size in keys, `0` for none: query `q` attends to keys `>= kvLen - seqLen + q - window + 1`
@@ -1906,5 +1906,5 @@ fun scaledDotProductAttention(query:Tensor, key:Tensor, value:Tensor, mask:Tenso
 
 === Return Type
 
-`Tensor`
+`Tensor<T, V>`
 
