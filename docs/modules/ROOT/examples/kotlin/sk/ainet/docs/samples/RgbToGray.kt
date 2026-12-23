@@ -1,7 +1,7 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
 
 // tag::image[]
 object RgbToGray {
-    val context = DirectCpuExecutionContext.create()
+    val context = CpuExecutionContext.create()
     val image = context.fromFloatArray<FP32, Float>(
         Shape(1, 3, 2, 3), FP32::class,
         floatArrayOf(

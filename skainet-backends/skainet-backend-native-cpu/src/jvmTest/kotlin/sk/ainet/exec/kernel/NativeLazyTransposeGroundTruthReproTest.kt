@@ -7,7 +7,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import sk.ainet.backend.api.kernel.KernelRegistry
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.Q4_0BlockTensorData
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
@@ -182,12 +182,12 @@ class NativeLazyTransposeGroundTruthReproTest {
             s
         }
 
-        val ctxClassic = DirectCpuExecutionContext()
+        val ctxClassic = CpuExecutionContext()
         val wClassic = ctxClassic.fromData(build(Shape(outputDim, inputDim), canonicalBytes), FP32::class)
         val xClassic = ctxClassic.fromFloatArray<FP32, Float>(Shape(1, inputDim), FP32::class, xf)
         val yClassic = ctxClassic.ops.matmulWeightTransposed(xClassic, wClassic).data.copyToFloatArray()
 
-        val ctxPre = DirectCpuExecutionContext()
+        val ctxPre = CpuExecutionContext()
         val wPre = ctxPre.fromData(build(Shape(inputDim, outputDim), kernelNativeBytes), FP32::class)
         val xPre = ctxPre.fromFloatArray<FP32, Float>(Shape(1, inputDim), FP32::class, xf)
         val yPre = ctxPre.ops.matmul(xPre, wPre).data.copyToFloatArray()

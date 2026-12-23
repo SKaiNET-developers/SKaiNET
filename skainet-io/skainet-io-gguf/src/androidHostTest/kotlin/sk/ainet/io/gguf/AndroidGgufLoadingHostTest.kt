@@ -1,7 +1,7 @@
 package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.DeviceMemory
 import sk.ainet.lang.memory.plan.PlannerProfile
@@ -68,7 +68,7 @@ class AndroidGgufLoadingHostTest {
     }
 
     private fun load(loader: StreamingGgufParametersLoader): Map<String, Tensor<FP32, Float>> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val out = LinkedHashMap<String, Tensor<FP32, Float>>()
         runBlocking { loader.load<FP32, Float>(ctx, FP32::class) { name, t -> out[name] = t } }
         return out

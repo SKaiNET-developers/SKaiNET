@@ -79,7 +79,7 @@ val model = sequential<FP32, Float> {
 ### Core Tensor Ops
 
 ```kotlin
-val ctx = DirectCpuExecutionContext()
+val ctx = CpuExecutionContext()
 val a = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(1f, 2f, 3f, 4f))
 val b = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(5f, 6f, 7f, 8f))
 

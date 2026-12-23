@@ -18,7 +18,7 @@ internal actual fun platformDefaultCpuOpsFactory(): (TensorDataFactory, sk.ainet
 
 /**
  * The one hook a wasm kernel pack has into context construction (SKEEP-007 §T1): set [factory] to
- * have `DirectCpuExecutionContext` build that `TensorOps` instead of the scalar [DefaultCpuOps].
+ * have `CpuExecutionContext` build that `TensorOps` instead of the scalar [DefaultCpuOps].
  * The pack sets it from its `install()`; tests clear it with `null`.
  */
 public object WasmCpuOpsOverride {

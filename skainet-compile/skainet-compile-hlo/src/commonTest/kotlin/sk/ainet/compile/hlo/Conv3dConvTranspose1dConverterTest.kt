@@ -2,7 +2,7 @@ package sk.ainet.compile.hlo
 
 import sk.ainet.compile.hlo.converters.NeuralNetOperationsConverter
 import sk.ainet.lang.graph.DefaultComputeGraph
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.GraphEdge
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.tape.toComputeGraph
@@ -88,7 +88,7 @@ class Conv3dConvTranspose1dConverterTest {
 
     @Test
     fun traced_conv3d_with_bias_exports() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val input = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 4, 4, 4), FP32::class, FloatArray(2 * 64))
         val weight = ctx.fromFloatArray<FP32, Float>(Shape(3, 2, 2, 2, 2), FP32::class, FloatArray(3 * 2 * 8))
         val bias = ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, FloatArray(3))
@@ -161,7 +161,7 @@ class Conv3dConvTranspose1dConverterTest {
 
     @Test
     fun traced_convTranspose1d_with_bias_exports() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val input = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 5), FP32::class, FloatArray(10))
         val weight = ctx.fromFloatArray<FP32, Float>(Shape(2, 3, 3), FP32::class, FloatArray(18))
         val bias = ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, FloatArray(3))

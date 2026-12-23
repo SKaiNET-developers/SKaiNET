@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import sk.ainet.backend.api.kernel.KernelRegistry
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.tensor.Shape
@@ -33,7 +33,7 @@ class NativeKnOpsUseKernelsTest {
     @AfterTest
     fun tearDown() = KernelRegistry.clearForTesting()
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     /** The common ops class, the one Linux uses; on Apple the context's own class is Accelerate. */
     private val ops = DefaultCpuOps(DenseTensorDataFactory(), Schedule.Sequential)

@@ -16,14 +16,14 @@ class DirectCpuExecutionContextScheduleTest {
 
     @Test
     fun jvmContextDefaultsToTheHardwareCoroutineSchedule() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         assertIs<CoroutineSchedule>(ctx.schedule)
         assertTrue(ctx.schedule.parallelism >= 1)
     }
 
     @Test
     fun withScheduleRebuildsOpsAndKeepsResultsIdentical() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val sequential = ctx.withSchedule(Schedule.Sequential)
         assertSame(Schedule.Sequential, sequential.schedule)
         assertNotSame(ctx.ops, sequential.ops, "a different schedule means a different ops instance")
@@ -46,7 +46,7 @@ class DirectCpuExecutionContextScheduleTest {
 
     @Test
     fun scheduleSurvivesForwardScope() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         ctx.forwardScope(slabFloats = 64) { scoped, _ ->
             assertSame(Schedule.Sequential, scoped.schedule)
         }

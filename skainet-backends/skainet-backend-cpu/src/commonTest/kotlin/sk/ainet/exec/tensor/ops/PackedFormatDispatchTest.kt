@@ -2,7 +2,7 @@ package sk.ainet.exec.tensor.ops
 
 import sk.ainet.backend.api.kernel.KernelDispatch
 import sk.ainet.backend.api.kernel.PackedLayoutFixtures
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.memory.BlockOrder
 import sk.ainet.lang.memory.blockSpec
 import sk.ainet.lang.memory.trace.RecordingTraceSink
@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  * kernel, never the decoding reference, must serve it.
  */
 class PackedFormatDispatchTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val sink = RecordingTraceSink()
     private var previousSink = KernelDispatch.defaultSink
 

@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.crop2d
@@ -18,7 +18,7 @@ import kotlin.test.assertFailsWith
  */
 class PadCropTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun tensor(t: PadCropGroundTruth.Tensor): Tensor<FP32, Float> =
         ctx.fromFloatArray(Shape(*t.shape), FP32::class, t.data.copyOf())

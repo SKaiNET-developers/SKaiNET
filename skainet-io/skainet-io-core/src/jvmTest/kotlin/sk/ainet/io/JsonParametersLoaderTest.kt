@@ -8,7 +8,7 @@ import kotlinx.io.buffered
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import sk.ainet.io.mapper.NamesBasedValuesModelMapper
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.json.JsonParametersLoader
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.definition
@@ -19,7 +19,7 @@ import sk.ainet.lang.types.FP32
 
 class JsonParametersLoaderTest {
 
-    private fun Module<FP32, Float>.infer(ctx: DirectCpuExecutionContext, x: Float): Float {
+    private fun Module<FP32, Float>.infer(ctx: CpuExecutionContext, x: Float): Float {
         val input = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(x))
         val out = this.forward(input, ctx)
         // If you have a proper accessor/iterator use that; otherwise adjust per your Tensor API
@@ -59,7 +59,7 @@ class JsonParametersLoaderTest {
             val source = inputStream.asSource().buffered()
             val loader = JsonParametersLoader { source }
             val mapper = NamesBasedValuesModelMapper<FP32, Float>()
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
 
             loader.load<FP32, Float>(ctx) { name, tensor ->
                 mapper.mapToModel(model, mapOf(name to tensor))

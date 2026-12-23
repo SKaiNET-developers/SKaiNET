@@ -1,7 +1,7 @@
 = Eager execution: backends and kernels
 :description: A map of SKaiNET's eager compute path — the TensorOps backend, its pluggable kernel providers, what runs on which platform, and the gaps.
 
-The eager path is `DirectCpuExecutionContext → DefaultCpuOps* → KernelRegistry → KernelProvider`,
+The eager path is `CpuExecutionContext → DefaultCpuOps* → KernelRegistry → KernelProvider`,
 distinct from the StableHLO/IREE export path. This page is the hand-authored overview; its
 companion xref:reference/kernel-support-matrix.adoc[kernel × platform matrix] is generated from
 the registered providers and gated against drift.

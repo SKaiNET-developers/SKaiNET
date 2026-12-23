@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.activations.Softmax
 import sk.ainet.lang.nn.definition
 import sk.ainet.lang.nn.network
@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SoftmaxCpuTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun make(shape: Shape, fill: Float = 0f): Tensor<FP32, Float> =
         tensor(ctx, FP32::class) { tensor { shape(shape) { full(fill) } } }

@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.hooks
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.MLP
@@ -38,8 +38,8 @@ class ForwardHooksTest {
             override fun onForwardBegin(module: ModuleNode, input: Any) { seen += "begin ${module.name}" }
             override fun onForwardEnd(module: ModuleNode, input: Any, output: Any) { seen += "end ${module.name}" }
         }
-        val plain = DefaultDataExecutionContext()
-        val hooked = DefaultDataExecutionContext(_hooks = hooks)
+        val plain = DataOnlyExecutionContext()
+        val hooked = DataOnlyExecutionContext(_hooks = hooks)
 
         val expected = net().forward(plain.vector(1f, 2f), plain).floats()
         val actual = net().forward(hooked.vector(1f, 2f), hooked).floats()
@@ -63,7 +63,7 @@ class ForwardHooksTest {
             override fun replaceOutput(module: ModuleNode, input: Any, output: Any): Any =
                 if (module.name == "b") ctx.vector(0f, 0f) else output
         }
-        ctx = DefaultDataExecutionContext(_hooks = hooks)
+        ctx = DataOnlyExecutionContext(_hooks = hooks)
 
         val out = net().forward(ctx.vector(1f, 2f), ctx).floats()
 
@@ -77,13 +77,13 @@ class ForwardHooksTest {
     fun the_same_model_runs_untouched_in_a_context_without_hooks() {
         val model = net()
         lateinit var hooked: ExecutionContext
-        hooked = DefaultDataExecutionContext(_hooks = object : InterveningForwardHooks {
+        hooked = DataOnlyExecutionContext(_hooks = object : InterveningForwardHooks {
             override fun onForwardBegin(module: ModuleNode, input: Any) {}
             override fun onForwardEnd(module: ModuleNode, input: Any, output: Any) {}
             override fun replaceOutput(module: ModuleNode, input: Any, output: Any): Any =
                 if (module.name == "a") hooked.vector(0f) else output
         })
-        val plain = DefaultDataExecutionContext()
+        val plain = DataOnlyExecutionContext()
 
         assertContentEquals(floatArrayOf(110f), model.forward(hooked.vector(5f), hooked).floats())
         assertContentEquals(floatArrayOf(116f), model.forward(plain.vector(5f), plain).floats())
@@ -94,7 +94,7 @@ class ForwardHooksTest {
         val model = MLP<FP32, Float>(MLP(Add("a", 1f), name = "first"), MLP(Add("a", 1f), name = "second"), name = "net")
         bindPaths(model, base = "")
         lateinit var ctx: ExecutionContext
-        ctx = DefaultDataExecutionContext(_hooks = object : InterveningForwardHooks {
+        ctx = DataOnlyExecutionContext(_hooks = object : InterveningForwardHooks {
             override fun onForwardBegin(module: ModuleNode, input: Any) {}
             override fun onForwardEnd(module: ModuleNode, input: Any, output: Any) {}
             override fun replaceOutput(module: ModuleNode, input: Any, output: Any): Any =
@@ -107,7 +107,7 @@ class ForwardHooksTest {
     @Test
     fun a_replacement_of_another_shape_is_refused_at_the_module() {
         lateinit var ctx: ExecutionContext
-        ctx = DefaultDataExecutionContext(_hooks = object : InterveningForwardHooks {
+        ctx = DataOnlyExecutionContext(_hooks = object : InterveningForwardHooks {
             override fun onForwardBegin(module: ModuleNode, input: Any) {}
             override fun onForwardEnd(module: ModuleNode, input: Any, output: Any) {}
             override fun replaceOutput(module: ModuleNode, input: Any, output: Any): Any =
@@ -120,7 +120,7 @@ class ForwardHooksTest {
 
     @Test
     fun a_replacement_that_is_not_a_tensor_is_refused() {
-        val ctx = DefaultDataExecutionContext(_hooks = object : InterveningForwardHooks {
+        val ctx = DataOnlyExecutionContext(_hooks = object : InterveningForwardHooks {
             override fun onForwardBegin(module: ModuleNode, input: Any) {}
             override fun onForwardEnd(module: ModuleNode, input: Any, output: Any) {}
             override fun replaceOutput(module: ModuleNode, input: Any, output: Any): Any = "not a tensor"
@@ -131,7 +131,7 @@ class ForwardHooksTest {
 
     @Test
     fun hooks_that_return_the_computed_output_change_nothing() {
-        val ctx = DefaultDataExecutionContext(_hooks = object : InterveningForwardHooks {
+        val ctx = DataOnlyExecutionContext(_hooks = object : InterveningForwardHooks {
             override fun onForwardBegin(module: ModuleNode, input: Any) {}
             override fun onForwardEnd(module: ModuleNode, input: Any, output: Any) {}
             override fun replaceOutput(module: ModuleNode, input: Any, output: Any): Any = output

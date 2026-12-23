@@ -17,7 +17,7 @@ public interface ContextDslItem
 // Overload that exposes the executionContext as a lambda parameter inside the DSL block
 @ContextDsl
 public fun  data(
-    executionContext: ExecutionContext = DefaultDataExecutionContext(),
+    executionContext: ExecutionContext = DataOnlyExecutionContext(),
     content: DataContextDsl.(executionContext: ExecutionContext) -> Unit
 ) {
     val dsl = DataDefinitionContextDslImpl(executionContext)
@@ -27,7 +27,7 @@ public fun  data(
 // Typed overload that returns a Tensor<T, V> and provides a default dtype for the block
 @ContextDsl
 public inline fun <reified T : DType, V> data(
-    executionContext: ExecutionContext = DefaultDataExecutionContext(),
+    executionContext: ExecutionContext = DataOnlyExecutionContext(),
     noinline content: TypedDataContextDsl<T, V>.(executionContext: ExecutionContext) -> Tensor<T, V>
 ): Tensor<T, V> {
     val dsl: TypedDataContextDsl<T, V> = TypedDataContextDslImpl(executionContext, T::class)
@@ -38,7 +38,7 @@ public inline fun <reified T : DType, V> data(
 // All tensors in the block must be named using the named `tensor(...)` overload; names must be unique
 @ContextDsl
 public fun createDataMap(
-    executionContext: ExecutionContext = DefaultDataExecutionContext(),
+    executionContext: ExecutionContext = DataOnlyExecutionContext(),
     content: DataContextDsl.(executionContext: ExecutionContext) -> Unit
 ): Map<String, Tensor<*, *>> {
     val dsl = DataDefinitionContextDslImpl(executionContext)

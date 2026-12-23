@@ -3,7 +3,7 @@ package sk.ainet.exec.autograd
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.dsl.skainet
 import sk.ainet.lang.tensor.dsl.tensor
 import sk.ainet.lang.nn.optim.sgd
@@ -18,11 +18,11 @@ import kotlin.test.assertTrue
 
 class SkainetScopeTest {
 
-    private fun createTrainCtx(): DefaultGraphExecutionContext {
+    private fun createTrainCtx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val cpuOps = DefaultCpuOps(dataFactory)
         val graph = sk.ainet.lang.graph.DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = cpuOps,
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,
@@ -32,10 +32,10 @@ class SkainetScopeTest {
         )
     }
 
-    private fun createEvalCtx(): DefaultGraphExecutionContext {
+    private fun createEvalCtx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val cpuOps = DefaultCpuOps(dataFactory)
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = cpuOps,
             phase = Phase.EVAL,
             tensorDataFactory = dataFactory

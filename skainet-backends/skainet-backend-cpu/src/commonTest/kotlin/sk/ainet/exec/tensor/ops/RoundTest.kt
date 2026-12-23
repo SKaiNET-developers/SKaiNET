@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -16,7 +16,7 @@ import sk.ainet.lang.types.Int32
  * vForce and has to give what the plain loop gives.
  */
 class RoundTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val ops = ctx.ops
 
     /** NaN as one value, every other float by its bits: -0.0 is not 0.0 here. */

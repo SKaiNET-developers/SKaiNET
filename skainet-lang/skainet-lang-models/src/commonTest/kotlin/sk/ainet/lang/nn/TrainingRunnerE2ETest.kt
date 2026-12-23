@@ -3,7 +3,7 @@ package sk.ainet.lang.nn
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.optim.sgd
@@ -19,10 +19,10 @@ import kotlin.test.assertTrue
 
 class TrainingRunnerE2ETest {
 
-    private fun createTrainCtx(): DefaultGraphExecutionContext {
+    private fun createTrainCtx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val cpuOps = DefaultCpuOps(dataFactory)
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = cpuOps,
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,
@@ -48,7 +48,7 @@ class TrainingRunnerE2ETest {
                 val boundInput = input.bind(ctx)
                 val boundW = w.value.bind(ctx)
                 val result = ctx.ops.matmul(boundInput, boundW) as Tensor<FP32, Float>
-                if (ctx is DefaultGraphExecutionContext) {
+                if (ctx is RecordingExecutionContext) {
                     println("[DEBUG_LOG] forward1: result.id=${ctx.session.refOf(result).id}")
                 }
                 return result

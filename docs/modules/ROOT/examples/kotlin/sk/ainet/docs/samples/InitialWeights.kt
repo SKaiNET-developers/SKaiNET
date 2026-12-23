@@ -1,6 +1,6 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.graph.forkGraphExecutionContext
 import sk.ainet.lang.nn.Module
@@ -21,7 +21,7 @@ import kotlin.math.sin
 
 /** Default weights, seeds and named initializers. Used by the how-to page "Choose the initial weights". */
 object InitialWeights {
-    private val context = DirectCpuExecutionContext()
+    private val context = CpuExecutionContext()
 
     /** The weights of the first dense layer of [model]. */
     fun firstWeights(model: Module<FP32, Float>): FloatArray =
@@ -54,7 +54,7 @@ object InitialWeights {
 
     fun seededContext(): List<Module<FP32, Float>> {
         // tag::context[]
-        val seeded = DirectCpuExecutionContext.create(seed = 42)
+        val seeded = CpuExecutionContext.create(seed = 42)
         val first = sequential<FP32, Float>(seeded) { input(4); dense(16) }
         val second = sequential<FP32, Float>(seeded) { input(4); dense(16) }   // other weights than first
         // end::context[]

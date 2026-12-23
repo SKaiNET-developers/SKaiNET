@@ -4,7 +4,7 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.TrainingRunner
 import sk.ainet.lang.nn.dsl.training
@@ -37,9 +37,9 @@ import kotlin.test.assertTrue
  */
 class TrainingRunTest {
 
-    private val ctx: DefaultGraphExecutionContext = run {
+    private val ctx: RecordingExecutionContext = run {
         val dataFactory = DenseTensorDataFactory()
-        DefaultGraphExecutionContext(
+        RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

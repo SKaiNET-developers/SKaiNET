@@ -5,7 +5,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.toLongArray
@@ -25,7 +25,7 @@ import sk.ainet.lang.types.Int64
  * a case is either checked or listed; since `argMax` gives Int64 positions (#1766) it is empty.
  */
 class Int64OpsGroundTruthTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val ops = ctx.ops
 
     private fun input(t: Int64OpsGroundTruth.Tensor, type: String): Tensor<*, *> {

@@ -1,7 +1,7 @@
 package sk.ainet.bench.publish.scenarios
 
 import sk.ainet.bench.publish.runner.Scenario
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -30,13 +30,13 @@ internal class ElementwiseAddScenario(
     )
 
     private val dataFactory = DenseTensorDataFactory()
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
     private lateinit var a: VoidOpsTensor<FP32, Float>
     private lateinit var b: VoidOpsTensor<FP32, Float>
 
     override fun setup() {
         System.setProperty("skainet.cpu.vector.enabled", "true")
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         val shape = Shape(n)
         val arrA = FloatArray(n) { it.toFloat() * 0.5f }
         val arrB = FloatArray(n) { 1f }

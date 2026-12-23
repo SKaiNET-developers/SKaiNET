@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.reflection
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.nn.topology.MLP
 import sk.ainet.lang.tensor.Shape
@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class ModelSummaryTest {
     
     private val dataFactory = DenseTensorDataFactory()
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
     
     private fun createTensor(shape: Shape): VoidOpsTensor<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(shape, FP32::class)

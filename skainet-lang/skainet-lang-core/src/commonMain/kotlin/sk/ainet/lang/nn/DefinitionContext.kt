@@ -15,28 +15,14 @@ import sk.ainet.lang.types.DType
 
 
 /**
- * Context for the DSL to define the data type and operations.
- *
- * This class holds the information about the data type and operations
- * that should be used in the DSL. It's used to make the DSL generic
- * and to avoid hardcoding the data type.
- */
-public interface NeuralNetworkExecutionContext : ExecutionContext {
-
-    // TODO add support for registering and executing callback
-
-    //fun registerCall
-}
-
-/**
  * Creates a context for the DSL with the given configuration.
  *
  * @param T The type of data processed by the modules.
  * @param init The configuration function.
  * @return The configured context.
  */
-public fun <T : DType, V> definition(init: NeuralNetworkExecutionContext.(NeuralNetworkExecutionContext) -> Module<T, V>): Module<T, V> {
-    val instance = DefaultNeuralNetworkExecutionContext()
+public fun <T : DType, V> definition(init: DefinitionContext.(DefinitionContext) -> Module<T, V>): Module<T, V> {
+    val instance = DefinitionContext()
     return instance.init(instance)
 }
 
@@ -44,7 +30,7 @@ public fun <T : DType, V> definition(init: NeuralNetworkExecutionContext.(Neural
  * Extension function to create a network within a NetworkContext.
  * This bridges the context wrapper with the network DSL using the context's tensor factory.
  */
-public inline fun <reified T : DType, V> NeuralNetworkExecutionContext.network(
+public inline fun <reified T : DType, V> DefinitionContext.network(
     content: NeuralNetworkDsl<T, V>.() -> Unit
 ): Module<T, V> = NeuralNetworkDslImpl<T, V>(this, T::class)
     .apply(content)
@@ -54,7 +40,7 @@ public inline fun <reified T : DType, V> NeuralNetworkExecutionContext.network(
  * Extension function to create a network within a NetworkContext.
  * This bridges the context wrapper with the network DSL using the context's tensor factory.
  */
-public inline fun <reified T : DType, V> NeuralNetworkExecutionContext.network(
+public inline fun <reified T : DType, V> DefinitionContext.network(
     executionContext: ExecutionContext,
     content: NeuralNetworkDsl<T, V>.() -> Unit
 ): Module<T, V> = NeuralNetworkDslImpl<T, V>(executionContext, T::class)
@@ -62,9 +48,14 @@ public inline fun <reified T : DType, V> NeuralNetworkExecutionContext.network(
     .create()
 
 
-public class DefaultNeuralNetworkExecutionContext(
+/**
+ * The context of the DSL that describes a model. It creates tensors and calculates nothing: its
+ * operations are void. To run the model, pass a context that calculates, such as the CPU context,
+ * to `forward`.
+ */
+public class DefinitionContext(
     override val phase: sk.ainet.context.Phase = sk.ainet.context.Phase.EVAL
-) : NeuralNetworkExecutionContext {
+) : ExecutionContext {
 
     private companion object Companion {
         val voidOps = VoidTensorOps()

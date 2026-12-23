@@ -5,7 +5,7 @@ import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.forwardScope
 import sk.ainet.lang.memory.MemoryProbe
@@ -55,7 +55,7 @@ class ForwardScopeFlatMemoryTest {
 
     @Test
     fun repeatedForwardPassesKeepDirectMemoryAndTheSlabFlat() {
-        val base = DirectCpuExecutionContext()
+        val base = CpuExecutionContext()
         val (w, b) = weights(base)
         val input = FloatArray(n * n) { ((it * 13) % 11 - 5) * 0.05f }
         val stepBytes = 3L * n * n * Float.SIZE_BYTES // input, matmul and add outputs; relu reuses or adds one more

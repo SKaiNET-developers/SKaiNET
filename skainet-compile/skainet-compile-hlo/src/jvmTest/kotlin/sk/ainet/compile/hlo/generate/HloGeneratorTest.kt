@@ -6,7 +6,7 @@ import sk.ainet.lang.dag.dag
 import sk.ainet.lang.dag.multiply
 import sk.ainet.lang.dag.sum
 import sk.ainet.lang.dag.unsqueeze
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.dsl.toComputeGraph
 import sk.ainet.lang.model.compute.Rgb2GrayScale
 import sk.ainet.lang.model.compute.Rgb2GrayScaleMatMul
@@ -23,7 +23,7 @@ class HloGeneratorTest {
     @Test
     fun testGenerateWithRgb2GrayScale() = runTest {
         val model = Rgb2GrayScale()
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val sampleInput = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(1, 3, 4, 4),
             dtype = FP32::class,
@@ -42,7 +42,7 @@ class HloGeneratorTest {
 
     @Test
     fun testGenerateWithRgb2GrayScaleMatMul() = runTest {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val model = Rgb2GrayScaleMatMul(ctx)
         val sampleInput = ctx.fromFloatArray<FP16, Float>(
             shape = Shape(1, 3, 4, 4),
@@ -90,7 +90,7 @@ class HloGeneratorTest {
     @Test
     fun testGenerateDefaultFunctionName() = runTest {
         val model = Rgb2GrayScale()
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val sampleInput = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(1, 3, 4, 4),
             dtype = FP32::class,
@@ -105,7 +105,7 @@ class HloGeneratorTest {
     @Test
     fun testGenerateCustomFunctionName() = runTest {
         val model = Rgb2GrayScale()
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val sampleInput = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(1, 3, 4, 4),
             dtype = FP32::class,

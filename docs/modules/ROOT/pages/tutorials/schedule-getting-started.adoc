@@ -28,7 +28,7 @@ include::example$kotlin/sk/ainet/docs/samples/ScheduleDemo.kt[tag=operands]
 
 == Step 2 — Run on the platform default, then sequentially
 
-`DirectCpuExecutionContext()` on the JVM carries `CoroutineSchedule.hardware()` — one task per
+`CpuExecutionContext()` on the JVM carries `CoroutineSchedule.hardware()` — one task per
 logical core on `Dispatchers.Default`. `withSchedule(Schedule.Sequential)` rebuilds the same
 context with single-task ops; nothing else changes.
 

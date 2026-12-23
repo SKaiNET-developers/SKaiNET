@@ -2,7 +2,7 @@ package sk.ainet.exec.tensor.ops
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -19,12 +19,12 @@ import sk.ainet.lang.tensor.relu
  */
 class MicrogradArithmeticDirectCpuTest {
 
-    private fun scalar(ctx: DirectCpuExecutionContext, v: Float): Tensor<FP32, Float> =
+    private fun scalar(ctx: CpuExecutionContext, v: Float): Tensor<FP32, Float> =
         ctx.fromFloatArray(Shape(1), FP32::class, floatArrayOf(v))
 
     @Test
     fun micrograd_like_scalar_chain_produces_expected_value() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
 
 
         // Inputs as scalars (Shape(1))

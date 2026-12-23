@@ -47,7 +47,7 @@ one-hot FP32.
 
 == Step 2 — Model and training context
 
-Training needs an autograd context (`DefaultGraphExecutionContext`, which records the tape
+Training needs an autograd context (`RecordingExecutionContext`, which records the tape
 and computes gradients); inference just needs the plain CPU context. The model ends at
 logits — no softmax head — because the loss applies softmax itself:
 

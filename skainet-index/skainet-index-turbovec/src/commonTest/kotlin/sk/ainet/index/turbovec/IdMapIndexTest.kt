@@ -1,6 +1,6 @@
 package sk.ainet.index.turbovec
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
@@ -448,7 +448,7 @@ class IdMapIndexTest {
         val n = 30
         val vectors = lcgVectors(n, dim, 55uL)
         val ids = LongArray(n) { idOf(it) }
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val q = queries(vectors, n, dim, 4, 2)
 
         val plain = IdMapIndex(dim, 4)

@@ -1,12 +1,11 @@
 package sk.ainet.compile.nn
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.dsl.NeuralNetworkDsl
 import sk.ainet.lang.nn.dsl.sequential
 
 
 import sk.ainet.lang.nn.Module
-import sk.ainet.lang.nn.NeuralNetworkExecutionContext
 import sk.ainet.lang.types.DType
 
 
@@ -21,7 +20,7 @@ import sk.ainet.lang.types.DType
  */
 public interface NeuralNetworkContext<T : DType, V> {
 
-    public val executionContext: NeuralNetworkExecutionContext
+    public val executionContext: DefinitionContext
 
 }
 
@@ -46,6 +45,6 @@ public inline fun <reified T : DType, V> NeuralNetworkContext<T, V>.network(
 ): Module<T, V> = sequential(executionContext, content)
 
 public class DefaultNetworkContext<T : DType, V> : NeuralNetworkContext<T, V> {
-    override val executionContext: NeuralNetworkExecutionContext
-        get() = DefaultNeuralNetworkExecutionContext()
+    override val executionContext: DefinitionContext
+        get() = DefinitionContext()
 }

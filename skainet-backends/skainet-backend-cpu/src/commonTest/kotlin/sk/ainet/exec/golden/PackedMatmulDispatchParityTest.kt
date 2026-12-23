@@ -1,6 +1,6 @@
 package sk.ainet.exec.golden
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.Q4_0BlockTensorData
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
@@ -58,7 +58,7 @@ class PackedMatmulDispatchParityTest {
         return b
     }
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     @Suppress("UNCHECKED_CAST")
     private fun parity(f: Fmt, build: (Shape, ByteArray) -> PackedBlockStorage) {

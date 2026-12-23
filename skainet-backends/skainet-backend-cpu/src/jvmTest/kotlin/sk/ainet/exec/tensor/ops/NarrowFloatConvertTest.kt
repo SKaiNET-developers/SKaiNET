@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.Bf16Codec
@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  */
 class NarrowFloatConvertTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun fp32(vararg values: Float) =
         ctx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, values)

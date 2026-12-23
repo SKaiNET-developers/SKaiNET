@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.activations
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.definition
 import sk.ainet.lang.nn.network
 import sk.ainet.lang.tensor.Shape
@@ -13,7 +13,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SoftmaxTest {
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun make(shape: Shape, fill: Float = 0f): Tensor<FP32, Float> =
         tensor(ctx, FP32::class) { tensor { shape(shape) { full(fill) } } }

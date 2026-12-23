@@ -1,6 +1,6 @@
 package sk.ainet.lang.trace
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
@@ -17,7 +17,7 @@ import kotlin.test.assertNull
  */
 class TraceSessionIdentityTest {
 
-    private val ctx = DefaultDataExecutionContext()
+    private val ctx = DataOnlyExecutionContext()
 
     @Test
     fun refCapturesThePackedEncodingObject() {

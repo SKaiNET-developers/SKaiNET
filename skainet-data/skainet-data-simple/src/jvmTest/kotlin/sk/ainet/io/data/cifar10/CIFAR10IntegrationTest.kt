@@ -1,7 +1,7 @@
 package sk.ainet.io.data.cifar10
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.data.cifar10.CIFAR10Constants
 import sk.ainet.data.cifar10.CIFAR10LoaderConfig
 import sk.ainet.data.cifar10.createCIFAR10Loader
@@ -57,7 +57,7 @@ class CIFAR10IntegrationTest {
         assertTrue(sample.className() in CIFAR10Constants.CLASS_NAMES, "Class name should be valid")
 
         // Convert to an Int8 tensor with shape [1, 3, 32, 32]
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val shape = Shape(1, CIFAR10Constants.NUM_CHANNELS, CIFAR10Constants.IMAGE_SIZE, CIFAR10Constants.IMAGE_SIZE)
         val tensor = ctx.fromByteArray<Int8, Byte>(shape, Int8::class, sample.image)
 

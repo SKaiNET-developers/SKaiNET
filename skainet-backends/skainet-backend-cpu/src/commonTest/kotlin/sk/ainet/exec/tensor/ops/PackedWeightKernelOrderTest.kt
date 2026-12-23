@@ -1,7 +1,7 @@
 package sk.ainet.exec.tensor.ops
 
 import sk.ainet.backend.api.kernel.KernelDispatch
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.memory.trace.RecordingTraceSink
 import sk.ainet.lang.memory.trace.TraceEvent
 import sk.ainet.lang.tensor.Shape
@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
  * kernel runs; the reference kernel is recorded in the trace if it ever runs, and this test reads it.
  */
 class PackedWeightKernelOrderTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val sink = RecordingTraceSink()
     private var previousSink = KernelDispatch.defaultSink
 

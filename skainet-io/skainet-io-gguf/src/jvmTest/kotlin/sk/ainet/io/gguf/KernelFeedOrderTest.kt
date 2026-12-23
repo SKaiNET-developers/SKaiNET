@@ -2,7 +2,7 @@ package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
 import sk.ainet.backend.api.kernel.KernelRegistry
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.ScalarKernelProvider
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.BlockOrder
@@ -50,7 +50,7 @@ class KernelFeedOrderTest {
 
     private fun load(f: File, form: WeightForm, sink: RecordingTraceSink = RecordingTraceSink()):
         Pair<Tensor<FP32, Float>, RecordingTraceSink> {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         var w: Tensor<FP32, Float>? = null
         runBlocking {
             StreamingGgufParametersLoader(
@@ -107,7 +107,7 @@ class KernelFeedOrderTest {
     fun `the product is the same whichever order the weight arrived in`() {
         val f = modelFile()
         try {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
             val xs = FloatArray(inDim) { (it % 13) * 0.0625f }
             val x = ctx.fromFloatArray<FP32, Float>(Shape(1, inDim), FP32::class, xs)
 

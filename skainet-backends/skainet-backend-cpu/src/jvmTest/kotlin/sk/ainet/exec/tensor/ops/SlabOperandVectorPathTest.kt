@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.forwardScope
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -24,13 +24,13 @@ class SlabOperandVectorPathTest {
     private val bVals = FloatArray(n) { (it % 7 - 3) * 0.5f }
     private val biasVals = FloatArray(n) { (it % 5 - 2) * 0.125f }
 
-    private fun ambient(op: (ctx: DirectCpuExecutionContext) -> Tensor<FP32, Float>): FloatArray =
-        op(DirectCpuExecutionContext()).data.copyToFloatArray()
+    private fun ambient(op: (ctx: CpuExecutionContext) -> Tensor<FP32, Float>): FloatArray =
+        op(CpuExecutionContext()).data.copyToFloatArray()
 
     /** Runs [op] with all operands created inside a scope, after a pad allocation forcing nonzero offsets. */
     private fun slab(op: (ctx: sk.ainet.context.ExecutionContext) -> Tensor<FP32, Float>): FloatArray {
         lateinit var result: FloatArray
-        DirectCpuExecutionContext().forwardScope(slabFloats = 4096) { scoped, _ ->
+        CpuExecutionContext().forwardScope(slabFloats = 4096) { scoped, _ ->
             scoped.zeros<FP32, Float>(Shape(5), FP32::class) // pad: everything after this has offset > 0
             val out = op(scoped)
             assertTrue(
@@ -99,7 +99,7 @@ class SlabOperandVectorPathTest {
         // sum(null) returns a rank-0 scalar; both paths must accumulate in the same order.
         val expected = ambient { ctx -> t(ctx, Shape(n), aVals).let { it.ops.sum(it, null) } }
         lateinit var actual: FloatArray
-        DirectCpuExecutionContext().forwardScope(slabFloats = 4096) { scoped, _ ->
+        CpuExecutionContext().forwardScope(slabFloats = 4096) { scoped, _ ->
             scoped.zeros<FP32, Float>(Shape(5), FP32::class)
             val x = t(scoped, Shape(n), aVals)
             actual = x.ops.sum(x, null).data.copyToFloatArray()

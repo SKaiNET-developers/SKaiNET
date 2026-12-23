@@ -1,6 +1,6 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -150,7 +150,7 @@ class IndexOperationsTapeToHloTest {
         integers: Boolean = false,
         body: (TensorOps, Tensor<DType, Any?>, Tensor<DType, *>) -> Tensor<*, *>,
     ): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         @Suppress("UNCHECKED_CAST")
         fun floats(shape: Shape) = ctx.fromFloatArray<FP32, Float>(shape, FP32::class, FloatArray(shape.volume)) as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")

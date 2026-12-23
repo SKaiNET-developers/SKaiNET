@@ -1,7 +1,7 @@
 package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.EncodingRequest
 import sk.ainet.lang.memory.plan.WeightByteOrder
@@ -35,7 +35,7 @@ class WeightFormLoaderParityTest {
 
     private fun loadVia(f: File, build: (() -> JvmRandomAccessSource) -> StreamingGgufParametersLoader):
         Map<String, Tensor<FP32, Float>> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val loaded = LinkedHashMap<String, Tensor<FP32, Float>>()
         runBlocking {
             build { JvmRandomAccessSource.open(f) }

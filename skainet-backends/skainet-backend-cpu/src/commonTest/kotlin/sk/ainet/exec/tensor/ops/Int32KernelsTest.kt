@@ -3,7 +3,7 @@ package sk.ainet.exec.tensor.ops
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.toLongArray
@@ -17,7 +17,7 @@ import sk.ainet.lang.types.Int64
  * tests; the arithmetic is checked against values worked out here, with the wrap of 32 bits.
  */
 class Int32KernelsTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val ops = ctx.ops
 
     /** Distinct values of both signs; the largest need all 32 bits. */

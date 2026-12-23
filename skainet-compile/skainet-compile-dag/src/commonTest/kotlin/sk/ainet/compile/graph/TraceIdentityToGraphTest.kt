@@ -4,7 +4,7 @@ import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -26,9 +26,9 @@ import kotlin.test.assertTrue
  */
 class TraceIdentityToGraphTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

@@ -2,7 +2,7 @@ package sk.ainet.lang.nn.normalization
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -11,7 +11,7 @@ class BatchNormalizationJvmTest {
 
     @Test
     fun broadcast_stats_over_spatial_dims() {
-        val exec = DirectCpuExecutionContext(phase = Phase.TRAIN)
+        val exec = CpuExecutionContext(phase = Phase.TRAIN)
         val input = exec.fromFloatArray<FP32, Float>(
             Shape(1, 2, 2, 2),
             FP32::class,

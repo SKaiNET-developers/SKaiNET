@@ -2,7 +2,7 @@ package sk.ainet.data.mnist
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.data.DataBatch
 import sk.ainet.data.Dataset
@@ -54,7 +54,7 @@ public data class MNISTImage(
 @Serializable
 public data class MNISTDataset(
     val images: List<MNISTImage>,
-    @Transient private val executionContext: ExecutionContext = DefaultDataExecutionContext()
+    @Transient private val executionContext: ExecutionContext = DataOnlyExecutionContext()
 ) : Dataset<MNISTImage, Float>() {
 
     override val xSize: Int get() = images.size

@@ -1,6 +1,6 @@
 package sk.ainet.sk.ainet.exec.tensor.models
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.data
 import sk.ainet.execute.context.computation
@@ -105,7 +105,7 @@ class SinusApproximatorTest {
 
     @Test
     fun testSinusApproximator() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val result = computation<Float>(ctx) { _ ->
             // Create a simple input tensor compatible with the model's expected input size (1)
             val inputTensor = data<FP32, Float>(ctx) {
@@ -151,7 +151,7 @@ class SinusApproximatorTest {
 
     @Test
     fun testSinusApproximatorWithWeights() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val model = createModel(ctx)
 
         val rng = Random(42)
@@ -185,7 +185,7 @@ class SinusApproximatorTest {
 
     @Test
     fun testSinusApproximatorExtension() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val model = createModel(ctx)
 
         val rng = Random(123)

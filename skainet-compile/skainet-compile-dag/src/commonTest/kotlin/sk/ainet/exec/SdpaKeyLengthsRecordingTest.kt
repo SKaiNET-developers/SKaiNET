@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -38,7 +38,7 @@ class SdpaKeyLengthsRecordingTest {
 
     @Test
     fun key_lengths_are_recorded_as_metadata_and_replay_bit_identical() {
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
         val q = tensor(Shape(2, 4, 6, 8), 1)
         val k = tensor(Shape(2, 2, 6, 8), 2)
         val v = tensor(Shape(2, 2, 6, 8), 3)
@@ -91,7 +91,7 @@ class SdpaKeyLengthsRecordingTest {
 
     @Test
     fun dense_mask_and_lengths_keep_their_operand_slots() {
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
         val q = tensor(Shape(1, 2, 3, 4), 1); val k = tensor(Shape(1, 2, 3, 4), 2); val v = tensor(Shape(1, 2, 3, 4), 3)
         val mask = tensor(Shape(1, 1, 3, 3), 9)
         ctx.startRecording()

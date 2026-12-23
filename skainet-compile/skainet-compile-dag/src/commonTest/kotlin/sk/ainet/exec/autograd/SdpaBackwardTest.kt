@@ -10,7 +10,7 @@ import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -29,10 +29,10 @@ import sk.ainet.lang.types.Int32
  */
 class SdpaBackwardTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val graph = DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,
@@ -42,7 +42,7 @@ class SdpaBackwardTest {
         )
     }
 
-    private fun DefaultGraphExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
+    private fun RecordingExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
         fromFloatArray(shape, FP32::class, values)
 
     private fun buf(t: Tensor<*, *>): FloatArray = (t.data as FloatArrayTensorData<*>).buffer
@@ -60,7 +60,7 @@ class SdpaBackwardTest {
         val rightContext: Int = 0,
     ) {
         /** inputs: q, k, v and, when [shapes] has four entries, the dense mask. */
-        fun loss(c: DefaultGraphExecutionContext, inputs: List<Tensor<FP32, Float>>, w: Tensor<FP32, Float>): Tensor<FP32, Float> {
+        fun loss(c: RecordingExecutionContext, inputs: List<Tensor<FP32, Float>>, w: Tensor<FP32, Float>): Tensor<FP32, Float> {
             val mask = inputs.getOrNull(3)
             @Suppress("UNCHECKED_CAST")
             val lengths = keyLengths?.let { c.fromIntArray<Int32, Int>(Shape(it.size), Int32::class, it) as Tensor<DType, Any> }
@@ -75,7 +75,7 @@ class SdpaBackwardTest {
         val c = ctx()
         val xs = case.shapes.indices.map { c.floats(case.shapes[it], values[it].copyOf()).withRequiresGrad() }
         val w = c.floats(case.shapes[0], case.weights)
-        val (tape, loss) = c.record { case.loss(this as DefaultGraphExecutionContext, xs, w) }
+        val (tape, loss) = c.record { case.loss(this as RecordingExecutionContext, xs, w) }
         (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = xs)
         return xs.mapIndexed { i, x -> buf(assertNotNull(x.grad, "input $i has no gradient")) }
     }

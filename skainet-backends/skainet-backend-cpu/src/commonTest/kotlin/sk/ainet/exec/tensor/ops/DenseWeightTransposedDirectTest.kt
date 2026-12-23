@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.matmulWeightTransposed
 import sk.ainet.lang.types.FP32
@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
  * pin, for every tile remainder (m, n not multiples of 4) and for rank-1 and rank-3 activations.
  */
 class DenseWeightTransposedDirectTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun pseudo(n: Int, seed: Int): FloatArray {
         var s = seed

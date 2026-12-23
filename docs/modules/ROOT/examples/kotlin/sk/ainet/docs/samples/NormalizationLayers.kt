@@ -1,6 +1,6 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -15,7 +15,7 @@ object NormalizationLayers {
 
     /** A small convolutional block normalized with GroupNorm: 8 channels in 4 groups of 2. */
     // tag::groupnorm[]
-    fun convBlock(ctx: DirectCpuExecutionContext) =
+    fun convBlock(ctx: CpuExecutionContext) =
         sequential<FP32, Float>(ctx) {
             input(intArrayOf(3, 16, 16))                      // one RGB image, 16x16
             conv2d(outChannels = 8, kernelSize = 3 to 3, padding = 1 to 1)
@@ -27,7 +27,7 @@ object NormalizationLayers {
     /** Runs the block on a batch of one: batch size does not matter to GroupNorm. */
     // tag::forward[]
     fun forwardOne(pixels: FloatArray): Tensor<FP32, Float> {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val input = ctx.fromFloatArray<FP32, Float>(Shape(1, 3, 16, 16), FP32::class, pixels)
         return convBlock(ctx).forward(input, ctx)             // [1, 8, 16, 16]
     }

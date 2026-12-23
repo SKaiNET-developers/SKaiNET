@@ -7,7 +7,7 @@ import sk.ainet.lang.tensor.ops.TensorOps
 internal expect fun platformDefaultCpuOpsFactory(): (TensorDataFactory, sk.ainet.context.schedule.Schedule) -> TensorOps
 
 /**
- * The schedule a `DirectCpuExecutionContext` runs under when none is given: core-count coroutines
+ * The schedule a `CpuExecutionContext` runs under when none is given: core-count coroutines
  * on the JVM (today's matmul parallelism, now visible), [sk.ainet.context.schedule.Schedule.Sequential]
  * everywhere else.
  */

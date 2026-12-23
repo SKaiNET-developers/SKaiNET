@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.kernel.NativeFp32MatmulWtKernel
@@ -27,7 +27,7 @@ class DenseWeightTransposedScheduleTest {
     fun checkAvailable() {
         assertTrue(NativeFp32MatmulWtKernel.isAvailable(), "bundled libskainet_kernels must resolve skainet_fp32_matmul_wt")
         // The direct path lives on the Vector API tier; without it the common ops serve and this test would check nothing.
-        assertTrue(DirectCpuExecutionContext().ops::class.simpleName == "DefaultCpuOpsJvm", "the test JVM must run with --add-modules jdk.incubator.vector")
+        assertTrue(CpuExecutionContext().ops::class.simpleName == "DefaultCpuOpsJvm", "the test JVM must run with --add-modules jdk.incubator.vector")
     }
 
     private fun fill(size: Int, seed: Int) = FloatArray(size) { i -> (((i * 31L + seed * 17L) % 23L) - 11L) / 11f }
@@ -54,8 +54,8 @@ class DenseWeightTransposedScheduleTest {
 
     @Test
     fun scheduledRowsMatchSequentialBitForBit() {
-        val sequential = DirectCpuExecutionContext(schedule = Schedule.Sequential)
-        val parallel = DirectCpuExecutionContext(schedule = CoroutineSchedule(parallelism = 4))
+        val sequential = CpuExecutionContext(schedule = Schedule.Sequential)
+        val parallel = CpuExecutionContext(schedule = CoroutineSchedule(parallelism = 4))
         for ((m, n, k) in listOf(Triple(63, 1024, 1024), Triple(183, 640, 1024), Triple(5, 256, 64), Triple(2, 1024, 32), Triple(1, 1024, 1024))) {
             repeat(2) {
                 val a = product(sequential, m, n, k)
@@ -80,7 +80,7 @@ class DenseWeightTransposedScheduleTest {
             return
         }
         val hardware = CoroutineSchedule.hardware()
-        val contexts = listOf("sequential" to DirectCpuExecutionContext(schedule = Schedule.Sequential), hardware.name to DirectCpuExecutionContext(schedule = hardware))
+        val contexts = listOf("sequential" to CpuExecutionContext(schedule = Schedule.Sequential), hardware.name to CpuExecutionContext(schedule = hardware))
         for ((m, n, k) in listOf(Triple(63, 1024, 1024), Triple(63, 2624, 1024), Triple(63, 1024, 2624), Triple(183, 1024, 1024), Triple(1, 1024, 1024))) {
             for ((label, ctx) in contexts) {
                 val x: Tensor<FP32, Float> = ctx.fromFloatArray(Shape(m, k), FP32::class, fill(m * k, 1))

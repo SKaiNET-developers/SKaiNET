@@ -1,6 +1,6 @@
 package sk.ainet.lang.tensor
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.dsl.tensor
@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 
 class TensorExtensionsTest {
 
-    private val executionContext = DirectCpuExecutionContext()
+    private val executionContext = CpuExecutionContext()
 
     private fun <T : sk.ainet.lang.types.DType> Tensor<T, Float>.item(vararg indices: Int): Float {
         return if (rank == 0 && indices.size == 1 && indices[0] == 0) {

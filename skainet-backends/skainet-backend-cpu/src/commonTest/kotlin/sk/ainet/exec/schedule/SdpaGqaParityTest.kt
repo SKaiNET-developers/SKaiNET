@@ -1,6 +1,6 @@
 package sk.ainet.exec.schedule
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.tensor.Shape
@@ -42,7 +42,7 @@ class SdpaGqaParityTest {
 
     @Test
     fun groupedKvEqualsTiledKvBitForBit() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         for ((heads, kvHeads) in listOf(8 to 2, 6 to 3, 4 to 1, 4 to 4)) for ((seqQ, seqKV) in listOf(1 to 32, 16 to 16, 7 to 64)) for (causal in listOf(true, false)) {
             val tiled = run(ctx, 2, heads, kvHeads, seqQ, seqKV, 16, tiled = true, causal = causal, withMask = !causal)
             val grouped = run(ctx, 2, heads, kvHeads, seqQ, seqKV, 16, tiled = false, causal = causal, withMask = !causal)
@@ -52,8 +52,8 @@ class SdpaGqaParityTest {
 
     @Test
     fun groupedKvIsScheduleIndependent() {
-        val sequential = run(DirectCpuExecutionContext(schedule = Schedule.Sequential), 1, 8, 2, 64, 64, 64, tiled = false, causal = true, withMask = false)
-        val scheduled = run(DirectCpuExecutionContext(schedule = object : Schedule {
+        val sequential = run(CpuExecutionContext(schedule = Schedule.Sequential), 1, 8, 2, 64, 64, 64, tiled = false, causal = true, withMask = false)
+        val scheduled = run(CpuExecutionContext(schedule = object : Schedule {
             override val parallelism = 3
             override val name = "reversing"
             override fun forRange(n: Int, grain: Int, body: (Int, Int) -> Unit) {
@@ -67,7 +67,7 @@ class SdpaGqaParityTest {
 
     @Test
     fun headCountThatDoesNotDivideIsRejected() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         assertFailsWith<IllegalArgumentException> { run(ctx, 1, 6, 4, 4, 4, 8, tiled = false, causal = true, withMask = false) }
     }
 }

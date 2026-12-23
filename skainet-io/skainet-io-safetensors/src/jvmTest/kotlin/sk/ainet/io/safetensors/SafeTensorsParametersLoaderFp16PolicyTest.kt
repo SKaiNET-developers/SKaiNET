@@ -2,7 +2,7 @@ package sk.ainet.io.safetensors
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Bf16TensorData
@@ -92,7 +92,7 @@ class SafeTensorsParametersLoaderFp16PolicyTest {
         fp16: NarrowFloatLoadPolicy = NarrowFloatLoadPolicy.DEQUANT_TO_FP32,
         bf16: NarrowFloatLoadPolicy = NarrowFloatLoadPolicy.DEQUANT_TO_FP32,
     ): Map<String, Tensor<FP32, Float>> = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val loader = SafeTensorsParametersLoader(
             sourceProvider = { JvmRandomAccessSource.open(file) },
             bf16Policy = bf16,

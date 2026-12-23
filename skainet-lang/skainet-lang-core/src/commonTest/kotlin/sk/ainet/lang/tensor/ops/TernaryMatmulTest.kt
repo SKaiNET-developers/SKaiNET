@@ -1,6 +1,6 @@
 package sk.ainet.lang.tensor.ops
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.Ternary2BitTensorData
 import sk.ainet.lang.types.FP32
@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 
 class TernaryMatmulTest {
 
-    private val ctx = DefaultDataExecutionContext()
+    private val ctx = DataOnlyExecutionContext()
 
     @Test
     fun `ternary matmul with identity-like weights`() {

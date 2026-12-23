@@ -3,7 +3,7 @@ package sk.ainet.exec.nn
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.AvgPool3d
 import sk.ainet.lang.nn.GlobalAvgPool3d
 import sk.ainet.lang.nn.GlobalMaxPool3d
@@ -38,7 +38,7 @@ class VolumeLayersTest {
 
     private val ctx = run {
         val dataFactory = DenseTensorDataFactory()
-        DefaultGraphExecutionContext(
+        RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

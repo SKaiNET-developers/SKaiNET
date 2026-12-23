@@ -1,7 +1,7 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -84,7 +84,7 @@ class ElementwiseCoverageIreeDumpTest {
         values: FloatArray,
         body: (TensorOps, Tensor<T, Float>) -> Tensor<T, Float>
     ): Case {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = DirectCpuExecutionContext().ops)
+        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
         val x = ctx.fromFloatArray<T, Float>(shape = Shape(2, 4), dtype = dtype, data = values)
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
         val (tape, result) = ctx.record { body(ctx.ops, x) }

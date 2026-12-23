@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.data
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.dsl.tensor
@@ -16,7 +16,7 @@ class ReadmeSnippetsTest {
 
     @Test
     fun `tensor creation and indexing example`() {
-        val ctx: ExecutionContext = DefaultNeuralNetworkExecutionContext()
+        val ctx: ExecutionContext = DefinitionContext()
         val t = data<FP32, Float>(ctx) {
             tensor{
                 shape(2, 3) {
@@ -34,7 +34,7 @@ class ReadmeSnippetsTest {
 
     @Test
     fun `tiny NN forward in eval and train contexts`() {
-        val ctxEval = DefaultNeuralNetworkExecutionContext()
+        val ctxEval = DefinitionContext()
         val model = sequential<FP32, Float> {
             input(28 * 28)
             dense(128)
@@ -55,7 +55,7 @@ class ReadmeSnippetsTest {
         assertEquals(1, yEval.shape[0])
         assertEquals(10, yEval.shape[1])
 
-        val ctxTrain = DefaultNeuralNetworkExecutionContext(phase = sk.ainet.context.Phase.TRAIN)
+        val ctxTrain = DefinitionContext(phase = sk.ainet.context.Phase.TRAIN)
         val yTrain = model.forward(x, ctxTrain)
         // Basic sanity checks
         assertEquals(yEval.shape, yTrain.shape)

@@ -1,7 +1,7 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -60,7 +60,7 @@ class ShapeCoverageIreeDumpTest {
     private fun <T : DType, V> variants(
         suffix: String,
         element: String,
-        make: (DefaultGraphExecutionContext, Shape) -> Pair<Tensor<T, V>, String>
+        make: (RecordingExecutionContext, Shape) -> Pair<Tensor<T, V>, String>
     ): List<Case> {
         fun one(name: String, shape: Shape, body: (TensorOps, Tensor<T, V>) -> Tensor<T, V>) =
             case(name + suffix, element, shape, make, body)
@@ -82,10 +82,10 @@ class ShapeCoverageIreeDumpTest {
         name: String,
         element: String,
         shape: Shape,
-        make: (DefaultGraphExecutionContext, Shape) -> Pair<Tensor<T, V>, String>,
+        make: (RecordingExecutionContext, Shape) -> Pair<Tensor<T, V>, String>,
         body: (TensorOps, Tensor<T, V>) -> Tensor<T, V>
     ): Case {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = DirectCpuExecutionContext().ops)
+        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
         val (x, inputValues) = make(ctx, shape)
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
         val (tape, result) = ctx.record { body(ctx.ops, x) }

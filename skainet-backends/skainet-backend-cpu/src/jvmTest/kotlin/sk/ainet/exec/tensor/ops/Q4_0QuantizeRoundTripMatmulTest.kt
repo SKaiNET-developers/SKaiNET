@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q4_0Quantizer
@@ -22,7 +22,7 @@ import sk.ainet.lang.types.FP32
  */
 class Q4_0QuantizeRoundTripMatmulTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     @Suppress("UNCHECKED_CAST")
     private fun assertQuantizedTracksDense(inputDim: Int, outputDim: Int, seed: Int) {

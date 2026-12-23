@@ -2,7 +2,7 @@ package sk.ainet.bench
 
 import org.openjdk.jmh.annotations.*
 import java.util.concurrent.TimeUnit
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -22,7 +22,7 @@ open class MatmulBench {
     var blasEnabled: String = "true"
 
     private val dataFactory = DenseTensorDataFactory()
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
 
     private lateinit var a: VoidOpsTensor<FP32, Float>
     private lateinit var b: VoidOpsTensor<FP32, Float>
@@ -31,7 +31,7 @@ open class MatmulBench {
     fun setup() {
         System.setProperty("skainet.cpu.vector.enabled", vectorEnabled)
         System.setProperty("skainet.cpu.blas.enabled", blasEnabled)
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         val n = size
         val shapeA = Shape(n, n)
         val shapeB = Shape(n, n)

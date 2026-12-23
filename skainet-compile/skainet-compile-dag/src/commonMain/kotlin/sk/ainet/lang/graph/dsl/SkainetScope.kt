@@ -1,6 +1,6 @@
 package sk.ainet.lang.graph.dsl
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.optim.Optimizer
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.tensor.Shape
@@ -15,7 +15,7 @@ import kotlin.reflect.KClass
  * a more idiomatic way to interact with tensors and training loops.
  */
 public class SkainetScope(
-    public val ctx: DefaultGraphExecutionContext
+    public val ctx: RecordingExecutionContext
 ) : DataContextDsl by DataDefinitionContextDslImpl(ctx) {
 
     /**
@@ -75,6 +75,6 @@ public class SkainetScope(
 /**
  * Entry point for the Skainet DSL.
  */
-public fun skainet(ctx: DefaultGraphExecutionContext, block: SkainetScope.() -> Unit) {
+public fun skainet(ctx: RecordingExecutionContext, block: SkainetScope.() -> Unit) {
     SkainetScope(ctx).block()
 }

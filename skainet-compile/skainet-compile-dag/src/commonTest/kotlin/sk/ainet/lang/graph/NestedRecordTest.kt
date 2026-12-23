@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -19,8 +19,8 @@ import sk.ainet.tape.ExecutionTape
  * block around it recording. Before, a successful inner block stopped both.
  */
 class NestedRecordTest {
-    private val cpu = DirectCpuExecutionContext()
-    private val ctx = DefaultGraphExecutionContext.tape(cpu.ops)
+    private val cpu = CpuExecutionContext()
+    private val ctx = RecordingExecutionContext.tape(cpu.ops)
     private val x: Tensor<FP32, Float> =
         cpu.fromFloatArray(Shape(2, 3), FP32::class, floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f))
 

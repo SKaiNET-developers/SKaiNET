@@ -2,7 +2,7 @@ package sk.ainet.bench.publish.scenarios
 
 import sk.ainet.backend.api.kernel.KernelRegistry
 import sk.ainet.bench.publish.runner.Scenario
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.NativeKernelProvider
 import sk.ainet.exec.kernel.PanamaVectorKernelProvider
 import sk.ainet.exec.kernel.ScalarKernelProvider
@@ -42,7 +42,7 @@ internal class Fp32LinearScenario(
         "kernel" to providerName,
     )
 
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
     private lateinit var x: Tensor<FP32, Float>
     private lateinit var w: Tensor<FP32, Float>
 
@@ -57,7 +57,7 @@ internal class Fp32LinearScenario(
             "scalar" -> KernelRegistry.register(ScalarKernelProvider)
             else -> error("unknown kernel provider: $providerName (use 'panama', 'ffm' or 'scalar')")
         }
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         x = ctx.fromFloatArray(Shape(m, k), FP32::class, FloatArray(m * k) { ((it % 251) - 125).toFloat() / 127f })
         w = ctx.fromFloatArray(Shape(n, k), FP32::class, FloatArray(n * k) { ((it * 13 % 257) - 128).toFloat() / 127f })
         // First call: the transpose cache or the resident copy is built here, not in a measured run.

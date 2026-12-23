@@ -1,7 +1,7 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -25,7 +25,7 @@ object Quickstart {
      * This is the SKaiNET "spirit": the network *is* a Kotlin DSL block.
      */
     // tag::model[]
-    fun buildModel(ctx: DirectCpuExecutionContext) =
+    fun buildModel(ctx: CpuExecutionContext) =
         sequential<FP32, Float>(ctx) {
             input(784)                                  // 28x28 flattened
             dense(128) { activation = { it.relu() } }   // hidden layer
@@ -38,7 +38,7 @@ object Quickstart {
      */
     // tag::infer[]
     fun classify(pixels: FloatArray): Tensor<FP32, Float> {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val model = buildModel(ctx)
 
         // Shape is [batch, features]; one sample here.

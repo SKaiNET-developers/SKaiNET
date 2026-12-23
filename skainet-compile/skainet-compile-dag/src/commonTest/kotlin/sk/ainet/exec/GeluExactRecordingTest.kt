@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -30,7 +30,7 @@ class GeluExactRecordingTest {
 
     @Test
     fun exact_gelu_is_recorded_with_its_flag_and_replays_bit_identical() {
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
         val x = tensor(Shape(4, 32), 1)
         val w = tensor(Shape(32, 24), 2)
         val b = tensor(Shape(4, 24), 3)
@@ -78,7 +78,7 @@ class GeluExactRecordingTest {
 
     @Test
     fun default_gelu_records_approximate_true() {
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
         val x = tensor(Shape(2, 3), 5)
         ctx.startRecording()
         ctx.ops.gelu(x)

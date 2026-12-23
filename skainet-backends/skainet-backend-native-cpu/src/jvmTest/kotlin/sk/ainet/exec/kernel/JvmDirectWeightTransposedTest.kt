@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.backend.api.kernel.KernelRegistry
 import sk.ainet.backend.api.kernel.KernelServiceLoader
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.MemorySegmentBackedData
@@ -44,7 +44,7 @@ class JvmDirectWeightTransposedTest {
         }
     }
 
-    private fun check(ctx: DirectCpuExecutionContext, xShape: Shape, n: Int, seed: Int, what: String) {
+    private fun check(ctx: CpuExecutionContext, xShape: Shape, n: Int, seed: Int, what: String) {
         val rng = Random(seed)
         val k = xShape.dimensions.last()
         val x: Tensor<FP32, Float> = ctx.fromFloatArray(xShape, FP32::class, FloatArray(xShape.volume) { rng.nextFloat() - 0.5f })
@@ -60,7 +60,7 @@ class JvmDirectWeightTransposedTest {
 
     @Test
     fun heap_weights_match_transpose_then_matmul_for_every_activation_rank() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         assertEquals("native-ffm", KernelRegistry.bestAvailable()?.name, "the FFM provider must win on this runner")
         check(ctx, Shape(40), 70, 1, "rank-1")
         check(ctx, Shape(3, 40), 70, 2, "rank-2")
@@ -70,7 +70,7 @@ class JvmDirectWeightTransposedTest {
 
     @Test
     fun segment_backed_weights_are_read_where_they_lie() {
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = MemorySegmentTensorDataFactory())
+        val ctx = CpuExecutionContext(tensorDataFactory = MemorySegmentTensorDataFactory())
         val w: Tensor<FP32, Float> = ctx.fromFloatArray(Shape(5, 8), FP32::class, FloatArray(40) { it.toFloat() })
         assertTrue(w.data is MemorySegmentBackedData, "this factory stages tensors off-heap: ${w.data::class.simpleName}")
         check(ctx, Shape(4, 32), 48, 5, "segment-backed")

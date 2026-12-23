@@ -7,7 +7,7 @@ import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.GraphEdge
 import sk.ainet.lang.graph.GraphNode
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.exec.GraphExecutionContext
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.TensorSpec
@@ -144,7 +144,7 @@ public fun exportModelToGguf(
     baseOps: TensorOps = VoidTensorOps()
 ): GgufWriteRequest {
     val graph = DefaultComputeGraph()
-    val ctx = DefaultGraphExecutionContext.tapeAndGraph(baseOps = baseOps, graph = graph)
+    val ctx = RecordingExecutionContext.tapeAndGraph(baseOps = baseOps, graph = graph)
     ctx.startRecording()
     forwardPass(ctx)
     val tape = ctx.stopRecording() as? DefaultExecutionTape

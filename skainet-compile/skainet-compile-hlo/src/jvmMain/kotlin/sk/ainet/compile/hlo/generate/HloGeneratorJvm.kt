@@ -3,7 +3,7 @@ package sk.ainet.compile.hlo.generate
 import kotlinx.coroutines.runBlocking
 import sk.ainet.compile.hlo.StableHloModule
 import sk.ainet.context.ExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.Model
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.VoidTensorOps
@@ -28,7 +28,7 @@ internal suspend fun HloGenerator.generate(
     width: Int,
     batch: Int
 ): StableHloModule {
-    val ctx: ExecutionContext = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+    val ctx: ExecutionContext = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
     val (model, sampleInput) = descriptor.createModelAndInput(ctx, height, width, batch)
 
     @Suppress("UNCHECKED_CAST")

@@ -2,7 +2,7 @@ package sk.ainet.exec.metrics
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.metrics.Accuracy
 import sk.ainet.lang.nn.metrics.accuracy
@@ -15,7 +15,7 @@ import sk.ainet.lang.types.Int32
 
 class AccuracyTest {
 
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext(phase = Phase.EVAL)
 
     private fun tensor(shape: Shape, data: FloatArray): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, data)

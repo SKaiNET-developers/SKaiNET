@@ -2,7 +2,7 @@ package sk.ainet.compile.graph
 
 import sk.ainet.context.data
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.dnn.mlp.MnistMpl
 import sk.ainet.lang.tensor.dsl.tensor
 import sk.ainet.lang.tensor.ops.Operation

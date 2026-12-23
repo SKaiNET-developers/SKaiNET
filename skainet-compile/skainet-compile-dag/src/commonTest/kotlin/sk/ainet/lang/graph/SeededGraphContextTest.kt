@@ -14,7 +14,7 @@ import kotlin.test.assertIs
 /** A training context with a seed is still a training context, and models built on it follow the seed. */
 class SeededGraphContextTest {
 
-    private fun context() = DefaultGraphExecutionContext(
+    private fun context() = RecordingExecutionContext(
         phase = Phase.TRAIN,
         createTapeFactory = { _ -> DefaultGradientTape() },
     )
@@ -47,12 +47,12 @@ class SeededGraphContextTest {
     @Test
     fun the_training_factory_takes_a_seed_or_shares_the_random_numbers_of_its_base() {
         val base = context()
-        val seeded = DefaultGraphExecutionContext.training(base, seed = 42)
+        val seeded = RecordingExecutionContext.training(base, seed = 42)
         assertEquals(Phase.TRAIN, seeded.phase)
         assertContentEquals(weights(context().withSeed(42)), weights(seeded))
         assertContentEquals(
-            weights(DefaultGraphExecutionContext.training(base.withSeed(7))),
-            weights(DefaultGraphExecutionContext.training(base.withSeed(7))),
+            weights(RecordingExecutionContext.training(base.withSeed(7))),
+            weights(RecordingExecutionContext.training(base.withSeed(7))),
         )
     }
 

@@ -2,7 +2,7 @@ package sk.ainet
 
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.dnn.mlp.SinusApproximator
 import sk.ainet.lang.nn.reflection.describe
 import sk.ainet.lang.tensor.Shape
@@ -23,7 +23,7 @@ class TapeToComputeGraphSinusApproximatorTest {
     fun testTapeToComputeGraphWithSinusApproximator() {
         println("[DEBUG_LOG] Starting tape->graph test (SinusApproximator)")
 
-        val ctx = DefaultGraphExecutionContext()
+        val ctx = RecordingExecutionContext()
         val model = SinusApproximator().model(ctx)
         // Ensure model reflection still works (sanity)
         println(model.describe(Shape(1, 1), ctx, FP32::class))

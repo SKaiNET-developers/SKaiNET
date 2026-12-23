@@ -1,6 +1,6 @@
 package sk.ainet
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.graph.GraphEdge
@@ -27,7 +27,7 @@ class SinusApproximatorComputeGraphTest {
     fun testSinusApproximatorToComputeGraph() {
         println("[DEBUG_LOG] Starting SinusApproximator to ComputeGraph conversion test")
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         
         // Create the SinusApproximator model
         val sinusModel = SinusApproximator()

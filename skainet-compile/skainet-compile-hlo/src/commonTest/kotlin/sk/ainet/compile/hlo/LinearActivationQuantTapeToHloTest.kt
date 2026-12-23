@@ -1,6 +1,6 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
@@ -28,7 +28,7 @@ class LinearActivationQuantTapeToHloTest {
     private fun ternaryValues(): FloatArray = FloatArray(out * inF) { ((it * 7 + 1) % 3 - 1) * 0.25f }
 
     private fun operations(weight: (Shape) -> TensorData<FP32, Float>?): Pair<List<String>, String> {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val shape = Shape(out, inF)
         val packed = weight(shape)
         val w = if (packed != null) ctx.fromData(packed, FP32::class)

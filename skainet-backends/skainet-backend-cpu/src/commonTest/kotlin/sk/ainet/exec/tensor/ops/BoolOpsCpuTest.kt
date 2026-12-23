@@ -5,7 +5,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.and
@@ -21,7 +21,7 @@ import sk.ainet.lang.types.Int32
 
 /** Comparisons, logic and `where` of the CPU backend (#1705). */
 class BoolOpsCpuTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val ops = ctx.ops
 
     private fun floats(vararg values: Float, shape: Shape = Shape(values.size)): Tensor<FP32, Float> =

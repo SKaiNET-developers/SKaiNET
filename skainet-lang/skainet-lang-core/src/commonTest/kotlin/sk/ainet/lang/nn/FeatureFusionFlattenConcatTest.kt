@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 class FeatureFusionFlattenConcatTest {
 
     private val ops = VoidTensorOps()
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun makeTensor(shape: Shape, fill: Float): Tensor<FP32, Float> =
         tensor(ctx, FP32::class) {

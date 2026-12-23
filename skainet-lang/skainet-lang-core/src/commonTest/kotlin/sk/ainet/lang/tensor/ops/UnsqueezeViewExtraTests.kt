@@ -1,13 +1,13 @@
 package sk.ainet.lang.tensor.ops
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.Int8
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class UnsqueezeViewExtraTests {
-    private val ctx = DefaultDataExecutionContext()
+    private val ctx = DataOnlyExecutionContext()
 
     @Test
     fun unsqueeze_view_preserves_and_reflects_mutations() {

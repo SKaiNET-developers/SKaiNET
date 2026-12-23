@@ -2,7 +2,7 @@ package sk.ainet.exec.metrics
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.metrics.Averaging
 import sk.ainet.lang.nn.metrics.F1Score
@@ -24,7 +24,7 @@ import sk.ainet.lang.types.Int32
  */
 class MetricsPlatformParityTest {
 
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext(phase = Phase.EVAL)
 
     private val samples = 6000
     private val classes = 3

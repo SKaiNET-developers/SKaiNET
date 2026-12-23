@@ -1,6 +1,6 @@
 package sk.ainet.lang.tensor
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.types.Int8
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -27,7 +27,7 @@ class ScatterConversionTest {
         // Prepare deterministic 3x3 bytes [0,1,2,3,4,5,6,7,8]
         val pixelsHW = ByteArray(H * W) { i -> i.toByte() }
 
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val shape = Shape(1, H, W)
         val t = ctx.fromByteArray<Int8, Byte>(shape, Int8::class, pixelsHW)
 
@@ -59,7 +59,7 @@ class ScatterConversionTest {
             }
         }
 
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val shape = Shape(1, H, W)
         val t = ctx.fromByteArray<Int8, Byte>(shape, Int8::class, pixelsHW)
 

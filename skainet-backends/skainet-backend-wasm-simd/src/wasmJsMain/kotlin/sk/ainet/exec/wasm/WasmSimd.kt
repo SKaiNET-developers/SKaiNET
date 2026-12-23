@@ -9,8 +9,8 @@ import sk.ainet.lang.memory.PlatformStorage
  * Entry point of the browser kernel pack (SKEEP-007 §T1).
  *
  * ```kotlin
- * WasmSimd.install()                 // once, before the first DirectCpuExecutionContext
- * val ctx = DirectCpuExecutionContext()
+ * WasmSimd.install()                 // once, before the first CpuExecutionContext
+ * val ctx = CpuExecutionContext()
  * ```
  *
  * [install] loads the SIMD128 sidecar (pthreads build when the page is cross-origin isolated),

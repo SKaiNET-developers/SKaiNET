@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.matmul
 import sk.ainet.lang.types.FP32
@@ -28,7 +28,7 @@ class Fp32GemvShapeBench {
         if (System.getenv("SKAINET_BENCH") != "1") {
             println("[skip] set SKAINET_BENCH=1 to run the FP32 shape benchmark"); return
         }
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val k = 1536      // Gemma 4 E2B hidden size
         val n = 256       // per-layer-embedding width
         val iterations = 200
@@ -58,7 +58,7 @@ class Fp32GemvShapeBench {
         // Same shapes with BOTH operands off-heap, which is what a read-only weight can simply be:
         // `chooseMatmul` then takes its MemorySegment branch and the kernel reads the weight in
         // place instead of copying it off-heap on every call.
-        val msCtx = DirectCpuExecutionContext(
+        val msCtx = CpuExecutionContext(
             tensorDataFactory = sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory(),
         )
         for (m in intArrayOf(1, 8, 32)) {

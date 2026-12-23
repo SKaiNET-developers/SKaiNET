@@ -6,7 +6,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.gatherNd
@@ -22,7 +22,7 @@ import sk.ainet.lang.types.Int64
  * loop, and what each of them refuses.
  */
 class ScatterAndSuppressionOpsTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val ops = ctx.ops
 
     private fun floats(shape: Shape, vararg values: Float): Tensor<FP32, Float> = ctx.fromFloatArray(shape, FP32::class, values)

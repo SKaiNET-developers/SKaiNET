@@ -1,6 +1,6 @@
 package sk.ainet.context.schedule
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.ScheduledExecutionContext
 import sk.ainet.context.forwardScope
@@ -31,14 +31,14 @@ class ScheduledExecutionContextTest {
     }
 
     /** Delegation would forward `withSchedule` to the delegate (and its Noop sink); route it through the interface default. */
-    private class TracingContext(sink: TraceSink) : ExecutionContext by DefaultDataExecutionContext() {
+    private class TracingContext(sink: TraceSink) : ExecutionContext by DataOnlyExecutionContext() {
         override val traceSink: TraceSink = sink
         override fun withSchedule(schedule: Schedule): ExecutionContext = super<ExecutionContext>.withSchedule(schedule)
     }
 
     @Test
     fun defaultScheduleIsSequential() {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         assertSame(Schedule.Sequential, ctx.schedule)
         assertEquals(1, ctx.schedule.parallelism)
         assertEquals("sequential", ctx.schedule.name)
@@ -89,7 +89,7 @@ class ScheduledExecutionContextTest {
     @Test
     fun withScheduleBlockHandsOutADecoratedContext() {
         val counting = Counting()
-        val result = DefaultDataExecutionContext().withSchedule(counting) { ctx ->
+        val result = DataOnlyExecutionContext().withSchedule(counting) { ctx ->
             assertSame(counting, ctx.schedule)
             ctx.schedule.forRange(10) { _, _ -> }
             "ok"
@@ -101,7 +101,7 @@ class ScheduledExecutionContextTest {
     @Test
     fun scheduleSurvivesAForwardScope() {
         val counting = Counting()
-        DefaultDataExecutionContext().withSchedule(counting) { scheduled ->
+        DataOnlyExecutionContext().withSchedule(counting) { scheduled ->
             scheduled.forwardScope(slabFloats = 16) { scoped, _ ->
                 assertSame(counting, scoped.schedule, "forwardScope rebuilds through withTensorDataFactory; the schedule must be kept")
             }

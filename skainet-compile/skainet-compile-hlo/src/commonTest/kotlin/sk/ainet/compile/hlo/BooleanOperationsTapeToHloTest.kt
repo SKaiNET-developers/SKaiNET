@@ -1,6 +1,6 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -73,7 +73,7 @@ class BooleanOperationsTapeToHloTest {
         shapeB: Shape,
         body: (TensorOps, Tensor<FP32, Float>, Tensor<FP32, Float>) -> Tensor<*, *>,
     ): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val a = ctx.fromFloatArray<FP32, Float>(shape = shapeA, dtype = FP32::class, data = FloatArray(shapeA.volume))
         val b = ctx.fromFloatArray<FP32, Float>(shape = shapeB, dtype = FP32::class, data = FloatArray(shapeB.volume))
         val ids = listOf(a, b).map { ctx.session.refOf(it as Tensor<*, *>).id }.toSet()

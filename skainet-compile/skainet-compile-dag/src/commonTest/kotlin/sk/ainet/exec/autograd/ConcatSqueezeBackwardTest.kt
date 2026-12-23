@@ -8,7 +8,7 @@ import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -24,10 +24,10 @@ import sk.ainet.lang.types.FP32
  */
 class ConcatSqueezeBackwardTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val graph = DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,
@@ -37,20 +37,20 @@ class ConcatSqueezeBackwardTest {
         )
     }
 
-    private fun DefaultGraphExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
+    private fun RecordingExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
         fromFloatArray(shape, FP32::class, values)
 
     private fun buf(t: Tensor<*, *>): FloatArray = (t.data as FloatArrayTensorData<*>).buffer
 
     /** Gradients of [inputs] for `sum(f(inputs) ⊙ weights)`, where the weights count up from 1 in row-major order. */
     private fun grads(
-        c: DefaultGraphExecutionContext,
+        c: RecordingExecutionContext,
         inputs: List<Tensor<FP32, Float>>,
-        f: DefaultGraphExecutionContext.(List<Tensor<FP32, Float>>) -> Tensor<FP32, Float>,
+        f: RecordingExecutionContext.(List<Tensor<FP32, Float>>) -> Tensor<FP32, Float>,
     ): List<Tensor<FP32, Float>> {
         val (tape, loss) = c.record {
-            val out = f(this as DefaultGraphExecutionContext, inputs)
-            val w = (this as DefaultGraphExecutionContext).floats(out.shape, FloatArray(out.shape.volume) { (it + 1).toFloat() })
+            val out = f(this as RecordingExecutionContext, inputs)
+            val w = (this as RecordingExecutionContext).floats(out.shape, FloatArray(out.shape.volume) { (it + 1).toFloat() })
             val weighted = out.ops.multiply(out, w)
             weighted.ops.sum(weighted)
         }

@@ -1,10 +1,10 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -39,8 +39,8 @@ object TrainingDemo {
 
         // tag::setup[]
         // A graph (autograd) context for training; a plain CPU context for inference.
-        val baseCtx = DirectCpuExecutionContext()
-        val trainCtx = DefaultGraphExecutionContext(
+        val baseCtx = CpuExecutionContext()
+        val trainCtx = RecordingExecutionContext(
             baseOps = baseCtx.ops,
             phase = Phase.TRAIN,
             createTapeFactory = { _ -> DefaultGradientTape() },
@@ -81,7 +81,7 @@ object TrainingDemo {
 
         // tag::accuracy[]
         // Metric: classification accuracy on a fresh inference context.
-        val evalCtx = DirectCpuExecutionContext()
+        val evalCtx = CpuExecutionContext()
         val preds = model.forward(x, evalCtx)
         var correct = 0
         for (i in 0 until n) {
