@@ -503,6 +503,17 @@ public open class DefaultCpuOpsBase(
         val outData = dataFactory.wrapLongArray<T, Long>(shape, dtype, buf) as TensorData<T, V>
         return newTensor(outData, dtype, *inputs)
     }
+    /** An Int32 tensor of [shape] over [buf], which becomes its storage. */
+    protected fun <T : DType, V> intResult(
+        shape: Shape,
+        dtype: KClass<T>,
+        buf: IntArray,
+        vararg inputs: Tensor<T, V>,
+    ): Tensor<T, V> {
+        @Suppress("UNCHECKED_CAST")
+        val outData = dataFactory.wrapIntArray<T, Int>(shape, dtype, buf) as TensorData<T, V>
+        return newTensor(outData, dtype, *inputs)
+    }
 
     /**
      * [op] on two Int64 tensors, element by element over their `LongArray`s, with broadcasting.
@@ -575,6 +586,77 @@ public open class DefaultCpuOpsBase(
         }
         return longResult(outShape, a.dtype, out, a, b)
     }
+    /**
+     * [op] on two Int32 tensors, element by element over their `IntArray`s, with broadcasting.
+     * `null` when an operand is not dense Int32 on the heap or the shapes do not broadcast; the
+     * caller then takes the path that reads one element at a time.
+     *
+     * One loop per case, so that the loop body is the operation alone: both operands of one shape,
+     * one operand of a single value, and any other broadcast through an odometer over all
+     * dimensions but the last (as in [floatBinaryFast]).
+     */
+    private inline fun <T : DType, V> intBinaryFast(
+        a: Tensor<T, V>,
+        b: Tensor<T, V>,
+        op: (Int, Int) -> Int,
+    ): Tensor<T, V>? {
+        if (a.dtype != sk.ainet.lang.types.Int32::class || b.dtype != sk.ainet.lang.types.Int32::class) return null
+        val aw = heapIntWindow(a.data) ?: return null
+        val bw = heapIntWindow(b.data) ?: return null
+        val ab = aw.arr
+        val ao = aw.off
+        val bb = bw.arr
+        val bo = bw.off
+        val outShape = try {
+            broadcastShapes(a.shape, b.shape)
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        val n = outShape.volume
+        val out = IntArray(n)
+        if (n == 0) return intResult(outShape, a.dtype, out, a, b)
+        if (a.shape == b.shape) {
+            for (i in 0 until n) out[i] = op(ab[ao + i], bb[bo + i])
+            return intResult(outShape, a.dtype, out, a, b)
+        }
+        if (a.shape.volume == 1) {
+            val av = ab[ao]
+            for (i in 0 until n) out[i] = op(av, bb[bo + i])
+            return intResult(outShape, a.dtype, out, a, b)
+        }
+        if (b.shape.volume == 1) {
+            val bv = bb[bo]
+            for (i in 0 until n) out[i] = op(ab[ao + i], bv)
+            return intResult(outShape, a.dtype, out, a, b)
+        }
+        val rank = outShape.rank
+        val outDims = outShape.dimensions
+        val outLast = outDims[rank - 1]
+        val aStride = broadcastStrides(a.shape.dimensions, outDims)
+        val bStride = broadcastStrides(b.shape.dimensions, outDims)
+        val aStep = aStride[rank - 1]
+        val bStep = bStride[rank - 1]
+        val index = IntArray(rank)
+        var aOff = ao
+        var bOff = bo
+        var o = 0
+        while (o < n) {
+            for (i in 0 until outLast) out[o + i] = op(ab[aOff + i * aStep], bb[bOff + i * bStep])
+            o += outLast
+            var d = rank - 2
+            while (d >= 0) {
+                index[d]++
+                aOff += aStride[d]
+                bOff += bStride[d]
+                if (index[d] < outDims[d]) break
+                aOff -= aStride[d] * outDims[d]
+                bOff -= bStride[d] * outDims[d]
+                index[d] = 0
+                d--
+            }
+        }
+        return intResult(outShape, a.dtype, out, a, b)
+    }
 
     /**
      * Row-major strides of an operand of shape [dims] read at the positions of the broadcast shape
@@ -592,6 +674,201 @@ public open class DefaultCpuOpsBase(
         }
         return strides
     }
+
+    /** The transpose of a [rows] x [cols] matrix that starts at [off], column by column of the source so the writes are in order. */
+    private fun transposeLongs(src: LongArray, off: Int, rows: Int, cols: Int): LongArray {
+        val out = LongArray(rows * cols)
+        var o = 0
+        for (c in 0 until cols) {
+            var p = off + c
+            for (r in 0 until rows) { out[o++] = src[p]; p += cols }
+        }
+        return out
+    }
+
+    /** The transpose of a [rows] x [cols] matrix that starts at [off], column by column of the source so the writes are in order. */
+    private fun transposeInts(src: IntArray, off: Int, rows: Int, cols: Int): IntArray {
+        val out = IntArray(rows * cols)
+        var o = 0
+        for (c in 0 until cols) {
+            var p = off + c
+            for (r in 0 until rows) { out[o++] = src[p]; p += cols }
+        }
+        return out
+    }
+
+    /**
+     * The elements of a permuted tensor in row-major order: an odometer over the output
+     * dimensions, one run of the last of them at a time. [srcStride] is the distance in [src]
+     * between neighbours along each output dimension.
+     */
+    private fun permuteLongs(src: LongArray, off: Int, outDims: IntArray, srcStride: IntArray): LongArray {
+        val rank = outDims.size
+        var total = 1
+        for (d in outDims) total *= d
+        val out = LongArray(total)
+        if (total == 0) return out
+        val last = outDims[rank - 1]
+        val lastStride = srcStride[rank - 1]
+        val outIdx = IntArray(rank)
+        var p = off
+        var o = 0
+        while (o < total) {
+            if (lastStride == 1) {
+                src.copyInto(out, o, p, p + last)
+            } else {
+                for (i in 0 until last) out[o + i] = src[p + i * lastStride]
+            }
+            o += last
+            var d = rank - 2
+            while (d >= 0) {
+                outIdx[d]++
+                p += srcStride[d]
+                if (outIdx[d] < outDims[d]) break
+                p -= srcStride[d] * outDims[d]
+                outIdx[d] = 0
+                d--
+            }
+        }
+        return out
+    }
+
+    /**
+     * The elements of a permuted tensor in row-major order: an odometer over the output
+     * dimensions, one run of the last of them at a time. [srcStride] is the distance in [src]
+     * between neighbours along each output dimension.
+     */
+    private fun permuteInts(src: IntArray, off: Int, outDims: IntArray, srcStride: IntArray): IntArray {
+        val rank = outDims.size
+        var total = 1
+        for (d in outDims) total *= d
+        val out = IntArray(total)
+        if (total == 0) return out
+        val last = outDims[rank - 1]
+        val lastStride = srcStride[rank - 1]
+        val outIdx = IntArray(rank)
+        var p = off
+        var o = 0
+        while (o < total) {
+            if (lastStride == 1) {
+                src.copyInto(out, o, p, p + last)
+            } else {
+                for (i in 0 until last) out[o + i] = src[p + i * lastStride]
+            }
+            o += last
+            var d = rank - 2
+            while (d >= 0) {
+                outIdx[d]++
+                p += srcStride[d]
+                if (outIdx[d] < outDims[d]) break
+                p -= srcStride[d] * outDims[d]
+                outIdx[d] = 0
+                d--
+            }
+        }
+        return out
+    }
+
+    /**
+     * The windows of `unfold` along [axis] of a tensor with [dims] that starts at [off]: [windows]
+     * of them, [size] long, [step] apart. The result has the window as its last dimension.
+     */
+    private fun unfoldLongs(sa: LongArray, off: Int, dims: IntArray, axis: Int, windows: Int, size: Int, step: Int): LongArray {
+        var inner = 1
+        for (i in axis + 1 until dims.size) inner *= dims[i]
+        var outer = 1
+        for (i in 0 until axis) outer *= dims[i]
+        val srcRun = dims[axis] * inner
+        val out = LongArray(outer * windows * inner * size)
+        var o = 0
+        val windowStride = step * inner
+        for (block in 0 until outer) {
+            var windowBase = off + block * srcRun
+            when {
+                // One element per window is a slice with a step: the rest of the axes in one block,
+                size == 1 && inner >= BLOCK_COPY_FROM -> for (w in 0 until windows) {
+                    sa.copyInto(out, o, windowBase, windowBase + inner)
+                    o += inner
+                    windowBase += windowStride
+                }
+                // or, on the last axis, every step-th element.
+                size == 1 && inner == 1 -> for (w in 0 until windows) {
+                    out[o++] = sa[windowBase]
+                    windowBase += step
+                }
+                else -> for (w in 0 until windows) {
+                    for (i in 0 until inner) {
+                        var p = windowBase + i
+                        for (k in 0 until size) {
+                            out[o++] = sa[p]
+                            p += inner
+                        }
+                    }
+                    windowBase += windowStride
+                }
+            }
+        }
+        return out
+    }
+
+    /**
+     * The windows of `unfold` along [axis] of a tensor with [dims] that starts at [off]: [windows]
+     * of them, [size] long, [step] apart. The result has the window as its last dimension.
+     */
+    private fun unfoldInts(sa: IntArray, off: Int, dims: IntArray, axis: Int, windows: Int, size: Int, step: Int): IntArray {
+        var inner = 1
+        for (i in axis + 1 until dims.size) inner *= dims[i]
+        var outer = 1
+        for (i in 0 until axis) outer *= dims[i]
+        val srcRun = dims[axis] * inner
+        val out = IntArray(outer * windows * inner * size)
+        var o = 0
+        val windowStride = step * inner
+        for (block in 0 until outer) {
+            var windowBase = off + block * srcRun
+            when {
+                // One element per window is a slice with a step: the rest of the axes in one block,
+                size == 1 && inner >= BLOCK_COPY_FROM -> for (w in 0 until windows) {
+                    sa.copyInto(out, o, windowBase, windowBase + inner)
+                    o += inner
+                    windowBase += windowStride
+                }
+                // or, on the last axis, every step-th element.
+                size == 1 && inner == 1 -> for (w in 0 until windows) {
+                    out[o++] = sa[windowBase]
+                    windowBase += step
+                }
+                else -> for (w in 0 until windows) {
+                    for (i in 0 until inner) {
+                        var p = windowBase + i
+                        for (k in 0 until size) {
+                            out[o++] = sa[p]
+                            p += inner
+                        }
+                    }
+                    windowBase += windowStride
+                }
+            }
+        }
+        return out
+    }
+
+    // The array loops of the four arithmetic operations, each in a function of its own. With the
+    // loops of all three element types inlined into one function, a WebAssembly engine optimized
+    // only the one that ran first: the others stayed about three times slower (4.2 ms against
+    // 1.2 ms for a million Int32 on Node, #1767). The JVM and the native targets do not care.
+    private fun <T : DType, V> addFloats(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = floatBinaryFast(a, b) { x, y -> x + y }
+    private fun <T : DType, V> addLongs(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = longBinaryFast(a, b) { x, y -> x + y }
+    private fun <T : DType, V> addInts(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = intBinaryFast(a, b) { x, y -> x + y }
+    private fun <T : DType, V> subtractFloats(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = floatBinaryFast(a, b) { x, y -> x - y }
+    private fun <T : DType, V> subtractLongs(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = longBinaryFast(a, b) { x, y -> x - y }
+    private fun <T : DType, V> subtractInts(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = intBinaryFast(a, b) { x, y -> x - y }
+    private fun <T : DType, V> multiplyFloats(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = floatBinaryFast(a, b) { x, y -> x * y }
+    private fun <T : DType, V> multiplyLongs(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = longBinaryFast(a, b) { x, y -> x * y }
+    private fun <T : DType, V> multiplyInts(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = intBinaryFast(a, b) { x, y -> x * y }
+    private fun <T : DType, V> divideFloats(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = floatBinaryFast(a, b) { x, y -> x / y }
+    private fun <T : DType, V> divideLongs(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = longBinaryFast(a, b) { x, y -> if (y == 0L) 0L else x / y }
+    private fun <T : DType, V> divideInts(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>? = intBinaryFast(a, b) { x, y -> if (y == 0) 0 else x / y }
 
     // Scalar ops implemented via materializing a full-like tensor and delegating to elementwise ops
     override fun <T : DType, V> addScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
@@ -689,9 +966,10 @@ public open class DefaultCpuOpsBase(
         a: Tensor<T, V>,
         b: Tensor<T, V>
     ): Tensor<T, V> {
-        floatBinaryFast(a, b) { x, y -> x + y }?.let { return it }
+        addFloats(a, b)?.let { return it }
         // Past the end of the range the result wraps around.
-        longBinaryFast(a, b) { x, y -> x + y }?.let { return it }
+        addLongs(a, b)?.let { return it }
+        addInts(a, b)?.let { return it }
         return elementwise(a, b) { av, bv, dtype ->
             when (dtype) {
                 sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
@@ -714,9 +992,10 @@ public open class DefaultCpuOpsBase(
         a: Tensor<T, V>,
         b: Tensor<T, V>
     ): Tensor<T, V> {
-        floatBinaryFast(a, b) { x, y -> x - y }?.let { return it }
+        subtractFloats(a, b)?.let { return it }
         // Past the end of the range the result wraps around.
-        longBinaryFast(a, b) { x, y -> x - y }?.let { return it }
+        subtractLongs(a, b)?.let { return it }
+        subtractInts(a, b)?.let { return it }
         return elementwise(a, b) { av, bv, dtype ->
             when (dtype) {
                 sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
@@ -739,9 +1018,10 @@ public open class DefaultCpuOpsBase(
         a: Tensor<T, V>,
         b: Tensor<T, V>
     ): Tensor<T, V> {
-        floatBinaryFast(a, b) { x, y -> x * y }?.let { return it }
+        multiplyFloats(a, b)?.let { return it }
         // Past the end of the range the result wraps around.
-        longBinaryFast(a, b) { x, y -> x * y }?.let { return it }
+        multiplyLongs(a, b)?.let { return it }
+        multiplyInts(a, b)?.let { return it }
         return elementwise(a, b) { av, bv, dtype ->
             when (dtype) {
                 sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
@@ -764,9 +1044,10 @@ public open class DefaultCpuOpsBase(
         a: Tensor<T, V>,
         b: Tensor<T, V>
     ): Tensor<T, V> {
-        floatBinaryFast(a, b) { x, y -> x / y }?.let { return it }
+        divideFloats(a, b)?.let { return it }
         // Cut toward zero. Division by zero gives 0, as it does for Int32.
-        longBinaryFast(a, b) { x, y -> if (y == 0L) 0L else x / y }?.let { return it }
+        divideLongs(a, b)?.let { return it }
+        divideInts(a, b)?.let { return it }
         return elementwise(a, b) { av, bv, dtype ->
             when (dtype) {
                 sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
@@ -1928,17 +2209,14 @@ public open class DefaultCpuOpsBase(
             return newTensor(outData, tensor.dtype, tensor)
         }
 
-        // Int64 matrix: the same swap over a `LongArray`, column by column of the result so the
-        // writes are in order.
+        // Int64 and Int32 matrices: the same swap over a `LongArray` or an `IntArray`.
         val longs = if (rank == 2) int64Window(tensor) else null
         if (longs != null) {
-            val out = LongArray(rows * cols)
-            var o = 0
-            for (c in 0 until cols) {
-                var src = longs.off + c
-                for (r in 0 until rows) { out[o++] = longs.arr[src]; src += cols }
-            }
-            return longResult(Shape(cols, rows), tensor.dtype, out, tensor)
+            return longResult(Shape(cols, rows), tensor.dtype, transposeLongs(longs.arr, longs.off, rows, cols), tensor)
+        }
+        val ints = if (rank == 2) int32Window(tensor) else null
+        if (ints != null) {
+            return intResult(Shape(cols, rows), tensor.dtype, transposeInts(ints.arr, ints.off, rows, cols), tensor)
         }
 
         // Generic fallback
@@ -1986,38 +2264,16 @@ public open class DefaultCpuOpsBase(
             s[rank - 1] = 1
             for (i in rank - 2 downTo 0) s[i] = s[i + 1] * inDims[i + 1]
         }
-        // Int64: the odometer of the float path below, over a `LongArray`.
+        // Int64 and Int32: the odometer of the float path below, over a `LongArray` or an `IntArray`.
         val longs = int64Window(tensor)
         if (longs != null) {
-            val srcBuf = longs.arr
-            val total = outShape.volume
-            val out = LongArray(total)
-            if (total > 0) {
-                val srcStride = IntArray(rank) { i -> inStrides[axes[i]] }
-                val last = outDims[rank - 1]
-                val lastStride = srcStride[rank - 1]
-                val outIdx = IntArray(rank)
-                var src = longs.off
-                var o = 0
-                while (o < total) {
-                    if (lastStride == 1) {
-                        srcBuf.copyInto(out, o, src, src + last)
-                    } else {
-                        for (i in 0 until last) out[o + i] = srcBuf[src + i * lastStride]
-                    }
-                    o += last
-                    var d = rank - 2
-                    while (d >= 0) {
-                        outIdx[d]++
-                        src += srcStride[d]
-                        if (outIdx[d] < outDims[d]) break
-                        src -= srcStride[d] * outDims[d]
-                        outIdx[d] = 0
-                        d--
-                    }
-                }
-            }
-            return longResult(outShape, tensor.dtype, out, tensor)
+            val srcStride = IntArray(rank) { i -> inStrides[axes[i]] }
+            return longResult(outShape, tensor.dtype, permuteLongs(longs.arr, longs.off, outDims, srcStride), tensor)
+        }
+        val ints = int32Window(tensor)
+        if (ints != null) {
+            val srcStride = IntArray(rank) { i -> inStrides[axes[i]] }
+            return intResult(outShape, tensor.dtype, permuteInts(ints.arr, ints.off, outDims, srcStride), tensor)
         }
         // Fast path: source is a contiguous FloatArray.
         val window = heapFloatWindow(tensor.data)
@@ -3125,6 +3381,9 @@ public open class DefaultCpuOpsBase(
         int64Window(tensor)?.let { src ->
             return longResult(finalShape, tensor.dtype, src.arr.copyOfRange(src.off, src.off + inVol), tensor)
         }
+        int32Window(tensor)?.let { src ->
+            return intResult(finalShape, tensor.dtype, src.arr.copyOfRange(src.off, src.off + inVol), tensor)
+        }
         // Reinitialize data by mapping flat index order
         val outData = dataFactory.init<T, V>(finalShape, tensor.dtype) { outIdx ->
             // Compute flat index in output (row-major)
@@ -3253,6 +3512,7 @@ public open class DefaultCpuOpsBase(
             }
             // Int64: the same blocks, out of `LongArray`s.
             val windows = if (dtype == Int64::class) tensors.map { heapLongWindow(it.data) } else emptyList()
+            val intWindows = if (dtype == sk.ainet.lang.types.Int32::class) tensors.map { heapIntWindow(it.data) } else emptyList()
             if (windows.isNotEmpty() && windows.all { it != null }) {
                 var inner = 1
                 for (i2 in nd + 1 until rank) inner *= first.shape[i2]
@@ -3270,6 +3530,24 @@ public open class DefaultCpuOpsBase(
                     }
                 }
                 return longResult(outShape, dtype, out, *tensors.toTypedArray())
+            }
+            if (intWindows.isNotEmpty() && intWindows.all { it != null }) {
+                var inner = 1
+                for (i2 in nd + 1 until rank) inner *= first.shape[i2]
+                var outer = 1
+                for (i2 in 0 until nd) outer *= first.shape[i2]
+                val out = IntArray(outShape.volume)
+                var dst = 0
+                for (o in 0 until outer) {
+                    for (ti in tensors.indices) {
+                        val intWindow = intWindows[ti]!!
+                        val block = tensors[ti].shape[nd] * inner
+                        val srcOff = intWindow.off + o * block
+                        intWindow.arr.copyInto(out, dst, srcOff, srcOff + block)
+                        dst += block
+                    }
+                }
+                return intResult(outShape, dtype, out, *tensors.toTypedArray())
             }
         }
         val outData = dataFactory.init<T, V>(outShape, dtype) { outIdx ->
@@ -3333,6 +3611,16 @@ public open class DefaultCpuOpsBase(
             for (c in 0 until chunks) {
                 val size = minOf(splitSize, total - start)
                 result += narrowLongs(tensor, longs, nd, start, size)
+                start += size
+            }
+            return result
+        }
+        val ints = int32Window(tensor)
+        if (ints != null) {
+            var start = 0
+            for (c in 0 until chunks) {
+                val size = minOf(splitSize, total - start)
+                result += narrowInts(tensor, ints, nd, start, size)
                 start += size
             }
             return result
@@ -5205,6 +5493,7 @@ public open class DefaultCpuOpsBase(
             return floatResult(outShape, tensor.dtype, out, tensor)
         }
         int64Window(tensor)?.let { src -> return narrowLongs(tensor, src, actualDim, start, length) }
+        int32Window(tensor)?.let { src -> return narrowInts(tensor, src, actualDim, start, length) }
         val outData = dataFactory.init<T, V>(outShape, tensor.dtype) { idx ->
             val srcIdx = idx.copyOf()
             srcIdx[actualDim] = srcIdx[actualDim] + start
@@ -5230,6 +5519,24 @@ public open class DefaultCpuOpsBase(
         val outDims = dims.copyOf()
         outDims[dim] = length
         return longResult(Shape(outDims), tensor.dtype, out, tensor)
+    }
+    /** [length] slices of an Int32 [tensor] along [dim], from [start] on, as block copies out of [src]. */
+    private fun <T : DType, V> narrowInts(tensor: Tensor<T, V>, src: IntWindow, dim: Int, start: Int, length: Int): Tensor<T, V> {
+        val dims = tensor.shape.dimensions
+        var inner = 1
+        for (i in dim + 1 until dims.size) inner *= dims[i]
+        var outer = 1
+        for (i in 0 until dim) outer *= dims[i]
+        val srcRun = dims[dim] * inner
+        val outRun = length * inner
+        val out = IntArray(outer * outRun)
+        if (outRun > 0) {
+            val first = src.off + start * inner
+            for (o in 0 until outer) src.arr.copyInto(out, o * outRun, first + o * srcRun, first + o * srcRun + outRun)
+        }
+        val outDims = dims.copyOf()
+        outDims[dim] = length
+        return intResult(Shape(outDims), tensor.dtype, out, tensor)
     }
 
     @TensorOp()
@@ -5313,6 +5620,15 @@ public open class DefaultCpuOpsBase(
             }
             return floatResult(outShape, tensor.dtype, out, tensor)
         }
+        // Dense integers: the same walk over the array of the integers.
+        int64Window(tensor)?.let { src ->
+            val out = unfoldLongs(src.arr, src.off, tensor.shape.dimensions, actualDim, numWindows, size, step)
+            return longResult(outShape, tensor.dtype, out, tensor)
+        }
+        int32Window(tensor)?.let { src ->
+            val out = unfoldInts(src.arr, src.off, tensor.shape.dimensions, actualDim, numWindows, size, step)
+            return intResult(outShape, tensor.dtype, out, tensor)
+        }
         val outData = dataFactory.init<T, V>(outShape, tensor.dtype) { idx ->
             // idx has rank+1 dimensions. Last dimension is the window element index.
             val windowIdx = idx[tensor.shape.rank]
@@ -5364,10 +5680,18 @@ public open class DefaultCpuOpsBase(
                     rounded
                 ) as TensorData<TTo, V>
             }
-            Int32::class, Int8::class -> dataFactory.fromIntArray<TTo, Int>(
+            Int32::class -> dataFactory.fromIntArray<TTo, Int>(
                 tensor.shape,
                 targetClass,
                 copyTensorValuesAsIntArray(tensor)
+            ) as TensorData<TTo, V>
+            // Narrowing to 8 bits keeps the low 8 bits, as narrowing to Int32 keeps the low 32.
+            // The storage stays int-backed; without the cut the tensor was tagged Int8 while it
+            // held 128 or 300, values no Int8 has.
+            Int8::class -> dataFactory.fromIntArray<TTo, Int>(
+                tensor.shape,
+                targetClass,
+                copyTensorValuesAsIntArray(tensor).also { v -> for (i in v.indices) v[i] = v[i].toByte().toInt() }
             ) as TensorData<TTo, V>
             Int64::class -> dataFactory.wrapLongArray<TTo, Long>(
                 tensor.shape,
@@ -5459,6 +5783,21 @@ public open class DefaultCpuOpsBase(
                 }
             }
             return longResult(outShape, input.dtype, out, input)
+        }
+        val ints = int32Window(input)
+        if (ints != null) {
+            val out = IntArray(outer * n * inner)
+            for (o in 0 until outer) {
+                val from = ints.off + o * size * inner
+                val to = o * n * inner
+                for (j in 0 until n) {
+                    val start = from + index[j] * inner
+                    val at = to + j * inner
+                    if (inner >= BLOCK_COPY_FROM) ints.arr.copyInto(out, at, start, start + inner)
+                    else for (k in 0 until inner) out[at + k] = ints.arr[start + k]
+                }
+            }
+            return intResult(outShape, input.dtype, out, input)
         }
         if (input.dtype != sk.ainet.lang.types.FP32::class) return null
         val floats = heapFloatWindow(input.data) ?: return null
@@ -5665,6 +6004,15 @@ public open class DefaultCpuOpsBase(
                 else for (i in 0 until inner) out[r * inner + i] = w.arr[from + i]
             }
             return longResult(outShape, input.dtype, out)
+        }
+        int32Window(input)?.let { w ->
+            val out = IntArray(rows * inner)
+            for (r in 0 until rows) {
+                val from = w.off + starts[r]
+                if (inner >= BLOCK_COPY_FROM) w.arr.copyInto(out, r * inner, from, from + inner)
+                else for (i in 0 until inner) out[r * inner + i] = w.arr[from + i]
+            }
+            return intResult(outShape, input.dtype, out)
         }
         if (input.dtype == FP32::class) heapFloatWindow(input.data)?.let { w ->
             val out = FloatArray(rows * inner)

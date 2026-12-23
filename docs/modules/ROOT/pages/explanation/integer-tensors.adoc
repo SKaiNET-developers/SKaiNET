@@ -1,0 +1,198 @@
+= Integer tensors
+:description: Why SKaiNET keeps integers as integers, how Int64 and Int32 tensors are stored, how their arithmetic overflows and divides, how they convert, and one index computation run eagerly, compiled to StableHLO and imported from ONNX.
+
+Some numbers of a model are counts and positions, not measurements: the id of a token, the
+index of the best class, the row of a table to read, the length of an axis. They are whole, and
+they have to stay exactly what they are. `Int64` and `Int32` are the element types that hold
+them. This page explains why they are types of their own, how their arithmetic behaves where it
+differs from floats, and how they convert to and from the other types.
+
+The code on this page is compiled and run by `skainet-docs-samples` (`IntegerTensors.kt`).
+For all element types in one table, and the rule of each operation, see
+xref:reference/element-types.adoc[Element types].
+
+== Why integers are not stored as floats
+
+A 32-bit float has 24 bits for its digits. Up to 2^24, which is 16 777 216, every whole number
+has a float of its own. Above it only every second one has, then every fourth. A position that
+is kept as a float is therefore silently moved to a neighbour once the table is large enough:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/IntegerTensors.kt[tag=exact]
+----
+
+The float tensor holds 16 777 216 twice and has lost the last digit of the third number. The
+integer tensor holds the three numbers. Nothing reports the difference; the model reads another
+row and goes on.
+
+There is a second reason. PyTorch, ONNX, SafeTensors, GGUF and StableHLO each have 64-bit
+integers, and their index operations return them. A tensor that comes from one of them, or goes
+to one of them, keeps its type and every bit.
+
+== Two widths
+
+`Int64` holds a `Long` per element and `Int32` an `Int`. Use `Int64` for positions and ids: it
+is what the index operations return (`argMax`, `argMin`, the positions of `topK`, `nonZero`)
+and what ONNX and PyTorch use. `Int32` takes half the memory and is enough for most token ids;
+a SafeTensors `I64` tensor is loaded as `Int32` only when each of its values fits.
+
+Both are dense: one primitive array per tensor, `LongArray` or `IntArray`. The operations of
+the CPU backend that only move elements (`reshape`, `transpose`, `permute`, `concat`, `split`,
+`narrow`, `indexSelect`, `gatherNd`, `unfold`) copy blocks of that array, and the arithmetic
+runs over it in one loop, for both widths.
+
+Create an `Int64` tensor with `ctx.fromLongArray(shape, longs)` and an `Int32` tensor with
+`ctx.fromIntArray(shape, Int32::class, ints)`; `zeros`, `ones` and `full` work as for the other
+types. Read an `Int64` tensor with `toLongArray()`. `copyToFloatArray()` reads floats, so an
+integer beyond 2^24 is rounded there, not in the tensor.
+
+== Past the end of the range
+
+A float that grows too large becomes infinity. An integer has no infinity: a result past the
+end of the range wraps around to the other end, as `Long` and `Int` arithmetic do in Kotlin.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/IntegerTensors.kt[tag=wrap]
+----
+
+Nothing is thrown and nothing is clamped. This is the behaviour of PyTorch, of ONNX Runtime and
+of compiled StableHLO, so a model gives the same integers everywhere. The width is part of the
+result: the same sum that wraps in `Int32` is exact in `Int64`.
+
+== Division
+
+Dividing two integers gives an integer. The quotient is cut toward zero, not rounded and not
+floored, so -7 / 2 is -3. Dividing by zero gives zero and does not throw:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/IntegerTensors.kt[tag=divide]
+----
+
+Two operations give what is left of a division, and they differ for negative numbers:
+`remainder` takes the sign of the divisor, as `%` in Python does, and `fmod` the sign of the
+dividend, as `%` in Kotlin and C does. For -7 and 2 the first gives 1 and the second -1.
+
+To get a fraction, convert to a float first and divide then.
+
+== Converting
+
+`ops.convert(tensor, target)` changes the element type. Between integers and floats it loses
+what the target cannot hold, by fixed rules:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/IntegerTensors.kt[tag=convert]
+----
+
+* *A float to an integer:* the fraction is dropped, toward zero. A value outside the range
+  becomes the nearest end of the range, and NaN becomes 0.
+* *A wider integer to a narrower one:* the low bits are kept, as `Long.toInt()` does. 2^31
+  becomes -2^31 in `Int32`, and 128 becomes -128 in `Int8`.
+* *A narrower integer to a wider one:* every value is kept.
+* *An integer to a float:* the nearest value of the float type; above 2^24 that is not always
+  the integer itself.
+* *To and from `Bool`:* every value except 0 is true; true is 1 and false is 0.
+
+There is no implicit conversion. An operation takes two tensors of one element type, and an
+`add` of an `Int64` tensor and a float tensor is refused with both types in the message.
+Convert one side, and choose which: to the float type when a fraction is wanted, to the integer
+type when the result is a position.
+
+No integer operation has a gradient: a position does not change smoothly with the weights.
+
+== One computation, three ways
+
+A table that is stored row after row has the cell (row, column) at `row * width + column`. The
+function below computes that position for many cells at once. It is ordinary Kotlin over
+`TensorOps`:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/IntegerTensors.kt[tag=flat-index]
+----
+
+=== Computed eagerly
+
+On the CPU backend every call computes its result at once:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/IntegerTensors.kt[tag=eager]
+----
+
+The second position is 20 000 001, one of the numbers a float cannot hold, and the third is
+past the range of 32 bits.
+
+=== Compiled to StableHLO
+
+On a tape nothing is computed. The calls are recorded with their shapes and types, and the
+recording is converted to a module:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/IntegerTensors.kt[tag=stablehlo]
+----
+
+This is the module. `Int64` is the element type `i64`, the two operations are
+`stablehlo.multiply` and `stablehlo.add` on it, and the width is widened to three elements
+first, because StableHLO does not broadcast by itself:
+
+// tag::stablehlo-module[]
+[source,mlir]
+----
+module {
+  func.func @flat_index(%arg0: tensor<3xi64>, %arg1: tensor<1xi64>, %arg2: tensor<3xi64>) -> (tensor<3xi64>) {
+    // input n2_input: t0 : tensor<3xi64>
+    // input n3_input: t2 : tensor<1xi64>
+    // input n4_input: t1 : tensor<3xi64>
+    %v0 = stablehlo.broadcast_in_dim %arg1, dims = [0] : (tensor<1xi64>) -> tensor<3xi64>
+    %v1 = stablehlo.multiply %arg0, %v0 : tensor<3xi64>
+    %v2 = stablehlo.add %v1, %arg2 : tensor<3xi64>
+    return %v2 : tensor<3xi64>
+  }
+}
+----
+// end::stablehlo-module[]
+
+Compiled and run with IREE 3.11 (the `llvm-cpu` backend) on the rows, the width and the columns
+of the eager example, this module returns the same three positions:
+`7 20000001 5000000000003`. The inputs of the module are in the order in which the function
+first uses them: the rows, the width, the columns.
+
+=== Imported from ONNX
+
+The same computation as an ONNX model, written in code here so that the page needs no file:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=index-model]
+----
+<1> The two inputs are declared as `INT64`.
+<2> So is the constant. ONNX has no mixed arithmetic either: `Mul` and `Add` take two inputs of
+one type.
+
+The imported graph runs on the operations of this page:
+
+[source,kotlin]
+----
+include::example$kotlin-jvm/sk/ainet/docs/samples/OnnxImportSample.kt[tag=index-run]
+----
+<1> The `INT64` initializer comes back as an `Int64` tensor with every bit.
+<2> An input the model declares as `INT64` is fed as an `Int64` tensor.
+<3> `executeMixed` returns each output in its own element type.
+
+For the rows and columns of the eager example the result is again `7 20000001 5000000000003`.
+xref:explanation/onnx-import.adoc[How SKaiNET imports ONNX] says more about the integer values
+of a model and about the indices of `Gather` and its relatives.
+
+== In files and in compiled code
+
+* *ONNX:* an `INT64` or `INT32` constant, input or result is a tensor of that type.
+* *SafeTensors and GGUF:* an `I64` tensor loaded with `Int64` as the requested type is read
+  with every bit, and written back the same way. Training checkpoints keep integer tensors.
+* *StableHLO:* `Int64` is `i64` and `Int32` is `i32`.
+* *Shape-only tracing:* an integer tensor whose values are never read, such as the result of
+  an operation on a tape, takes no memory. Its array is allocated on the first read.

@@ -383,8 +383,8 @@ public class DenseTensorDataFactory: TensorDataFactory {
     }
 
     /**
-     * Returns a [LazyZeroFloatArrayTensorData] / [LazyZeroIntArrayTensorData] for FP32 /
-     * FP16 / Int32. The underlying primitive array materializes only on the first
+     * Returns a [LazyZeroFloatArrayTensorData] / [LazyZeroIntArrayTensorData] /
+     * [LazyZeroLongArrayTensorData] for FP32 / FP16 / Int32 / Int64. The underlying primitive array materializes only on the first
      * `get`/`set`/`buffer` access. For Int8 (byte-backed) we currently fall back to
      * [zeros]; the eager byte allocation is rarely the dominant cost on real models.
      */
@@ -395,6 +395,7 @@ public class DenseTensorDataFactory: TensorDataFactory {
             FP16::class -> LazyZeroFloatArrayTensorData<T>(shape) as TensorData<T, V>
             BF16::class -> LazyZeroFloatArrayTensorData<T>(shape) as TensorData<T, V>
             Int32::class -> LazyZeroIntArrayTensorData<T>(shape) as TensorData<T, V>
+            Int64::class -> LazyZeroLongArrayTensorData<T>(shape) as TensorData<T, V>
             else -> zeros(shape, dtype)
         }
     }

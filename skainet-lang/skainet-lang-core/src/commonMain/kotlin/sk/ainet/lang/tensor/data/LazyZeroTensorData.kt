@@ -74,6 +74,35 @@ public class LazyZeroIntArrayTensorData<T : DType>(
     }
 }
 
+/**
+ * Zero-allocation [LongArrayTensorData] whose backing [LongArray] materializes
+ * lazily on first read. See [LazyZeroFloatArrayTensorData].
+ */
+public class LazyZeroLongArrayTensorData<T : DType>(
+    initialShape: Shape
+) : LongArrayTensorData<T> {
+    override val shape: Shape = Shape(initialShape.dimensions.copyOf())
+    private val strides: IntArray = this.shape.computeStrides()
+
+    private val backing: LongArray by lazy {
+        ActiveMemoryTracker.recordCopy(
+            "LazyZeroLongArrayTensorData.materialize",
+            shape.volume.toLong() * 8
+        )
+        LongArray(shape.volume)
+    }
+
+    override val buffer: LongArray
+        get() = backing
+
+    override fun get(vararg indices: Int): Long =
+        backing[calcFlatIndex(shape, strides, indices)]
+
+    override fun set(vararg indices: Int, value: Long) {
+        backing[calcFlatIndex(shape, strides, indices)] = value
+    }
+}
+
 private fun calcFlatIndex(shape: Shape, strides: IntArray, indices: IntArray): Int {
     require(indices.size == shape.dimensions.size) {
         "Number of indices (${indices.size}) must match tensor dimensions (${shape.dimensions.size})"

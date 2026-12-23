@@ -23,7 +23,9 @@ import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
+import sk.ainet.lang.tensor.toLongArray
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int64
 
 /**
  * The samples of `explanation/onnx-import.adoc`. The model is written in code, so the page
@@ -129,6 +131,60 @@ object OnnxImportSample {
         return results.getValue("masked").data.copyToFloatArray()
     }
     // end::mask-run[]
+
+    private fun longs(name: String, vararg values: Long) = TensorProto(
+        name = name,
+        dims = listOf(values.size.toLong()),
+        dataType = TensorProto.DataType.INT64.value,
+        int64Data = values.toList(),
+    )
+
+    private fun positions(name: String, count: Long) = ValueInfoProto(
+        name = name,
+        type = TypeProto(
+            value = TypeProto.Value.TensorType(
+                TypeProto.Tensor(
+                    elemType = TensorProto.DataType.INT64.value,
+                    shape = TensorShapeProto(
+                        dim = listOf(TensorShapeProto.Dimension(value = TensorShapeProto.Dimension.Value.DimValue(count))),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    // tag::index-model[]
+    /** The position of the cell (row, column) in a table of 5000 columns, in 64-bit integers. */
+    fun flatIndex(): ModelProto = ModelProto(
+        opsetImport = listOf(OperatorSetIdProto(version = 20)),
+        graph = GraphProto(
+            input = listOf(positions("rows", 3), positions("columns", 3)), // <1>
+            initializer = listOf(longs("width", 5_000L)),                  // <2>
+            node = listOf(
+                NodeProto(name = "start", opType = "Mul", input = listOf("rows", "width"), output = listOf("start_of_row")),
+                NodeProto(name = "index", opType = "Add", input = listOf("start_of_row", "columns"), output = listOf("index")),
+            ),
+        ),
+    )
+    // end::index-model[]
+
+    // tag::index-run[]
+    fun runFlatIndex(rows: LongArray, columns: LongArray): LongArray {
+        val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+        val graph = import(flatIndex())
+
+        val constants: Map<String, Tensor<*, *>> = OnnxWeightLoader.loadConstants(graph, ctx) // <1>
+        val inputs = mapOf(
+            "rows" to ctx.fromLongArray(Shape(3), rows),       // <2>
+            "columns" to ctx.fromLongArray(Shape(3), columns),
+        )
+
+        val results = ComputeGraphExecutor(graph, DefaultCpuOps(DenseTensorDataFactory()))
+            .executeMixed(constants + inputs)
+        @Suppress("UNCHECKED_CAST")
+        return (results.getValue("index") as Tensor<Int64, *>).toLongArray() // <3>
+    }
+    // end::index-run[]
 
     // tag::refused[]
     /** The same model with a node the importer has no operation for, written at opset 9. */

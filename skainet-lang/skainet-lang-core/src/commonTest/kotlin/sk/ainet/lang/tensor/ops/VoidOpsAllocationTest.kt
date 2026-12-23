@@ -84,4 +84,34 @@ class VoidOpsAllocationTest {
         assertEquals(viaDefault.shape, viaOverride.shape)
         assertEquals(Shape(3, 16), viaOverride.shape)
     }
+
+    @Test
+    fun an_int64_result_of_a_void_op_is_not_allocated_until_it_is_read() {
+        // 4096 x 4096 Int64 positions would be 128 MiB as a LongArray (#1767).
+        val scores = voidTensor(4096, 4096, 8)
+        val tracker = MemoryTracker()
+        ActiveMemoryTracker.current = tracker
+
+        val positions = ops.argMax(scores, 2)
+        val ids = VoidOpsTensor<sk.ainet.lang.types.Int64, Long>(
+            dense.placeholder(Shape(4096, 4096), sk.ainet.lang.types.Int64::class), sk.ainet.lang.types.Int64::class,
+        )
+        val sum = ops.add(ids, ids)
+
+        assertEquals(Shape(4096, 4096), positions.shape)
+        assertEquals<Any>(sk.ainet.lang.types.Int64::class, positions.dtype)
+        for (data in listOf(positions.data, ids.data, sum.data)) {
+            kotlin.test.assertTrue(data is sk.ainet.lang.tensor.data.LazyZeroLongArrayTensorData<*>, "data is ${data::class.simpleName}")
+        }
+        assertEquals(0L, tracker.report().copyBytes, "nothing is allocated before a read")
+
+        // A read sees the zero and allocates the array once, which the tracker counts.
+        val small = VoidOpsTensor<sk.ainet.lang.types.Int64, Long>(
+            dense.placeholder(Shape(2, 3), sk.ainet.lang.types.Int64::class), sk.ainet.lang.types.Int64::class,
+        )
+        assertEquals(0L, small.data.get(1, 2))
+        small.data.set(1, 2, value = 9_007_199_254_740_993L)
+        assertEquals(9_007_199_254_740_993L, small.data.get(1, 2))
+        assertEquals(6L * 8, tracker.report().copyBytes)
+    }
 }

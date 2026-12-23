@@ -2,6 +2,36 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Int32 tensors compute on their `IntArray`** (`skainet-backend-cpu`, #1767): `add`, `subtract`, `multiply` and
+  `divide` of two `Int32` tensors, with any broadcast, run one loop over the arrays, and `reshape`, `transpose`,
+  `permute`, `concat`, `split`, `narrow`, `indexSelect` and `gatherNd` copy blocks of them, as they already did
+  for `Int64`. Before, an `Int32` tensor went element by element through the boxed path. `unfold` gets the array
+  walk for `Int64` and `Int32`; it had one for floats only. Measured on a million elements, old path against new
+  (Apple M4 Pro): on the JVM `add` 73 ms to 0.3 ms, `indexSelect` of rows 20 ms to 0.2 ms, `concat` 80 ms to
+  0.3 ms, `unfold` of `Int64` 92 ms to 2.5 ms; on Wasm (Node and Chrome) `add` 102 ms to 1.2 ms, `transpose`
+  41 ms to 0.9 ms, `unfold` 125 ms to 2 ms; on macOS native (debug binary) `add` 785 ms to 4.7 ms, `reshape`
+  425 ms to 0.2 ms. In the browser as JavaScript an `Int32` `add` takes 0.7 ms.
+- **Integer tensors that are never read take no memory** (`skainet-lang-core`, #1767): `LazyZeroLongArrayTensorData`
+  is the `Int64` form of the lazy zeros floats and `Int32` already had, and `DenseTensorDataFactory.placeholder`
+  returns it. The `Int64` result of an operation on a tape, such as the positions of an `argMax`, allocated its
+  whole `LongArray` before, 8 bytes per element; now the array is allocated on the first read.
+- **Explanation page "Integer tensors"** (docs, #1767): why integers are not stored as floats, the two widths,
+  overflow, division, the conversion rules, and one index computation run eagerly, compiled to StableHLO (the
+  module on the page is the one the sample emits, and it was run with IREE) and imported from ONNX.
+
+### Fixed
+
+- **`convert` to `Int8` keeps the low 8 bits** (`skainet-backend-cpu`, #1767): a value outside the range of 8 bits was
+  stored as it was, so a tensor tagged `Int8` could hold 128 or 300. It now wraps as a conversion to `Int32`
+  does: 128 becomes -128, 300 becomes 44. Found while writing the conversion tests between `Int64` and `Int8`.
+- **The typed loops of the arithmetic no longer slow each other down on WebAssembly** (`skainet-backend-cpu`, #1767):
+  the float, `Int64` and `Int32` loops of `add`, `subtract`, `multiply` and `divide` were inlined into one function,
+  and a Wasm engine optimized only the loop that ran first; the element type used second was about three times
+  slower (4.2 ms against 1.2 ms for a million elements on Node). Each loop is a function of its own now, as are
+  the integer loops of `transpose`, `permute` and `unfold`.
+
 ## [0.69.0] - 2026-12-23
 
 Headline: **a core without use-case code, and much more of ONNX.** Image code moved to SKaiNET-vision and the audio
