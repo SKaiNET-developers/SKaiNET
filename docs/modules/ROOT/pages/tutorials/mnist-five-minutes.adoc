@@ -57,7 +57,7 @@ The last line is optional. Without it the program prints `Vector API not availab
 
 == 2. Write Main.kt
 
-Paste the five blocks below into `Main.kt`, in this order. Together they are the whole program, 87 lines.
+Paste the five blocks below into `Main.kt`, in this order. Together they are the whole program, 83 lines.
 
 [source,kotlin]
 ----
@@ -88,8 +88,9 @@ include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=train,inde
 
 Four things happen here:
 
-. *A context for training.* `DefaultGraphExecutionContext` records every calculation, so that the gradients can be
-computed from the record.
+. *A context for training.* `cpu` only calculates. Training also needs the gradients, and they are computed from a
+record of the calculation. `forkGraphExecutionContext` gives a second context on the same CPU that keeps this
+record.
 . *The network.* 784 pixels go in, 128 units with `relu` are in the middle, 10 scores come out, one for each digit.
 The weights start as Glorot uniform random numbers; `seed = 42` makes them the same on every run.
 . *What to optimize, and how.* `CrossEntropyLoss` compares the 10 scores with the label; it applies the softmax
@@ -106,7 +107,7 @@ include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=accuracy,i
 include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=predict,indent=0]
 ----
 
-Both use the plain CPU context: nothing is recorded when the network is only used. The digit the network reads is
+Both use `cpu`, the context without the record: the network is only used here, so there is nothing to compute gradients for. The digit the network reads is
 the position of the highest of its 10 scores.
 
 === The main function

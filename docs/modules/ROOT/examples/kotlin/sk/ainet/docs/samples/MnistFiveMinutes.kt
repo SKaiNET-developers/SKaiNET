@@ -6,8 +6,7 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.data.mnist.MNIST
 import sk.ainet.data.mnist.MNISTDataset
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.forkGraphExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
@@ -49,11 +48,8 @@ object MnistFiveMinutes {
 
     // tag::train[]
     fun train(trainSet: MNISTDataset, testSet: MNISTDataset, epochCount: Int = 2): Module<FP32, Float> {
-        val ctx = DefaultGraphExecutionContext(      // records the calculation, which the gradients need
-            baseOps = cpu.ops,
-            phase = Phase.TRAIN,
-            createTapeFactory = { _ -> DefaultGradientTape() },
-        )
+        // The same CPU, but every calculation is recorded: the gradients are computed from the record.
+        val ctx = cpu.forkGraphExecutionContext(phase = Phase.TRAIN)
 
         val model = sequential<FP32, Float>(ctx, seed = 42) {
             input(784)                    // 28 x 28 pixels
