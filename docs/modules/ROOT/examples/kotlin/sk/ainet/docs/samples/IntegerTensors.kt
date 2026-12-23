@@ -1,5 +1,7 @@
 package sk.ainet.docs.samples
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.compile.hlo.StableHloConverterFactory
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.RecordingExecutionContext
@@ -36,11 +38,11 @@ object IntegerTensors {
     fun pastTheEnd(ctx: CpuExecutionContext): Pair<Long, Int> {
         val largest = ctx.fromLongArray(Shape(1), longArrayOf(Long.MAX_VALUE))
         val one = ctx.fromLongArray(Shape(1), longArrayOf(1L))
-        val wrapped = largest.ops.add(largest, one).toLongArray()[0] // -9223372036854775808
+        val wrapped = ctx.ops.add(largest, one).toLongArray()[0] // -9223372036854775808
 
         val largest32 = ctx.fromIntArray<Int32, Int>(Shape(1), Int32::class, intArrayOf(Int.MAX_VALUE))
         val one32 = ctx.fromIntArray<Int32, Int>(Shape(1), Int32::class, intArrayOf(1))
-        val wrapped32 = largest32.ops.add(largest32, one32).data[0] // -2147483648
+        val wrapped32 = ctx.ops.add(largest32, one32).data[0] // -2147483648
 
         return wrapped to wrapped32
     }
@@ -53,7 +55,7 @@ object IntegerTensors {
         val b = ctx.fromLongArray(Shape(4), longArrayOf(2L, 2L, -2L, 0L))
 
         // [3, -3, -3, 0]
-        return a.ops.divide(a, b).toLongArray()
+        return ctx.ops.divide(a, b).toLongArray()
     }
     // end::divide[]
 
@@ -66,37 +68,40 @@ object IntegerTensors {
         // The fraction is dropped, a value outside the range becomes its nearest end, NaN is 0:
         // [2, -2, 9223372036854775807, 0, -9223372036854775808]
         @Suppress("UNCHECKED_CAST")
-        val longs = (floats.ops.convert(floats, Int64) as Tensor<Int64, *>).toLongArray()
+        val longs = (ctx.ops.convert(floats, Int64) as Tensor<Int64, *>).toLongArray()
 
         val wide = ctx.fromLongArray(Shape(3), longArrayOf(7L, 2_147_483_648L, 4_294_967_297L))
         // The low 32 bits are kept: [7, -2147483648, 1]
         @Suppress("UNCHECKED_CAST")
-        val narrow = wide.ops.convert(wide, Int32) as Tensor<Int32, Int>
+        val narrow = ctx.ops.convert(wide, Int32) as Tensor<Int32, Int>
         return longs to List(3) { narrow.data[it] }
     }
     // end::convert[]
 
     /** The position of the cell (row, column) in a table that is stored row after row. */
     // tag::flat-index[]
+    context(ctx: ExecutionContext)
     fun flatIndex(
         rows: Tensor<Int64, Long>,
         columns: Tensor<Int64, Long>,
         width: Tensor<Int64, Long>,
     ): Tensor<Int64, Long> {
-        val startOfRow = rows.ops.multiply(rows, width) // width has one element and is broadcast
-        return rows.ops.add(startOfRow, columns)
+        val startOfRow = ctx.ops.multiply(rows, width) // width has one element and is broadcast
+        return ctx.ops.add(startOfRow, columns)
     }
     // end::flat-index[]
 
     /** [flatIndex] computed eagerly on the CPU backend. */
     // tag::eager[]
     fun flatIndexEagerly(ctx: CpuExecutionContext): LongArray {
-        val rows = ctx.fromLongArray(Shape(3), longArrayOf(0L, 4_000L, 1_000_000_000L))
-        val columns = ctx.fromLongArray(Shape(3), longArrayOf(7L, 1L, 3L))
-        val width = ctx.fromLongArray(Shape(1), longArrayOf(5_000L))
+        context(ctx) {
+            val rows = ctx.fromLongArray(Shape(3), longArrayOf(0L, 4_000L, 1_000_000_000L))
+            val columns = ctx.fromLongArray(Shape(3), longArrayOf(7L, 1L, 3L))
+            val width = ctx.fromLongArray(Shape(1), longArrayOf(5_000L))
 
-        // [7, 20000001, 5000000000003]
-        return flatIndex(rows, columns, width).toLongArray()
+            // [7, 20000001, 5000000000003]
+            return flatIndex(rows, columns, width).toLongArray()
+        }
     }
     // end::eager[]
 

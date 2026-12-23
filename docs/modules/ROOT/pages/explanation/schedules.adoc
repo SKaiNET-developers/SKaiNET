@@ -100,8 +100,9 @@ a region costs more than it saves below `SDPA_PARALLEL_MIN_WORK` multiply-adds.
   context that cannot rebuild returns itself and traces `ScheduleDowngraded`.
 
 | `ctx.withSchedule(s) { scheduled -> … }`
-| The decorator form (`ScheduledExecutionContext`), composable with `forwardScope`. Tensors
-  created through `scheduled` are bound to the scheduled ops — the usual ops-binding rule.
+| The decorator form (`ScheduledExecutionContext`), composable with `forwardScope`. What
+  is computed with `scheduled` in scope runs on the scheduled ops, whatever created the tensors:
+  see xref:explanation/data-operations-context.adoc[Data, operations and the execution context].
 
 | `CpuExecutionContext(schedule = …)`
 | The JVM context; omitted, it takes `platformDefaultSchedule()`.

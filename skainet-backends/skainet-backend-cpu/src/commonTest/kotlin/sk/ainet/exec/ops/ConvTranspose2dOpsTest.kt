@@ -109,7 +109,7 @@ class ConvTranspose2dOpsTest {
         val input = tensor(Shape(1, 1, 2, 2), floatArrayOf(1f, 2f, 3f, 4f))
         val weight = tensor(Shape(1, 1, 2, 2), floatArrayOf(1f, 1f, 1f, 1f))
 
-        val output = input.ops.convTranspose2d(input, weight)
+        val output = ctx.ops.convTranspose2d(input, weight)
 
         assertFlatClose(
             floatArrayOf(1f, 3f, 2f, 4f, 10f, 6f, 3f, 7f, 4f),
@@ -124,7 +124,7 @@ class ConvTranspose2dOpsTest {
         val input = tensor(Shape(1, 1, 2, 2), floatArrayOf(1f, 2f, 3f, 4f))
         val weight = tensor(Shape(1, 1, 2, 2), floatArrayOf(1f, 2f, 3f, 4f))
 
-        val output = input.ops.convTranspose2d(input, weight, stride = 2 to 2)
+        val output = ctx.ops.convTranspose2d(input, weight, stride = 2 to 2)
 
         assertFlatClose(
             floatArrayOf(
@@ -149,7 +149,7 @@ class ConvTranspose2dOpsTest {
         val input = tensor(Shape(n, cIn, inH, inW), inputArr)
         val weight = tensor(Shape(cIn, cOut, kH, kW), weightArr)
 
-        val output = input.ops.convTranspose2d(
+        val output = ctx.ops.convTranspose2d(
             input, weight,
             stride = 2 to 2, padding = 1 to 1, outputPadding = 1 to 1,
         )
@@ -170,7 +170,7 @@ class ConvTranspose2dOpsTest {
         val input = tensor(Shape(n, cIn, inH, inW), inputArr)
         val weight = tensor(Shape(cIn, cOut, kH, kW), weightArr)
 
-        val output = input.ops.convTranspose2d(
+        val output = ctx.ops.convTranspose2d(
             input, weight,
             stride = 2 to 3, padding = 1 to 0, outputPadding = 1 to 2,
         )
@@ -191,7 +191,7 @@ class ConvTranspose2dOpsTest {
         val input = tensor(Shape(n, cIn, inH, inW), inputArr)
         val weight = tensor(Shape(cIn, cOut, kH, kW), weightArr)
 
-        val output = input.ops.convTranspose2d(input, weight, dilation = 2 to 2)
+        val output = ctx.ops.convTranspose2d(input, weight, dilation = 2 to 2)
 
         val (expected, shape) = referenceConvTranspose2d(
             inputArr, n, cIn, inH, inW, weightArr, cOut, kH, kW,
@@ -209,7 +209,7 @@ class ConvTranspose2dOpsTest {
         val input = tensor(Shape(n, cIn, inH, inW), inputArr)
         val weight = tensor(Shape(cIn, cOutPerGroup, kH, kW), weightArr)
 
-        val output = input.ops.convTranspose2d(input, weight, stride = 2 to 2, groups = groups)
+        val output = ctx.ops.convTranspose2d(input, weight, stride = 2 to 2, groups = groups)
 
         val (expected, shape) = referenceConvTranspose2d(
             inputArr, n, cIn, inH, inW, weightArr, cOutPerGroup, kH, kW,
@@ -225,7 +225,7 @@ class ConvTranspose2dOpsTest {
         val biasArr = floatArrayOf(10f, -10f)
         val bias = tensor(Shape(2), biasArr)
 
-        val output = input.ops.convTranspose2d(input, weight, bias)
+        val output = ctx.ops.convTranspose2d(input, weight, bias)
 
         val (expected, shape) = referenceConvTranspose2d(
             floatArrayOf(1f, 2f, 3f, 4f), 1, 1, 2, 2, FloatArray(8) { 1f }, 2, 2, 2,
@@ -273,7 +273,7 @@ class ConvTranspose2dOpsTest {
             val tensors = case.inputs.map { tensor(Shape(*it.shape), it.data) }
 
             // An argument the case does not set has the default of the reference.
-            val output = tensors[0].ops.convTranspose2d(
+            val output = ctx.ops.convTranspose2d(
                 tensors[0], tensors[1], tensors.getOrNull(2),
                 stride = case.pair("stride") ?: (1 to 1),
                 padding = case.pair("padding") ?: (0 to 0),
@@ -308,7 +308,7 @@ class ConvTranspose2dOpsTest {
     fun convTranspose2d_wrongWeightChannels_throws() {
         val input = tensor(Shape(1, 2, 2, 2), FloatArray(8) { 1f })
         val weight = tensor(Shape(3, 1, 2, 2), FloatArray(12) { 1f })
-        assertFailsWith<IllegalArgumentException> { input.ops.convTranspose2d(input, weight) }
+        assertFailsWith<IllegalArgumentException> { ctx.ops.convTranspose2d(input, weight) }
     }
 
     @Test
@@ -316,7 +316,7 @@ class ConvTranspose2dOpsTest {
         val input = tensor(Shape(1, 1, 2, 2), FloatArray(4) { 1f })
         val weight = tensor(Shape(1, 1, 2, 2), FloatArray(4) { 1f })
         assertFailsWith<IllegalArgumentException> {
-            input.ops.convTranspose2d(input, weight, stride = 1 to 1, outputPadding = 1 to 1)
+            ctx.ops.convTranspose2d(input, weight, stride = 1 to 1, outputPadding = 1 to 1)
         }
     }
 
@@ -324,6 +324,6 @@ class ConvTranspose2dOpsTest {
     fun convTranspose2d_non4dInput_throws() {
         val input = tensor(Shape(1, 1, 4), FloatArray(4) { 1f })
         val weight = tensor(Shape(1, 1, 2, 2), FloatArray(4) { 1f })
-        assertFailsWith<IllegalArgumentException> { input.ops.convTranspose2d(input, weight) }
+        assertFailsWith<IllegalArgumentException> { ctx.ops.convTranspose2d(input, weight) }
     }
 }

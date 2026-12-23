@@ -20,7 +20,7 @@ object SoftmaxSample {
         val logits = row(ctx, 2f, 1f, 0f)
 
         // [0.665, 0.245, 0.090]: the row sums to 1, and each step of 1 in a logit is a factor of e.
-        return logits.ops.softmax(logits, dim = 1)
+        return ctx.ops.softmax(logits, dim = 1)
     }
     // end::probabilities[]
 
@@ -31,7 +31,7 @@ object SoftmaxSample {
 
         // [-3.05e-8, -18, -18]. The first entry is small but not 0:
         // the two other classes together still have a probability of 3.05e-8.
-        return logits.ops.logSoftmax(logits, dim = 1)
+        return ctx.ops.logSoftmax(logits, dim = 1)
     }
     // end::dominating[]
 }

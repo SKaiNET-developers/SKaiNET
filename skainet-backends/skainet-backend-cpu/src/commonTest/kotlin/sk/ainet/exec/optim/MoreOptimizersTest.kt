@@ -41,7 +41,7 @@ class MoreOptimizersTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun setGrad(w: ModuleParameter.WeightParameter<FP32, Float>, g: Double) {
-        w.value.accumulateGrad(ctx.full<FP32, Float>(Shape(1, 1), FP32::class, g) as Tensor<FP32, Float>)
+        w.value.accumulateGrad(ctx.full<FP32, Float>(Shape(1, 1), FP32::class, g) as Tensor<FP32, Float>, ctx.ops)
     }
 
     /** One step from 10.0 with gradient 2.0; returns the weight afterwards. */
@@ -49,7 +49,7 @@ class MoreOptimizersTest {
         val w = weight(10f)
         opt.addParameter(w, applyWeightDecay)
         setGrad(w, 2.0)
-        opt.step()
+        opt.step(ctx)
         return w.value.data[0, 0]
     }
 
@@ -73,7 +73,7 @@ class MoreOptimizersTest {
             val noGradient = weight(4f)
             opt.addParameter(frozen)
             opt.addParameter(noGradient)
-            opt.step()
+            opt.step(ctx)
             assertEquals(3f, frozen.value.data[0, 0])
             assertEquals(4f, noGradient.value.data[0, 0])
         }
@@ -95,13 +95,13 @@ class MoreOptimizersTest {
         fun firstStep(opt: Optimizer, reset: () -> Unit): Pair<Float, Float> {
             val w = weight(10f)
             opt.addParameter(w)
-            setGrad(w, 2.0); opt.step(); opt.zeroGrad()
+            setGrad(w, 2.0); opt.step(ctx); opt.zeroGrad()
             val afterFirst = w.value.data[0, 0]
-            setGrad(w, 2.0); opt.step(); opt.zeroGrad()
+            setGrad(w, 2.0); opt.step(ctx); opt.zeroGrad()
             reset()
             // After a reset the same gradient moves the weight by the first step's amount again.
             val before = w.value.data[0, 0]
-            setGrad(w, 2.0); opt.step()
+            setGrad(w, 2.0); opt.step(ctx)
             return (10f - afterFirst) to (before - w.value.data[0, 0])
         }
         val rms = RmsPropOptimizer(lr = 0.1, alpha = 0.9)
@@ -123,7 +123,7 @@ class MoreOptimizersTest {
         opt.addParameter(w)
         opt.lr = 0.0
         setGrad(w, 2.0)
-        opt.step()
+        opt.step(ctx)
         assertEquals(10f, w.value.data[0, 0])
     }
 }

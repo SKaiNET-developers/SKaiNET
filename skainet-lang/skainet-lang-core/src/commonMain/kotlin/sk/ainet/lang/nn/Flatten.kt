@@ -19,5 +19,5 @@ public class Flatten<T : DType, V>(
         get() = emptyList()
 
     override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> =
-        input.flatten(startDim, endDim)
+        ctx.ops.flatten(input, startDim, endDim)
 }

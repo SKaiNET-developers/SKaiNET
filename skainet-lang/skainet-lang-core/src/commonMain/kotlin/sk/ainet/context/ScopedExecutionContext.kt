@@ -1,5 +1,7 @@
 package sk.ainet.context
 
+import sk.ainet.lang.tensor.DataTensor
+
 import sk.ainet.lang.memory.ForwardScope
 import sk.ainet.lang.memory.Scope
 import sk.ainet.lang.tensor.Shape
@@ -54,7 +56,7 @@ public class ScopedExecutionContext(
     override fun <T : DType, V> fromData(
         data: sk.ainet.lang.tensor.data.TensorData<T, V>,
         dtype: KClass<T>,
-    ): Tensor<T, V> = sk.ainet.lang.tensor.operators.OpsBoundTensor.fromData(data, dtype, ops)
+    ): Tensor<T, V> = DataTensor(data, dtype)
 
     override fun <T : DType, V> zeros(shape: Shape, dtype: KClass<T>): Tensor<T, V> =
         super.zeros(shape, dtype)
@@ -84,8 +86,9 @@ public class ScopedExecutionContext(
  */
 public inline fun <R> ExecutionContext.forwardScope(
     slabFloats: Int,
-    block: (ctx: ScopedExecutionContext, scope: ForwardScope) -> R,
+    block: context(ExecutionContext) (ctx: ScopedExecutionContext, scope: ForwardScope) -> R,
 ): R {
     val scope = ForwardScope(slabFloats, traceSink)
-    return scope.use { block(ScopedExecutionContext(this, scope), scope) }
+    val scoped = ScopedExecutionContext(this, scope)
+    return scope.use { context(scoped) { block(scoped, scope) } }
 }

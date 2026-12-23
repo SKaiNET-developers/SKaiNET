@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.data.MemorySegmentTensorData
@@ -120,13 +120,13 @@ class JvmBlasTest {
     }
 
     private fun heapTensor(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
-        VoidOpsTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values), FP32::class)
+        DataTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values), FP32::class)
 
     @Suppress("UNCHECKED_CAST")
     private fun segmentTensor(shape: Shape, values: FloatArray, arena: Arena): Tensor<FP32, Float> {
         val data = MemorySegmentTensorData<FP32>(shape, arena)
         data.copyFromFloatArray(values)
-        return VoidOpsTensor(data as TensorData<FP32, Float>, FP32::class)
+        return DataTensor(data as TensorData<FP32, Float>, FP32::class)
     }
 
     private fun floatsOf(t: Tensor<*, *>): FloatArray = when (val d = t.data) {

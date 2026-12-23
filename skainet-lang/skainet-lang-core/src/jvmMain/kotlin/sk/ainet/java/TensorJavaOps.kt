@@ -2,6 +2,7 @@
 
 package sk.ainet.java
 
+import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.RoiAlignMode
@@ -20,9 +21,9 @@ import sk.ainet.lang.types.DType
  *
  * Example usage from Java:
  * ```java
- * var c = TensorJavaOps.matmul(a, b);
- * var d = TensorJavaOps.relu(c);
- * var e = TensorJavaOps.softmax(d, -1);
+ * var c = TensorJavaOps.matmul(ctx, a, b);
+ * var d = TensorJavaOps.relu(ctx, c);
+ * var e = TensorJavaOps.softmax(ctx, d, -1);
  * ```
  */
 public object TensorJavaOps {
@@ -31,183 +32,183 @@ public object TensorJavaOps {
 
     /** Element-wise addition of two tensors. */
     @JvmStatic
-    public fun add(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun add(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.add(ta, tb)
+        return ctx.ops.add(ta, tb)
     }
 
     /** Element-wise subtraction: a - b. */
     @JvmStatic
-    public fun subtract(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun subtract(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.subtract(ta, tb)
+        return ctx.ops.subtract(ta, tb)
     }
 
     /** Element-wise multiplication of two tensors. */
     @JvmStatic
-    public fun multiply(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun multiply(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.multiply(ta, tb)
+        return ctx.ops.multiply(ta, tb)
     }
 
     /** Element-wise division: a / b. */
     @JvmStatic
-    public fun divide(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun divide(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.divide(ta, tb)
+        return ctx.ops.divide(ta, tb)
     }
 
     // ---- Scalar Arithmetic ----
 
     /** Add a scalar value to every element. */
     @JvmStatic
-    public fun addScalar(a: Tensor<*, *>, value: Number): Tensor<*, *> {
+    public fun addScalar(ctx: ExecutionContext, a: Tensor<*, *>, value: Number): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.addScalar(ta, value)
+        return ctx.ops.addScalar(ta, value)
     }
 
     /** Subtract a scalar value from every element. */
     @JvmStatic
-    public fun subScalar(a: Tensor<*, *>, value: Number): Tensor<*, *> {
+    public fun subScalar(ctx: ExecutionContext, a: Tensor<*, *>, value: Number): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.subScalar(ta, value)
+        return ctx.ops.subScalar(ta, value)
     }
 
     /** Multiply every element by a scalar value. */
     @JvmStatic
-    public fun mulScalar(a: Tensor<*, *>, value: Number): Tensor<*, *> {
+    public fun mulScalar(ctx: ExecutionContext, a: Tensor<*, *>, value: Number): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.mulScalar(ta, value)
+        return ctx.ops.mulScalar(ta, value)
     }
 
     /** Divide every element by a scalar value. */
     @JvmStatic
-    public fun divScalar(a: Tensor<*, *>, value: Number): Tensor<*, *> {
+    public fun divScalar(ctx: ExecutionContext, a: Tensor<*, *>, value: Number): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.divScalar(ta, value)
+        return ctx.ops.divScalar(ta, value)
     }
 
     // ---- Linear Algebra ----
 
     /** Matrix multiplication of two tensors. */
     @JvmStatic
-    public fun matmul(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun matmul(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.matmul(ta, tb)
+        return ctx.ops.matmul(ta, tb)
     }
 
     /** Transpose a 2D tensor. */
     @JvmStatic
-    public fun transpose(a: Tensor<*, *>): Tensor<*, *> {
+    public fun transpose(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.transpose(ta)
+        return ctx.ops.transpose(ta)
     }
 
     // ---- Activation Functions ----
 
     /** ReLU activation: max(0, x). */
     @JvmStatic
-    public fun relu(a: Tensor<*, *>): Tensor<*, *> {
+    public fun relu(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.relu(ta)
+        return ctx.ops.relu(ta)
     }
 
     /** Leaky ReLU activation. */
     @JvmStatic
     @JvmOverloads
-    public fun leakyRelu(a: Tensor<*, *>, negativeSlope: Float = 0.01f): Tensor<*, *> {
+    public fun leakyRelu(ctx: ExecutionContext, a: Tensor<*, *>, negativeSlope: Float = 0.01f): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.leakyRelu(ta, negativeSlope)
+        return ctx.ops.leakyRelu(ta, negativeSlope)
     }
 
     /** ELU activation. */
     @JvmStatic
     @JvmOverloads
-    public fun elu(a: Tensor<*, *>, alpha: Float = 1.0f): Tensor<*, *> {
+    public fun elu(ctx: ExecutionContext, a: Tensor<*, *>, alpha: Float = 1.0f): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.elu(ta, alpha)
+        return ctx.ops.elu(ta, alpha)
     }
 
     /** Sigmoid activation: 1 / (1 + exp(-x)). */
     @JvmStatic
-    public fun sigmoid(a: Tensor<*, *>): Tensor<*, *> {
+    public fun sigmoid(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.sigmoid(ta)
+        return ctx.ops.sigmoid(ta)
     }
 
     /** SiLU (Swish) activation: x * sigmoid(x). */
     @JvmStatic
-    public fun silu(a: Tensor<*, *>): Tensor<*, *> {
+    public fun silu(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.silu(ta)
+        return ctx.ops.silu(ta)
     }
 
     /** GELU activation (Gaussian Error Linear Unit); `approximate = false` selects the exact erf form. */
     @JvmStatic
     @JvmOverloads
-    public fun gelu(a: Tensor<*, *>, approximate: Boolean = true): Tensor<*, *> {
+    public fun gelu(ctx: ExecutionContext, a: Tensor<*, *>, approximate: Boolean = true): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.gelu(ta, approximate)
+        return ctx.ops.gelu(ta, approximate)
     }
 
     /** Element-wise Gauss error function. */
     @JvmStatic
-    public fun erf(a: Tensor<*, *>): Tensor<*, *> {
+    public fun erf(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.erf(ta)
+        return ctx.ops.erf(ta)
     }
 
     /** Rounds a float tensor onto the grid of [mode] and returns it in its own dtype. */
     @JvmStatic
-    public fun fakeQuantize(a: Tensor<*, *>, mode: FakeQuantMode): Tensor<*, *> {
+    public fun fakeQuantize(ctx: ExecutionContext, a: Tensor<*, *>, mode: FakeQuantMode): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.fakeQuantize(ta, mode)
+        return ctx.ops.fakeQuantize(ta, mode)
     }
 
     /** Softmax along the given dimension. */
     @JvmStatic
     @JvmOverloads
-    public fun softmax(a: Tensor<*, *>, dim: Int = -1): Tensor<*, *> {
+    public fun softmax(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int = -1): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.softmax(ta, dim)
+        return ctx.ops.softmax(ta, dim)
     }
 
     /** Log-softmax along the given dimension. */
     @JvmStatic
     @JvmOverloads
-    public fun logSoftmax(a: Tensor<*, *>, dim: Int = -1): Tensor<*, *> {
+    public fun logSoftmax(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int = -1): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.logSoftmax(ta, dim)
+        return ctx.ops.logSoftmax(ta, dim)
     }
 
     // ---- Reduction ----
@@ -215,112 +216,112 @@ public object TensorJavaOps {
     /** The product of all elements, or along a dimension if dim is specified. */
     @JvmStatic
     @JvmOverloads
-    public fun prod(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
+    public fun prod(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.prod(ta, dim)
+        return ctx.ops.prod(ta, dim)
     }
 
     /** The remainder of a / b with the sign of the divisor b, as Python's % gives it. */
     @JvmStatic
-    public fun remainder(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun remainder(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.remainder(ta, tb)
+        return ctx.ops.remainder(ta, tb)
     }
 
     /** The remainder of a / b with the sign of the dividend a, as C's fmod gives it. */
     @JvmStatic
-    public fun fmod(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun fmod(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.fmod(ta, tb)
+        return ctx.ops.fmod(ta, tb)
     }
 
     /** The running sum along a dimension: element i is the sum of the elements 0..i. */
     @JvmStatic
-    public fun cumSum(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+    public fun cumSum(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.cumSum(ta, dim)
+        return ctx.ops.cumSum(ta, dim)
     }
 
     /** Sum all elements, or sum along a dimension if dim is specified. */
     @JvmStatic
-    public fun sum(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
+    public fun sum(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.sum(ta, dim)
+        return ctx.ops.sum(ta, dim)
     }
 
     /** Mean of all elements, or mean along a dimension. */
     @JvmStatic
-    public fun mean(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
+    public fun mean(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.mean(ta, dim)
+        return ctx.ops.mean(ta, dim)
     }
 
     /** Variance of all elements, or variance along a dimension. */
     @JvmStatic
-    public fun variance(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
+    public fun variance(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.variance(ta, dim)
+        return ctx.ops.variance(ta, dim)
     }
 
     // ---- Element-wise Math ----
 
     /** Element-wise square root. */
     @JvmStatic
-    public fun sqrt(a: Tensor<*, *>): Tensor<*, *> {
+    public fun sqrt(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.sqrt(ta)
+        return ctx.ops.sqrt(ta)
     }
 
     /** Element-wise absolute value. */
     @JvmStatic
-    public fun abs(a: Tensor<*, *>): Tensor<*, *> {
+    public fun abs(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.abs(ta)
+        return ctx.ops.abs(ta)
     }
 
     /** Element-wise sign (-1, 0, or 1). */
     @JvmStatic
-    public fun sign(a: Tensor<*, *>): Tensor<*, *> {
+    public fun sign(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.sign(ta)
+        return ctx.ops.sign(ta)
     }
 
     /** Element-wise floor: the largest whole number that is not above each value. */
     @JvmStatic
-    public fun floor(a: Tensor<*, *>): Tensor<*, *> {
+    public fun floor(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.floor(ta)
+        return ctx.ops.floor(ta)
     }
 
     /** Element-wise ceiling: the smallest whole number that is not below each value. */
     @JvmStatic
-    public fun ceil(a: Tensor<*, *>): Tensor<*, *> {
+    public fun ceil(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.ceil(ta)
+        return ctx.ops.ceil(ta)
     }
 
     /** Element-wise rounding to the nearest whole number; a half goes to the even one. */
     @JvmStatic
-    public fun round(a: Tensor<*, *>): Tensor<*, *> {
+    public fun round(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.round(ta)
+        return ctx.ops.round(ta)
     }
 
     /**
@@ -328,10 +329,10 @@ public object TensorJavaOps {
      * values give the lowest index.
      */
     @JvmStatic
-    public fun argMax(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+    public fun argMax(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.argMax(ta, dim)
+        return ctx.ops.argMax(ta, dim)
     }
 
     /**
@@ -339,10 +340,10 @@ public object TensorJavaOps {
      * values give the lowest index.
      */
     @JvmStatic
-    public fun argMin(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+    public fun argMin(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.argMin(ta, dim)
+        return ctx.ops.argMin(ta, dim)
     }
 
     /**
@@ -350,11 +351,11 @@ public object TensorJavaOps {
      * tensor of the rank of [input]. The result has the shape of [indices].
      */
     @JvmStatic
-    public fun gatherElements(input: Tensor<*, *>, indices: Tensor<*, *>, dim: Int): Tensor<*, *> {
+    public fun gatherElements(ctx: ExecutionContext, input: Tensor<*, *>, indices: Tensor<*, *>, dim: Int): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = input as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
-        return ta.ops.gatherElements(ta, indices as Tensor<DType, *>, dim)
+        return ctx.ops.gatherElements(ta, indices as Tensor<DType, *>, dim)
     }
 
     /**
@@ -363,11 +364,11 @@ public object TensorJavaOps {
      */
     @JvmStatic
     @JvmOverloads
-    public fun gatherNd(input: Tensor<*, *>, indices: Tensor<*, *>, batchDims: Int = 0): Tensor<*, *> {
+    public fun gatherNd(ctx: ExecutionContext, input: Tensor<*, *>, indices: Tensor<*, *>, batchDims: Int = 0): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = input as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
-        return ta.ops.gatherNd(ta, indices as Tensor<DType, *>, batchDims)
+        return ctx.ops.gatherNd(ta, indices as Tensor<DType, *>, batchDims)
     }
 
     /**
@@ -377,6 +378,7 @@ public object TensorJavaOps {
     @JvmStatic
     @JvmOverloads
     public fun scatterNd(
+        ctx: ExecutionContext,
         input: Tensor<*, *>,
         indices: Tensor<*, *>,
         updates: Tensor<*, *>,
@@ -385,7 +387,7 @@ public object TensorJavaOps {
         @Suppress("UNCHECKED_CAST")
         val ta = input as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
-        return ta.ops.scatterNd(ta, indices as Tensor<DType, *>, updates as Tensor<DType, Any?>, reduction)
+        return ctx.ops.scatterNd(ta, indices as Tensor<DType, *>, updates as Tensor<DType, Any?>, reduction)
     }
 
     /**
@@ -395,6 +397,7 @@ public object TensorJavaOps {
     @JvmStatic
     @JvmOverloads
     public fun nonMaxSuppression(
+        ctx: ExecutionContext,
         boxes: Tensor<*, *>,
         scores: Tensor<*, *>,
         maxOutputBoxesPerClass: Int,
@@ -405,7 +408,7 @@ public object TensorJavaOps {
         @Suppress("UNCHECKED_CAST")
         val tb = boxes as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
-        return tb.ops.nonMaxSuppression(
+        return ctx.ops.nonMaxSuppression(
             tb, scores as Tensor<DType, Any?>, maxOutputBoxesPerClass, iouThreshold, scoreThreshold, centerPointBox,
         )
     }
@@ -418,6 +421,7 @@ public object TensorJavaOps {
     @JvmStatic
     @JvmOverloads
     public fun roiAlign(
+        ctx: ExecutionContext,
         input: Tensor<*, *>,
         rois: Tensor<*, *>,
         batchIndices: Tensor<*, *>,
@@ -431,7 +435,7 @@ public object TensorJavaOps {
         @Suppress("UNCHECKED_CAST")
         val ta = input as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
-        return ta.ops.roiAlign(
+        return ctx.ops.roiAlign(
             ta, rois as Tensor<DType, Any?>, batchIndices as Tensor<DType, *>,
             outputHeight, outputWidth, samplingRatio, spatialScale, aligned, mode,
         )
@@ -443,169 +447,169 @@ public object TensorJavaOps {
      */
     @JvmStatic
     @JvmOverloads
-    public fun topK(a: Tensor<*, *>, k: Int, dim: Int = -1, largest: Boolean = true): TopK<*, *> {
+    public fun topK(ctx: ExecutionContext, a: Tensor<*, *>, k: Int, dim: Int = -1, largest: Boolean = true): TopK<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.topK(ta, k, dim, largest)
+        return ctx.ops.topK(ta, k, dim, largest)
     }
 
     /** Clamp values to [minVal, maxVal]. */
     @JvmStatic
-    public fun clamp(a: Tensor<*, *>, minVal: Float, maxVal: Float): Tensor<*, *> {
+    public fun clamp(ctx: ExecutionContext, a: Tensor<*, *>, minVal: Float, maxVal: Float): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.clamp(ta, minVal, maxVal)
+        return ctx.ops.clamp(ta, minVal, maxVal)
     }
 
     // ---- Shape Operations ----
 
     /** Reshape the tensor to the given dimensions. */
     @JvmStatic
-    public fun reshape(a: Tensor<*, *>, newShape: IntArray): Tensor<*, *> {
+    public fun reshape(ctx: ExecutionContext, a: Tensor<*, *>, newShape: IntArray): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.reshape(ta, Shape(*newShape))
+        return ctx.ops.reshape(ta, Shape(*newShape))
     }
 
     /** Flatten the tensor between startDim and endDim. */
     @JvmStatic
     @JvmOverloads
-    public fun flatten(a: Tensor<*, *>, startDim: Int = 0, endDim: Int = -1): Tensor<*, *> {
+    public fun flatten(ctx: ExecutionContext, a: Tensor<*, *>, startDim: Int = 0, endDim: Int = -1): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.flatten(ta, startDim, endDim)
+        return ctx.ops.flatten(ta, startDim, endDim)
     }
 
     /** Remove dimensions of size 1. */
     @JvmStatic
-    public fun squeeze(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
+    public fun squeeze(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.squeeze(ta, dim)
+        return ctx.ops.squeeze(ta, dim)
     }
 
     /** Add a dimension of size 1 at the given position. */
     @JvmStatic
-    public fun unsqueeze(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+    public fun unsqueeze(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.unsqueeze(ta, dim)
+        return ctx.ops.unsqueeze(ta, dim)
     }
 
     /** Extract a narrow slice along a dimension. */
     @JvmStatic
-    public fun narrow(a: Tensor<*, *>, dim: Int, start: Int, length: Int): Tensor<*, *> {
+    public fun narrow(ctx: ExecutionContext, a: Tensor<*, *>, dim: Int, start: Int, length: Int): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.narrow(ta, dim, start, length)
+        return ctx.ops.narrow(ta, dim, start, length)
     }
 
     // ---- Comparison ----
 
     /** Element-wise less-than comparison. */
     @JvmStatic
-    public fun lt(a: Tensor<*, *>, value: Float): Tensor<*, *> {
+    public fun lt(ctx: ExecutionContext, a: Tensor<*, *>, value: Float): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.lt(ta, value)
+        return ctx.ops.lt(ta, value)
     }
 
     /** Element-wise greater-than-or-equal comparison. */
     @JvmStatic
-    public fun ge(a: Tensor<*, *>, value: Float): Tensor<*, *> {
+    public fun ge(ctx: ExecutionContext, a: Tensor<*, *>, value: Float): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.ge(ta, value)
+        return ctx.ops.ge(ta, value)
     }
 
     // ---- Comparisons and logic on Bool tensors ----
 
     /** Element-wise `a > b` as a Bool tensor. The operands have one element type and broadcast. */
     @JvmStatic
-    public fun greater(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun greater(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.greater(ta, tb)
+        return ctx.ops.greater(ta, tb)
     }
 
     /** Element-wise `a >= b` as a Bool tensor. The operands have one element type and broadcast. */
     @JvmStatic
-    public fun greaterEqual(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun greaterEqual(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.greaterEqual(ta, tb)
+        return ctx.ops.greaterEqual(ta, tb)
     }
 
     /** Element-wise `a < b` as a Bool tensor. The operands have one element type and broadcast. */
     @JvmStatic
-    public fun less(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun less(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.less(ta, tb)
+        return ctx.ops.less(ta, tb)
     }
 
     /** Element-wise `a <= b` as a Bool tensor. The operands have one element type and broadcast. */
     @JvmStatic
-    public fun lessEqual(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun lessEqual(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.lessEqual(ta, tb)
+        return ctx.ops.lessEqual(ta, tb)
     }
 
     /** Element-wise `a == b` as a Bool tensor. The operands have one element type and broadcast. */
     @JvmStatic
-    public fun equal(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun equal(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.equal(ta, tb)
+        return ctx.ops.equal(ta, tb)
     }
 
     /** Element-wise `a != b` as a Bool tensor. The operands have one element type and broadcast. */
     @JvmStatic
-    public fun notEqual(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun notEqual(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.notEqual(ta, tb)
+        return ctx.ops.notEqual(ta, tb)
     }
 
     /** Element-wise negation of a Bool tensor. */
     @JvmStatic
-    public fun logicalNot(a: Tensor<*, *>): Tensor<*, *> {
+    public fun logicalNot(ctx: ExecutionContext, a: Tensor<*, *>): Tensor<*, *> {
         val ta = boolTensor(a, "logicalNot")
-        return ta.ops.logicalNot(ta)
+        return ctx.ops.logicalNot(ta)
     }
 
     /** Element-wise conjunction of two Bool tensors. The operands broadcast. */
     @JvmStatic
-    public fun logicalAnd(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun logicalAnd(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         val ta = boolTensor(a, "logicalAnd")
-        return ta.ops.logicalAnd(ta, boolTensor(b, "logicalAnd"))
+        return ctx.ops.logicalAnd(ta, boolTensor(b, "logicalAnd"))
     }
 
     /** Element-wise disjunction of two Bool tensors. The operands broadcast. */
     @JvmStatic
-    public fun logicalOr(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun logicalOr(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         val ta = boolTensor(a, "logicalOr")
-        return ta.ops.logicalOr(ta, boolTensor(b, "logicalOr"))
+        return ctx.ops.logicalOr(ta, boolTensor(b, "logicalOr"))
     }
 
     /** Element-wise exclusive or of two Bool tensors. The operands broadcast. */
     @JvmStatic
-    public fun logicalXor(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun logicalXor(ctx: ExecutionContext, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         val ta = boolTensor(a, "logicalXor")
-        return ta.ops.logicalXor(ta, boolTensor(b, "logicalXor"))
+        return ctx.ops.logicalXor(ta, boolTensor(b, "logicalXor"))
     }
 
     /**
@@ -613,12 +617,12 @@ public object TensorJavaOps {
      * [condition] is a Bool tensor; the three shapes broadcast.
      */
     @JvmStatic
-    public fun where(condition: Tensor<*, *>, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+    public fun where(ctx: ExecutionContext, condition: Tensor<*, *>, a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         @Suppress("UNCHECKED_CAST")
         val tb = b as Tensor<DType, Any?>
-        return ta.ops.where(boolTensor(condition, "where"), ta, tb)
+        return ctx.ops.where(boolTensor(condition, "where"), ta, tb)
     }
 
     private fun boolTensor(tensor: Tensor<*, *>, operation: String): Tensor<Bool, Boolean> {
@@ -632,9 +636,9 @@ public object TensorJavaOps {
     /** Returns the lower triangular part of a matrix. */
     @JvmStatic
     @JvmOverloads
-    public fun tril(a: Tensor<*, *>, k: Int = 0): Tensor<*, *> {
+    public fun tril(ctx: ExecutionContext, a: Tensor<*, *>, k: Int = 0): Tensor<*, *> {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
-        return ta.ops.tril(ta, k)
+        return ctx.ops.tril(ta, k)
     }
 }

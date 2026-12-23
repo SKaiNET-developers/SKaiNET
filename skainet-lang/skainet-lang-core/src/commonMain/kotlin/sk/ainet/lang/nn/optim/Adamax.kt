@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.optim
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.TensorId
@@ -46,10 +48,10 @@ public class AdamaxOptimizer @kotlin.jvm.JvmOverloads constructor(
 
     override fun zeroGrad(): Unit = params.zeroGrad()
 
-    override fun step() {
+    override fun step(ctx: ExecutionContext) {
         step++
         val stepSize = lr / (1.0 - beta1.pow(step))
-        params.update(weightDecay) { ops, value, g, state ->
+        params.update(ctx.ops, weightDecay) { ops, value, g, state ->
             val gScaled = ops.mulScalar(g, 1.0 - beta1)
             val m = state.m?.let { ops.add(ops.mulScalar(it, beta1), gScaled) } ?: gScaled
             state.m = m

@@ -237,7 +237,6 @@ private class TestTensor(
         override fun copyToFloatArray(): FloatArray = values.copyOf()
         override val shape: sk.ainet.lang.tensor.Shape get() = tensorShape
     }
-    override val ops: TensorOps get() = TestTensorOps()
     override val dtype: kotlin.reflect.KClass<FP32> = FP32::class
     override val gradState: sk.ainet.lang.tensor.GradState<FP32, Float> = sk.ainet.lang.tensor.GradState()
 }

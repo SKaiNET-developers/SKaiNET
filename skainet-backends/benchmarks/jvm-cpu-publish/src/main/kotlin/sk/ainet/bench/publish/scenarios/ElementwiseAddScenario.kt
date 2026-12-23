@@ -3,7 +3,7 @@ package sk.ainet.bench.publish.scenarios
 import sk.ainet.bench.publish.runner.Scenario
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 
@@ -31,8 +31,8 @@ internal class ElementwiseAddScenario(
 
     private val dataFactory = DenseTensorDataFactory()
     private lateinit var ctx: CpuExecutionContext
-    private lateinit var a: VoidOpsTensor<FP32, Float>
-    private lateinit var b: VoidOpsTensor<FP32, Float>
+    private lateinit var a: DataTensor<FP32, Float>
+    private lateinit var b: DataTensor<FP32, Float>
 
     override fun setup() {
         System.setProperty("skainet.cpu.vector.enabled", "true")
@@ -40,8 +40,8 @@ internal class ElementwiseAddScenario(
         val shape = Shape(n)
         val arrA = FloatArray(n) { it.toFloat() * 0.5f }
         val arrB = FloatArray(n) { 1f }
-        a = VoidOpsTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, arrA), FP32::class)
-        b = VoidOpsTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, arrB), FP32::class)
+        a = DataTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, arrA), FP32::class)
+        b = DataTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, arrB), FP32::class)
     }
 
     override fun runOnce(): Double {

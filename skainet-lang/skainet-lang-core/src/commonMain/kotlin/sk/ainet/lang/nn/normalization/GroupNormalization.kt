@@ -116,6 +116,7 @@ public class GroupNormalization<T : DType, V>(
      * (N, G, C/G * prod(*)), each group is normalized with its own biased
      * mean/variance over the last dimension, and the result is reshaped back.
      */
+    context(ctx: ExecutionContext)
     private fun <D : DType> normalizeGroups(input: Tensor<D, V>): Tensor<D, V> {
         val originalShape = input.shape
         var rest = 1

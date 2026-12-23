@@ -7,7 +7,7 @@ import sk.ainet.lang.types.DType
 
 
 public class ActivationsWrapperModule<T : DType, V>(
-    private val activationHandler: (Tensor<T, V>) -> Tensor<T, V>,
+    private val activationHandler: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>,
     override val name: String
 ) :
     Module<T, V>() {

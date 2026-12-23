@@ -1,5 +1,9 @@
 package sk.ainet.lang.nn.optim
 
+import sk.ainet.lang.tensor.ops.TensorOps
+
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.TensorId
@@ -18,14 +22,13 @@ import kotlin.math.sqrt
  */
 public fun Optimizer.clipGradNorm(maxNorm: Double): Optimizer {
     require(maxNorm > 0.0) { "maxNorm must be positive, found $maxNorm" }
-    return clipping(this, "clipGradNorm", maxNorm) { gradients ->
+    return clipping(this, "clipGradNorm", maxNorm) { ops, gradients ->
         var squares = 0.0
         for (gradient in gradients) {
-            val ops = gradient.ops
             squares += scalarOf(ops.sum(ops.multiply(gradient, gradient)))
         }
         val factor = maxNorm / (sqrt(squares) + NORM_EPSILON)
-        if (factor < 1.0) gradients.map { it.ops.mulScalar(it, factor) } else null
+        if (factor < 1.0) gradients.map { ops.mulScalar(it, factor) } else null
     }
 }
 
@@ -37,7 +40,7 @@ public fun Optimizer.clipGradNorm(maxNorm: Double): Optimizer {
 public fun Optimizer.clipGradValue(limit: Double): Optimizer {
     require(limit > 0.0) { "limit must be positive, found $limit" }
     val bound = limit.toFloat()
-    return clipping(this, "clipGradValue", limit) { gradients -> gradients.map { it.ops.clamp(it, -bound, bound) } }
+    return clipping(this, "clipGradValue", limit) { ops, gradients -> gradients.map { ops.clamp(it, -bound, bound) } }
 }
 
 private const val NORM_EPSILON = 1e-6
@@ -50,7 +53,7 @@ private fun clipping(
     inner: Optimizer,
     setting: String,
     bound: Double,
-    clip: (List<AnyTensor>) -> List<AnyTensor>?,
+    clip: (TensorOps, List<AnyTensor>) -> List<AnyTensor>?,
 ): Optimizer =
     if (inner is StatefulOptimizer) {
         StatefulClippingOptimizer(inner, setting, bound, clip)
@@ -64,7 +67,7 @@ private class StatefulClippingOptimizer(
     private val inner: StatefulOptimizer,
     private val setting: String,
     private val bound: Double,
-    clip: (List<AnyTensor>) -> List<AnyTensor>?,
+    clip: (TensorOps, List<AnyTensor>) -> List<AnyTensor>?,
 ) : ClippingOptimizer(inner, clip), StatefulOptimizer {
 
     override fun exportState(idOf: (ModuleParameter<*, *>) -> TensorId): OptimizerState =
@@ -85,7 +88,7 @@ private class StatefulClippingOptimizer(
  */
 private open class ClippingOptimizer(
     private val inner: Optimizer,
-    private val clip: (List<AnyTensor>) -> List<AnyTensor>?,
+    private val clip: (TensorOps, List<AnyTensor>) -> List<AnyTensor>?,
 ) : Optimizer {
 
     private val parameters: MutableList<ModuleParameter<*, *>> = mutableListOf()
@@ -104,17 +107,17 @@ private open class ClippingOptimizer(
     }
 
     @Suppress("UNCHECKED_CAST")
-    override fun step() {
+    override fun step(ctx: ExecutionContext) {
         val values = parameters
             .filter { it.requiresGrad && it.value.grad != null }
             .map { it.value as AnyTensor }
-        val clipped = clip(values.map { it.grad!! })
+        val clipped = clip(ctx.ops, values.map { it.grad!! })
         if (clipped != null) {
             values.forEachIndexed { index, value ->
                 value.zeroGrad()
-                value.accumulateGrad(clipped[index])
+                value.accumulateGrad(clipped[index], ctx.ops)
             }
         }
-        inner.step()
+        inner.step(ctx)
     }
 }

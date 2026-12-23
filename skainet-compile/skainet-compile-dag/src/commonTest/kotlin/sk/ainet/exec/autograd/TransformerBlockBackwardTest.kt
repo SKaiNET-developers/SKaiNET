@@ -102,7 +102,7 @@ class TransformerBlockBackwardTest {
         val logits = ops.matmul(rmsNorm(c, cls, p.getValue("normOut")), p.getValue("head"))
         val w = c.floats(Shape(N, CLASSES), FloatArray(N * CLASSES) { 0.5f + 0.25f * it })
         val weighted = ops.multiply(logits, w)
-        return weighted.ops.sum(weighted)
+        return c.ops.sum(weighted)
     }
 
     private fun lossAt(values: List<FloatArray>): Float {

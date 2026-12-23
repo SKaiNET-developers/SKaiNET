@@ -57,7 +57,7 @@ class SlabOperandVectorPathTest {
     fun exactShapeBinary() = check("add exact") { ctx ->
         val a = t(ctx, Shape(n), aVals)
         val b = t(ctx, Shape(n), bVals)
-        a.ops.add(a, b)
+        ctx.ops.add(a, b)
     }
 
     @Test
@@ -65,12 +65,12 @@ class SlabOperandVectorPathTest {
         check("a scalar") { ctx ->
             val a = t(ctx, Shape(1), floatArrayOf(1.5f))
             val b = t(ctx, Shape(n), bVals)
-            a.ops.multiply(a, b)
+            ctx.ops.multiply(a, b)
         }
         check("b scalar") { ctx ->
             val a = t(ctx, Shape(n), aVals)
             val b = t(ctx, Shape(1), floatArrayOf(-0.75f))
-            a.ops.subtract(a, b)
+            ctx.ops.subtract(a, b)
         }
     }
 
@@ -79,30 +79,30 @@ class SlabOperandVectorPathTest {
         check("bias on b") { ctx ->
             val a = t(ctx, Shape(3, n), FloatArray(3 * n) { aVals[it % n] })
             val b = t(ctx, Shape(n), biasVals)
-            a.ops.add(a, b)
+            ctx.ops.add(a, b)
         }
         check("bias on a") { ctx ->
             val a = t(ctx, Shape(n), biasVals)
             val b = t(ctx, Shape(3, n), FloatArray(3 * n) { bVals[it % n] })
-            a.ops.add(a, b)
+            ctx.ops.add(a, b)
         }
     }
 
     @Test
     fun unaryActivations() {
-        check("relu") { ctx -> t(ctx, Shape(n), aVals).let { it.ops.relu(it) } }
-        check("silu") { ctx -> t(ctx, Shape(n), aVals).let { it.ops.silu(it) } }
+        check("relu") { ctx -> t(ctx, Shape(n), aVals).let { ctx.ops.relu(it) } }
+        check("silu") { ctx -> t(ctx, Shape(n), aVals).let { ctx.ops.silu(it) } }
     }
 
     @Test
     fun reduceAllMatchesAmbientBitForBit() {
         // sum(null) returns a rank-0 scalar; both paths must accumulate in the same order.
-        val expected = ambient { ctx -> t(ctx, Shape(n), aVals).let { it.ops.sum(it, null) } }
+        val expected = ambient { ctx -> t(ctx, Shape(n), aVals).let { ctx.ops.sum(it, null) } }
         lateinit var actual: FloatArray
         CpuExecutionContext().forwardScope(slabFloats = 4096) { scoped, _ ->
             scoped.zeros<FP32, Float>(Shape(5), FP32::class)
             val x = t(scoped, Shape(n), aVals)
-            actual = x.ops.sum(x, null).data.copyToFloatArray()
+            actual = scoped.ops.sum(x, null).data.copyToFloatArray()
         }
         assertContentEquals(expected, actual, "reduce-all sum")
     }
@@ -111,6 +111,6 @@ class SlabOperandVectorPathTest {
     fun matmul2dThroughTheKernelSpi() = check("matmul") { ctx ->
         val a = t(ctx, Shape(7, 9), FloatArray(63) { aVals[it % n] })
         val b = t(ctx, Shape(9, 5), FloatArray(45) { bVals[it % n] })
-        a.ops.matmul(a, b)
+        ctx.ops.matmul(a, b)
     }
 }

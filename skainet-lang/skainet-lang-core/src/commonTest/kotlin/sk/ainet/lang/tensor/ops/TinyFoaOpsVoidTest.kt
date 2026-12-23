@@ -3,7 +3,7 @@ package sk.ainet.lang.tensor.ops
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -12,9 +12,9 @@ class TinyFoaOpsVoidTest {
     private val dataFactory = DenseTensorDataFactory()
     private val voidOps = VoidTensorOps()
 
-    private fun createTensor(shape: Shape): VoidOpsTensor<FP32, Float> {
+    private fun createTensor(shape: Shape): DataTensor<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     @Test

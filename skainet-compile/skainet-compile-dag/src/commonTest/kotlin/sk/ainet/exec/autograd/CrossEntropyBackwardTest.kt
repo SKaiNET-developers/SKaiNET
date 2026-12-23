@@ -134,9 +134,9 @@ class CrossEntropyBackwardTest {
 
         // d softmax(x)[0] / dx
         val pair = c.record {
-            val q = x.ops.softmax(x, 1)
-            val picked = q.ops.multiply(q, first)
-            picked.ops.sum(picked, null)
+            val q = c.ops.softmax(x, 1)
+            val picked = c.ops.multiply(q, first)
+            c.ops.sum(picked, null)
         }
         (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(x))
         val grad = buf(assertNotNull(x.grad))

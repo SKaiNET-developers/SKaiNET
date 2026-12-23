@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.optim
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.TensorId
@@ -58,8 +60,8 @@ public class FtrlOptimizer @kotlin.jvm.JvmOverloads constructor(
 
     override fun zeroGrad(): Unit = params.zeroGrad()
 
-    override fun step() {
-        params.update(weightDecay = 0.0) { ops, value, g, state ->
+    override fun step(ctx: ExecutionContext) {
+        params.update(ctx.ops, weightDecay = 0.0) { ops, value, g, state ->
             // n^(-p): the square root for the default power.
             fun scaled(n: AnyTensor): AnyTensor =
                 if (learningRatePower == -0.5) ops.sqrt(n) else ops.powScalar(n, -learningRatePower)

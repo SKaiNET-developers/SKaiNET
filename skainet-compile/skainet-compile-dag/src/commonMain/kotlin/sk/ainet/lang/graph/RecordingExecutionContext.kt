@@ -217,6 +217,8 @@ public class RecordingExecutionContext internal constructor(
      * around it is the current one again and goes on recording. The stack of tapes is as deep on
      * the way out as it was on the way in, also when [block] throws. The tape is `null` when
      * [block] ended its recording itself with [stopRecording].
+     *
+     * This context is the receiver of [block] and so the context in scope: `record { a + b }` records the sum.
      */
     public inline fun <R> record(block: RecordingExecutionContext.() -> R): Pair<ExecutionTape?, R> {
         // The depth is what tells this block's tape from the one around it. `isRecording` cannot:

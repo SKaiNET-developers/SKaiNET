@@ -6,7 +6,7 @@ import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.MemorySegmentTensorData
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
 import sk.ainet.lang.tensor.data.TensorData
@@ -41,7 +41,7 @@ class MemSegArenaLeakTest {
         val buf = FloatArray(n) { i -> seed + i * 0.001f }
         data.copyFromFloatArray(buf)
         @Suppress("UNCHECKED_CAST")
-        return VoidOpsTensor(data as TensorData<FP32, Float>, FP32::class)
+        return DataTensor(data as TensorData<FP32, Float>, FP32::class)
     }
 
     @Test

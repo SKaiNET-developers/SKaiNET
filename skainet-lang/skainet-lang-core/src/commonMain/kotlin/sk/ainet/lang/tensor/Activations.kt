@@ -1,5 +1,7 @@
 package sk.ainet.lang.tensor
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.types.DType
 
 // Activations composed from existing operations. A composition needs no kernel of its own:
@@ -16,34 +18,40 @@ private const val SELU_SCALE: Float = 1.0507009f
 private const val SOFTPLUS_LINEAR_ABOVE: Float = 20f
 
 /** ReLU6: `min(max(x, 0), 6)`. */
-public fun <T : DType, V> Tensor<T, V>.relu6(): Tensor<T, V> = ops.clamp(this, 0f, 6f)
+context(ctx: ExecutionContext)
+public fun <T : DType, V> Tensor<T, V>.relu6(): Tensor<T, V> = ctx.ops.clamp(this, 0f, 6f)
 
 /** Hard sigmoid: `relu6(x + 3) / 6`, a piecewise linear sigmoid. */
+context(ctx: ExecutionContext)
 public fun <T : DType, V> Tensor<T, V>.hardSigmoid(): Tensor<T, V> =
-    ops.divScalar(ops.clamp(ops.addScalar(this, 3f), 0f, 6f), 6f)
+    ctx.ops.divScalar(ctx.ops.clamp(ctx.ops.addScalar(this, 3f), 0f, 6f), 6f)
 
 /** Hard swish: `x * relu6(x + 3) / 6`, a piecewise approximation of SiLU. */
-public fun <T : DType, V> Tensor<T, V>.hardSwish(): Tensor<T, V> = ops.multiply(this, hardSigmoid())
+context(ctx: ExecutionContext)
+public fun <T : DType, V> Tensor<T, V>.hardSwish(): Tensor<T, V> = ctx.ops.multiply(this, hardSigmoid())
 
 /**
  * Softplus: `log(1 + exp(beta * x)) / beta`, a smooth ReLU.
  *
  * Where `beta * x` is above 20 the result is `x`, which is the same value in a 32-bit float.
  */
+context(ctx: ExecutionContext)
 public fun <T : DType, V> Tensor<T, V>.softplus(beta: Float = 1f): Tensor<T, V> {
     require(beta > 0f) { "beta must be positive, got $beta" }
-    val z = if (beta == 1f) this else ops.mulScalar(this, beta)
-    val curved = ops.log(ops.addScalar(ops.exp(ops.clamp(z, -Float.MAX_VALUE, SOFTPLUS_LINEAR_ABOVE)), 1f))
-    val linear = ops.relu(ops.subScalar(z, SOFTPLUS_LINEAR_ABOVE))
-    val result = ops.add(curved, linear)
-    return if (beta == 1f) result else ops.divScalar(result, beta)
+    val z = if (beta == 1f) this else ctx.ops.mulScalar(this, beta)
+    val curved = ctx.ops.log(ctx.ops.addScalar(ctx.ops.exp(ctx.ops.clamp(z, -Float.MAX_VALUE, SOFTPLUS_LINEAR_ABOVE)), 1f))
+    val linear = ctx.ops.relu(ctx.ops.subScalar(z, SOFTPLUS_LINEAR_ABOVE))
+    val result = ctx.ops.add(curved, linear)
+    return if (beta == 1f) result else ctx.ops.divScalar(result, beta)
 }
 
 /** Mish: `x * tanh(softplus(x))`. */
-public fun <T : DType, V> Tensor<T, V>.mish(): Tensor<T, V> = ops.multiply(this, ops.tanh(softplus()))
+context(ctx: ExecutionContext)
+public fun <T : DType, V> Tensor<T, V>.mish(): Tensor<T, V> = ctx.ops.multiply(this, ctx.ops.tanh(softplus()))
 
 /** SELU: `scale * elu(x, alpha)` with the constants that make a network self-normalizing. */
-public fun <T : DType, V> Tensor<T, V>.selu(): Tensor<T, V> = ops.mulScalar(ops.elu(this, SELU_ALPHA), SELU_SCALE)
+context(ctx: ExecutionContext)
+public fun <T : DType, V> Tensor<T, V>.selu(): Tensor<T, V> = ctx.ops.mulScalar(ctx.ops.elu(this, SELU_ALPHA), SELU_SCALE)
 
 /**
  * PReLU: `max(x, 0) + slope * min(x, 0)` with a learned [slope].
@@ -51,6 +59,7 @@ public fun <T : DType, V> Tensor<T, V>.selu(): Tensor<T, V> = ops.mulScalar(ops.
  * @param slope one slope for the whole input, or one per channel: a tensor of `C` elements for an
  *   input `[N, C, ...]`
  */
+context(ctx: ExecutionContext)
 public fun <T : DType, V> Tensor<T, V>.prelu(slope: Tensor<T, V>): Tensor<T, V> {
     val count = slope.shape.volume
     val perChannel = if (count == 1) {
@@ -60,8 +69,8 @@ public fun <T : DType, V> Tensor<T, V>.prelu(slope: Tensor<T, V>): Tensor<T, V> 
             "prelu: $count slopes need an input [N, $count, ...], found $shape"
         }
         // [C] -> [1, C, 1, ...], so that the slope broadcasts along the channels
-        ops.reshape(slope, Shape(*IntArray(shape.rank) { if (it == 1) count else 1 }))
+        ctx.ops.reshape(slope, Shape(*IntArray(shape.rank) { if (it == 1) count else 1 }))
     }
-    val negativePart = ops.relu(ops.mulScalar(this, -1f))
-    return ops.subtract(ops.relu(this), ops.multiply(perChannel, negativePart))
+    val negativePart = ctx.ops.relu(ctx.ops.mulScalar(this, -1f))
+    return ctx.ops.subtract(ctx.ops.relu(this), ctx.ops.multiply(perChannel, negativePart))
 }

@@ -473,19 +473,19 @@ public final class sk/ainet/lang/graph/dsl/SkainetScope : sk/ainet/lang/tensor/d
 	public final fun getCtx ()Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public fun getExecutionContext ()Lsk/ainet/context/ExecutionContext;
 	public fun matrix (JJLkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
-	public final fun record (Lkotlin/jvm/functions/Function1;)Lkotlin/Pair;
+	public final fun record (Lkotlin/jvm/functions/Function2;)Lkotlin/Pair;
 	public fun scalar (Ljava/lang/Object;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 	public fun tensor (Lkotlin/reflect/KClass;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 	public fun tensor (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 	public final fun tensorOf (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
-	public final fun trainStep (Lsk/ainet/lang/nn/optim/Optimizer;[Lsk/ainet/lang/nn/topology/ModuleParameter;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
+	public final fun trainStep (Lsk/ainet/lang/nn/optim/Optimizer;[Lsk/ainet/lang/nn/topology/ModuleParameter;Lkotlin/jvm/functions/Function2;)Lsk/ainet/lang/tensor/Tensor;
 	public fun vector (JLkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 	public final fun withRequiresGrad (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
 	public static synthetic fun withRequiresGrad$default (Lsk/ainet/lang/graph/dsl/SkainetScope;Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/lang/graph/dsl/SkainetScopeKt {
-	public static final fun skainet (Lsk/ainet/lang/graph/RecordingExecutionContext;Lkotlin/jvm/functions/Function1;)V
+	public static final fun skainet (Lsk/ainet/lang/graph/RecordingExecutionContext;Lkotlin/jvm/functions/Function2;)V
 }
 
 public final class sk/ainet/lang/graph/exec/ComputeGraphExecutor {

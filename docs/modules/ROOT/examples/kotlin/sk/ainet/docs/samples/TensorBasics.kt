@@ -51,21 +51,23 @@ object TensorBasics {
 
     /**
      * Everyday eager ops: matrix multiply, transpose, reshape, ReLU. Each op is an
-     * extension on `Tensor` — no execution context to thread through, the tensor
-     * carries its own backend ops.
+     * extension on `Tensor` that takes the execution context from the scope, so it is
+     * given once, with `context(ctx) { }`, and not on every call.
      */
     // tag::ops[]
     fun ops(ctx: CpuExecutionContext): Tensor<FP32, Float> {
-        lateinit var a: Tensor<FP32, Float>
-        lateinit var b: Tensor<FP32, Float>
-        data(ctx) {
-            a = tensor { shape(2, 3) { from(1f, 2f, 3f, 4f, 5f, 6f) } }
-            b = tensor { shape(3, 2) { from(1f, 0f, 0f, 1f, 1f, 1f) } }
+        context(ctx) {
+            lateinit var a: Tensor<FP32, Float>
+            lateinit var b: Tensor<FP32, Float>
+            data(ctx) {
+                a = tensor { shape(2, 3) { from(1f, 2f, 3f, 4f, 5f, 6f) } }
+                b = tensor { shape(3, 2) { from(1f, 0f, 0f, 1f, 1f, 1f) } }
+            }
+            val product = a.matmul(b)        // [2,3] x [3,2] -> [2,2]
+            val transposed = product.t()     // [2,2] -> [2,2]
+            val flat = transposed.reshape(Shape(4))
+            return flat.relu()
         }
-        val product = a.matmul(b)        // [2,3] x [3,2] -> [2,2]
-        val transposed = product.t()     // [2,2] -> [2,2]
-        val flat = transposed.reshape(Shape(4))
-        return flat.relu()
     }
     // end::ops[]
 
@@ -75,14 +77,16 @@ object TensorBasics {
      */
     // tag::broadcast[]
     fun broadcast(ctx: CpuExecutionContext): Tensor<FP32, Float> {
-        lateinit var matrix: Tensor<FP32, Float>
-        lateinit var bias: Tensor<FP32, Float>
-        data(ctx) {
-            matrix = tensor { shape(2, 3) { from(1f, 2f, 3f, 4f, 5f, 6f) } }
-            bias = tensor { shape(1, 3) { from(10f, 20f, 30f) } }
+        context(ctx) {
+            lateinit var matrix: Tensor<FP32, Float>
+            lateinit var bias: Tensor<FP32, Float>
+            data(ctx) {
+                matrix = tensor { shape(2, 3) { from(1f, 2f, 3f, 4f, 5f, 6f) } }
+                bias = tensor { shape(1, 3) { from(10f, 20f, 30f) } }
+            }
+            val biased = matrix + bias       // [2,3] + [1,3] -> [2,3]
+            return biased + 100f             // scalar broadcasts to every element
         }
-        val biased = matrix + bias       // [2,3] + [1,3] -> [2,3]
-        return biased + 100f             // scalar broadcasts to every element
     }
     // end::broadcast[]
 }

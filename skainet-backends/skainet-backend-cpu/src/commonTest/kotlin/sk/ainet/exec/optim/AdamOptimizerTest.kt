@@ -34,7 +34,7 @@ class AdamOptimizerTest {
 
         // gradient = 2.0
         val g = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 2.0)
-        w.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        w.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
 
         val lr = 0.1
         val beta1 = 0.9
@@ -44,7 +44,7 @@ class AdamOptimizerTest {
         val opt: Optimizer = adam(lr = lr, beta1 = beta1, beta2 = beta2, epsilon = eps)
         opt.addParameter(w)
 
-        opt.step()
+        opt.step(ctx)
 
         // Manual calculation for step 1:
         // m = (1 - 0.9) * 2.0 = 0.2
@@ -72,8 +72,8 @@ class AdamOptimizerTest {
 
         val g1 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 3.0)
         val g2 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 4.0)
-        w1.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        w2.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        w1.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        w2.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
 
         val opt: Optimizer = adam(lr = 0.001)
         opt.addParameter(w1)
@@ -100,15 +100,15 @@ class AdamOptimizerTest {
 
         // Step 1: grad = 1.0
         val g1 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 1.0)
-        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        opt.step()
+        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        opt.step(ctx)
 
         val w1 = w.value.data[0, 0]
 
         // Step 2: grad = 2.0
         val g2 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 2.0)
-        w.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        opt.step()
+        w.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        opt.step(ctx)
 
         val w2 = w.value.data[0, 0]
 
@@ -130,9 +130,9 @@ class AdamOptimizerTest {
 
         // gradient = 0.0 (no gradient, only weight decay)
         val g = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 0.0)
-        w.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        w.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
 
-        opt.step()
+        opt.step(ctx)
 
         // With decoupled weight decay and zero gradient:
         // Weight decay update: w = w - lr * wd * w = 10 - 0.1 * 0.1 * 10 = 10 - 0.1 = 9.9
@@ -165,9 +165,9 @@ class AdamOptimizerTest {
 
         // gradient = 1.0
         val g = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 1.0)
-        w.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        w.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
 
-        opt.step()
+        opt.step(ctx)
 
         // With L2 regularization: effective_grad = grad + wd * w = 1.0 + 0.5 * 10 = 6.0
         // m = (1 - 0.9) * 6.0 = 0.6
@@ -203,14 +203,14 @@ class AdamOptimizerTest {
 
         // Step 1: large gradient
         val g1 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 10.0)
-        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        opt.step()
+        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        opt.step(ctx)
         val w1 = w.value.data[0, 0]
 
         // Step 2: small gradient
         val g2 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 0.1)
-        w.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        opt.step()
+        w.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        opt.step(ctx)
         val w2 = w.value.data[0, 0]
 
         // With AMSGrad, v_max should prevent the effective learning rate from increasing
@@ -229,8 +229,8 @@ class AdamOptimizerTest {
 
         // Perform a step to build up state
         val g1 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 2.0)
-        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        opt.step()
+        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        opt.step(ctx)
         val afterStep1 = w.value.data[0, 0]
 
         // Reset the optimizer
@@ -243,8 +243,8 @@ class AdamOptimizerTest {
         opt2.addParameter(w2)
 
         val g2 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 2.0)
-        w2.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        opt2.step()
+        w2.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        opt2.step(ctx)
 
         // Both should produce the same result since opt was reset
         assertEquals(afterStep1, w2.value.data[0, 0], 1e-6f)
@@ -262,10 +262,10 @@ class AdamOptimizerTest {
 
         // Apply gradient to both
         val g = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 1.0)
-        wTrain.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        wTrain.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
         // wFrozen won't have grad accumulated because requiresGrad is false
 
-        opt.step()
+        opt.step(ctx)
 
         // Trainable parameter should be updated
         assertTrue(wTrain.value.data[0, 0] < 10f, "Trainable parameter should be updated")

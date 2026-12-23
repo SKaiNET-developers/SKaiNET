@@ -1,7 +1,7 @@
 package sk.ainet.lang.tensor.ops
 
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -15,9 +15,9 @@ class VoidTensorOpsTest {
     private val ops = VoidTensorOps()
     
     // Helper function to create test tensors
-    private fun createTensor(shape: Shape): VoidOpsTensor<FP32, Float> {
+    private fun createTensor(shape: Shape): DataTensor<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     @Test
@@ -614,7 +614,7 @@ class VoidTensorOpsTest {
     @Test
     fun testConcat_EmptyList_ThrowsException() {
         val exception = assertFailsWith<IllegalArgumentException> {
-            ops.concat(emptyList<VoidOpsTensor<FP32, Float>>(), 0)
+            ops.concat(emptyList<DataTensor<FP32, Float>>(), 0)
         }
         assertEquals(exception.message?.contains("empty list"), true)
     }

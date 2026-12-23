@@ -52,7 +52,7 @@ public fun <T : DType, V> trainStep(
     )
 
     // 3. Optimizer step & zero grad
-    optimizer.step()
+    optimizer.step(ctx)
     optimizer.zeroGrad()
 
     // 4. Release what the context recorded for this step (#1527)

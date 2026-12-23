@@ -6,7 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import sk.ainet.compile.json.exportModelToJson
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.tensor.ops.VoidTensorOps
@@ -15,9 +15,9 @@ import sk.ainet.tape.Execution
 
 class FacadeFallbackIntegrationTest {
 
-    private fun tensor(shape: Shape): VoidOpsTensor<FP32, Float> {
+    private fun tensor(shape: Shape): DataTensor<FP32, Float> {
         val data = DenseTensorDataFactory().zeros<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     private fun recOps(base: TensorOps = VoidTensorOps()): TensorOps = Execution.recordingOps(base)

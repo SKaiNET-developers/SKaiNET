@@ -1,17 +1,16 @@
 package sk.ainet.lang.graph.exec
 
+import sk.ainet.lang.tensor.DataTensor
+
 import sk.ainet.lang.graph.ComputeGraph
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.globalAvgPool2d
-import sk.ainet.lang.tensor.globalMaxPool2d
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.Int64
-import sk.ainet.lang.tensor.operators.OpsBoundTensor
 
 /**
  * Executes an optimized [ComputeGraph] by walking nodes in topological order
@@ -672,9 +671,11 @@ public class ComputeGraphExecutor(
             }
             "onnxGlobalAvgPool", "onnxGlobalMaxPool" -> {
                 require(inputs[0].rank == 4) { "$opName requires a 4D input (NCHW), got rank ${inputs[0].rank}" }
+                // Global pooling is pooling with a window of the whole map.
+                val window = inputs[0].shape.dimensions.let { it[2] to it[3] }
                 listOf(
-                    if (opName == "onnxGlobalAvgPool") inputs[0].globalAvgPool2d(keepDims = true)
-                    else inputs[0].globalMaxPool2d(keepDims = true)
+                    if (opName == "onnxGlobalAvgPool") ops.avgPool2d(inputs[0], kernelSize = window, stride = window)
+                    else ops.maxPool2d(inputs[0], kernelSize = window, stride = window)
                 )
             }
             "upsample2d" -> {
@@ -690,7 +691,7 @@ public class ComputeGraphExecutor(
                         ?: error("resizeNearest requires '$key'")
                     val data = DenseTensorDataFactory().fromLongArray<Int64, Long>(Shape(at.size), Int64::class, at.toLongArray())
                     @Suppress("UNCHECKED_CAST")
-                    return OpsBoundTensor.fromData(data, Int64::class, ops) as Tensor<DType, *>
+                    return DataTensor(data, Int64::class) as Tensor<DType, *>
                 }
                 val rows = (params["rows"] as? List<*>)?.size
                 val identityRows = (params["rows"] as? List<*>)?.withIndex()?.all { (i, v) -> (v as? Number)?.toInt() == i } == true &&

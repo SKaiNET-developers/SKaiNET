@@ -79,7 +79,7 @@ class AutogradBasicTest {
         val optimizer = sgd(lr = 0.5)
         optimizer.addParameter(aParam)
         
-        optimizer.step()
+        optimizer.step(ctx)
         optimizer.zeroGrad()
 
         // Verify distance decreased

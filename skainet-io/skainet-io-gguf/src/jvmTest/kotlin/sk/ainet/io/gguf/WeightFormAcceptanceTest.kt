@@ -59,8 +59,9 @@ class WeightFormAcceptanceTest {
      * This is the whole point of #1109: whether `w` arrived packed, dequantized, heap or mapped is
      * decided elsewhere, and none of it appears here.
      */
-    private fun userCode(x: Tensor<FP32, Float>, w: Tensor<FP32, Float>): FloatArray =
+    private fun userCode(x: Tensor<FP32, Float>, w: Tensor<FP32, Float>): FloatArray = context(CpuExecutionContext()) {
         x.matmulWeightTransposed(w).data.copyToFloatArray()
+    }
 
     private fun modelFile(): File = SyntheticGguf.write(
         SyntheticGguf.tensor("blk.0.attn_q.weight", GGMLQuantizationType.Q8_0, elements = outDim * inDim)

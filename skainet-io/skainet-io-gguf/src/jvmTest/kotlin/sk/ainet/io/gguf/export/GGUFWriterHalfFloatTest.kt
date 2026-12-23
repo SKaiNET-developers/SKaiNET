@@ -4,7 +4,7 @@ import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.GGMLQuantizationType
 import sk.ainet.io.gguf.StreamingGGUFReader
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import java.nio.file.Files
@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 class GGUFWriterHalfFloatTest {
 
     private fun halves(vararg values: Float): List<Int> {
-        val tensor = VoidOpsTensor(DenseTensorDataFactory().fromFloatArray(Shape(values.size), values, FP32), FP32::class)
+        val tensor = DataTensor(DenseTensorDataFactory().fromFloatArray(Shape(values.size), values, FP32), FP32::class)
         val request = GgufWriteRequest(
             metadata = emptyMap(),
             tensors = listOf(GgufTensorEntry("t", tensor, GGMLQuantizationType.F16, listOf(values.size))),

@@ -7,7 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.ops.AddOperation
 import sk.ainet.lang.tensor.ops.Conv1dOperation
@@ -27,8 +27,8 @@ class SimpleExecutionTapeTest {
     fun records_basic_operations_with_wrapper() {
         // Prepare simple FP32 tensors using lang-core facilities
         val shape = Shape(2)
-        val a = VoidOpsTensor<FP32, Float>(dataFactory.full(shape, FP32::class, 1.0f), FP32::class)
-        val b = VoidOpsTensor<FP32, Float>(dataFactory.full(shape, FP32::class, 2.0f), FP32::class)
+        val a = DataTensor<FP32, Float>(dataFactory.full(shape, FP32::class, 1.0f), FP32::class)
+        val b = DataTensor<FP32, Float>(dataFactory.full(shape, FP32::class, 2.0f), FP32::class)
 
         // Use VoidTensorOps as base to avoid backend dependencies
         val baseOps: TensorOps = VoidTensorOps()
@@ -67,7 +67,7 @@ class SimpleExecutionTapeTest {
     @Test
     fun records_gelu_with_approximate_flag_and_erf() {
         val shape = Shape(3)
-        val a = VoidOpsTensor<FP32, Float>(dataFactory.full(shape, FP32::class, 0.5f), FP32::class)
+        val a = DataTensor<FP32, Float>(dataFactory.full(shape, FP32::class, 0.5f), FP32::class)
 
         val tape = Execution.withTape {
             val ops = Execution.recordingOps(VoidTensorOps())
@@ -93,7 +93,7 @@ class SimpleExecutionTapeTest {
     @Test
     fun tape_copy_and_clear_behaviour() {
         val shape = Shape(1)
-        val t = VoidOpsTensor<FP32, Float>(dataFactory.zeros(shape, FP32::class), FP32::class)
+        val t = DataTensor<FP32, Float>(dataFactory.zeros(shape, FP32::class), FP32::class)
         val base = VoidTensorOps()
 
         val tape = Execution.withTape {
@@ -116,13 +116,13 @@ class SimpleExecutionTapeTest {
 
     @Test
     fun records_conv1d_through_recording_decorator() {
-        val input = VoidOpsTensor<FP32, Float>(
+        val input = DataTensor<FP32, Float>(
             dataFactory.zeros(Shape(1, 80, 3000), FP32::class), FP32::class
         )
-        val weight = VoidOpsTensor<FP32, Float>(
+        val weight = DataTensor<FP32, Float>(
             dataFactory.zeros(Shape(384, 80, 3), FP32::class), FP32::class
         )
-        val bias = VoidOpsTensor<FP32, Float>(
+        val bias = DataTensor<FP32, Float>(
             dataFactory.zeros(Shape(384), FP32::class), FP32::class
         )
 
@@ -143,10 +143,10 @@ class SimpleExecutionTapeTest {
 
     @Test
     fun records_conv3d_through_recording_decorator() {
-        val input = VoidOpsTensor<FP32, Float>(
+        val input = DataTensor<FP32, Float>(
             dataFactory.zeros(Shape(1, 3, 16, 16, 16), FP32::class), FP32::class
         )
-        val weight = VoidOpsTensor<FP32, Float>(
+        val weight = DataTensor<FP32, Float>(
             dataFactory.zeros(Shape(8, 3, 3, 3, 3), FP32::class), FP32::class
         )
 

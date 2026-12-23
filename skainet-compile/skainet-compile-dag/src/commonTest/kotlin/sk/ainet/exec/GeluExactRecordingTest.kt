@@ -9,7 +9,7 @@ import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.graph.recording
@@ -23,9 +23,9 @@ class GeluExactRecordingTest {
 
     private val dataFactory = DenseTensorDataFactory()
 
-    private fun tensor(shape: Shape, seed: Int): VoidOpsTensor<FP32, Float> {
+    private fun tensor(shape: Shape, seed: Int): DataTensor<FP32, Float> {
         val values = FloatArray(shape.volume) { i -> (((i * 37 + seed * 11) % 29) - 14) / 7f }
-        return VoidOpsTensor(dataFactory.fromFloatArray(shape, FP32::class, values), FP32::class)
+        return DataTensor(dataFactory.fromFloatArray(shape, FP32::class, values), FP32::class)
     }
 
     private fun floats(t: Tensor<*, *>): FloatArray = t.data.copyToFloatArray()

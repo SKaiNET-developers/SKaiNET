@@ -8,7 +8,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import sk.ainet.lang.tensor.GradState
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.data.IntArrayTensorData
@@ -26,14 +26,14 @@ class DefaultCpuOpsConvertTest {
         shape: Shape,
         values: FloatArray,
         requiresGrad: Boolean = false
-    ): VoidOpsTensor<FP32, Float> {
+    ): DataTensor<FP32, Float> {
         val data = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values)
-        return VoidOpsTensor(data, FP32::class, GradState(requiresGrad = requiresGrad))
+        return DataTensor(data, FP32::class, GradState(requiresGrad = requiresGrad))
     }
 
-    private fun int32Tensor(shape: Shape, values: IntArray): VoidOpsTensor<Int32, Int> {
+    private fun int32Tensor(shape: Shape, values: IntArray): DataTensor<Int32, Int> {
         val data = dataFactory.fromIntArray<Int32, Int>(shape, Int32::class, values)
-        return VoidOpsTensor(data, Int32::class)
+        return DataTensor(data, Int32::class)
     }
 
     @Test
@@ -112,7 +112,7 @@ class DefaultCpuOpsConvertTest {
     @Test
     fun convertFromBoolGivesOneForTrueAndZeroForFalse() {
         val data = dataFactory.fromIntArray<Bool, Boolean>(Shape(2, 2), Bool::class, intArrayOf(1, 0, 0, 1))
-        val mask = VoidOpsTensor(data, Bool::class)
+        val mask = DataTensor(data, Bool::class)
 
         val floats = ops.convert(mask, FP32)
         assertEquals(FP32::class, floats.dtype)

@@ -1,0 +1,324 @@
+= SKEEP-014: Tensors without operations
+:description: SKaiNET proposal to remove the reference to operations from a tensor. A tensor is data, type, shape and gradient state; which operations run is decided by the execution context in scope and by nothing else. Operators such as a + b take the context from the scope through Kotlin context parameters.
+
+Status: Accepted +
+Audience: SKaiNET maintainers and contributors; authors of libraries on top of SKaiNET; every user who writes `a + b` +
+Created: 2026-12-23 +
+Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1812[#1812] +
+Depends on: SKEEP-013, execution context naming (https://github.com/SKaiNET-developers/SKaiNET/issues/1808[#1808]); this proposal uses its names and lands after it +
+Origin: "the separation of operations from data is the mechanism, and the execution context is the face of it that a user sees". The code keeps one exception to that sentence, and this proposal removes it before 1.0.
+
+== Summary
+
+SKaiNET keeps three things apart: what a tensor holds, what can be done with it, and the context a program
+runs with. The same model gives a result, a gradient or an exported graph, depending only on the context.
+
+One member breaks the rule. A tensor carries a reference to operations, `Tensor.ops`, and `a + b` runs on
+the operations of `a`. This proposal removes it:
+
+. `Tensor` has no `ops`. A tensor is data, type, shape, id and gradient state.
+. Operators and tensor extensions take the execution context from the scope they are written in.
+. `bind(ctx)`, `withOps` and `OpsBoundTensor` are removed; nothing needs them any more.
+. There is no deprecation period. 1.0 has the clean form.
+
+[source,kotlin]
+----
+context(ctx) {                       // in user code
+    val y = (a + b).tanh()
+}
+
+ctx.ops.add(a, b)                    // always possible, without a scope
+
+activation { it.tanh() }             // in the model DSL the context of forward() is in scope
+----
+
+== Motivation
+
+=== Today
+
+image::014-before.svg[A tensor holds data, a reference to operations and its gradient state. The context holds operations and a data factory, and the operations hold a second reference to a factory.]
+
+Black is the idea, blue is what the code adds.
+
+[source,kotlin]
+----
+val a = recording.ones(shape)   // bound to the recording operations
+val b = plain.ones(shape)       // bound to the CPU operations
+
+a + b   // recorded: it has a gradient and appears in the exported graph
+b + a   // not recorded: the same numbers, and silently no gradient
+----
+
+* *Which operations run depends on who created the left operand.* Nothing in the expression shows it. The
+  rule "create inputs through the context you run on" is stated on two pages, both about schedules.
+* *The library reaches operations two ways.* Layers use `ctx.ops` in some places and `tensor.ops` in others,
+  so a layer that is given a context can still compute on the operations of its input.
+* *Machinery exists only to work around the binding.* `tensor.bind(ctx)` wraps a tensor in `OpsBoundTensor`
+  to move it to another context; the generated tracing wrappers re-wrap every result for the same reason.
+* *Data needs a backend after all.* A tensor loaded from a file has to be given operations before it is a
+  `Tensor`, although loading computes nothing.
+
+=== Why now
+
+1.0 is the first release with a stable API. A member of the central interface can't be removed after it.
+There are few users yet, and the libraries on top of SKaiNET are maintained by the same people.
+
+=== Why this needs a SKEEP
+
+It changes the public shape of `Tensor`, the meaning of every operator on it, and the Java facade.
+
+== Goals
+
+* The execution context in scope decides which operations run, for every expression.
+* `a + b` and `x.tanh()` stay as short as they are, wherever a context is in scope.
+* Inside the library, one route to operations.
+* A tensor can exist without a backend.
+
+== Non-Goals
+
+* Moving the gradient off the tensor. `weight.grad` stays; it is what users look for, and the optimizers
+  read it.
+* Splitting the `ExecutionContext` interface.
+* The casts to concrete storage classes inside kernels; they are fast paths and have their own build check.
+* Renaming the contexts. That is #1808.
+* One owner for the data factory, and wrappers that pass every member through. Both are related gaps with
+  fixes of their own (see Related Work).
+
+== Proposed Design
+
+image::014-after.svg[A tensor holds data and its gradient state. The context holds the operations and the one data factory.]
+
+=== The tensor
+
+[source,kotlin]
+----
+public interface Tensor<T : DType, V> {
+    public val data: TensorData<T, V>
+    public val dtype: KClass<T>
+    public val id: TensorId?
+    public val gradState: GradState<T, V>
+    public val shape: Shape get() = data.shape
+}
+----
+
+One public class implements it for every backend. `OpsBoundTensor`, `VoidOpsTensor` and the tensor class
+private to the CPU operations are removed. `ExecutionContext.fromData`, the operations and the loaders all
+return the same class.
+
+=== Operators and extensions
+
+Every function that reads `ops` from its receiver today takes the context as a context parameter:
+
+[source,kotlin]
+----
+context(ctx: ExecutionContext)
+public operator fun <T : DType, V> Tensor<T, V>.plus(other: Tensor<T, V>): Tensor<T, V> =
+    ctx.ops.add(this, other)
+
+context(ctx: ExecutionContext)
+public fun <T : DType, V> Tensor<T, V>.tanh(): Tensor<T, V> = ctx.ops.tanh(this)
+----
+
+A context is in scope in three ways:
+
+[cols="1,2",options="header"]
+|===
+| Where | How
+
+| User code
+| `context(ctx) { a + b }`, the block from the Kotlin standard library.
+
+| A function of one's own
+| `context(_: ExecutionContext) fun residual(x: Tensor<T, V>) = x + block(x)`. The caller's context is passed on.
+
+| A layer
+| `forward(input, ctx)` opens the scope once: `context(ctx) { ... }`.
+|===
+
+`ctx.ops.add(a, b)` needs no scope and stays the form library code uses.
+
+=== The model DSL
+
+A lambda the DSL takes for a computation gets the context of the forward call:
+
+[source,kotlin]
+----
+public fun activation(id: String = "", activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>)
+
+sequential<FP32, Float>(ctx) {
+    dense(8)
+    activation { it.tanh() }     // unchanged for the user
+}
+----
+
+=== Code that has no context today
+
+A count with the compiler found the places in the library that compute on a tensor and have no context
+in reach. They get one:
+
+[cols="1,2",options="header"]
+|===
+| Where | Change
+
+| Optimizers (`SGD`, `Adam`, the shared parameter update, gradient clipping)
+| `optimizer.step(ctx)`. The training step has the context and passes it.
+
+| `Tensor.accumulateGrad`, which adds two gradients
+| `accumulateGrad(g, ops)`: the backward pass that calls it gives its operations.
+
+| Restoring a checkpoint and the in-memory snapshot of the weights
+| Need no context: a snapshot copies data, and data is all a tensor is.
+
+| The gradient tape
+| Computes on the operations of the context that started it. A tape that no context started has none and says
+  so when it is asked to compute.
+
+| The buffer of the running variance of `BatchNormalization`
+| Was reshaped to (C) when read. The layer now keeps it in (C) and reshapes it where it has a context, in `forward`.
+|===
+
+The code holds two comments that describe the trap this proposal removes, in `CrossEntropyLoss` ("not
+`targets * ...`, which would route through targets.ops and detach the tape") and in `BatchNormalization`
+("a scale created on another context would otherwise be reshaped outside the tape"). Both workarounds go.
+
+=== Java
+
+Java has no scope to take the context from. The facade takes it as the first argument, which is also how
+the JVM sees a context parameter:
+
+[source,java]
+----
+Tensor<?, ?> c = TensorJavaOps.add(ctx, a, b);
+----
+
+=== What the spike showed
+
+Before this text was written, the mechanism was tried in `skainet-lang-core` (branch `spike/context-ops`,
+Kotlin 2.5.0, no compiler flag; context parameters are stable since Kotlin 2.4.0):
+
+* Operators, a unary operator, an extension function, an extension property and a context function type
+  for a DSL lambda compile and run: 4 tests, on the JVM, JS in a browser, Wasm in a browser, Wasm on Node
+  and macOS arm64.
+* The module compiles with them for Android, Android Native (arm32, arm64), Linux (x64, arm64) and iOS
+  (device and simulator).
+* The KSP processors of the module run unchanged, and the API dump lists the functions with the context as
+  leading parameter: `plus(ExecutionContext, Tensor, Tensor)`.
+* Two contexts over the same two tensors each count their own calls: the scope decides, whatever created
+  the tensors.
+
+Not tried in the spike: Dokka output for context parameters, and callable references to these functions,
+which Kotlin does not support as stable yet (`Tensor<T, V>::tanh` would not be available).
+
+=== Alternatives considered
+
+*Keep `ops`, and let the context win inside the library.* No break, and `a + b` works with no scope. The trap
+of the mixed contexts stays for user code, and so does every class that exists for the binding. Rejected:
+1.0 should not carry a rule that needs a page to explain.
+
+*Hide `ops`.* `tensor.ops` leaves the public API, the binding stays inside. Fewer breaks, the same trap.
+
+*Scope members instead of context parameters.* `ExecutionContext` declares the operators as member
+extensions, used as `with(ctx) { a + b }`. It needs no recent language feature and was the fallback for a
+failed spike. Not taken, because member extensions can't be added by another module, and libraries on top
+of SKaiNET define tensor extensions of their own.
+
+== Compatibility and Migration
+
+A breaking change in one release, without deprecated aliases.
+
+[cols="1,1",options="header"]
+|===
+| Before | After
+
+| `a + b` anywhere
+| `context(ctx) { a + b }`, or inside `forward` and the DSL as before
+
+| `x.ops.matmul(x, y)`
+| `ctx.ops.matmul(x, y)`
+
+| `x.bind(ctx)`, `x.withOps(ops)`
+| delete the call
+
+| `fun helper(x: Tensor<T, V>) = x * x`
+| `context(_: ExecutionContext) fun helper(x: Tensor<T, V>) = x * x`
+
+| `TensorJavaOps.add(a, b)`
+| `TensorJavaOps.add(ctx, a, b)`
+
+| `(Tensor<T, V>) -> Tensor<T, V>` as a parameter of one's own DSL
+| `context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>`
+|===
+
+Code that forgets the scope does not compile; there is no way to run on the wrong operations by accident.
+
+== Rollout Plan
+
+. *Preparation, not breaking.* Library code moves to `ctx.ops`; a context or operations are passed to the
+  places that have none in reach; the `bind` calls that only re-route operators go. A build check,
+  `checkNoTensorOps`, refuses `ops` read from a tensor in main code. The public API does not change.
+. *The break.* `Tensor.ops` and the binding classes are removed, operators and extensions get the context
+  parameter, the DSL lambdas and the Java facade follow, tests and docs are moved. One pull request, ordered
+  after the renames of SKEEP-013 (#1808) are in `develop`, and in the same release, so that the libraries on top migrate once.
+. *The other repositories.* One issue each with the migration table.
+
+== Acceptance Criteria
+
+* `Tensor` has no member `ops`; `OpsBoundTensor`, `withOps`, `bind` and `VoidOpsTensor` do not exist.
+* A test with a recording and a plain context shows that `a + b` and `b + a` are both recorded inside the
+  scope of the recording context, whatever created `a` and `b`.
+* A tensor can be created and read by a module that has no backend on its classpath.
+* The checks of the repository pass on every target; the IREE conformance suite and the ground-truth
+  suites give the results they gave before.
+* The explanation page "Data, operations and the execution context" states the rule once.
+
+== Risks
+
+* *The size of the break.* Every module and most tests change. The preparation step takes out the part that
+  needs thought, finding the places without a context in reach; the break itself is then mechanical.
+* *Bare expressions stop compiling.* A REPL line or a test that wrote `a + b` needs a scope. The compiler
+  error names the missing context; the migration table shows the fix.
+* *Two breaking efforts at once.* SKEEP-013 renames the contexts in about 420 files. A trial merge shows the
+  two do not collide in content: the renames leave `Tensor`, `TensorOps`, the tensor extensions, the tape and
+  the Java tensor facade alone, and this proposal leaves the names and constructors of the contexts alone.
+  Order: SKEEP-013 first, then this one on top of it.
+* *Tooling.* Dokka and callable references with context parameters are not proven by the spike.
+
+== Decisions
+
+. *Full removal, no deprecation.* Decided by the maintainer on 2026-12-23: 1.0 is the first stable API, and
+  it should be clean.
+. *The gradient stays on the tensor.*
+. *Context parameters, not scope members.* Libraries on top must be able to add their own extensions.
+
+== What the implementation chose
+
+. *`optimizer.step(ctx)`*, a parameter on `step`. It mirrors `forward(input, ctx)`, and an optimizer that
+  is given a context when it is created would be bound to one context, which is the trap this proposal removes.
+. *Java: the context is the first argument*, `TensorJavaOps.add(ctx, a, b)`. It is what Kotlin generates for a
+  context parameter, so the Kotlin and the Java form of one function agree.
+. *A receiver is a context.* Kotlin takes a context argument from the implicit receivers in scope too. So
+  `ctx.record { a + b }` records the sum with no change to `record`: its block has the recording context as
+  receiver. A block that gets its context as a parameter is declared with a context:
+  `train(ctx) { }`, `eval(ctx) { }`, `withSchedule(s) { }`, `forwardScope(n) { }`, `skainet(ctx) { }`,
+  `computation(ctx) { }`, and the lambdas of the model DSL.
+. *One plain tensor class*, `DataTensor(data, dtype)`, public, for the backends, the loaders and tests.
+
+== Open Questions
+
+. *A scope for tests.* Whether the test utilities offer a shorter form than `context(ctx) { }` around a
+  test body.
+. *Top-level convenience.* Whether `ctx { a + b }`, an `invoke` on the context, is worth a second spelling.
+
+== Related Work
+
+* The phase wrapper behind `train(ctx) { }` and `eval(ctx) { }` did not pass on `memoryScope`, `schedule`,
+  `isRecording` and `traceSink`. SKEEP-013 fixes that in `PhasedExecutionContext`; `scratch` is still not
+  passed on, and no test walks every wrapper yet.
+* The data factory has two owners, the context and the operations. `withTensorDataFactory` keeps them
+  together in three contexts; the recording context is not one of them.
+
+== References
+
+* xref:skeep:005-schedules-structured-concurrency.adoc[SKEEP-005], which states the binding rule this
+  proposal removes
+* https://kotlinlang.org/docs/context-parameters.html[Kotlin context parameters]

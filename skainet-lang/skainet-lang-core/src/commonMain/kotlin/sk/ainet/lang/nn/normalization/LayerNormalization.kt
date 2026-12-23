@@ -75,7 +75,7 @@ public class LayerNormalization<T : DType, V>(
             // Any other op set — including recording and differentiating ones — never implements
             // it and runs the decomposition below unchanged.
             if (input.dtype == FP32::class) {
-                val fused = input.ops as? sk.ainet.lang.tensor.ops.FusedNormOps
+                val fused = ctx.ops as? sk.ainet.lang.tensor.ops.FusedNormOps
                 if (fused != null) {
                     val gamma = if (elementwiseAffine) params[0].value else null
                     val beta = if (elementwiseAffine) params[1].value else null
@@ -118,6 +118,7 @@ public class LayerNormalization<T : DType, V>(
             }
         }
 
+    context(ctx: ExecutionContext)
     private fun <D : DType> calculateLayerMean(input: Tensor<D, V>): Tensor<D, V> {
         var m = input
         for (i in normalizedShape.indices.reversed()) {
@@ -131,6 +132,7 @@ public class LayerNormalization<T : DType, V>(
         return result
     }
 
+    context(ctx: ExecutionContext)
     private fun <D : DType> calculateLayerVariance(input: Tensor<D, V>, mean: Tensor<D, V>): Tensor<D, V> {
         val centered = input - mean
         var v = centered * centered
@@ -145,6 +147,7 @@ public class LayerNormalization<T : DType, V>(
         return result
     }
 
+    context(ctx: ExecutionContext)
     private fun <D : DType> normalize(input: Tensor<D, V>, mean: Tensor<D, V>, variance: Tensor<D, V>): Tensor<D, V> {
         return (input - mean) / (variance + eps).sqrt()
     }

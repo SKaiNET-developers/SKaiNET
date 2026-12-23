@@ -10,14 +10,14 @@ import sk.ainet.lang.tensor.Tensor
  * With [InterveningForwardHooks], the value returned is the one their `replaceOutput` returned.
  */
 public inline fun <I, O> withForwardHooks(
-    ctx: ExecutionContext?,
+    ctx: ExecutionContext,
     module: ModuleNode,
     input: I,
-    forward: () -> O
+    forward: context(ExecutionContext) () -> O
 ): O {
-    val hooks = ctx?.hooks ?: return forward()
+    val hooks = ctx.hooks ?: return context(ctx) { forward() }
     hooks.onForwardBegin(module, input as Any)
-    val computed = forward()
+    val computed = context(ctx) { forward() }
     if (hooks !is InterveningForwardHooks) {
         hooks.onForwardEnd(module, input as Any, computed as Any)
         return computed

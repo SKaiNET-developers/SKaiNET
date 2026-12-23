@@ -88,18 +88,20 @@ class CnnTrainingStepTest {
 
         // Forward + record + backward in one block.
         fun forward(): sk.ainet.lang.tensor.Tensor<FP32, Float> {
-            val conv = input.ops.conv2d(
-                input, convW, convB,
-                stride = 1 to 1, padding = 0 to 0, dilation = 1 to 1, groups = 1,
-            )
-            val activated = conv.relu()
-            val pooled = activated.ops.maxPool2d(
-                activated, kernelSize = 2 to 2, stride = 1 to 1, padding = 0 to 0,
-            )
-            val flat = pooled.ops.reshape(pooled, Shape(1, 8))
-            val logits = flat.matmul(linW).ops.add(flat.matmul(linW), linB)
-            val diff = logits.ops.subtract(logits, target)
-            return logits.ops.sum(logits.ops.multiply(diff, diff))
+            context(ctx) {
+                val conv = ctx.ops.conv2d(
+                    input, convW, convB,
+                    stride = 1 to 1, padding = 0 to 0, dilation = 1 to 1, groups = 1,
+                )
+                val activated = conv.relu()
+                val pooled = ctx.ops.maxPool2d(
+                    activated, kernelSize = 2 to 2, stride = 1 to 1, padding = 0 to 0,
+                )
+                val flat = ctx.ops.reshape(pooled, Shape(1, 8))
+                val logits = ctx.ops.add(flat.matmul(linW), linB)
+                val diff = ctx.ops.subtract(logits, target)
+                return ctx.ops.sum(ctx.ops.multiply(diff, diff))
+            }
         }
 
         // Baseline loss (eager — no need to record).
@@ -124,7 +126,7 @@ class CnnTrainingStepTest {
         optimizer.addParameter(convBParam)
         optimizer.addParameter(linWParam)
         optimizer.addParameter(linBParam)
-        optimizer.step()
+        optimizer.step(ctx)
         optimizer.zeroGrad()
 
         val updatedLoss = forward().data.get()

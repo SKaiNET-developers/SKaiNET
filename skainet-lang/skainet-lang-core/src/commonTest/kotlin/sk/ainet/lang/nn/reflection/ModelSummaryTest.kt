@@ -4,7 +4,7 @@ import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.nn.topology.MLP
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -16,9 +16,9 @@ class ModelSummaryTest {
     private val dataFactory = DenseTensorDataFactory()
     private val ctx = DefinitionContext()
     
-    private fun createTensor(shape: Shape): VoidOpsTensor<FP32, Float> {
+    private fun createTensor(shape: Shape): DataTensor<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
     
     @Test

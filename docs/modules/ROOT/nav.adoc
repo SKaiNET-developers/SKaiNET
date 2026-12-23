@@ -57,6 +57,7 @@
 ** xref:reference/api.adoc[API reference (Dokka)]
 * Explanation
 ** xref:explanation/execution-contexts.adoc[Execution contexts]
+** xref:explanation/data-operations-context.adoc[Data, operations and the execution context]
 ** xref:explanation/skainet-for-ai.adoc[SKaiNET for AI/ML]
 ** xref:explanation/dsl-principles.adoc[The DSL is compute]
 ** xref:explanation/operator-design.adoc[Operator documentation system]

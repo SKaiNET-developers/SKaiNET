@@ -291,22 +291,6 @@ class TracingWrapperGenerator(
             appendLine(") : $interfaceName {")
             appendLine()
             
-            // Add wrap method for ensuring recursive tracing
-            appendLine("    @Suppress(\"UNCHECKED_CAST\")")
-            appendLine("    private fun <T : DType, V, R> wrap(result: R): R {")
-            appendLine("        return when (result) {")
-            appendLine("            is Tensor<*, *> -> {")
-            appendLine("                if (result.ops === this) result as R")
-            appendLine("                else object : Tensor<T, V> by (result as Tensor<T, V>) {")
-            appendLine("                    override val ops: TensorOps get() = this@$className")
-            appendLine("                    override fun toString(): String = result.toString()")
-            appendLine("                } as R")
-            appendLine("            }")
-            appendLine("            is List<*> -> result.map { wrap<DType, Any?, Any?>(it) } as R")
-            appendLine("            else -> result")
-            appendLine("        }")
-            appendLine("    }")
-            appendLine()
             
             // Generate method implementations
             methods.forEach { method ->
@@ -358,11 +342,11 @@ class TracingWrapperGenerator(
                 appendLine("        base.${method.name}($paramList)")
             } else if (isTopK) {
                 appendLine("        val result = base.${method.name}($paramList).let { top ->")
-                appendLine("            sk.ainet.lang.tensor.ops.TopK(wrap<T, V, Tensor<T, V>>(top.values), wrap<sk.ainet.lang.types.Int64, Long, Tensor<sk.ainet.lang.types.Int64, Long>>(top.indices))")
+                appendLine("            sk.ainet.lang.tensor.ops.TopK(top.values, top.indices)")
                 appendLine("        }")
             } else {
-                // For non-Unit return type, capture and wrap the result
-                appendLine("        val result = wrap<DType, Any?, ${method.returnType.type}>(base.${method.name}($paramList))")
+                // For non-Unit return type, capture the result
+                appendLine("        val result = base.${method.name}($paramList)")
             }
             appendLine()
             

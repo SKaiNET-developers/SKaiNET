@@ -38,7 +38,7 @@ class LaPropOptimizerTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun setGrad(w: ModuleParameter.WeightParameter<FP32, Float>, g: Double) {
-        w.value.accumulateGrad(ctx.full<FP32, Float>(Shape(1, 1), FP32::class, g) as Tensor<FP32, Float>)
+        w.value.accumulateGrad(ctx.full<FP32, Float>(Shape(1, 1), FP32::class, g) as Tensor<FP32, Float>, ctx.ops)
     }
 
     /** One step from 10.0 with [gradient]; returns the weight afterwards. */
@@ -46,7 +46,7 @@ class LaPropOptimizerTest {
         val w = weight(10f)
         opt.addParameter(w, applyWeightDecay)
         setGrad(w, gradient)
-        opt.step()
+        opt.step(ctx)
         return w.value.data[0, 0]
     }
 
@@ -94,7 +94,7 @@ class LaPropOptimizerTest {
         val noGradient = weight(4f)
         opt.addParameter(frozen)
         opt.addParameter(noGradient)
-        opt.step()
+        opt.step(ctx)
         assertEquals(3f, frozen.value.data[0, 0])
         assertEquals(4f, noGradient.value.data[0, 0])
     }
@@ -114,13 +114,13 @@ class LaPropOptimizerTest {
         val opt = LaPropOptimizer(lr = 0.1, beta1 = 0.5, beta2 = 0.5)
         val w = weight(10f)
         opt.addParameter(w)
-        setGrad(w, 2.0); opt.step(); opt.zeroGrad()
+        setGrad(w, 2.0); opt.step(ctx); opt.zeroGrad()
         assertEquals(9.9f, w.value.data[0, 0], tolerance)
 
         // A gradient ten times smaller. n was 0.5 * 2² = 2 and is now 0.5 * 2 + 0.5 * 0.2² = 1.02,
         // corrected by 1 - 0.5² = 0.75; the normalised gradient is 0.2 / sqrt(1.02 / 0.75).
         // m was 0.5 * 1 = 0.5 and is now 0.5 * 0.5 + 0.5 * that, corrected by 0.75.
-        setGrad(w, 0.2); opt.step(); opt.zeroGrad()
+        setGrad(w, 0.2); opt.step(ctx); opt.zeroGrad()
         val normalised = 0.2 / kotlin.math.sqrt(1.02 / 0.75)
         val expected = 9.9 - 0.1 * (0.25 + 0.5 * normalised) / 0.75
         assertEquals(expected.toFloat(), w.value.data[0, 0], tolerance)
@@ -128,7 +128,7 @@ class LaPropOptimizerTest {
 
         opt.reset()
         val before = w.value.data[0, 0]
-        setGrad(w, 0.2); opt.step()
+        setGrad(w, 0.2); opt.step(ctx)
         assertEquals(before - 0.1f, w.value.data[0, 0], tolerance)
     }
 
@@ -137,9 +137,9 @@ class LaPropOptimizerTest {
         val opt = LaPropOptimizer(lr = 0.1)
         val w = weight(10f)
         opt.addParameter(w)
-        setGrad(w, 2.0); opt.step(); opt.zeroGrad()
+        setGrad(w, 2.0); opt.step(ctx); opt.zeroGrad()
         opt.lr = 0.0
-        setGrad(w, 2.0); opt.step()
+        setGrad(w, 2.0); opt.step(ctx)
         assertEquals(9.9f, w.value.data[0, 0], tolerance)
     }
 

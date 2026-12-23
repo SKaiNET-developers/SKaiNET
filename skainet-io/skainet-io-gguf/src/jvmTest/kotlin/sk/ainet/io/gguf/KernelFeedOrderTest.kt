@@ -108,20 +108,22 @@ class KernelFeedOrderTest {
         val f = modelFile()
         try {
             val ctx = CpuExecutionContext()
-            val xs = FloatArray(inDim) { (it % 13) * 0.0625f }
-            val x = ctx.fromFloatArray<FP32, Float>(Shape(1, inDim), FP32::class, xs)
+            context(ctx) {
+                val xs = FloatArray(inDim) { (it % 13) * 0.0625f }
+                val x = ctx.fromFloatArray<FP32, Float>(Shape(1, inDim), FP32::class, xs)
 
-            val (canonical, _) = load(f, asStored())
-            val (feed, _) = load(f, feedOrder())
+                val (canonical, _) = load(f, asStored())
+                val (feed, _) = load(f, feedOrder())
 
-            val fromCanonical = x.matmulWeightTransposed(canonical).data.copyToFloatArray()
-            val fromFeed = x.matmulWeightTransposed(feed).data.copyToFloatArray()
+                val fromCanonical = x.matmulWeightTransposed(canonical).data.copyToFloatArray()
+                val fromFeed = x.matmulWeightTransposed(feed).data.copyToFloatArray()
 
-            for (o in fromCanonical.indices) {
-                assertTrue(
-                    abs(fromCanonical[o] - fromFeed[o]) <= 1e-3f * maxOf(1.0f, abs(fromCanonical[o])),
-                    "output[$o]: canonical ${fromCanonical[o]} vs feed-order ${fromFeed[o]}",
-                )
+                for (o in fromCanonical.indices) {
+                    assertTrue(
+                        abs(fromCanonical[o] - fromFeed[o]) <= 1e-3f * maxOf(1.0f, abs(fromCanonical[o])),
+                        "output[$o]: canonical ${fromCanonical[o]} vs feed-order ${fromFeed[o]}",
+                    )
+                }
             }
         } finally {
             f.delete()

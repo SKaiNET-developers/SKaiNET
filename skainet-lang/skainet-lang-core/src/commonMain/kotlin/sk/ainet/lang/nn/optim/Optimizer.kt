@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.optim
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 
@@ -28,5 +30,5 @@ public interface Optimizer {
      * Perform one optimization step, updating all registered parameters in-place
      * (via reassigning their tensor values where needed).
      */
-    public fun step()
+    public fun step(ctx: ExecutionContext)
 }

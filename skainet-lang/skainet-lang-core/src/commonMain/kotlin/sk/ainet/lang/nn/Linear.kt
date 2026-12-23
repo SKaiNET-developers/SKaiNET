@@ -95,10 +95,10 @@ public open class Linear<T : DType, V> @kotlin.jvm.JvmOverloads constructor(
         // If input is a 1D vector, ensure bias is also 1D to avoid broadcasting to [1, out]
         val result = if (input.rank == 1 && bias.rank == 2 && bias.shape.dimensions[0] == 1) {
             val outFeatures = bias.shape.dimensions[1]
-            val bias1d = bias.reshape(Shape(outFeatures))
-            matmulResult + bias1d
+            val bias1d = ctx.ops.reshape(bias, Shape(outFeatures))
+            ctx.ops.add(matmulResult, bias1d)
         } else {
-            matmulResult + bias
+            ctx.ops.add(matmulResult, bias)
         }
         return result as Tensor<T, V>
     }

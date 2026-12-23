@@ -62,7 +62,7 @@ class OpsAutodiffBackwardTest {
         val x = floatTensor(ctx, xShape, x0.copyOf()).withRequiresGrad()
         val pair = ctx.record {
             val out = f(this, x)
-            out.ops.sum(out)
+            ctx.ops.sum(out)
         }
         val sumOutput = pair.second
         val tape = pair.first as DefaultGradientTape
@@ -88,15 +88,15 @@ class OpsAutodiffBackwardTest {
 
     @Test
     fun elu_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(Shape(6), floatArrayOf(-1.5f, -0.4f, 0.3f, 0.9f, -0.7f, 1.2f), tol = 1e-2f) { _, x ->
-            x.ops.elu(x, alpha = 1.0f)
+        assertGradMatchesFiniteDiff(Shape(6), floatArrayOf(-1.5f, -0.4f, 0.3f, 0.9f, -0.7f, 1.2f), tol = 1e-2f) { cx, x ->
+            cx.ops.elu(x, alpha = 1.0f)
         }
     }
 
     @Test
     fun leakyRelu_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(Shape(6), floatArrayOf(-1.5f, -0.4f, 0.3f, 0.9f, -0.7f, 1.2f), tol = 1e-2f) { _, x ->
-            x.ops.leakyRelu(x, negativeSlope = 0.1f)
+        assertGradMatchesFiniteDiff(Shape(6), floatArrayOf(-1.5f, -0.4f, 0.3f, 0.9f, -0.7f, 1.2f), tol = 1e-2f) { cx, x ->
+            cx.ops.leakyRelu(x, negativeSlope = 0.1f)
         }
     }
 
@@ -105,9 +105,9 @@ class OpsAutodiffBackwardTest {
         // sum(w ⊙ permute(x)) — the constant weight makes the upstream non-uniform, so a wrong
         // inverse-axes would fail (a plain sum(permute(x)) has all-ones grad and can't detect it).
         assertGradMatchesFiniteDiff(Shape(2, 3), FloatArray(6) { (it - 2) * 0.3f }, tol = 1e-2f) { c, x ->
-            val p = x.ops.permute(x, intArrayOf(1, 0)) // [2,3] -> [3,2]
+            val p = c.ops.permute(x, intArrayOf(1, 0)) // [2,3] -> [3,2]
             val w = floatTensor(c, Shape(3, 2), floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f))
-            x.ops.multiply(p, w)
+            c.ops.multiply(p, w)
         }
     }
 
@@ -115,19 +115,19 @@ class OpsAutodiffBackwardTest {
 
     @Test
     fun sin_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(Shape(5), floatArrayOf(-1f, -0.3f, 0.2f, 0.8f, 1.4f), tol = 1e-2f) { _, x -> x.ops.sin(x) }
+        assertGradMatchesFiniteDiff(Shape(5), floatArrayOf(-1f, -0.3f, 0.2f, 0.8f, 1.4f), tol = 1e-2f) { cx, x -> cx.ops.sin(x) }
     }
 
     @Test
     fun cos_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(Shape(5), floatArrayOf(-1f, -0.3f, 0.2f, 0.8f, 1.4f), tol = 1e-2f) { _, x -> x.ops.cos(x) }
+        assertGradMatchesFiniteDiff(Shape(5), floatArrayOf(-1f, -0.3f, 0.2f, 0.8f, 1.4f), tol = 1e-2f) { cx, x -> cx.ops.cos(x) }
     }
 
     @Test
     fun tril_backward_masks_upper_triangle() {
         // grad of sum(tril(x)) is the lower-triangular mask — position-dependent, so a no-op
         // backward (passing the full upstream) would fail.
-        assertGradMatchesFiniteDiff(Shape(3, 3), FloatArray(9) { (it - 4) * 0.2f }, tol = 1e-2f) { _, x -> x.ops.tril(x, 0) }
+        assertGradMatchesFiniteDiff(Shape(3, 3), FloatArray(9) { (it - 4) * 0.2f }, tol = 1e-2f) { cx, x -> cx.ops.tril(x, 0) }
     }
 
     // ── structural new diffs (scatter-add / fold / conv-transpose) ─────────────
@@ -137,7 +137,7 @@ class OpsAutodiffBackwardTest {
         // table [vocab=4, emb=3], indices [0,2,2,1] -> row gradients = gather counts (1,1,2,0).
         assertGradMatchesFiniteDiff(Shape(4, 3), FloatArray(12) { (it - 6) * 0.1f }) { c, x ->
             val idx = intTensor(c, Shape(4), intArrayOf(0, 2, 2, 1))
-            x.ops.gather(x, idx, dim = 0)
+            c.ops.gather(x, idx, dim = 0)
         }
     }
 
@@ -146,7 +146,7 @@ class OpsAutodiffBackwardTest {
         // x [3,4], dim=1, indices [0,2,2] -> col gradients = select counts (1,0,2,0).
         assertGradMatchesFiniteDiff(Shape(3, 4), FloatArray(12) { (it - 6) * 0.1f }) { c, x ->
             val idx = intTensor(c, Shape(3), intArrayOf(0, 2, 2))
-            x.ops.indexSelect(x, idx, dim = 1)
+            c.ops.indexSelect(x, idx, dim = 1)
         }
     }
 
@@ -158,7 +158,7 @@ class OpsAutodiffBackwardTest {
         // rank-1 indices tensors and threw for any indices rank != 1.
         assertGradMatchesFiniteDiff(Shape(4, 3), FloatArray(12) { (it - 6) * 0.1f }) { c, x ->
             val idx = intTensor(c, Shape(2, 2), intArrayOf(0, 2, 2, 1))
-            x.ops.gather(x, idx, dim = 0)
+            c.ops.gather(x, idx, dim = 0)
         }
     }
 
@@ -168,7 +168,7 @@ class OpsAutodiffBackwardTest {
         // batched. Same regression as gather above.
         assertGradMatchesFiniteDiff(Shape(3, 4), FloatArray(12) { (it - 6) * 0.1f }) { c, x ->
             val idx = intTensor(c, Shape(2, 2), intArrayOf(0, 2, 2, 0))
-            x.ops.indexSelect(x, idx, dim = 1)
+            c.ops.indexSelect(x, idx, dim = 1)
         }
     }
 
@@ -179,7 +179,7 @@ class OpsAutodiffBackwardTest {
         // fast path the rank-1/rank-2 cases above hit), e.g. a [batch, group, seq] lookup shape.
         assertGradMatchesFiniteDiff(Shape(4, 2), FloatArray(8) { (it - 4) * 0.1f }) { c, x ->
             val idx = intTensor(c, Shape(2, 2, 2), intArrayOf(0, 3, 1, 3, 2, 0, 3, 1))
-            x.ops.gather(x, idx, dim = 0)
+            c.ops.gather(x, idx, dim = 0)
         }
     }
 
@@ -189,15 +189,15 @@ class OpsAutodiffBackwardTest {
         // still rank >= 2, still must not throw and must scatter to exactly one row.
         assertGradMatchesFiniteDiff(Shape(3, 2), FloatArray(6) { (it - 3) * 0.1f }) { c, x ->
             val idx = intTensor(c, Shape(1, 1), intArrayOf(1))
-            x.ops.gather(x, idx, dim = 0)
+            c.ops.gather(x, idx, dim = 0)
         }
     }
 
     @Test
     fun unfold_backward_folds_overlapping_windows() {
         // x [6], size 3, step 1 -> 4 windows; each element's grad = number of windows covering it.
-        assertGradMatchesFiniteDiff(Shape(6), FloatArray(6) { (it - 3) * 0.25f }) { _, x ->
-            x.ops.unfold(x, dim = 0, size = 3, step = 1)
+        assertGradMatchesFiniteDiff(Shape(6), FloatArray(6) { (it - 3) * 0.25f }) { cx, x ->
+            cx.ops.unfold(x, dim = 0, size = 3, step = 1)
         }
     }
 
@@ -207,7 +207,7 @@ class OpsAutodiffBackwardTest {
         val w = floatArrayOf(0.5f, -1.2f)
         assertGradMatchesFiniteDiff(Shape(1, 1, 3), floatArrayOf(0.3f, -0.2f, 0.7f)) { c, x ->
             val wT = floatTensor(c, Shape(1, 1, 2), w)
-            x.ops.convTranspose1d(x, wT, null, stride = 1, padding = 0, outputPadding = 0, dilation = 1, groups = 1)
+            c.ops.convTranspose1d(x, wT, null, stride = 1, padding = 0, outputPadding = 0, dilation = 1, groups = 1)
         }
     }
 
@@ -217,7 +217,7 @@ class OpsAutodiffBackwardTest {
         val w = floatArrayOf(0.5f, -1.2f, 0.8f, 0.3f)
         assertGradMatchesFiniteDiff(Shape(1, 1, 2, 2), floatArrayOf(0.3f, -0.2f, 0.7f, 0.4f)) { c, x ->
             val wT = floatTensor(c, Shape(1, 1, 2, 2), w)
-            x.ops.convTranspose2d(
+            c.ops.convTranspose2d(
                 x, wT, null,
                 stride = 1 to 1, padding = 0 to 0, outputPadding = 0 to 0, dilation = 1 to 1, groups = 1,
             )
@@ -230,7 +230,7 @@ class OpsAutodiffBackwardTest {
         val w = floatArrayOf(0.5f, -1.2f, 0.8f, 0.3f, -0.4f, 0.9f, 0.2f, -0.6f, 1.1f)
         assertGradMatchesFiniteDiff(Shape(1, 1, 2, 2), floatArrayOf(0.3f, -0.2f, 0.7f, 0.4f)) { c, x ->
             val wT = floatTensor(c, Shape(1, 1, 3, 3), w)
-            x.ops.convTranspose2d(
+            c.ops.convTranspose2d(
                 x, wT, null,
                 stride = 2 to 2, padding = 1 to 1, outputPadding = 1 to 1, dilation = 1 to 1, groups = 1,
             )
@@ -247,11 +247,11 @@ class OpsAutodiffBackwardTest {
 
     /** groups = 2, dilation (2, 1), stride (2, 1), padding (1, 0), bias: output [1, 4, 4, 4], weighted by [ct2dMix]. */
     private fun ct2dGrouped(c: RecordingExecutionContext, x: Tensor<FP32, Float>, w: Tensor<FP32, Float>, b: Tensor<FP32, Float>): Tensor<FP32, Float> {
-        val y = x.ops.convTranspose2d(
+        val y = c.ops.convTranspose2d(
             x, w, b,
             stride = 2 to 1, padding = 1 to 0, outputPadding = 1 to 0, dilation = 2 to 1, groups = 2,
         )
-        return y.ops.multiply(y, floatTensor(c, y.shape, ct2dMix.copyOf(y.shape.volume)))
+        return c.ops.multiply(y, floatTensor(c, y.shape, ct2dMix.copyOf(y.shape.volume)))
     }
 
     @Test
@@ -283,7 +283,7 @@ class OpsAutodiffBackwardTest {
         // because broadcastToInput skipped re-expanding the reduced (negative) axis.
         assertGradMatchesFiniteDiff(Shape(2, 2, 3), FloatArray(12) { (it - 6) * 0.2f }, tol = 1e-2f) { c, x ->
             val w = floatTensor(c, Shape(2, 2, 3), FloatArray(12) { 1f + it * 0.1f })
-            x.ops.multiply(x.ops.softmax(x, dim = -1), w) // non-uniform upstream so a wrong grad is detectable
+            c.ops.multiply(c.ops.softmax(x, dim = -1), w) // non-uniform upstream so a wrong grad is detectable
         }
     }
 
@@ -291,7 +291,7 @@ class OpsAutodiffBackwardTest {
     fun logSoftmax_backward_negative_dim_rank3_matches_finite_diff() {
         assertGradMatchesFiniteDiff(Shape(2, 2, 3), FloatArray(12) { (it - 6) * 0.2f }, tol = 1e-2f) { c, x ->
             val w = floatTensor(c, Shape(2, 2, 3), FloatArray(12) { 1f + it * 0.1f })
-            x.ops.multiply(x.ops.logSoftmax(x, dim = -1), w)
+            c.ops.multiply(c.ops.logSoftmax(x, dim = -1), w)
         }
     }
 
@@ -302,9 +302,9 @@ class OpsAutodiffBackwardTest {
         // `variance(dim = 2)` on a [2,2,3] tensor previously threw "shapes cannot be
         // broadcasted" because the reduced mean/upstream were not re-expanded.
         assertGradMatchesFiniteDiff(Shape(2, 2, 3), FloatArray(12) { (it - 5) * 0.3f }, tol = 2e-2f) { c, x ->
-            val v = x.ops.variance(x, dim = 2)            // [2,2]
+            val v = c.ops.variance(x, dim = 2)            // [2,2]
             val w = floatTensor(c, Shape(2, 2), floatArrayOf(1f, 0.5f, 1.5f, 0.7f))
-            x.ops.multiply(v, w)
+            c.ops.multiply(v, w)
         }
     }
 
@@ -321,34 +321,34 @@ class OpsAutodiffBackwardTest {
     fun gatherElements_backward_adds_each_gradient_back_where_the_element_came_from() {
         // Row 0 reads column 3 twice, row 2 reads nothing of columns 0 and 1.
         assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
-            x.ops.gatherElements(x, longTensor(c, Shape(3, 2), 3, 3, 0, 2, 3, 2), 1)
+            c.ops.gatherElements(x, longTensor(c, Shape(3, 2), 3, 3, 0, 2, 3, 2), 1)
         }
         // Along the first axis, with 32-bit positions.
         assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
-            x.ops.gatherElements(x, intTensor(c, Shape(2, 4), intArrayOf(0, 2, 2, 1, 1, 2, 0, 1)), 0)
+            c.ops.gatherElements(x, intTensor(c, Shape(2, 4), intArrayOf(0, 2, 2, 1, 1, 2, 0, 1)), 0)
         }
     }
 
     @Test
     fun gatherNd_backward_adds_the_slices_back_at_their_rows() {
         // Whole rows of a [3, 4] tensor, one of them twice.
-        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x -> x.ops.gatherNd(x, longTensor(c, Shape(3, 1), 2, 0, 2), 0) }
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x -> c.ops.gatherNd(x, longTensor(c, Shape(3, 1), 2, 0, 2), 0) }
         // Single elements.
-        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x -> x.ops.gatherNd(x, longTensor(c, Shape(2, 2), 0, 3, 2, 1), 0) }
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x -> c.ops.gatherNd(x, longTensor(c, Shape(2, 2), 0, 3, 2, 1), 0) }
     }
 
     @Test
     fun gatherNd_backward_with_a_batch_axis_stays_in_its_batch() {
         // [2, 3, 2]: each batch reads two of its three rows; batch 1 reads row 2 twice.
         assertGradMatchesFiniteDiff(Shape(2, 3, 2), spread) { c, x ->
-            x.ops.gatherNd(x, longTensor(c, Shape(2, 2, 1), 0, 1, 2, 2), 1)
+            c.ops.gatherNd(x, longTensor(c, Shape(2, 2, 1), 0, 1, 2, 2), 1)
         }
     }
 
     @Test
     fun topK_backward_sends_the_gradient_to_the_chosen_elements() {
-        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { _, x -> x.ops.topK(x, 2).values }
-        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { _, x -> x.ops.topK(x, 2, 0, false).values }
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { cx, x -> cx.ops.topK(x, 2).values }
+        assertGradMatchesFiniteDiff(Shape(3, 4), spread) { cx, x -> cx.ops.topK(x, 2, 0, false).values }
     }
 
     private val rows = longArrayOf(0, 1, 2, 3) // two elements of a [3, 4] tensor: [0, 1] and [2, 3]
@@ -358,7 +358,7 @@ class OpsAutodiffBackwardTest {
         for (reduction in ScatterReduction.entries) {
             assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
                 // One update above and one below what it meets, so MAX and MIN each keep one.
-                x.ops.scatterNd(x, longTensor(c, Shape(2, 2), *rows), floatTensor(c, Shape(2), floatArrayOf(5f, -5f)), reduction)
+                c.ops.scatterNd(x, longTensor(c, Shape(2, 2), *rows), floatTensor(c, Shape(2), floatArrayOf(5f, -5f)), reduction)
             }
         }
     }
@@ -368,7 +368,7 @@ class OpsAutodiffBackwardTest {
         for (reduction in ScatterReduction.entries) {
             assertGradMatchesFiniteDiff(Shape(2), floatArrayOf(0.4f, -0.2f)) { c, updates ->
                 val base = floatTensor(c, Shape(3, 4), FloatArray(12) { if (it == 1) -1f else 1f })
-                updates.ops.scatterNd(base, longTensor(c, Shape(2, 2), *rows), updates, reduction)
+                c.ops.scatterNd(base, longTensor(c, Shape(2, 2), *rows), updates, reduction)
             }
         }
         // The same element three times with MULTIPLY: each update's gradient is the product of
@@ -377,13 +377,13 @@ class OpsAutodiffBackwardTest {
         for (values in listOf(floatArrayOf(0.5f, -2f, 3f), floatArrayOf(0.5f, 0f, 3f), floatArrayOf(0f, 0f, 3f))) {
             assertGradMatchesFiniteDiff(Shape(3), values) { c, updates ->
                 val base = floatTensor(c, Shape(3, 4), FloatArray(12) { 1f + it * 0.25f })
-                updates.ops.scatterNd(base, longTensor(c, Shape(3, 2), 1, 2, 1, 2, 1, 2), updates, ScatterReduction.MULTIPLY)
+                c.ops.scatterNd(base, longTensor(c, Shape(3, 2), 1, 2, 1, 2, 1, 2), updates, ScatterReduction.MULTIPLY)
             }
         }
         // Whole rows as updates, the same row twice: ADD gives each its gradient.
         assertGradMatchesFiniteDiff(Shape(2, 4), FloatArray(8) { it * 0.1f }) { c, updates ->
             val base = floatTensor(c, Shape(3, 4), FloatArray(12) { 1f })
-            updates.ops.scatterNd(base, longTensor(c, Shape(2, 1), 1, 1), updates, ScatterReduction.ADD)
+            c.ops.scatterNd(base, longTensor(c, Shape(2, 1), 1, 1), updates, ScatterReduction.ADD)
         }
     }
 
@@ -392,7 +392,7 @@ class OpsAutodiffBackwardTest {
         for (values in listOf(floatArrayOf(2f, -3f, 0.5f), floatArrayOf(2f, 0f, 0.5f))) {
             assertGradMatchesFiniteDiff(Shape(3, 4), spread) { c, x ->
                 // [0, 1] twice and [2, 3] once.
-                x.ops.scatterNd(x, longTensor(c, Shape(3, 2), 0, 1, 0, 1, 2, 3), floatTensor(c, Shape(3), values), ScatterReduction.MULTIPLY)
+                c.ops.scatterNd(x, longTensor(c, Shape(3, 2), 0, 1, 0, 1, 2, 3), floatTensor(c, Shape(3), values), ScatterReduction.MULTIPLY)
             }
         }
     }
@@ -406,7 +406,7 @@ class OpsAutodiffBackwardTest {
         assertGradMatchesFiniteDiff(Shape(2, 2, 4, 4), map) { c, x ->
             // Three regions over two pictures; the last overlaps the first and leaves the map.
             val regions = floatTensor(c, Shape(3, 4), floatArrayOf(0.3f, 0.4f, 2.9f, 3.1f, 1.1f, 0.2f, 3.6f, 2.3f, 1.5f, 1.2f, 5.5f, 4.8f))
-            x.ops.roiAlign(x, regions, longTensor(c, Shape(3), 0, 1, 0), outH, outW, samplingRatio, scale, aligned, mode)
+            c.ops.roiAlign(x, regions, longTensor(c, Shape(3), 0, 1, 0), outH, outW, samplingRatio, scale, aligned, mode)
         }
     }
 

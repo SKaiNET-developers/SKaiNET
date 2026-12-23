@@ -12,7 +12,7 @@ import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.GraphEdge
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.ops.Operation
@@ -146,9 +146,9 @@ class GGUFWriterRoundtripTest {
     private fun buildSimpleDtypeRequest(): GgufWriteRequest {
         val dataFactory = DenseTensorDataFactory()
         val bfData = dataFactory.fromFloatArray(Shape(2), floatArrayOf(1.0f, -2.0f), FP32)
-        val bfTensor = VoidOpsTensor(bfData, FP32::class)
+        val bfTensor = DataTensor(bfData, FP32::class)
         val intData = dataFactory.full(Shape(2), 7, Int32)
-        val i16Tensor = VoidOpsTensor(intData as TensorData<Int32, *>, Int32::class)
+        val i16Tensor = DataTensor(intData as TensorData<Int32, *>, Int32::class)
         return GgufWriteRequest(
             metadata = mapOf(
                 "model.name" to "types",
@@ -199,7 +199,7 @@ class GGUFWriterRoundtripTest {
         // One FP32 weight tensor.
         val dataFactory = DenseTensorDataFactory()
         val weightData = dataFactory.fromFloatArray(Shape(1, 2), floatArrayOf(1.0f, 2.0f), FP32)
-        val weightTensor = VoidOpsTensor(weightData, FP32::class)
+        val weightTensor = DataTensor(weightData, FP32::class)
         val weights = mapOf("layer0.weight" to weightTensor)
 
         return exportGraphToGguf(graph, weights, label = "demo")

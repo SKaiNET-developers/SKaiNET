@@ -27,7 +27,7 @@ class ScopedOpOutputsTest {
     private val bVals = floatArrayOf(0.1f, -0.2f, 0.3f)                     // [3]
 
     private fun <V> step(ctx: sk.ainet.context.ExecutionContext, x: Tensor<FP32, V>, w: Tensor<FP32, V>, b: Tensor<FP32, V>): Tensor<FP32, V> {
-        val ops = x.ops
+        val ops = ctx.ops
         return ops.relu(ops.add(ops.matmul(x, w), b))
     }
 
@@ -43,7 +43,7 @@ class ScopedOpOutputsTest {
     fun ambientOutputsAreUntouched() {
         val ctx = CpuExecutionContext()
         val a = ctx.fromFloatArray<FP32, Float>(Shape(2, 4), FP32::class, xVals)
-        val out = a.ops.add(a, a)
+        val out = ctx.ops.add(a, a)
         assertFalse(out.data is StorageFloatTensorData<*>, "Ambient op outputs stay on the plain array path")
     }
 
@@ -92,7 +92,7 @@ class ScopedOpOutputsTest {
     fun staleOpOutputThrowsAfterReset() {
         CpuExecutionContext().forwardScope(slabFloats = 128) { scoped, scope ->
             val a = scoped.fromFloatArray<FP32, Float>(Shape(2, 4), FP32::class, xVals)
-            val out = a.ops.add(a, a)
+            val out = scoped.ops.add(a, a)
             scope.reset()
             assertFailsWith<StorageClosedException> { out.data[0, 0] }
         }

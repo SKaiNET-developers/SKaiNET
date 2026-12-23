@@ -7,6 +7,10 @@ import sk.ainet.lang.nn.activations.Softmax
 import sk.ainet.lang.nn.topology.MLP
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.gelu
+import sk.ainet.lang.tensor.silu
+import sk.ainet.lang.tensor.sigmoid
+import sk.ainet.lang.tensor.relu
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import kotlin.reflect.KClass
@@ -71,26 +75,26 @@ public class SequentialModelBuilder @JvmOverloads constructor(
 
     /** Adds a ReLU activation. */
     public fun relu(): SequentialModelBuilder {
-        layers.add(ActivationsWrapperModule({ tensor -> tensor.ops.relu(tensor) }, "relu"))
+        layers.add(ActivationsWrapperModule({ tensor -> tensor.relu() }, "relu"))
         return this
     }
 
     /** Adds a Sigmoid activation. */
     public fun sigmoid(): SequentialModelBuilder {
-        layers.add(ActivationsWrapperModule({ tensor -> tensor.ops.sigmoid(tensor) }, "sigmoid"))
+        layers.add(ActivationsWrapperModule({ tensor -> tensor.sigmoid() }, "sigmoid"))
         return this
     }
 
     /** Adds a SiLU (Swish) activation. */
     public fun silu(): SequentialModelBuilder {
-        layers.add(ActivationsWrapperModule({ tensor -> tensor.ops.silu(tensor) }, "silu"))
+        layers.add(ActivationsWrapperModule({ tensor -> tensor.silu() }, "silu"))
         return this
     }
 
     /** Adds a GELU activation; `approximate = false` selects the exact erf form. */
     @JvmOverloads
     public fun gelu(approximate: Boolean = true): SequentialModelBuilder {
-        layers.add(ActivationsWrapperModule({ tensor -> tensor.ops.gelu(tensor, approximate) }, "gelu"))
+        layers.add(ActivationsWrapperModule({ tensor -> tensor.gelu(approximate) }, "gelu"))
         return this
     }
 

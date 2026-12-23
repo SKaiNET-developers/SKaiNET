@@ -3,7 +3,7 @@ package sk.ainet.lang.nn
 import sk.ainet.lang.nn.reflection.Summary
 import sk.ainet.lang.nn.reflection.describe
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.relu
 import sk.ainet.lang.types.FP32
@@ -16,9 +16,9 @@ class SimpleModelDescribeTest {
     private val dataFactory = DenseTensorDataFactory()
     private val ctx = DefinitionContext()
 
-    private fun createTensor(shape: Shape): VoidOpsTensor<FP32, Float> {
+    private fun createTensor(shape: Shape): DataTensor<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     @Test

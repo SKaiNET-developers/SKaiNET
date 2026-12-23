@@ -94,21 +94,23 @@ class MatmulWeightTransposedTest {
 
     @Test
     fun `the extension is the ops call for packed and dense alike`() {
-        val x = activation()
+        context(ctx) {
+            val x = activation()
 
-        val packed = weight()
-        assertContentEquals(
-            ctx.ops.matmulWeightTransposed(x, packed).data.copyToFloatArray(),
-            x.matmulWeightTransposed(packed).data.copyToFloatArray(),
-            "x.matmulWeightTransposed(w) must be ops.matmulWeightTransposed(x, w) for a packed weight",
-        )
+            val packed = weight()
+            assertContentEquals(
+                ctx.ops.matmulWeightTransposed(x, packed).data.copyToFloatArray(),
+                x.matmulWeightTransposed(packed).data.copyToFloatArray(),
+                "x.matmulWeightTransposed(w) must be ops.matmulWeightTransposed(x, w) for a packed weight",
+            )
 
-        val dense: Tensor<FP32, Float> =
-            ctx.fromFloatArray<FP32, Float>(Shape(outDim, inDim), FP32::class, FloatArray(outDim * inDim) { it * 0.01f })
-        assertContentEquals(
-            ctx.ops.matmulWeightTransposed(x, dense).data.copyToFloatArray(),
-            x.matmulWeightTransposed(dense).data.copyToFloatArray(),
-            "and for a dense one",
-        )
+            val dense: Tensor<FP32, Float> =
+                ctx.fromFloatArray<FP32, Float>(Shape(outDim, inDim), FP32::class, FloatArray(outDim * inDim) { it * 0.01f })
+            assertContentEquals(
+                ctx.ops.matmulWeightTransposed(x, dense).data.copyToFloatArray(),
+                x.matmulWeightTransposed(dense).data.copyToFloatArray(),
+                "and for a dense one",
+            )
+        }
     }
 }

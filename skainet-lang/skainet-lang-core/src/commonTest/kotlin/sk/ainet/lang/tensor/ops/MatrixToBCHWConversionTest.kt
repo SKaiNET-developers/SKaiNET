@@ -26,11 +26,11 @@ class MatrixToBCHWConversionTest {
         assertEquals(Shape(5, 5), matrix.shape)
 
         // Convert (W, H) -> (1, W, H)
-        val unsqueezed0 = matrix.ops.unsqueeze(matrix, dim = 0)
+        val unsqueezed0 = ctx.ops.unsqueeze(matrix, dim = 0)
         assertEquals(Shape(1, 5, 5), unsqueezed0.shape)
 
         // Convert (1, W, H) -> (1, 1, W, H)
-        val bchw = unsqueezed0.ops.unsqueeze(unsqueezed0, dim = 1)
+        val bchw = ctx.ops.unsqueeze(unsqueezed0, dim = 1)
         assertEquals(Shape(1, 1, 5, 5), bchw.shape)
     }
 }

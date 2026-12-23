@@ -1,7 +1,7 @@
 package sk.ainet.lang.nn
 
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.Shape
@@ -20,12 +20,12 @@ class AdvancedConvolutionsTest {
     
     private fun createRandomWeights(shape: Shape): Tensor<FP32, Float> {
         val data = factory.randn<FP32, Float>(shape, FP32::class, 0.0f, 0.1f, kotlin.random.Random.Default)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
     
     private fun createZeroBias(shape: Shape): Tensor<FP32, Float> {
         val data = factory.zeros<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     @Test

@@ -1,5 +1,7 @@
 package sk.ainet.lang.graph.dsl
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.optim.Optimizer
 import sk.ainet.lang.nn.topology.ModuleParameter
@@ -41,7 +43,7 @@ public class SkainetScope(
     /**
      * High-level recording block.
      */
-    public fun <R> record(block: SkainetScope.() -> R): Pair<ExecutionTape?, R> {
+    public fun <R> record(block: context(sk.ainet.context.ExecutionContext) SkainetScope.() -> R): Pair<ExecutionTape?, R> {
         return ctx.record {
             this@SkainetScope.block()
         }
@@ -53,14 +55,14 @@ public class SkainetScope(
     public fun trainStep(
         optimizer: Optimizer,
         vararg params: ModuleParameter<*, *>,
-        block: SkainetScope.() -> Tensor<*, *>
+        block: context(sk.ainet.context.ExecutionContext) SkainetScope.() -> Tensor<*, *>
     ): Tensor<*, *> {
         val (tape, loss) = record(block)
         
         ctx.backward(targets = listOf(loss), sources = params.map { it.value })
         
         params.forEach { optimizer.addParameter(it) }
-        optimizer.step()
+        optimizer.step(ctx)
         // Grad is zeroed by the optimizer internally if implemented that way,
         // but let's keep it here to be explicit as per previous requirement.
         optimizer.zeroGrad()
@@ -75,6 +77,6 @@ public class SkainetScope(
 /**
  * Entry point for the Skainet DSL.
  */
-public fun skainet(ctx: RecordingExecutionContext, block: SkainetScope.() -> Unit) {
-    SkainetScope(ctx).block()
+public fun skainet(ctx: RecordingExecutionContext, block: context(sk.ainet.context.ExecutionContext) SkainetScope.() -> Unit) {
+    context(ctx) { SkainetScope(ctx).block() }
 }

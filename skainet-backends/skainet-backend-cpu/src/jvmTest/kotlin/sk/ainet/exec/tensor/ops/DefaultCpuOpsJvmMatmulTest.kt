@@ -4,7 +4,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.types.FP32
@@ -45,8 +45,8 @@ class DefaultCpuOpsJvmMatmulTest {
         }
     }
 
-    private fun tensor(shape: Shape, values: FloatArray): VoidOpsTensor<FP32, Float> {
+    private fun tensor(shape: Shape, values: FloatArray): DataTensor<FP32, Float> {
         val data = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 }

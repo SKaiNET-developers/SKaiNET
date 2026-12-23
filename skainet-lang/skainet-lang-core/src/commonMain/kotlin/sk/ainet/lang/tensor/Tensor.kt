@@ -1,7 +1,8 @@
 package sk.ainet.lang.tensor
 
-import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.ops.TensorOps
+
+import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -63,15 +64,6 @@ public interface Tensor<T : DType, V> {
      */
     public val data: TensorData<T, V>
 
-    /**
-     * The operations component responsible for computational algorithms and transformations.
-     *
-     * This component provides all mathematical operations that can be performed
-     * on the tensor, from basic arithmetic to complex neural network operations.
-     * It leverages the data component for element access while encapsulating
-     * all computational logic.
-     */
-    public val ops: TensorOps
 
     /**
      * The data type descriptor defining the numerical precision and value representation.
@@ -106,10 +98,11 @@ public interface Tensor<T : DType, V> {
         get() = gradState.grad
 
     /**
-     * Accumulate a gradient tensor onto this tensor.
+     * Accumulate a gradient tensor onto this tensor. A tensor does not compute, so the operations
+     * that add [g] to the gradient already there are given: `ctx.ops`.
      */
-    public fun accumulateGrad(g: Tensor<T, V>) {
-        gradState.accumulate(g)
+    public fun accumulateGrad(g: Tensor<T, V>, ops: TensorOps) {
+        gradState.accumulate(g, ops)
     }
 
     /**
@@ -148,4 +141,17 @@ public interface Tensor<T : DType, V> {
     public val rank: Int
         get() = shape.rank
 
+}
+
+/**
+ * A tensor and nothing else: data, type, gradient state and an id. Every backend, every context and
+ * every loader returns this class. What can be done with a tensor is decided by the
+ * [sk.ainet.context.ExecutionContext] in scope, not by the tensor (SKEEP-014).
+ */
+public class DataTensor<T : DType, V>(
+    override val data: TensorData<T, V>,
+    override val dtype: KClass<T>,
+    override val gradState: GradState<T, V> = GradState(),
+) : Tensor<T, V>, TensorIdBearer {
+    override var id: TensorId? = null
 }

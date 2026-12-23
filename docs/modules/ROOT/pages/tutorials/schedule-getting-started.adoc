@@ -18,8 +18,8 @@ include::example$kotlin/sk/ainet/docs/samples/ScheduleDemo.kt[tag=imports]
 
 == Step 1 — Build the operands through the context
 
-The schedule is a property of the *context*, so build the inputs through the context you will
-run on — a tensor is bound to the ops that created it.
+The schedule is a property of the *context*. A tensor is only data: which operations run on it,
+and on what schedule, is decided by the context you compute with.
 
 [source,kotlin]
 ----

@@ -1,5 +1,7 @@
 package sk.ainet.lang.tensor
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.DType
 
@@ -19,6 +21,7 @@ import sk.ainet.lang.types.DType
  * @param bias one value per output channel, or `null`
  * @param outputPadding added to one side of the output; less than the stride of its axis
  */
+context(ctx: ExecutionContext)
 public fun <T : DType, V> Tensor<T, V>.convTranspose3d(
     weight: Tensor<T, V>,
     bias: Tensor<T, V>? = null,
@@ -63,19 +66,19 @@ public fun <T : DType, V> Tensor<T, V>.convTranspose3d(
         if (crop > 0) {
             val length = stuffed.shape.dimensions[axis + 2] - 2 * crop
             require(length > 0) { "convTranspose3d: padding ${paddings[axis]} leaves no output on axis ${axis + 2}" }
-            stuffed = ops.narrow(stuffed, axis + 2, crop, length)
+            stuffed = ctx.ops.narrow(stuffed, axis + 2, crop, length)
         }
     }
 
     // The kernel of the equivalent convolution: [C_out, C_in / groups, kD, kH, kW], flipped.
     val inPerGroup = inChannels / groups
     val (kD, kH, kW) = kernel
-    var flipped = ops.reshape(weight, Shape(groups, inPerGroup, outPerGroup, kD, kH, kW))
-    flipped = ops.permute(flipped, intArrayOf(0, 2, 1, 3, 4, 5))
-    flipped = ops.reshape(flipped, Shape(groups * outPerGroup, inPerGroup, kD, kH, kW))
+    var flipped = ctx.ops.reshape(weight, Shape(groups, inPerGroup, outPerGroup, kD, kH, kW))
+    flipped = ctx.ops.permute(flipped, intArrayOf(0, 2, 1, 3, 4, 5))
+    flipped = ctx.ops.reshape(flipped, Shape(groups * outPerGroup, inPerGroup, kD, kH, kW))
     for (axis in 2..4) flipped = flipped.reversed(axis)
 
-    return ops.conv3d(
+    return ctx.ops.conv3d(
         input = stuffed,
         weight = flipped,
         bias = bias,
@@ -87,19 +90,21 @@ public fun <T : DType, V> Tensor<T, V>.convTranspose3d(
 }
 
 /** [stride] - 1 zeros after every value along [dim], cut to end with [extra] zeros after the last value. */
+context(ctx: ExecutionContext)
 private fun <T : DType, V> Tensor<T, V>.withZerosBetween(dim: Int, stride: Int, extra: Int): Tensor<T, V> {
     if (stride == 1) return this
     val size = shape.dimensions[dim]
-    val spread = ops.unsqueeze(this, dim + 1)
+    val spread = ctx.ops.unsqueeze(this, dim + 1)
     val gapShape = spread.shape.dimensions.copyOf().also { it[dim + 1] = stride - 1 }
-    val gap = VoidOpsTensor(DenseTensorDataFactory().full<T, V>(Shape(*gapShape), dtype, 0.0), dtype)
+    val gap = DataTensor(DenseTensorDataFactory().full<T, V>(Shape(*gapShape), dtype, 0.0), dtype)
     val merged = shape.dimensions.copyOf().also { it[dim] = size * stride }
-    val withGaps = ops.reshape(ops.concat(listOf(spread, gap), dim + 1), Shape(*merged))
-    return ops.narrow(withGaps, dim, 0, (size - 1) * stride + 1 + extra)
+    val withGaps = ctx.ops.reshape(ctx.ops.concat(listOf(spread, gap), dim + 1), Shape(*merged))
+    return ctx.ops.narrow(withGaps, dim, 0, (size - 1) * stride + 1 + extra)
 }
 
 /** The tensor with the order along [dim] reversed. */
+context(ctx: ExecutionContext)
 private fun <T : DType, V> Tensor<T, V>.reversed(dim: Int): Tensor<T, V> {
     if (shape.dimensions[dim] == 1) return this
-    return ops.concat(ops.split(this, 1, dim).asReversed(), dim)
+    return ctx.ops.concat(ctx.ops.split(this, 1, dim).asReversed(), dim)
 }

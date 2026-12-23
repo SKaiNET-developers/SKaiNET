@@ -22,42 +22,44 @@ class FunctionalMultiInputModelDslTest {
         tensor(ctx, FP32::class) { tensor { shape(shape) { full(fill) } } }
 
     private fun buildMultiInputModelDsl(): Functional<FP32, Float> {
-        // CNN branch built using DSL
-        val cnnBranch = sequential<FP32, Float> {
-            // Explicitly set inChannels because shape inference is not automatic yet
-            conv2d(outChannels = 16, kernelSize = 3 to 3, stride = 1 to 1, padding = 0 to 0) {
-                inChannels = 1
+        context(ctx) {
+            // CNN branch built using DSL
+            val cnnBranch = sequential<FP32, Float> {
+                // Explicitly set inChannels because shape inference is not automatic yet
+                conv2d(outChannels = 16, kernelSize = 3 to 3, stride = 1 to 1, padding = 0 to 0) {
+                    inChannels = 1
+                }
+                maxPool2d(kernelSize = 2 to 2, stride = 2 to 2, padding = 0 to 0)
+                flatten { /* keep batch */ }
             }
-            maxPool2d(kernelSize = 2 to 2, stride = 2 to 2, padding = 0 to 0)
-            flatten { /* keep batch */ }
-        }
 
-        return Functional.of(
-            inputs = listOf(
-                FuncInput(name = "matrixInput", dimensions = intArrayOf(1, 28, 28)),
-                FuncInput(name = "vectorInput", dimensions = intArrayOf(10))
-            )
-        ) { args, exec ->
-            val matrix = args["matrixInput"]
-            val vector = args["vectorInput"]
+            return Functional.of(
+                inputs = listOf(
+                    FuncInput(name = "matrixInput", dimensions = intArrayOf(1, 28, 28)),
+                    FuncInput(name = "vectorInput", dimensions = intArrayOf(10))
+                )
+            ) { args, exec ->
+                val matrix = args["matrixInput"]
+                val vector = args["vectorInput"]
 
-            val flat = cnnBranch.forward(matrix, exec)
-            val merged = flat.ops.concat(listOf(flat, vector), dim = -1)
+                val flat = cnnBranch.forward(matrix, exec)
+                val merged = ctx.ops.concat(listOf(flat, vector), dim = -1)
 
-            // Dense 1: 2714 -> 32
-            val inFeat1 = merged.shape.dimensions.last()
-            val outFeat1 = 32
-            val w1 = exec.zeros<FP32, Float>(Shape(outFeat1, inFeat1), FP32::class)
-            val b1 = exec.zeros<FP32, Float>(Shape(outFeat1), FP32::class)
-            val d1 = merged.matmul(w1.t()) + b1
+                // Dense 1: 2714 -> 32
+                val inFeat1 = merged.shape.dimensions.last()
+                val outFeat1 = 32
+                val w1 = exec.zeros<FP32, Float>(Shape(outFeat1, inFeat1), FP32::class)
+                val b1 = exec.zeros<FP32, Float>(Shape(outFeat1), FP32::class)
+                val d1 = merged.matmul(w1.t()) + b1
 
-            // Dense 2: 32 -> 1
-            val outFeat2 = 1
-            val w2 = exec.zeros<FP32, Float>(Shape(outFeat2, outFeat1), FP32::class)
-            val b2 = exec.zeros<FP32, Float>(Shape(outFeat2), FP32::class)
-            val d2 = d1.matmul(w2.t()) + b2
+                // Dense 2: 32 -> 1
+                val outFeat2 = 1
+                val w2 = exec.zeros<FP32, Float>(Shape(outFeat2, outFeat1), FP32::class)
+                val b2 = exec.zeros<FP32, Float>(Shape(outFeat2), FP32::class)
+                val d2 = d1.matmul(w2.t()) + b2
 
-            d2
+                d2
+            }
         }
     }
 

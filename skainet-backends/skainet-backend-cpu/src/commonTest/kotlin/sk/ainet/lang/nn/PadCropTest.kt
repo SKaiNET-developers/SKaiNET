@@ -34,10 +34,12 @@ class PadCropTest {
 
     @Test
     fun every_case_matches_through_the_tensor_function() {
-        for (case in PadCropGroundTruth.cases) {
-            val (l, r, t, b) = sides(case).toList()
-            val x = tensor(case.inputs[0])
-            assertMatches(case, if (case.operation == "zero_pad2d") x.pad2d(l, r, t, b) else x.crop2d(l, r, t, b), "function")
+        context(ctx) {
+            for (case in PadCropGroundTruth.cases) {
+                val (l, r, t, b) = sides(case).toList()
+                val x = tensor(case.inputs[0])
+                assertMatches(case, if (case.operation == "zero_pad2d") x.pad2d(l, r, t, b) else x.crop2d(l, r, t, b), "function")
+            }
         }
     }
 
@@ -72,11 +74,13 @@ class PadCropTest {
 
     @Test
     fun cropping_undoes_padding() {
-        val case = PadCropGroundTruth.cases.first { it.operation == "zero_pad2d" }
-        val x = tensor(case.inputs[0])
-        val back = x.pad2d(1, 2, 3, 4).crop2d(1, 2, 3, 4)
-        assertEquals(x.shape, back.shape)
-        assertEquals(x.data.copyToFloatArray().toList(), back.data.copyToFloatArray().toList())
+        context(ctx) {
+            val case = PadCropGroundTruth.cases.first { it.operation == "zero_pad2d" }
+            val x = tensor(case.inputs[0])
+            val back = x.pad2d(1, 2, 3, 4).crop2d(1, 2, 3, 4)
+            assertEquals(x.shape, back.shape)
+            assertEquals(x.data.copyToFloatArray().toList(), back.data.copyToFloatArray().toList())
+        }
     }
 
     @Test
@@ -96,12 +100,14 @@ class PadCropTest {
 
     @Test
     fun wrong_amounts_are_rejected() {
-        val x = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 2, 3), FP32::class, FloatArray(6))
-        assertFailsWith<IllegalArgumentException> { x.crop2d(1, 2, 0, 0) }      // nothing left of the width
-        assertFailsWith<IllegalArgumentException> { x.crop2d(-1, 0, 0, 0) }
-        assertFailsWith<IllegalArgumentException> { ZeroPadding2d<FP32, Float>(-1) }
-        assertFailsWith<IllegalArgumentException> { Cropping2d<FP32, Float>(0, 0, 0, -1) }
-        val rank3 = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 3), FP32::class, FloatArray(6))
-        assertFailsWith<IllegalArgumentException> { rank3.crop2d(0, 0, 0, 0) }
+        context(ctx) {
+            val x = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 2, 3), FP32::class, FloatArray(6))
+            assertFailsWith<IllegalArgumentException> { x.crop2d(1, 2, 0, 0) }      // nothing left of the width
+            assertFailsWith<IllegalArgumentException> { x.crop2d(-1, 0, 0, 0) }
+            assertFailsWith<IllegalArgumentException> { ZeroPadding2d<FP32, Float>(-1) }
+            assertFailsWith<IllegalArgumentException> { Cropping2d<FP32, Float>(0, 0, 0, -1) }
+            val rank3 = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 3), FP32::class, FloatArray(6))
+            assertFailsWith<IllegalArgumentException> { rank3.crop2d(0, 0, 0, 0) }
+        }
     }
 }

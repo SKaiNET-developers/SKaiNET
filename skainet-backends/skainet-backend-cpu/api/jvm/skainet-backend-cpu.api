@@ -437,23 +437,6 @@ public class sk/ainet/exec/tensor/ops/DefaultCpuOpsBase : sk/ainet/context/sched
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/lang/tensor/ops/TensorOps;
 }
 
-protected final class sk/ainet/exec/tensor/ops/DefaultCpuOpsBase$CpuTensor : sk/ainet/lang/tensor/Tensor {
-	public fun <init> (Lsk/ainet/lang/tensor/data/TensorData;Lsk/ainet/lang/tensor/ops/TensorOps;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/GradState;)V
-	public synthetic fun <init> (Lsk/ainet/lang/tensor/data/TensorData;Lsk/ainet/lang/tensor/ops/TensorOps;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/GradState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun accumulateGrad (Lsk/ainet/lang/tensor/Tensor;)V
-	public fun getData ()Lsk/ainet/lang/tensor/data/TensorData;
-	public fun getDtype ()Lkotlin/reflect/KClass;
-	public fun getGrad ()Lsk/ainet/lang/tensor/Tensor;
-	public fun getGradState ()Lsk/ainet/lang/tensor/GradState;
-	public fun getId ()Lsk/ainet/lang/tensor/TensorId;
-	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
-	public fun getRank ()I
-	public fun getRequiresGrad ()Z
-	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
-	public fun getVolume ()I
-	public fun zeroGrad ()V
-}
-
 protected final class sk/ainet/exec/tensor/ops/DefaultCpuOpsBase$FloatWindow {
 	public final field arr [F
 	public final field off I

@@ -43,8 +43,8 @@ class ConcatSqueezeBackwardTest {
         val (tape, loss) = c.record {
             val out = f(this as RecordingExecutionContext, inputs)
             val w = (this as RecordingExecutionContext).floats(out.shape, FloatArray(out.shape.volume) { (it + 1).toFloat() })
-            val weighted = out.ops.multiply(out, w)
-            weighted.ops.sum(weighted)
+            val weighted = ops.multiply(out, w)
+            ops.sum(weighted)
         }
         (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = inputs)
         return inputs.mapIndexed { i, x -> assertNotNull(x.grad, "input $i has no gradient") }

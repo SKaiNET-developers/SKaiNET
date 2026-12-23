@@ -1,10 +1,11 @@
 package sk.ainet.context
 
+import sk.ainet.lang.tensor.DataTensor
+
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.data.TensorDataFactory
-import sk.ainet.lang.tensor.operators.OpsBoundTensor
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.tensor.scratch.NoopScratchPool
 import sk.ainet.lang.tensor.scratch.ScratchPool
@@ -227,10 +228,7 @@ public interface ExecutionContext {
     }
 
 
-    public fun <T : DType, V> fromData(data: TensorData<T, V>, dtype: KClass<T>): Tensor<T, V> = OpsBoundTensor.fromData(
-        data, dtype,
-        ops
-    )
+    public fun <T : DType, V> fromData(data: TensorData<T, V>, dtype: KClass<T>): Tensor<T, V> = DataTensor(data, dtype)
 
     public fun <T : DType, V> fromFloatArray(
         shape: Shape,

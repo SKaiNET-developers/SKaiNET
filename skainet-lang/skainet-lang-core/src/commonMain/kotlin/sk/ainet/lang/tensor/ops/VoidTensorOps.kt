@@ -4,7 +4,7 @@ import sk.ainet.lang.ops.Backend
 import sk.ainet.lang.tensor.Dim
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.hasDynamic
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.ShapeOnlyTensorData
@@ -96,76 +96,76 @@ public class VoidTensorOps : TensorOps {
         validateElementWiseShapes(a.shape, b.shape, "addition")
         val resultShape = calculateBroadcastShape(a.shape, b.shape)
         val resultData = dataFactory.zeros<T, V>(resultShape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> subtract(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         validateElementWiseShapes(a.shape, b.shape, "subtraction")
         val resultShape = calculateBroadcastShape(a.shape, b.shape)
         val resultData = dataFactory.zeros<T, V>(resultShape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> multiply(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         validateElementWiseShapes(a.shape, b.shape, "multiplication")
         val resultShape = calculateBroadcastShape(a.shape, b.shape)
         val resultData = dataFactory.zeros<T, V>(resultShape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         validateElementWiseShapes(a.shape, b.shape, "remainder")
-        return VoidOpsTensor(dataFactory.zeros<T, V>(calculateBroadcastShape(a.shape, b.shape), a.dtype), a.dtype)
+        return DataTensor(dataFactory.zeros<T, V>(calculateBroadcastShape(a.shape, b.shape), a.dtype), a.dtype)
     }
 
     override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         validateElementWiseShapes(a.shape, b.shape, "fmod")
-        return VoidOpsTensor(dataFactory.zeros<T, V>(calculateBroadcastShape(a.shape, b.shape), a.dtype), a.dtype)
+        return DataTensor(dataFactory.zeros<T, V>(calculateBroadcastShape(a.shape, b.shape), a.dtype), a.dtype)
     }
 
     override fun <T : DType, V> divide(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         validateElementWiseShapes(a.shape, b.shape, "division")
         val resultShape = calculateBroadcastShape(a.shape, b.shape)
         val resultData = dataFactory.zeros<T, V>(resultShape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     // Scalar operations: return zero tensors with the same shape as the tensor operand
     override fun <T : DType, V> addScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(a.shape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> subScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(a.shape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> mulScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(a.shape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> divScalar(a: Tensor<T, V>, b: Number): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(a.shape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> rsubScalar(a: Number, b: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(b.shape, b.dtype)
-        return VoidOpsTensor(resultData, b.dtype)
+        return DataTensor(resultData, b.dtype)
     }
 
     override fun <T : DType, V> rdivScalar(a: Number, b: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(b.shape, b.dtype)
-        return VoidOpsTensor(resultData, b.dtype)
+        return DataTensor(resultData, b.dtype)
     }
 
     override fun <T : DType, V> matmul(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         validateMatmulShapes(a.shape, b.shape)
         val resultShape = calculateMatmulShape(a.shape, b.shape)
         val resultData = dataFactory.zeros<T, V>(resultShape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     /**
@@ -185,20 +185,20 @@ public class VoidTensorOps : TensorOps {
         validateMatmulShapes(x.shape, transposedShape)
         val resultShape = calculateMatmulShape(x.shape, transposedShape)
         val resultData = dataFactory.zeros<T, V>(resultShape, x.dtype)
-        return VoidOpsTensor(resultData, x.dtype)
+        return DataTensor(resultData, x.dtype)
     }
 
     override fun <T : DType, V> transpose(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultShape = calculateTransposeShape(tensor.shape)
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> permute(tensor: Tensor<T, V>, axes: IntArray): Tensor<T, V> {
         validatePermuteAxes(tensor.shape, axes)
         val resultShape = calculatePermuteShape(tensor.shape, axes)
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> conv1d(
@@ -212,7 +212,7 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<T, V> {
         val resultShape = calculateConv1dShape(input.shape, weight.shape, stride, padding, dilation)
         val resultData = dataFactory.zeros<T, V>(resultShape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> conv2d(
@@ -226,7 +226,7 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<T, V> {
         val resultShape = calculateConv2dShape(input.shape, weight.shape, stride, padding, dilation)
         val resultData = dataFactory.zeros<T, V>(resultShape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> conv3d(
@@ -240,7 +240,7 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<T, V> {
         val resultShape = calculateConv3dShape(input.shape, weight.shape, stride, padding, dilation)
         val resultData = dataFactory.zeros<T, V>(resultShape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> convTranspose1d(
@@ -255,7 +255,7 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<T, V> {
         val resultShape = calculateConvTranspose1dShape(input.shape, weight.shape, stride, padding, outputPadding, dilation)
         val resultData = dataFactory.zeros<T, V>(resultShape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> convTranspose2d(
@@ -270,7 +270,7 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<T, V> {
         val resultShape = calculateConvTranspose2dShape(input.shape, weight.shape, stride, padding, outputPadding, dilation, groups)
         val resultData = dataFactory.zeros<T, V>(resultShape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> maxPool2d(
@@ -281,7 +281,7 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<T, V> {
         val resultShape = calculateMaxPool2dShape(input.shape, kernelSize, stride, padding)
         val resultData = dataFactory.zeros<T, V>(resultShape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> avgPool2d(
@@ -294,7 +294,7 @@ public class VoidTensorOps : TensorOps {
         // AvgPool2d has same output shape calculation as MaxPool2d
         val resultShape = calculateMaxPool2dShape(input.shape, kernelSize, stride, padding)
         val resultData = dataFactory.zeros<T, V>(resultShape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> upsample2d(
@@ -305,106 +305,106 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<T, V> {
         val resultShape = calculateUpsample2dShape(input.shape, scale)
         val resultData = dataFactory.zeros<T, V>(resultShape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> reshape(tensor: Tensor<T, V>, newShape: Shape): Tensor<T, V> {
         val resultShape = calculateReshapeTargetShape(tensor.shape, newShape)
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> flatten(tensor: Tensor<T, V>, startDim: Int, endDim: Int): Tensor<T, V> {
         val resultShape = calculateFlattenShape(tensor.shape, startDim, endDim)
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> concat(tensors: List<Tensor<T, V>>, dim: Int): Tensor<T, V> {
         val resultShape = calculateConcatShape(tensors.map { it.shape }, dim)
         val resultData = dataFactory.zeros<T, V>(resultShape, tensors.first().dtype)
-        return VoidOpsTensor(resultData, tensors.first().dtype)
+        return DataTensor(resultData, tensors.first().dtype)
     }
 
     override fun <T : DType, V> split(tensor: Tensor<T, V>, splitSize: Int, dim: Int): List<Tensor<T, V>> {
         val resultShapes = calculateSplitShapes(tensor.shape, splitSize, dim)
         return resultShapes.map { shape ->
             val resultData = dataFactory.zeros<T, V>(shape, tensor.dtype)
-            VoidOpsTensor(resultData, tensor.dtype)
+            DataTensor(resultData, tensor.dtype)
         }
     }
 
     override fun <T : DType, V> squeeze(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
         val resultShape = calculateSqueezeShape(tensor.shape, dim)
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> unsqueeze(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
         // Preserve underlying data; return a view with an inserted size-1 dimension
         val newData: sk.ainet.lang.tensor.data.TensorData<T, V> = UnsqueezedTensorData(tensor.data, normalizeUnsqueezeDim(tensor.shape, dim))
-        return VoidOpsTensor(newData, tensor.dtype)
+        return DataTensor(newData, tensor.dtype)
     }
 
     override fun <T : DType, V> relu(tensor: Tensor<T, V>): Tensor<T, V> {
         // Activation functions preserve shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> leakyRelu(tensor: Tensor<T, V>, negativeSlope: Float): Tensor<T, V> {
         // LeakyReLU activation function preserves shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> elu(tensor: Tensor<T, V>, alpha: Float): Tensor<T, V> {
         // ELU activation function preserves shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> softmax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
         validateSoftmaxDim(tensor.shape, dim)
         // Softmax preserves shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> logSoftmax(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
         validateSoftmaxDim(tensor.shape, dim)
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> sigmoid(tensor: Tensor<T, V>): Tensor<T, V> {
         // Activation functions preserve shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
         val resultShape = calculateReductionShape(tensor.shape, dim, "sum")
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
         val axis = if (dim < 0) dim + tensor.rank else dim
         require(axis in 0 until tensor.rank) { "cumSum: dim $dim is outside a tensor of rank ${tensor.rank}" }
-        return VoidOpsTensor(dataFactory.zeros<T, V>(tensor.shape, tensor.dtype), tensor.dtype)
+        return DataTensor(dataFactory.zeros<T, V>(tensor.shape, tensor.dtype), tensor.dtype)
     }
 
     override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
         val resultShape = calculateReductionShape(tensor.shape, dim, "prod")
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
         val resultShape = calculateReductionShape(tensor.shape, dim, "mean")
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <TFrom : DType, TTo : DType, V> convert(
@@ -415,25 +415,25 @@ public class VoidTensorOps : TensorOps {
         @Suppress("UNCHECKED_CAST")
         val targetClass = targetType::class as kotlin.reflect.KClass<TTo>
         val resultData = dataFactory.zeros<TTo, V>(tensor.shape, targetClass)
-        return VoidOpsTensor(resultData, targetClass)
+        return DataTensor(resultData, targetClass)
     }
 
     override fun <T : DType, V> silu(tensor: Tensor<T, V>): Tensor<T, V> {
         // SiLU (Swish) activation function preserves shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> gelu(tensor: Tensor<T, V>, approximate: Boolean): Tensor<T, V> {
         // GELU activation function preserves shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> variance(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
         val resultShape = calculateReductionShape(tensor.shape, dim, "variance")
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> {
@@ -441,89 +441,89 @@ public class VoidTensorOps : TensorOps {
         // traced graph node carries an i64 output.
         val resultShape = calculateReductionShape(tensor.shape, dim, "argMax")
         val resultData = dataFactory.zeros<Int64, Long>(resultShape, Int64::class)
-        return VoidOpsTensor(resultData, Int64::class)
+        return DataTensor(resultData, Int64::class)
     }
 
     override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> {
         val resultShape = calculateReductionShape(tensor.shape, dim, "argMin")
         val resultData = dataFactory.zeros<Int64, Long>(resultShape, Int64::class)
-        return VoidOpsTensor(resultData, Int64::class)
+        return DataTensor(resultData, Int64::class)
     }
 
     override fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V> {
         // Square root function preserves shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> pow(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         // Power preserves shape (broadcast assumed compatible).
         val resultData = dataFactory.zeros<T, V>(a.shape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> powScalar(a: Tensor<T, V>, n: Number): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(a.shape, a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> log(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> log2(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> log10(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> abs(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> lt(tensor: Tensor<T, V>, value: Float): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> ge(tensor: Tensor<T, V>, value: Float): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     private fun boolResult(shape: Shape): Tensor<Bool, Boolean> =
-        VoidOpsTensor(dataFactory.zeros<Bool, Boolean>(shape, Bool::class), Bool::class)
+        DataTensor(dataFactory.zeros<Bool, Boolean>(shape, Bool::class), Bool::class)
 
     private fun <T : DType, V> comparison(a: Tensor<T, V>, b: Tensor<T, V>, name: String): Tensor<Bool, Boolean> {
         require(a.dtype == b.dtype) { "$name: the operands differ in element type, ${a.dtype.simpleName} and ${b.dtype.simpleName}" }
@@ -562,7 +562,7 @@ public class VoidTensorOps : TensorOps {
         val branches = calculateBroadcastShape(a.shape, b.shape)
         validateElementWiseShapes(condition.shape, branches, "where")
         val resultData = dataFactory.zeros<T, V>(calculateBroadcastShape(condition.shape, branches), a.dtype)
-        return VoidOpsTensor(resultData, a.dtype)
+        return DataTensor(resultData, a.dtype)
     }
 
     override fun <T : DType, V> narrow(tensor: Tensor<T, V>, dim: Int, start: Int, length: Int): Tensor<T, V> {
@@ -574,7 +574,7 @@ public class VoidTensorOps : TensorOps {
         val resultDims = tensor.shape.dimensions.copyOf()
         resultDims[actualDim] = length
         val resultData = dataFactory.zeros<T, V>(Shape(resultDims), tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> pad2d(tensor: Tensor<T, V>, padLeft: Int, padRight: Int, padTop: Int, padBottom: Int): Tensor<T, V> {
@@ -583,7 +583,7 @@ public class VoidTensorOps : TensorOps {
         dims[2] = dims[2] + padTop + padBottom
         dims[3] = dims[3] + padLeft + padRight
         val resultData = dataFactory.zeros<T, V>(Shape(dims), tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> unfold(tensor: Tensor<T, V>, dim: Int, size: Int, step: Int): Tensor<T, V> {
@@ -598,13 +598,13 @@ public class VoidTensorOps : TensorOps {
         }
         resultDims[tensor.shape.rank] = size
         val resultData = dataFactory.zeros<T, V>(Shape(resultDims), tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> tril(tensor: Tensor<T, V>, k: Int): Tensor<T, V> {
         // tril preserves shape
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> gather(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> {
@@ -618,26 +618,26 @@ public class VoidTensorOps : TensorOps {
         val idxDims = indices.shape.dimensions
         val resultDims = inDims.copyOfRange(0, dim) + idxDims + inDims.copyOfRange(dim + 1, inDims.size)
         val resultData = dataFactory.zeros<T, V>(Shape(resultDims), input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> indexSelect(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> {
         val resultDims = input.shape.dimensions.copyOf()
         resultDims[dim] = indices.shape.dimensions[0]
         val resultData = dataFactory.zeros<T, V>(Shape(resultDims), input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> gatherElements(input: Tensor<T, V>, indices: Tensor<DType, *>, dim: Int): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(indices.shape, input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> gatherNd(input: Tensor<T, V>, indices: Tensor<DType, *>, batchDims: Int): Tensor<T, V> {
         val rowLength = indices.shape.dimensions.last()
         val resultDims = indices.shape.dimensions.dropLast(1) + input.shape.dimensions.drop(batchDims + rowLength)
         val resultData = dataFactory.zeros<T, V>(Shape(resultDims.toIntArray()), input.dtype)
-        return VoidOpsTensor(resultData, input.dtype)
+        return DataTensor(resultData, input.dtype)
     }
 
     override fun <T : DType, V> scatterNd(
@@ -645,7 +645,7 @@ public class VoidTensorOps : TensorOps {
         indices: Tensor<DType, *>,
         updates: Tensor<T, V>,
         reduction: ScatterReduction,
-    ): Tensor<T, V> = VoidOpsTensor(dataFactory.zeros<T, V>(input.shape, input.dtype), input.dtype)
+    ): Tensor<T, V> = DataTensor(dataFactory.zeros<T, V>(input.shape, input.dtype), input.dtype)
 
     /** The length of the result depends on the values; this is the longest it can be. */
     override fun <T : DType, V> nonMaxSuppression(
@@ -658,7 +658,7 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<Int64, Long> {
         val perClass = minOf(maxOutputBoxesPerClass, scores.shape[2])
         val shape = Shape(scores.shape[0] * scores.shape[1] * perClass, 3)
-        return VoidOpsTensor(dataFactory.zeros<Int64, Long>(shape, Int64::class), Int64::class)
+        return DataTensor(dataFactory.zeros<Int64, Long>(shape, Int64::class), Int64::class)
     }
 
     override fun <T : DType, V> roiAlign(
@@ -673,61 +673,61 @@ public class VoidTensorOps : TensorOps {
         mode: RoiAlignMode,
     ): Tensor<T, V> {
         val shape = Shape(rois.shape[0], input.shape[1], outputHeight, outputWidth)
-        return VoidOpsTensor(dataFactory.zeros<T, V>(shape, input.dtype), input.dtype)
+        return DataTensor(dataFactory.zeros<T, V>(shape, input.dtype), input.dtype)
     }
 
     override fun <T : DType, V> topK(tensor: Tensor<T, V>, k: Int, dim: Int, largest: Boolean): TopK<T, V> {
         val resultDims = tensor.shape.dimensions.copyOf()
         resultDims[if (dim < 0) dim + tensor.rank else dim] = k
         val shape = Shape(resultDims)
-        val values = VoidOpsTensor(dataFactory.zeros<T, V>(shape, tensor.dtype), tensor.dtype)
-        val indices = VoidOpsTensor(dataFactory.zeros<Int64, Long>(shape, Int64::class), Int64::class)
+        val values = DataTensor(dataFactory.zeros<T, V>(shape, tensor.dtype), tensor.dtype)
+        val indices = DataTensor(dataFactory.zeros<Int64, Long>(shape, Int64::class), Int64::class)
         return TopK(values, indices)
     }
 
     override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> expm1(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> stopGradient(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> erf(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> fakeQuantize(x: Tensor<T, V>, mode: FakeQuantMode): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(x.shape, x.dtype)
-        return VoidOpsTensor(resultData, x.dtype)
+        return DataTensor(resultData, x.dtype)
     }
 
     override fun <T : DType, V> sin(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> cos(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> tanh(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
-        return VoidOpsTensor(resultData, tensor.dtype)
+        return DataTensor(resultData, tensor.dtype)
     }
 
     override fun <T : DType, V> scaledDotProductAttention(
@@ -743,7 +743,7 @@ public class VoidTensorOps : TensorOps {
     ): Tensor<T, V> {
         // Output shape matches query shape: [batch, nHeads, seqLen, headDim]
         val resultData = dataFactory.zeros<T, V>(query.shape, query.dtype)
-        return VoidOpsTensor(resultData, query.dtype)
+        return DataTensor(resultData, query.dtype)
     }
 
     /**

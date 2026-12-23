@@ -1,5 +1,7 @@
 package sk.ainet.lang.tensor
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.DType
 
@@ -10,37 +12,48 @@ public fun Tensor<Bool, *>.toBooleanArray(): BooleanArray {
 }
 
 /** Element-wise `this > other` as a [Bool] tensor. The operands broadcast. */
-public infix fun <T : DType, V> Tensor<T, V>.greater(other: Tensor<T, V>): Tensor<Bool, Boolean> = ops.greater(this, other)
+context(ctx: ExecutionContext)
+public infix fun <T : DType, V> Tensor<T, V>.greater(other: Tensor<T, V>): Tensor<Bool, Boolean> = ctx.ops.greater(this, other)
 
 /** Element-wise `this >= other` as a [Bool] tensor. The operands broadcast. */
-public infix fun <T : DType, V> Tensor<T, V>.greaterEqual(other: Tensor<T, V>): Tensor<Bool, Boolean> = ops.greaterEqual(this, other)
+context(ctx: ExecutionContext)
+public infix fun <T : DType, V> Tensor<T, V>.greaterEqual(other: Tensor<T, V>): Tensor<Bool, Boolean> = ctx.ops.greaterEqual(this, other)
 
 /** Element-wise `this < other` as a [Bool] tensor. The operands broadcast. */
-public infix fun <T : DType, V> Tensor<T, V>.less(other: Tensor<T, V>): Tensor<Bool, Boolean> = ops.less(this, other)
+context(ctx: ExecutionContext)
+public infix fun <T : DType, V> Tensor<T, V>.less(other: Tensor<T, V>): Tensor<Bool, Boolean> = ctx.ops.less(this, other)
 
 /** Element-wise `this <= other` as a [Bool] tensor. The operands broadcast. */
-public infix fun <T : DType, V> Tensor<T, V>.lessEqual(other: Tensor<T, V>): Tensor<Bool, Boolean> = ops.lessEqual(this, other)
+context(ctx: ExecutionContext)
+public infix fun <T : DType, V> Tensor<T, V>.lessEqual(other: Tensor<T, V>): Tensor<Bool, Boolean> = ctx.ops.lessEqual(this, other)
 
 /** Element-wise `this == other` as a [Bool] tensor. The operands broadcast. */
-public infix fun <T : DType, V> Tensor<T, V>.equal(other: Tensor<T, V>): Tensor<Bool, Boolean> = ops.equal(this, other)
+context(ctx: ExecutionContext)
+public infix fun <T : DType, V> Tensor<T, V>.equal(other: Tensor<T, V>): Tensor<Bool, Boolean> = ctx.ops.equal(this, other)
 
 /** Element-wise `this != other` as a [Bool] tensor. The operands broadcast. */
-public infix fun <T : DType, V> Tensor<T, V>.notEqual(other: Tensor<T, V>): Tensor<Bool, Boolean> = ops.notEqual(this, other)
+context(ctx: ExecutionContext)
+public infix fun <T : DType, V> Tensor<T, V>.notEqual(other: Tensor<T, V>): Tensor<Bool, Boolean> = ctx.ops.notEqual(this, other)
 
 /** Element-wise negation, written `!mask`. */
-public operator fun Tensor<Bool, Boolean>.not(): Tensor<Bool, Boolean> = ops.logicalNot(this)
+context(ctx: ExecutionContext)
+public operator fun Tensor<Bool, Boolean>.not(): Tensor<Bool, Boolean> = ctx.ops.logicalNot(this)
 
 /** Element-wise conjunction, written `a and b`. The operands broadcast. */
-public infix fun Tensor<Bool, Boolean>.and(other: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = ops.logicalAnd(this, other)
+context(ctx: ExecutionContext)
+public infix fun Tensor<Bool, Boolean>.and(other: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = ctx.ops.logicalAnd(this, other)
 
 /** Element-wise disjunction, written `a or b`. The operands broadcast. */
-public infix fun Tensor<Bool, Boolean>.or(other: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = ops.logicalOr(this, other)
+context(ctx: ExecutionContext)
+public infix fun Tensor<Bool, Boolean>.or(other: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = ctx.ops.logicalOr(this, other)
 
 /** Element-wise exclusive or, written `a xor b`. The operands broadcast. */
-public infix fun Tensor<Bool, Boolean>.xor(other: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = ops.logicalXor(this, other)
+context(ctx: ExecutionContext)
+public infix fun Tensor<Bool, Boolean>.xor(other: Tensor<Bool, Boolean>): Tensor<Bool, Boolean> = ctx.ops.logicalXor(this, other)
 
 /**
  * The element of [a] where this condition is true and the element of [b] where it is false,
  * written `mask.where(a, b)`. The three shapes broadcast.
  */
-public fun <T : DType, V> Tensor<Bool, Boolean>.where(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = ops.where(this, a, b)
+context(ctx: ExecutionContext)
+public fun <T : DType, V> Tensor<Bool, Boolean>.where(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = ctx.ops.where(this, a, b)

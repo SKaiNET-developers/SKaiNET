@@ -42,7 +42,7 @@ class HloGeneratorCommonTest {
             inputValue: Tensor<FP32, Float>,
             executionContext: ExecutionContext,
             reportProgress: suspend (current: Int, total: Int, message: String?) -> Unit
-        ): Tensor<FP32, Float> = inputValue * inputValue
+        ): Tensor<FP32, Float> = context(executionContext) { inputValue * inputValue }
 
         override fun modelCard(): ModelCard = error("Not needed for HLO generator tests")
     }

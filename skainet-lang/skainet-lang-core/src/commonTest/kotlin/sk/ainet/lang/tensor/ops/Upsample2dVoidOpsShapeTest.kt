@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 
@@ -12,8 +12,8 @@ class Upsample2dVoidOpsShapeTest {
     private val dataFactory = DenseTensorDataFactory()
     private val ops = VoidTensorOps()
 
-    private fun tensor(shape: Shape): VoidOpsTensor<FP32, Float> =
-        VoidOpsTensor(dataFactory.zeros(shape, FP32::class), FP32::class)
+    private fun tensor(shape: Shape): DataTensor<FP32, Float> =
+        DataTensor(dataFactory.zeros(shape, FP32::class), FP32::class)
 
     @Test
     fun upsample2d_scales_spatial_dims() {

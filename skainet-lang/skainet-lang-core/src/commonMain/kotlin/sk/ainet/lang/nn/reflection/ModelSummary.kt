@@ -5,7 +5,7 @@ import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.utils.table.table
@@ -55,7 +55,7 @@ public class Summary<T : DType, V>(private val ctx: ExecutionContext) {
             try {
                 // Create a dummy input tensor using VoidOpsTensor for shape inference
                 val inputTensorData = dataFactory.zeros<T, V>(currentShape, dtypeClass)
-                val inputTensor: Tensor<T, V> = VoidOpsTensor(inputTensorData, dtypeClass)
+                val inputTensor: Tensor<T, V> = DataTensor(inputTensorData, dtypeClass)
 
                 // Use actual forward pass to get proper output shape
                 val outputTensor = module.forward(inputTensor, ctx)

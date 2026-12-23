@@ -18,7 +18,7 @@ class UnsqueezePprintInt8Test {
         val t = ctx.fromByteArray<Int8, Byte>(shape, Int8::class, bytes)
 
         // Unsqueeze at dim=1 -> shape [1,1,2,2]
-        val u = t.ops.unsqueeze(t, 1)
+        val u = ctx.ops.unsqueeze(t, 1)
         assertEquals(4, u.volume)
         assertEquals(4, t.volume)
         // Check values via data view mapping

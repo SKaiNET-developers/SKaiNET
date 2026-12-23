@@ -14,7 +14,7 @@ import org.openjdk.jmh.annotations.Warmup
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.Bool
 import sk.ainet.lang.types.FP32
@@ -47,7 +47,7 @@ open class BoolOps1MBench {
     private lateinit var q: Tensor<Bool, Boolean>
 
     private fun floats(shape: Shape, value: (Int) -> Float): Tensor<FP32, Float> =
-        VoidOpsTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, FloatArray(shape.volume, value)), FP32::class)
+        DataTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, FloatArray(shape.volume, value)), FP32::class)
 
     @Setup(Level.Trial)
     fun setup() {

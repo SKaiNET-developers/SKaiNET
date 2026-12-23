@@ -11,7 +11,7 @@ import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.WeightShapeOrientation
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import java.io.File
@@ -41,7 +41,7 @@ class GGUFWriterDimensionOrderTest {
         val factory = DenseTensorDataFactory()
         val entries = shapes.map { (name, dims) ->
             val shape = Shape(*dims.toIntArray())
-            val tensor = VoidOpsTensor(factory.fromFloatArray(shape, ramp(shape.volume), FP32), FP32::class)
+            val tensor = DataTensor(factory.fromFloatArray(shape, ramp(shape.volume), FP32), FP32::class)
             GgufTensorEntry(name, tensor, GGMLQuantizationType.F32, dims)
         }
         val request = GgufWriteRequest(metadata = mapOf("general.name" to "dims"), tensors = entries, tensorMap = emptyMap())
@@ -117,7 +117,7 @@ class GGUFWriterDimensionOrderTest {
         // "kernel" is last and has 480 bytes, which is no multiple of 64.
         val factory = DenseTensorDataFactory()
         val shape = Shape(2, 3, 4, 5)
-        val tensor = VoidOpsTensor(factory.fromFloatArray(shape, ramp(shape.volume), FP32), FP32::class)
+        val tensor = DataTensor(factory.fromFloatArray(shape, ramp(shape.volume), FP32), FP32::class)
         val request = GgufWriteRequest(
             metadata = emptyMap(),
             tensors = listOf(GgufTensorEntry("kernel", tensor, GGMLQuantizationType.F32, shape.dimensions.toList())),

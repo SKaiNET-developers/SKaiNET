@@ -343,7 +343,7 @@ public final class sk/ainet/compile/nn/ParameterSpec {
 }
 
 public final class sk/ainet/execute/context/ComputeContextKt {
-	public static final fun computation (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+	public static final fun computation (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function3;)Ljava/lang/Object;
 }
 
 public abstract interface class sk/ainet/execute/context/dsl/ComputationContextDsl : sk/ainet/context/ContextDslItem {

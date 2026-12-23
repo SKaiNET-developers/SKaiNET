@@ -257,13 +257,10 @@ private fun tensorProblems(id: TensorId, saved: Tensor<*, *>, shape: Shape, curr
 
 @Suppress("UNCHECKED_CAST")
 private fun ModuleParameter<*, *>.assign(saved: Tensor<*, *>) {
-    // A declared tensor has no ops to compute with, so the saved tensor's are used.
-    val ops = if (isDeclaredOnly) saved.ops else value.ops
-    (this as ModuleParameter<DType, Any?>).value = (saved as Tensor<DType, Any?>).snapshot(ops)
+    (this as ModuleParameter<DType, Any?>).value = (saved as Tensor<DType, Any?>).snapshot()
 }
 
 @Suppress("UNCHECKED_CAST")
 private fun ModuleBuffer<*, *>.assign(saved: Tensor<*, *>?) {
-    val ops = value?.ops ?: saved?.ops
-    (this as ModuleBuffer<DType, Any?>).value = if (saved == null || ops == null) null else (saved as Tensor<DType, Any?>).snapshot(ops)
+    (this as ModuleBuffer<DType, Any?>).value = (saved as Tensor<DType, Any?>?)?.snapshot()
 }

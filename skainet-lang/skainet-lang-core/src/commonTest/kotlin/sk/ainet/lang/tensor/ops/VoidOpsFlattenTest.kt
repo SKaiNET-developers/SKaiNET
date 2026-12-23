@@ -1,7 +1,7 @@
 package sk.ainet.lang.tensor.ops
 
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -19,9 +19,9 @@ class VoidOpsFlattenTest {
     private val dataFactory = DenseTensorDataFactory()
     private val ops = VoidTensorOps()
     
-    private fun createTensor(shape: Shape): VoidOpsTensor<FP32, Float> {
+    private fun createTensor(shape: Shape): DataTensor<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     @Test
@@ -184,7 +184,7 @@ class VoidOpsFlattenTest {
         val intDataFactory = DenseTensorDataFactory()
         val intOps = VoidTensorOps()
         val intData = intDataFactory.zeros<Int32, Int>(Shape(2, 3, 4), Int32::class)
-        val intTensor = VoidOpsTensor(intData, Int32::class)
+        val intTensor = DataTensor(intData, Int32::class)
         
         val result = intOps.flatten(intTensor, 1, 2)
         

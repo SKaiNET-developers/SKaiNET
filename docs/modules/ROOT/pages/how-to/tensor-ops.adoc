@@ -10,9 +10,10 @@ Every snippet is compiled and executed in CI from `skainet-docs-samples`
 
 == Operations are extensions on `Tensor`
 
-SKaiNET's eager ops are extension functions on `Tensor<T, V>`. There is no execution
-context to thread through each call — the tensor carries its own backend `ops`, so an
-op reads exactly like the math:
+SKaiNET's eager ops are extension functions on `Tensor<T, V>`. They take the execution
+context from the scope, opened once with `context(ctx) { }`, so inside it an op reads
+exactly like the math. A tensor is only data: see
+xref:explanation/data-operations-context.adoc[Data, operations and the execution context].
 
 [source,kotlin]
 ----

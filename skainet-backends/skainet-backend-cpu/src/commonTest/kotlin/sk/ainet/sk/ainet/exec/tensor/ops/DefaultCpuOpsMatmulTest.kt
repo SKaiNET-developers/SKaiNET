@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.context.CpuExecutionContext
@@ -19,14 +19,14 @@ class DefaultCpuOpsMatmulTest {
     private val cpuOpsF = DefaultCpuOps(dataFactory)
     private val cpuOpsI = DefaultCpuOps(dataFactory)
 
-    private fun fTensor(shape: Shape, values: FloatArray): VoidOpsTensor<FP32, Float> {
+    private fun fTensor(shape: Shape, values: FloatArray): DataTensor<FP32, Float> {
         val data = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
-    private fun iTensor(shape: Shape, values: IntArray): VoidOpsTensor<Int8, Int> {
+    private fun iTensor(shape: Shape, values: IntArray): DataTensor<Int8, Int> {
         val data = dataFactory.fromIntArray<Int8, Int>(shape, Int8::class, values)
-        return VoidOpsTensor(data, Int8::class)
+        return DataTensor(data, Int8::class)
     }
 
     // Helpers to quickly create simple vectors/matrices
@@ -166,22 +166,24 @@ class DefaultCpuOpsMatmulTest {
     @Test
     fun matmul_exec_context_extension() {
         val ctx = CpuExecutionContext()
-        computation(ctx) {
-            val a = tensor<FP32, Float> {
-                shape(2, 3) {
-                    init { idx -> (idx[0] * 3 + idx[1] + 1).toFloat() }
+        context(ctx) {
+            computation(ctx) {
+                val a = tensor<FP32, Float> {
+                    shape(2, 3) {
+                        init { idx -> (idx[0] * 3 + idx[1] + 1).toFloat() }
+                    }
                 }
-            }
-            val b = tensor<FP32, Float> {
-                shape(3, 2) {
-                    // Match the non-DSL test matrix values: [[7,8],[9,10],[11,12]]
-                    init { idx -> (7 + idx[0] * 2 + idx[1]).toFloat() }
+                val b = tensor<FP32, Float> {
+                    shape(3, 2) {
+                        // Match the non-DSL test matrix values: [[7,8],[9,10],[11,12]]
+                        init { idx -> (7 + idx[0] * 2 + idx[1]).toFloat() }
+                    }
                 }
+                val r = a.matmul(b)
+                // Check a couple known values
+                assertEquals(58f, r.data[0, 0])
+                assertEquals(64f, r.data[0, 1])
             }
-            val r = a.matmul(b)
-            // Check a couple known values
-            assertEquals(58f, r.data[0, 0])
-            assertEquals(64f, r.data[0, 1])
         }
     }
 

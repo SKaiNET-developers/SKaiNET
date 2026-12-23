@@ -59,17 +59,18 @@ class ComposedActivationsTest {
 
     private fun beta(case: ActivationsGroundTruth.Case): Float = case.numbers["beta"]?.toFloat() ?: 1f
 
-    private fun function(case: ActivationsGroundTruth.Case, x: Tensor<FP32, Float>): Tensor<FP32, Float> =
-        when (case.operation) {
-            "relu6" -> x.relu6()
-            "hardsigmoid" -> x.hardSigmoid()
-            "hardswish" -> x.hardSwish()
-            "softplus" -> x.softplus(beta(case))
-            "mish" -> x.mish()
-            "selu" -> x.selu()
-            "prelu" -> x.prelu(tensor(case.inputs[1]))
-            else -> error("TS-018 has a case for '${case.operation}', which this test does not know")
-        }
+    private fun function(case: ActivationsGroundTruth.Case, x: Tensor<FP32, Float>): Tensor<FP32, Float> = context(ctx) {
+            when (case.operation) {
+                "relu6" -> x.relu6()
+                "hardsigmoid" -> x.hardSigmoid()
+                "hardswish" -> x.hardSwish()
+                "softplus" -> x.softplus(beta(case))
+                "mish" -> x.mish()
+                "selu" -> x.selu()
+                "prelu" -> x.prelu(tensor(case.inputs[1]))
+                else -> error("TS-018 has a case for '${case.operation}', which this test does not know")
+            }
+    }
 
     private fun module(case: ActivationsGroundTruth.Case): Module<FP32, Float> = when (case.operation) {
         "relu6" -> ReLU6()
@@ -129,13 +130,15 @@ class ComposedActivationsTest {
 
     @Test
     fun softplus_stays_finite_and_keeps_a_large_input() {
-        val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(-1000f, 88f, 1000f, 3e38f))
-        val y = x.softplus().data.copyToFloatArray()
-        // Not compared exactly: on JS a Float is computed in double precision, where
-        // log(1 + exp(20)) is 20.000000002 and not 20.
-        val expected = floatArrayOf(0f, 88f, 1000f, 3e38f)
-        for (i in expected.indices) {
-            assertTrue(abs(expected[i] - y[i]) <= rtol * abs(expected[i]), "[$i]: expected ${expected[i]}, got ${y[i]}")
+        context(ctx) {
+            val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(-1000f, 88f, 1000f, 3e38f))
+            val y = x.softplus().data.copyToFloatArray()
+            // Not compared exactly: on JS a Float is computed in double precision, where
+            // log(1 + exp(20)) is 20.000000002 and not 20.
+            val expected = floatArrayOf(0f, 88f, 1000f, 3e38f)
+            for (i in expected.indices) {
+                assertTrue(abs(expected[i] - y[i]) <= rtol * abs(expected[i]), "[$i]: expected ${expected[i]}, got ${y[i]}")
+            }
         }
     }
 

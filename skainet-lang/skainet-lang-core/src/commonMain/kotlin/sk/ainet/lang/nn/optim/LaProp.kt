@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.optim
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.TensorId
@@ -68,14 +70,14 @@ public class LaPropOptimizer @kotlin.jvm.JvmOverloads constructor(
 
     override fun zeroGrad(): Unit = params.zeroGrad()
 
-    override fun step() {
+    override fun step(ctx: ExecutionContext) {
         step++
         val secondMomentCorrection = 1.0 - beta2.pow(step)
         val stepSize = lr / (1.0 - beta1.pow(step))
         // A decay on the gradient is the shared rule of OptimizedParameters; the decoupled one is here.
         val onGradient = if (decoupledWeightDecay) 0.0 else weightDecay
         val keep = 1.0 - lr * weightDecay
-        params.updateEach(onGradient) { ops, value, g, state, takesWeightDecay ->
+        params.updateEach(ctx.ops, onGradient) { ops, value, g, state, takesWeightDecay ->
             val gSquared = ops.mulScalar(ops.multiply(g, g), 1.0 - beta2)
             val n = state.n?.let { ops.add(ops.mulScalar(it, beta2), gSquared) } ?: gSquared
             state.n = n

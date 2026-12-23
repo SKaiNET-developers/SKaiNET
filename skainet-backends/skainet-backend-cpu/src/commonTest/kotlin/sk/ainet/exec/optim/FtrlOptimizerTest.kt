@@ -37,7 +37,7 @@ class FtrlOptimizerTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun setGrad(w: ModuleParameter.WeightParameter<FP32, Float>, g: Double) {
-        w.value.accumulateGrad(ctx.full<FP32, Float>(Shape(1, 1), FP32::class, g) as Tensor<FP32, Float>)
+        w.value.accumulateGrad(ctx.full<FP32, Float>(Shape(1, 1), FP32::class, g) as Tensor<FP32, Float>, ctx.ops)
     }
 
     /** The weight after every step from [start] with [gradients]. */
@@ -47,7 +47,7 @@ class FtrlOptimizerTest {
         return gradients.map { g ->
             opt.zeroGrad()
             setGrad(w, g)
-            opt.step()
+            opt.step(ctx)
             w.value.data[0, 0]
         }
     }
@@ -125,14 +125,14 @@ class FtrlOptimizerTest {
         val opt = FtrlOptimizer(lr = 0.1)
         val w = weight(1f)
         opt.addParameter(w)
-        setGrad(w, 2.0); opt.step()
+        setGrad(w, 2.0); opt.step(ctx)
         val first = w.value.data[0, 0]
         opt.reset()
         val fresh = FtrlOptimizer(lr = 0.1)
         val other = weight(first)
         fresh.addParameter(other)
-        opt.zeroGrad(); setGrad(w, 2.0); opt.step()
-        setGrad(other, 2.0); fresh.step()
+        opt.zeroGrad(); setGrad(w, 2.0); opt.step(ctx)
+        setGrad(other, 2.0); fresh.step(ctx)
         assertEquals(other.value.data[0, 0], w.value.data[0, 0], tolerance)
     }
 

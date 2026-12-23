@@ -1,5 +1,7 @@
 package sk.ainet.lang.graph
 
+import sk.ainet.lang.tensor.DataTensor
+
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.withRequiresGrad
@@ -27,7 +29,6 @@ import sk.ainet.lang.tensor.ops.ScatterReduction
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.Int64
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.operators.OpsBoundTensor
 import sk.ainet.lang.tensor.ops.AttentionMask
 import sk.ainet.lang.tensor.ops.ScaledDotProductAttentionOperation
 import sk.ainet.lang.tensor.ops.AddOperation
@@ -47,14 +48,13 @@ public open class DefaultExecutionTape(
 
     /**
      * The operations this tape computes with when it replays or differentiates: those of the context
-     * that records on it. The context sets them when it starts the tape. A tape that was started by
-     * hand has none and takes the operations of a tensor (SKEEP-013 removes that fallback).
+     * that records on it. The context sets them when it starts the tape.
      */
     internal var tapeOps: sk.ainet.lang.tensor.ops.TensorOps? = null
 
-    @Suppress("DEPRECATION")
-    internal fun opsFor(tensor: Tensor<*, *>): sk.ainet.lang.tensor.ops.TensorOps =
-        tapeOps ?: tensor.ops // tensor-ops-fallback
+    /** [tapeOps], or an error that says how a tape gets them. */
+    internal val ops: sk.ainet.lang.tensor.ops.TensorOps
+        get() = tapeOps ?: error("This tape has no operations to compute with: start it from an execution context (ctx.record { })")
 
 
     public val sessionRef: sk.ainet.lang.trace.TraceSession get() = session
@@ -191,7 +191,6 @@ public open class DefaultExecutionTape(
             // Try to use typedInputs[0].ops if available, else fallback to session-resolved tensor's ops
             val firstTensor = typedInputs.firstOrNull()
             lastOutputs = if (firstTensor != null) {
-                val ops = opsFor(firstTensor)
                 val opName = op.operation.name
                 val params = op.operation.parameters
                 
@@ -510,7 +509,7 @@ public class DefaultGradientTape(
                     val inRef = session.refOf(input)
                     @Suppress("UNCHECKED_CAST")
                     val prev = gradMap[inRef.id] as Tensor<DType, Any>?
-                    val accum = prev?.let { opsFor(input).add(it, g) } ?: g
+                    val accum = prev?.let { ops.add(it, g) } ?: g
                     gradMap[inRef.id] = accum
                 }
             }
@@ -520,7 +519,7 @@ public class DefaultGradientTape(
                 val t = session.resolve(id)
                 if (t != null) {
                     @Suppress("UNCHECKED_CAST")
-                    (t as Tensor<DType, Any>).accumulateGrad(g as Tensor<DType, Any>)
+                    (t as Tensor<DType, Any>).accumulateGrad(g as Tensor<DType, Any>, ops)
                 }
             }
 
@@ -533,7 +532,7 @@ public class DefaultGradientTape(
                 // Only accumulate explicitly if it wasn't already set through gradMap loop
                 if (gradMap[ref.id] == null) {
                     @Suppress("UNCHECKED_CAST")
-                    (src as Tensor<DType, Any>).accumulateGrad(g as Tensor<DType, Any>)
+                    (src as Tensor<DType, Any>).accumulateGrad(g as Tensor<DType, Any>, ops)
                 }
             }
 
@@ -682,23 +681,22 @@ public class DefaultGradientTape(
         listOf(matchShape(upstream, inputs[0]), matchShape(upstream, inputs[1]))
 
     override fun subtractBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        listOf(matchShape(upstream, inputs[0]), matchShape(opsFor(upstream).mulScalar(upstream, -1), inputs[1]))
+        listOf(matchShape(upstream, inputs[0]), matchShape(ops.mulScalar(upstream, -1), inputs[1]))
 
     override fun multiplyBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        listOf(matchShape(opsFor(upstream).multiply(upstream, inputs[1]), inputs[0]), matchShape(opsFor(upstream).multiply(upstream, inputs[0]), inputs[1]))
+        listOf(matchShape(ops.multiply(upstream, inputs[1]), inputs[0]), matchShape(ops.multiply(upstream, inputs[0]), inputs[1]))
 
     override fun divideBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
-        val ga = matchShape(opsFor(upstream).divide(upstream, inputs[1]), inputs[0])
-        val bSquared = opsFor(upstream).multiply(inputs[1], inputs[1])
-        val gbRaw = opsFor(upstream).multiply(upstream, inputs[0]).let { tmp -> opsFor(upstream).divide(tmp, bSquared) }
-        val gb = matchShape(opsFor(upstream).mulScalar(gbRaw, -1), inputs[1])
+        val ga = matchShape(ops.divide(upstream, inputs[1]), inputs[0])
+        val bSquared = ops.multiply(inputs[1], inputs[1])
+        val gbRaw = ops.multiply(upstream, inputs[0]).let { tmp -> ops.divide(tmp, bSquared) }
+        val gb = matchShape(ops.mulScalar(gbRaw, -1), inputs[1])
         return listOf(ga, gb)
     }
 
     // a - floor(a / b) * b: the quotient is constant almost everywhere, so the gradient is 1 for
     // the dividend and minus the whole quotient for the divisor.
     override fun remainderBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
-        val ops = opsFor(upstream)
         val quotient = ops.floor(ops.divide(inputs[0], inputs[1]))
         return listOf(
             matchShape(upstream, inputs[0]),
@@ -708,7 +706,6 @@ public class DefaultGradientTape(
 
     // The same with the quotient cut toward zero: trunc(q) = sign(q) * floor(|q|).
     override fun fmodBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
-        val ops = opsFor(upstream)
         val exact = ops.divide(inputs[0], inputs[1])
         val quotient = ops.multiply(ops.sign(exact), ops.floor(ops.abs(exact)))
         return listOf(
@@ -725,22 +722,22 @@ public class DefaultGradientTape(
 
     override fun mulScalarBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         val b = attrAsNumber(attributes, "b", 1.0)
-        return listOf(matchShape(opsFor(upstream).mulScalar(upstream, b), inputs[0]))
+        return listOf(matchShape(ops.mulScalar(upstream, b), inputs[0]))
     }
 
     override fun divScalarBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         val b = attrAsNumber(attributes, "b", 1.0)
-        return listOf(matchShape(opsFor(upstream).divScalar(upstream, b), inputs[0]))
+        return listOf(matchShape(ops.divScalar(upstream, b), inputs[0]))
     }
 
     override fun rsubScalarBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        listOf(matchShape(opsFor(upstream).mulScalar(upstream, -1), inputs[0]))
+        listOf(matchShape(ops.mulScalar(upstream, -1), inputs[0]))
 
     override fun rdivScalarBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         val a = attrAsNumber(attributes, "a", 1.0)
-        val bSquared = opsFor(upstream).multiply(inputs[0], inputs[0])
-        val gbRaw = opsFor(upstream).mulScalar(upstream, a).let { tmp -> opsFor(upstream).divide(tmp, bSquared) }
-        val gb = matchShape(opsFor(upstream).mulScalar(gbRaw, -1), inputs[0])
+        val bSquared = ops.multiply(inputs[0], inputs[0])
+        val gbRaw = ops.mulScalar(upstream, a).let { tmp -> ops.divide(tmp, bSquared) }
+        val gb = matchShape(ops.mulScalar(gbRaw, -1), inputs[0])
         return listOf(gb)
     }
 
@@ -748,17 +745,17 @@ public class DefaultGradientTape(
         val a = inputs[0]; val b = inputs[1]
         
         // Handle vector-matrix matmul if a or b is rank 1 by unsqueezing
-        val a2d = if (a.rank == 1) opsFor(a).unsqueeze(a, 0) else a
-        val b2d = if (b.rank == 1) opsFor(b).unsqueeze(b, 1) else b
+        val a2d = if (a.rank == 1) ops.unsqueeze(a, 0) else a
+        val b2d = if (b.rank == 1) ops.unsqueeze(b, 1) else b
         val upstream2d = if (upstream.rank == 1) {
-            if (a.rank == 1) opsFor(upstream).unsqueeze(upstream, 0)
-            else opsFor(upstream).unsqueeze(upstream, 1)
+            if (a.rank == 1) ops.unsqueeze(upstream, 0)
+            else ops.unsqueeze(upstream, 1)
         } else upstream
 
-        val bT = opsFor(b2d).transpose(b2d)
+        val bT = ops.transpose(b2d)
         
-        val ga2d = opsFor(upstream2d).matmul(upstream2d, bT)
-        val gb = flattenedWeightGradient(a, b, upstream, opsFor(upstream)) ?: matchShape(opsFor(upstream2d).matmul(opsFor(a2d).transpose(a2d), upstream2d), b)
+        val ga2d = ops.matmul(upstream2d, bT)
+        val gb = flattenedWeightGradient(a, b, upstream, ops) ?: matchShape(ops.matmul(ops.transpose(a2d), upstream2d), b)
 
         val ga = matchShape(ga2d, a)
 
@@ -766,7 +763,7 @@ public class DefaultGradientTape(
     }
 
     override fun transposeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
-        listOf(opsFor(upstream).transpose(upstream))
+        listOf(ops.transpose(upstream))
 
     override fun permuteBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // Gradient of permute(t, axes) is permute(upstream, inverseAxes)
@@ -778,7 +775,7 @@ public class DefaultGradientTape(
         }
         val inverse = IntArray(axes.size)
         for (i in axes.indices) inverse[axes[i]] = i
-        return listOf(opsFor(upstream).permute(upstream, inverse))
+        return listOf(ops.permute(upstream, inverse))
     }
 
     override fun reluBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
@@ -827,7 +824,6 @@ public class DefaultGradientTape(
         //   ∂c/∂b = a^b * log(a) * upstream   (note: log(a) is undefined for a <= 0)
         val a = inputs[0]
         val b = inputs[1]
-        val ops = opsFor(a)
         // ∂c/∂a = b * a^(b-1) * upstream
         // Compute a^(b-1) via a^b / a = output / a (cheaper, reuses cached output).
         val aPowBMinus1 = ops.divide(output, a)
@@ -851,7 +847,6 @@ public class DefaultGradientTape(
             is String -> nRaw.toFloat()
             else -> error("powScalarBackward: unexpected exponent type ${nRaw::class}")
         }
-        val ops = opsFor(a)
         // a^(n-1) — compute directly (cheaper than output / a which has a 0-divide
         // hazard when a contains zeros and n > 0).
         val aPowNMinus1 = ops.powScalar(a, n - 1f)
@@ -862,13 +857,12 @@ public class DefaultGradientTape(
     override fun logBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // ∂log(a)/∂a = 1/a, so da = upstream / a.
         val a = inputs[0]
-        return listOf(opsFor(a).divide(upstream, a))
+        return listOf(ops.divide(upstream, a))
     }
 
     override fun log2Backward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // ∂log2(a)/∂a = 1/(a · ln 2), so da = upstream / (a · ln 2).
         val a = inputs[0]
-        val ops = opsFor(a)
         val gradAOverA = ops.divide(upstream, a)
         return listOf(ops.divScalar(gradAOverA, kotlin.math.ln(2.0)))
     }
@@ -876,7 +870,6 @@ public class DefaultGradientTape(
     override fun log10Backward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // ∂log10(a)/∂a = 1/(a · ln 10).
         val a = inputs[0]
-        val ops = opsFor(a)
         val gradAOverA = ops.divide(upstream, a)
         return listOf(ops.divScalar(gradAOverA, kotlin.math.ln(10.0)))
     }
@@ -938,8 +931,8 @@ public class DefaultGradientTape(
         return listOf(eluGrad(upstream, inputs[0], output, alpha))
     }
 
-    override fun reshapeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> = listOf(opsFor(upstream).reshape(upstream, inputs[0].shape))
-    override fun flattenBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> = listOf(opsFor(upstream).reshape(upstream, inputs[0].shape))
+    override fun reshapeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> = listOf(ops.reshape(upstream, inputs[0].shape))
+    override fun flattenBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> = listOf(ops.reshape(upstream, inputs[0].shape))
     
     override fun concatBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         val rawDim = (attributes["dim"] as? Int) ?: 0
@@ -951,7 +944,7 @@ public class DefaultGradientTape(
         var offset = 0
         return inputs.map { input ->
             val size = input.shape[dim]
-            val grad = if (size == 0) null else opsFor(upstream).narrow(upstream, dim, offset, size)
+            val grad = if (size == 0) null else ops.narrow(upstream, dim, offset, size)
             offset += size
             grad
         }
@@ -966,19 +959,19 @@ public class DefaultGradientTape(
     }
     // squeeze only drops size-1 axes, so the gradient is the upstream laid out in the input's
     // shape — whichever axes `dim = null` removed (unsqueezing dim 0 alone got the shape wrong).
-    override fun squeezeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> = listOf(opsFor(upstream).reshape(upstream, inputs[0].shape))
-    override fun unsqueezeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> = listOf(opsFor(upstream).squeeze(upstream, (attributes["dim"] as? Int) ?: 0))
+    override fun squeezeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> = listOf(ops.reshape(upstream, inputs[0].shape))
+    override fun unsqueezeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> = listOf(ops.squeeze(upstream, (attributes["dim"] as? Int) ?: 0))
     override fun sigmoidBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(sigmoid(x))/dx = sigmoid(x) * (1 - sigmoid(x)) = output * (1 - output)
-        val oneMinusOutput = opsFor(output).rsubScalar(1.0, output)
-        val grad = opsFor(upstream).multiply(upstream, opsFor(output).multiply(output, oneMinusOutput))
+        val oneMinusOutput = ops.rsubScalar(1.0, output)
+        val grad = ops.multiply(upstream, ops.multiply(output, oneMinusOutput))
         return listOf(grad)
     }
 
     override fun tanhBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(tanh(x))/dx = 1 - tanh(x)^2 = 1 - output^2
-        val oneMinusSquare = opsFor(output).rsubScalar(1.0, opsFor(output).multiply(output, output))
-        val grad = opsFor(upstream).multiply(upstream, oneMinusSquare)
+        val oneMinusSquare = ops.rsubScalar(1.0, ops.multiply(output, output))
+        val grad = ops.multiply(upstream, oneMinusSquare)
         return listOf(grad)
     }
 
@@ -986,10 +979,10 @@ public class DefaultGradientTape(
         // silu(x) = x * sigmoid(x)
         // d(silu(x))/dx = sigmoid(x) + x * sigmoid(x) * (1 - sigmoid(x)) = sigmoid(x) + silu(x) * (1 - sigmoid(x))
         val x = inputs[0]
-        val sigX = opsFor(x).sigmoid(x)
-        val oneMinusSigX = opsFor(sigX).rsubScalar(1.0, sigX)
-        val gradX = opsFor(sigX).add(sigX, opsFor(output).multiply(output, oneMinusSigX))
-        val grad = opsFor(upstream).multiply(upstream, gradX)
+        val sigX = ops.sigmoid(x)
+        val oneMinusSigX = ops.rsubScalar(1.0, sigX)
+        val gradX = ops.add(sigX, ops.multiply(output, oneMinusSigX))
+        val grad = ops.multiply(upstream, gradX)
         return listOf(grad)
     }
 
@@ -999,7 +992,6 @@ public class DefaultGradientTape(
             // Exact form: GELU(x) = x · Φ(x) with Φ(x) = 0.5 · (1 + erf(x / √2))
             // dGELU/dx = Φ(x) + x · φ(x), φ(x) = exp(−x² / 2) / √(2π)
             val x = inputs[0]
-            val ops = opsFor(x)
             val cdf = ops.mulScalar(ops.addScalar(ops.erf(ops.mulScalar(x, 0.7071067811865476)), 1.0), 0.5)
             val pdf = ops.mulScalar(ops.exp(ops.mulScalar(ops.multiply(x, x), -0.5)), 0.3989422804014327)
             val gradX = ops.add(cdf, ops.multiply(x, pdf))
@@ -1016,28 +1008,28 @@ public class DefaultGradientTape(
         val sqrt2overPi = 0.7978845608
         val coeff = 0.044715
 
-        val x2 = opsFor(x).multiply(x, x)
-        val x3 = opsFor(x).multiply(x2, x)
-        val inner = opsFor(x).mulScalar(opsFor(x).add(x, opsFor(x3).mulScalar(x3, coeff)), sqrt2overPi)
+        val x2 = ops.multiply(x, x)
+        val x3 = ops.multiply(x2, x)
+        val inner = ops.mulScalar(ops.add(x, ops.mulScalar(x3, coeff)), sqrt2overPi)
 
         // Since we don't have tanh yet, we can use: tanh(x) = (exp(2x) - 1) / (exp(2x) + 1)
         // or just use a simpler approximation if tanh is missing.
         // Actually, let's implement a simple tanh using sigmoid if possible.
         // tanh(x) = 2 * sigmoid(2x) - 1
         fun tanh(v: Tensor<DType, Any>): Tensor<DType, Any> {
-            val s = opsFor(v).sigmoid(opsFor(v).mulScalar(v, 2.0))
-            return opsFor(v).subScalar(opsFor(v).mulScalar(s, 2.0), 1.0)
+            val s = ops.sigmoid(ops.mulScalar(v, 2.0))
+            return ops.subScalar(ops.mulScalar(s, 2.0), 1.0)
         }
 
         val th = tanh(inner)
-        val term1 = opsFor(th).addScalar(th, 1.0).ops.mulScalar(opsFor(th).addScalar(th, 1.0), 0.5)
+        val term1 = ops.mulScalar(ops.addScalar(th, 1.0), 0.5)
 
-        val sech2 = opsFor(th).rsubScalar(1.0, opsFor(th).multiply(th, th))
-        val dInner = opsFor(x).mulScalar(opsFor(x).addScalar(opsFor(x2).mulScalar(x2, 3.0 * coeff), 1.0), sqrt2overPi)
-        val term2 = opsFor(x).mulScalar(opsFor(x).multiply(x, opsFor(sech2).multiply(sech2, dInner)), 0.5)
+        val sech2 = ops.rsubScalar(1.0, ops.multiply(th, th))
+        val dInner = ops.mulScalar(ops.addScalar(ops.mulScalar(x2, 3.0 * coeff), 1.0), sqrt2overPi)
+        val term2 = ops.mulScalar(ops.multiply(x, ops.multiply(sech2, dInner)), 0.5)
 
-        val gradX = opsFor(term1).add(term1, term2)
-        return listOf(opsFor(upstream).multiply(upstream, gradX))
+        val gradX = ops.add(term1, term2)
+        return listOf(ops.multiply(upstream, gradX))
     }
 
     override fun varianceBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
@@ -1048,21 +1040,21 @@ public class DefaultGradientTape(
         val x = inputs[0]
         val nd = (attributes["dim"] as? Int)?.let { if (it < 0) it + x.rank else it }
 
-        val meanX = opsFor(x).mean(x, nd)
-        val meanKeep = if (nd != null) opsFor(x).unsqueeze(meanX, nd) else meanX
-        val diff = opsFor(x).subtract(x, meanKeep)
+        val meanX = ops.mean(x, nd)
+        val meanKeep = if (nd != null) ops.unsqueeze(meanX, nd) else meanX
+        val diff = ops.subtract(x, meanKeep)
 
         val n = (if (nd != null) x.shape[nd] else x.shape.volume).coerceAtLeast(1)
-        val gradX = opsFor(diff).mulScalar(diff, 2.0 / n)
+        val gradX = ops.mulScalar(diff, 2.0 / n)
 
         val upstreamFull = broadcastToInput(upstream, x, nd)
-        return listOf(opsFor(gradX).multiply(gradX, upstreamFull))
+        return listOf(ops.multiply(gradX, upstreamFull))
     }
 
     override fun sqrtBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(sqrt(x))/dx = 1 / (2 * sqrt(x)) = 1 / (2 * output)
-        val twoOutput = opsFor(output).mulScalar(output, 2.0)
-        val gradX = opsFor(upstream).divide(upstream, twoOutput)
+        val twoOutput = ops.mulScalar(output, 2.0)
+        val gradX = ops.divide(upstream, twoOutput)
         return listOf(gradX)
     }
 
@@ -1108,25 +1100,22 @@ public class DefaultGradientTape(
         val padTop = attributes["padTop"] as Int
         val padLeft = attributes["padLeft"] as Int
         // narrow is the inverse of pad: extract the original region
-        val ops = opsFor(input)
         return listOf(ops.narrow(ops.narrow(upstream, 2, padTop, input.shape.dimensions[2]), 3, padLeft, input.shape.dimensions[3]))
     }
 
     override fun expBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(exp(x))/dx = exp(x) = output
-        return listOf(opsFor(upstream).multiply(upstream, output))
+        return listOf(ops.multiply(upstream, output))
     }
 
     override fun expm1Backward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(expm1(x))/dx = exp(x) = output + 1
-        val ops = opsFor(upstream)
         val expX = ops.addScalar(output, 1f)
         return listOf(ops.multiply(upstream, expX))
     }
 
     override fun log1pBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(log1p(x))/dx = 1 / (1 + x)
-        val ops = opsFor(upstream)
         return listOf(ops.divide(upstream, ops.addScalar(inputs[0], 1f)))
     }
 
@@ -1138,7 +1127,6 @@ public class DefaultGradientTape(
     override fun erfBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(erf(x))/dx = (2 / √π) · exp(−x²)
         val x = inputs[0]
-        val ops = opsFor(x)
         val gradX = ops.mulScalar(ops.exp(ops.mulScalar(ops.multiply(x, x), -1.0)), 1.1283791670955126)
         return listOf(ops.multiply(upstream, gradX))
     }
@@ -1172,7 +1160,6 @@ public class DefaultGradientTape(
         val causal = when (val c = attributes["causal"]) { is Boolean -> c; is String -> c.toBoolean(); else -> false }
         val window = (attributes["window"] as? Number)?.toInt() ?: 0
         val rightContext = (attributes["rightContext"] as? Number)?.toInt() ?: 0
-        val ops = opsFor(q)
 
         val batch = q.shape[0]; val heads = q.shape[1]; val seqQ = q.shape[2]; val headDim = q.shape[3]
         val kvHeads = k.shape[1]; val seqKV = k.shape[2]
@@ -1194,7 +1181,7 @@ public class DefaultGradientTape(
             val additive = AttentionMask.additive(batch, seqQ, seqKV, causal, window, rightContext, lens)
             @Suppress("UNCHECKED_CAST")
             val data = DenseFloatArrayTensorData<DType>(Shape(batch, 1, 1, seqQ, seqKV), additive) as TensorData<DType, Any>
-            scores = ops.add(scores, OpsBoundTensor.fromData(data, q.dtype, ops))
+            scores = ops.add(scores, DataTensor(data, q.dtype))
             // A query row with no attended key: 1 keeps the row's dS, 0 drops it (see the KDoc).
             val keep = FloatArray(batch * seqQ) { i ->
                 val length = lens?.get(i / seqQ) ?: seqKV
@@ -1203,7 +1190,7 @@ public class DefaultGradientTape(
             if (keep.any { it == 0f }) {
                 @Suppress("UNCHECKED_CAST")
                 val keepData = DenseFloatArrayTensorData<DType>(Shape(batch, 1, 1, seqQ, 1), keep) as TensorData<DType, Any>
-                rowKeep = OpsBoundTensor.fromData(keepData, q.dtype, ops)
+                rowKeep = DataTensor(keepData, q.dtype)
             }
         }
         val mask5 = mask?.let { ops.reshape(it, sdpaMaskShape5(it.shape, heads, kvHeads, nRep)) }
@@ -1247,7 +1234,7 @@ public class DefaultGradientTape(
     private fun <T : DType, V> sumToShape(t: Tensor<T, V>, target: Shape): Tensor<T, V> {
         var g = t
         for (i in target.dimensions.indices) {
-            if (target.dimensions[i] == 1 && g.shape.dimensions[i] != 1) g = opsFor(g).unsqueeze(opsFor(g).sum(g, i), i)
+            if (target.dimensions[i] == 1 && g.shape.dimensions[i] != 1) g = ops.unsqueeze(ops.sum(g, i), i)
         }
         return g
     }
@@ -1255,20 +1242,20 @@ public class DefaultGradientTape(
     override fun sinBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(sin(x))/dx = cos(x)
         val x = inputs[0]
-        return listOf(opsFor(upstream).multiply(upstream, opsFor(x).cos(x)))
+        return listOf(ops.multiply(upstream, ops.cos(x)))
     }
 
     override fun cosBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // d(cos(x))/dx = -sin(x)
         val x = inputs[0]
-        val negSin = opsFor(x).mulScalar(opsFor(x).sin(x), -1.0)
-        return listOf(opsFor(upstream).multiply(upstream, negSin))
+        val negSin = ops.mulScalar(ops.sin(x), -1.0)
+        return listOf(ops.multiply(upstream, negSin))
     }
 
     override fun trilBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         // tril zeroes the strict upper triangle; the gradient keeps the same lower-triangular region.
         val k = (attributes["k"] as? Int) ?: 0
-        return listOf(opsFor(upstream).tril(upstream, k))
+        return listOf(ops.tril(upstream, k))
     }
 
     override fun whereBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
@@ -1276,7 +1263,6 @@ public class DefaultGradientTape(
         // condition is boolean and has none.
         @Suppress("UNCHECKED_CAST")
         val condition = inputs[0] as Tensor<Bool, Boolean>
-        val ops = opsFor(upstream)
         val zeros = zerosWhateverIn(upstream)
         return listOf(
             null,
@@ -1295,7 +1281,7 @@ public class DefaultGradientTape(
         if (session.refOf(input).id == session.refOf(output).id) return listOf(null)
         val sourceType = floatDTypeOf(input) ?: return listOf(null)
         if (floatDTypeOf(output) == null) return listOf(null)
-        return listOf(opsFor(upstream).convert(upstream, sourceType))
+        return listOf(ops.convert(upstream, sourceType))
     }
 
     override fun fakeQuantizeBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
@@ -1373,7 +1359,7 @@ public class DefaultGradientTape(
     private fun indexTensor(shape: Shape, values: LongArray, ops: TensorOps): Tensor<DType, Any> {
         val data = indexData.fromLongArray<Int64, Long>(shape, Int64::class, values)
         @Suppress("UNCHECKED_CAST")
-        return OpsBoundTensor.fromData(data, Int64::class, ops) as Tensor<DType, Any>
+        return DataTensor(data, Int64::class) as Tensor<DType, Any>
     }
 
     private val indexData = DenseTensorDataFactory()
@@ -1402,7 +1388,6 @@ public class DefaultGradientTape(
 
     /** [upstream] added into zeros of the shape of [input] at the elements [positions] names along [dim]. */
     private fun addBackAlong(input: Tensor<DType, Any>, positions: Tensor<*, *>, dim: Int, upstream: Tensor<DType, Any>): Tensor<DType, Any> {
-        val ops = opsFor(upstream)
         val axis = if (dim < 0) dim + input.rank else dim
         val rows = elementRows(positions, axis, ops)
         return ops.scatterNd(zerosLike(input), rows, upstream, ScatterReduction.ADD)
@@ -1419,7 +1404,6 @@ public class DefaultGradientTape(
         // The inverse of reading slices at index rows is adding them back at the same rows.
         val input = inputs[0]
         val indices = inputs[1]
-        val ops = opsFor(upstream)
         val batchDims = (attributes["batchDims"] as? Number)?.toInt() ?: 0
         val rows = if (batchDims == 0) indices else withBatchPositions(indices, batchDims, ops)
         return listOf(ops.scatterNd(zerosLike(input), rows, upstream, ScatterReduction.ADD), null)
@@ -1450,7 +1434,6 @@ public class DefaultGradientTape(
         val input = inputs[0]
         val indices = inputs[1]
         val updates = inputs[2]
-        val ops = opsFor(upstream)
         val arrived = ops.gatherNd(upstream, indices, 0)
         return when (val reduction = attributes["reduction"]?.toString() ?: "NONE") {
             // A written position no longer depends on the input; the update that was written
@@ -1512,7 +1495,7 @@ public class DefaultGradientTape(
             aligned = attributes["aligned"] as? Boolean ?: true,
         )
         val data = indexData.fromFloatArray<DType, Any>(input.shape, input.dtype, grad)
-        return listOf(OpsBoundTensor.fromData(data, input.dtype, opsFor(upstream)), null, null)
+        return listOf(DataTensor(data, input.dtype), null, null)
     }
 
     override fun topKBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
@@ -1523,7 +1506,7 @@ public class DefaultGradientTape(
         val k = (attributes["k"] as Number).toInt()
         val dim = (attributes["dim"] as? Number)?.toInt() ?: -1
         val largest = attributes["largest"] as? Boolean ?: true
-        val positions = opsFor(input).topK(input, k, dim, largest).indices
+        val positions = ops.topK(input, k, dim, largest).indices
         return listOf(addBackAlong(input, positions, dim, upstream))
     }
 
@@ -1888,38 +1871,38 @@ public class DefaultGradientTape(
             }
             operation is SubtractOperation<*, *> -> BackwardOp(inputs, output) { upstream ->
                 val g = matchShape(upstream, inputs[0])
-                val gb = matchShape(opsFor(upstream).mulScalar(upstream, -1), inputs[1])
+                val gb = matchShape(ops.mulScalar(upstream, -1), inputs[1])
                 listOf(g, gb)
             }
             operation is MultiplyOperation<*, *> -> BackwardOp(inputs, output) { upstream ->
-                val ga = matchShape(opsFor(upstream).multiply(upstream, inputs[1]), inputs[0])
-                val gb = matchShape(opsFor(upstream).multiply(upstream, inputs[0]), inputs[1])
+                val ga = matchShape(ops.multiply(upstream, inputs[1]), inputs[0])
+                val gb = matchShape(ops.multiply(upstream, inputs[0]), inputs[1])
                 listOf(ga, gb)
             }
             operation is DivideOperation<*, *> -> BackwardOp(inputs, output) { upstream ->
-                val ga = matchShape(opsFor(upstream).divide(upstream, inputs[1]), inputs[0])
-                val bSquared = opsFor(upstream).multiply(inputs[1], inputs[1])
-                val gbRaw = opsFor(upstream).multiply(upstream, inputs[0]).let { tmp ->
-                    opsFor(upstream).divide(tmp, bSquared)
+                val ga = matchShape(ops.divide(upstream, inputs[1]), inputs[0])
+                val bSquared = ops.multiply(inputs[1], inputs[1])
+                val gbRaw = ops.multiply(upstream, inputs[0]).let { tmp ->
+                    ops.divide(tmp, bSquared)
                 }
-                val gb = matchShape(opsFor(upstream).mulScalar(gbRaw, -1), inputs[1])
+                val gb = matchShape(ops.mulScalar(gbRaw, -1), inputs[1])
                 listOf(ga, gb)
             }
             operation is MatmulOperation<*, *> -> BackwardOp(inputs, output) { upstream ->
                 val a = inputs[0]; val b = inputs[1]
                 
                 // Handle vector-matrix matmul if a or b is rank 1 by unsqueezing
-                val a2d = if (a.rank == 1) opsFor(a).unsqueeze(a, 0) else a
-                val b2d = if (b.rank == 1) opsFor(b).unsqueeze(b, 1) else b
+                val a2d = if (a.rank == 1) ops.unsqueeze(a, 0) else a
+                val b2d = if (b.rank == 1) ops.unsqueeze(b, 1) else b
                 val upstream2d = if (upstream.rank == 1) {
-                    if (a.rank == 1) opsFor(upstream).unsqueeze(upstream, 0)
-                    else opsFor(upstream).unsqueeze(upstream, 1)
+                    if (a.rank == 1) ops.unsqueeze(upstream, 0)
+                    else ops.unsqueeze(upstream, 1)
                 } else upstream
 
-                val bT = opsFor(b2d).transpose(b2d)
+                val bT = ops.transpose(b2d)
                 
-                val ga2d = opsFor(upstream2d).matmul(upstream2d, bT)
-                val gb = flattenedWeightGradient(a, b, upstream, opsFor(upstream)) ?: matchShape(opsFor(upstream2d).matmul(opsFor(a2d).transpose(a2d), upstream2d), b)
+                val ga2d = ops.matmul(upstream2d, bT)
+                val gb = flattenedWeightGradient(a, b, upstream, ops) ?: matchShape(ops.matmul(ops.transpose(a2d), upstream2d), b)
 
                 val ga = matchShape(ga2d, a)
 
@@ -1954,16 +1937,16 @@ public class DefaultGradientTape(
     // Zeros whatever [tensor] holds: `x < -inf` is false for every value, NaN included, so the
     // mask is 0 (never -0) in the type of the tensor. `tensor * 0` is NaN at ±inf and at NaN.
     private fun <T : DType, V> zerosWhateverIn(tensor: Tensor<T, V>): Tensor<T, V> =
-        opsFor(tensor).lt(tensor, Float.NEGATIVE_INFINITY)
+        ops.lt(tensor, Float.NEGATIVE_INFINITY)
 
     // A target that is not finite must still seed its backward pass with 1.
     private fun <T : DType, V> onesLike(tensor: Tensor<T, V>): Tensor<T, V> =
-        opsFor(tensor).addScalar(zerosWhateverIn(tensor), 1.0)
+        ops.addScalar(zerosWhateverIn(tensor), 1.0)
 
     // Clamped first: 0 * ±inf is NaN, so a tensor holding an infinity (a masked logit, its
     // log-probability of -inf) would give NaN "zeros" and a NaN gradient for the whole row.
     private fun <T : DType, V> zerosLike(tensor: Tensor<T, V>): Tensor<T, V> =
-        opsFor(tensor).mulScalar(opsFor(tensor).clamp(tensor, -Float.MAX_VALUE, Float.MAX_VALUE), 0.0)
+        ops.mulScalar(ops.clamp(tensor, -Float.MAX_VALUE, Float.MAX_VALUE), 0.0)
 
     private fun <T : DType, V> matchShape(grad: Tensor<T, V>, target: Tensor<T, V>): Tensor<T, V> {
         if (grad.shape == target.shape) return grad
@@ -1971,10 +1954,10 @@ public class DefaultGradientTape(
         
         // 1. Handle rank reduction if g has more dimensions than target
         while (g.rank > target.rank) {
-            g = opsFor(g).sum(g, 0)
+            g = ops.sum(g, 0)
             // Only while there is a dimension too many: a leading 1 can also belong to the target.
             if (g.rank > target.rank && g.shape.dimensions[0] == 1) {
-                g = opsFor(g).reshape(g, Shape(*g.shape.dimensions.drop(1).toIntArray()))
+                g = ops.reshape(g, Shape(*g.shape.dimensions.drop(1).toIntArray()))
             }
         }
         
@@ -1982,29 +1965,29 @@ public class DefaultGradientTape(
         val targetDims = target.shape.dimensions
         for (idx in targetDims.indices.reversed()) {
             if (targetDims[idx] == 1 && g.shape.dimensions.size > idx && g.shape.dimensions[idx] != 1) {
-                g = opsFor(g).sum(g, idx)
+                g = ops.sum(g, idx)
                 // sum() squeezes the dim, so unsqueeze it back to restore rank
-                g = opsFor(g).unsqueeze(g, idx)
+                g = ops.unsqueeze(g, idx)
             }
         }
         return g
     }
 
     private fun <T : DType, V> broadcastToInput(grad: Tensor<T, V>, input: Tensor<T, V>, dim: Int?, scale: Number? = null): Tensor<T, V> {
-        val scaled = scale?.let { opsFor(grad).divScalar(grad, it) } ?: grad
+        val scaled = scale?.let { ops.divScalar(grad, it) } ?: grad
         var expanded = scaled
         val targetDim = dim ?: -1
         if (targetDim >= 0 && targetDim <= input.rank) {
-            expanded = opsFor(expanded).unsqueeze(expanded, targetDim)
+            expanded = ops.unsqueeze(expanded, targetDim)
         }
         val zero = zerosLike(input)
-        return opsFor(zero).add(zero, expanded)
+        return ops.add(zero, expanded)
     }
 
     private fun <T : DType, V> sumGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, dim: Int): Tensor<T, V> {
         return if (dim == -1) {
             val zero = zerosLike(input)
-            opsFor(zero).add(zero, upstream)
+            ops.add(zero, upstream)
         } else {
             broadcastToInput(upstream, input, dim)
         }
@@ -2016,7 +1999,6 @@ public class DefaultGradientTape(
      * the line, less the running sum up to `i`, plus the element itself.
      */
     private fun <T : DType, V> cumSumGrad(upstream: Tensor<T, V>, dim: Int): Tensor<T, V> {
-        val ops = opsFor(upstream)
         val axis = if (dim < 0) dim + upstream.rank else dim
         val whole = ops.add(zerosLike(upstream), ops.unsqueeze(ops.sum(upstream, axis), axis))
         return ops.add(ops.subtract(whole, ops.cumSum(upstream, axis)), upstream)
@@ -2028,7 +2010,6 @@ public class DefaultGradientTape(
      * is zero: the product of the elements that are not zero, and the number of those that are.
      */
     private fun <T : DType, V> prodGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, dim: Int?): Tensor<T, V> {
-        val ops = opsFor(input)
         val zero = zerosLike(input)
         val one = onesLike(input)
         val isZero = ops.equal(input, zero)
@@ -2051,12 +2032,12 @@ public class DefaultGradientTape(
     private fun <T : DType, V> meanGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, dim: Int): Tensor<T, V> {
         return if (dim == -1) {
             val volume = if (input.volume == 0) 1 else input.volume
-            val scaled = opsFor(upstream).divScalar(upstream, volume)
+            val scaled = ops.divScalar(upstream, volume)
             val zero = zerosLike(input)
-            opsFor(zero).add(zero, scaled)
+            ops.add(zero, scaled)
         } else {
             val size = input.shape[dim].coerceAtLeast(1)
-            val scaled = opsFor(upstream).divScalar(upstream, size)
+            val scaled = ops.divScalar(upstream, size)
             broadcastToInput(scaled, input, dim)
         }
     }
@@ -2066,11 +2047,11 @@ public class DefaultGradientTape(
         // from `softmax(dim = -1)`) so the reduced axis is re-expanded correctly
         // by broadcastToInput, which reserves -1 as a "no-unsqueeze" sentinel.
         val d = if (dim < 0) dim + output.rank else dim
-        val dot = opsFor(upstream).multiply(upstream, output)
-        val sum = opsFor(upstream).sum(dot, d)
+        val dot = ops.multiply(upstream, output)
+        val sum = ops.sum(dot, d)
         val expanded = broadcastToInput(sum, output, d)
-        val diff = opsFor(upstream).subtract(upstream, expanded)
-        return zeroSum(opsFor(output).multiply(output, diff), output, d)
+        val diff = ops.subtract(upstream, expanded)
+        return zeroSum(ops.multiply(output, diff), output, d)
     }
 
     /**
@@ -2082,17 +2063,17 @@ public class DefaultGradientTape(
      * the dominating entry gets `-(sum of the other entries)`, which is its value.
      */
     private fun <T : DType, V> zeroSum(grad: Tensor<T, V>, probabilities: Tensor<T, V>, dim: Int): Tensor<T, V> {
-        val residual = broadcastToInput(opsFor(grad).sum(grad, dim), probabilities, dim)
-        return opsFor(grad).subtract(grad, opsFor(probabilities).multiply(probabilities, residual))
+        val residual = broadcastToInput(ops.sum(grad, dim), probabilities, dim)
+        return ops.subtract(grad, ops.multiply(probabilities, residual))
     }
 
     private fun <T : DType, V> logSoftmaxGrad(upstream: Tensor<T, V>, logOutput: Tensor<T, V>, dim: Int): Tensor<T, V> {
         val d = if (dim < 0) dim + logOutput.rank else dim
         val softmaxApprox = expTensor(logOutput)
-        val sum = opsFor(upstream).sum(upstream, d)
+        val sum = ops.sum(upstream, d)
         val expanded = broadcastToInput(sum, logOutput, d)
-        val scaled = opsFor(softmaxApprox).multiply(softmaxApprox, expanded)
-        return zeroSum(opsFor(upstream).subtract(upstream, scaled), softmaxApprox, d)
+        val scaled = ops.multiply(softmaxApprox, expanded)
+        return zeroSum(ops.subtract(upstream, scaled), softmaxApprox, d)
     }
 
     private fun <T : DType, V> reluGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, output: Tensor<T, V>): Tensor<T, V> {

@@ -36,12 +36,31 @@
   schedule of the CPU context come along. To migrate: the page "Migrate to the new execution context names" has
   the full table and a script for the plain renames.
 
-- **The gradient tape computes on the operations of its context** (`skainet-compile-dag`, #1812): a tape that a
-  recording context starts replays and differentiates on the operations of that context, and no longer on the
-  operations of whichever tensor a backward rule holds. `MaxPool2d`, `TransposedConv1d`, `TransposedConv2d`,
-  `Upsample2d`, `RepeatVector`, `GroupNormalization`, `LayerNormalization` and `Rgb2GrayScaleMatMul` use the
-  operations of the context they are called with where they used those of their input. Results do not change.
-  This prepares SKEEP-014, which removes `ops` from `Tensor`.
+- **Breaking: a tensor has no operations; the execution context in scope decides what runs** (all modules,
+  SKEEP-014, #1812): `Tensor.ops` is removed, and with it `OpsBoundTensor`, `withOps`, `bind(ctx)` and
+  `VoidOpsTensor`. A tensor is data, type, shape, id and gradient state. The operators and the tensor functions
+  (`+`, `matmul`, `relu`, `sum`, ...) take the context from the scope, through a Kotlin context parameter. Before,
+  `a + b` ran on the operations of `a`: with tensors from two contexts `a + b` was recorded and `b + a` silently
+  was not. Now both run on the context in scope. There is no deprecation period. To migrate:
+
+  | Before | After |
+  |---|---|
+  | `a + b`, `x.relu()` in your own code | `context(ctx) { a + b }`, or `ctx.ops.add(a, b)` |
+  | `a + b` inside `ctx.record { }`, `train(ctx) { }`, `eval(ctx) { }`, `skainet(ctx) { }`, `computation(ctx) { }`, `withSchedule { }`, `forwardScope { }` | unchanged: the block has its context in scope |
+  | `activation { it.tanh() }` and the other lambdas of the model DSL | unchanged: they run in the context of `forward` |
+  | `x.ops.matmul(x, y)` | `ctx.ops.matmul(x, y)` |
+  | a function of your own that computes with tensors | declare `context(ctx: ExecutionContext)` on it |
+  | `x.bind(ctx)`, `x.withOps(ops)` | delete the call |
+  | `OpsBoundTensor.fromData(data, dtype, ops)`, `VoidOpsTensor(data, dtype)` | `DataTensor(data, dtype)`, or `ctx.fromData(data, dtype)` |
+  | `optimizer.step()` | `optimizer.step(ctx)` |
+  | `tensor.accumulateGrad(g)` | `tensor.accumulateGrad(g, ctx.ops)` |
+  | `class MyTensor : Tensor { override val ops ... }` | remove the member |
+  | Java: `TensorJavaOps.add(a, b)` | `TensorJavaOps.add(ctx, a, b)` |
+
+  A tape of `DefaultExecutionTape` computes on the operations of the context that started it; one that no context
+  started has none. `BatchNormalization` keeps its running variance in shape (C). The generated tracing wrapper
+  (`KspTensorOps`) returns the results of the wrapped operations as they are. The explanation page "Data, operations
+  and the execution context" states the rule.
 
 ### Added
 

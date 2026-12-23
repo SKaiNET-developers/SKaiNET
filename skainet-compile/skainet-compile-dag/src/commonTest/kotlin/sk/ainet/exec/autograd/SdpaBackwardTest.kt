@@ -57,8 +57,8 @@ class SdpaBackwardTest {
             @Suppress("UNCHECKED_CAST")
             val lengths = keyLengths?.let { c.fromIntArray<Int32, Int>(Shape(it.size), Int32::class, it) as Tensor<DType, Any> }
             val out = c.ops.scaledDotProductAttention(inputs[0], inputs[1], inputs[2], mask, scale, causal, lengths, window, rightContext)
-            val weighted = out.ops.multiply(out, w)
-            return weighted.ops.sum(weighted)
+            val weighted = c.ops.multiply(out, w)
+            return c.ops.sum(weighted)
         }
     }
 

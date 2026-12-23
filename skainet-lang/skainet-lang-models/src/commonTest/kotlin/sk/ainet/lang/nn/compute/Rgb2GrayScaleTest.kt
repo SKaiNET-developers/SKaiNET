@@ -4,9 +4,8 @@ import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.model.compute.Rgb2GrayScale
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
-import sk.ainet.lang.tensor.operators.OpsBoundTensor
 import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -16,14 +15,14 @@ class Rgb2GrayScaleTest {
 
     private val dataFactory = DenseTensorDataFactory()
 
-    private fun makeVoidInput1x1(rgb: Triple<Float, Float, Float>): VoidOpsTensor<FP32, Float> {
+    private fun makeVoidInput1x1(rgb: Triple<Float, Float, Float>): DataTensor<FP32, Float> {
         val (r, g, b) = rgb
         val data = dataFactory.fromFloatArray(
             shape = Shape(1, 3, 1, 1),
             data = floatArrayOf(r, g, b),
             dtype = FP32
         )
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     private fun makeVoidInput1x2(
@@ -38,7 +37,7 @@ class Rgb2GrayScaleTest {
             data = arr,
             dtype = FP32
         )
-        return OpsBoundTensor.fromData(data, FP32::class, VoidTensorOps())
+        return DataTensor(data, FP32::class)
     }
 
     @Test

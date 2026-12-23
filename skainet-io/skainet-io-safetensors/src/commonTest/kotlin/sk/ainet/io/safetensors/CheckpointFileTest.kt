@@ -93,7 +93,7 @@ class CheckpointFileTest {
         val mlp = sequential<FP32, Float>(ctx) {
             input(2)
             dense(4, "hidden") { weights { randn(std = 0.5f, random = random) } }
-            activation { it.ops.tanh(it) }
+            activation { ctx.ops.tanh(it) }
             dense(1, "out") { weights { randn(std = 0.5f, random = random) } }
         }
         return Chain(listOf(BatchNormalization(numFeatures = 2, name = "norm"), mlp))
