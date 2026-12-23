@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q4_0Quantizer
@@ -33,7 +33,7 @@ class GatherRowDequantTest {
 
     @Test
     fun gatherDequantsTouchedRowsOnly() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val table = ctx.fromData<FP32, Float>(FakeRowDequantTable(), FP32::class)
         val ids = ctx.fromIntArray<Int32, Int>(Shape(3), Int32::class, intArrayOf(2, 0, 3))
 
@@ -63,7 +63,7 @@ class GatherRowDequantTest {
         val packed = Q8_0BlockTensorData(Shape(rows, cols), bytes)
         val expected = packed.toFloatArray()
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         @Suppress("UNCHECKED_CAST")
         val table = ctx.fromData<FP32, Float>(packed as TensorData<FP32, Float>, FP32::class)
         val ids = ctx.fromIntArray<Int32, Int>(Shape(3), Int32::class, intArrayOf(4, 0, 5))
@@ -89,7 +89,7 @@ class GatherRowDequantTest {
         val packed = Q4_0Quantizer.quantize(values, Shape(rows, cols))
         val expected = packed.view.toFloatArray()
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         @Suppress("UNCHECKED_CAST")
         val table = ctx.fromData<FP32, Float>(packed as TensorData<FP32, Float>, FP32::class)
         val ids = ctx.fromIntArray<Int32, Int>(Shape(3), Int32::class, intArrayOf(3, 0, 4))
@@ -109,7 +109,7 @@ class GatherRowDequantTest {
     fun gatherAcceptsMultiDimensionalIndices() {
         // Regression for #859: [N, L] indices used to throw because a flat
         // `indices.data[i]` needs one coordinate per dimension.
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val table = ctx.fromFloatArray<FP32, Float>(
             Shape(10, 4), FP32::class, FloatArray(40) { it.toFloat() },
         )

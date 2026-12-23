@@ -14,7 +14,7 @@ import kotlin.test.assertIs
 /** A training context with a seed is still a training context, and models built on it follow the seed. */
 class SeededGraphContextTest {
 
-    private fun context() = DefaultGraphExecutionContext(
+    private fun context() = RecordingExecutionContext(
         phase = Phase.TRAIN,
         createTapeFactory = { _ -> DefaultGradientTape() },
     )
@@ -47,31 +47,31 @@ class SeededGraphContextTest {
     @Test
     fun the_training_factory_takes_a_seed_or_shares_the_random_numbers_of_its_base() {
         val base = context()
-        val seeded = DefaultGraphExecutionContext.training(base, seed = 42)
+        val seeded = base.forTraining(seed = 42)
         assertEquals(Phase.TRAIN, seeded.phase)
         assertContentEquals(weights(context().withSeed(42)), weights(seeded))
         assertContentEquals(
-            weights(DefaultGraphExecutionContext.training(base.withSeed(7))),
-            weights(DefaultGraphExecutionContext.training(base.withSeed(7))),
+            weights(base.withSeed(7).forTraining()),
+            weights(base.withSeed(7).forTraining()),
         )
     }
 
     @Test
     fun a_fork_takes_its_settings_from_the_block() {
         val base = context()
-        val fork = base.forkGraphExecutionContext(phase = Phase.TRAIN) { seed = 42 }
+        val fork = base.forTraining(seed = 42)
         assertEquals(Phase.TRAIN, fork.phase)
         assertContentEquals(weights(context().withSeed(42)), weights(fork))
         // The default tape of the training phase records gradients; the block can choose another.
         assertIs<DefaultGradientTape>(fork.createTapeFactory(fork))
-        val plain = base.forkGraphExecutionContext(phase = Phase.TRAIN) { createTapeFactory = { _ -> DefaultExecutionTape() } }
+        val plain = base.forTraining { createTapeFactory = { _ -> DefaultExecutionTape() } }
         assertFalse(plain.createTapeFactory(plain) is DefaultGradientTape)
     }
 
     @Test
     fun a_fork_without_settings_keeps_the_phase_and_the_random_numbers_of_its_base() {
         val base = context().withSeed(7)
-        val fork = base.forkGraphExecutionContext()
+        val fork = base.recording()
         assertEquals(base.phase, fork.phase)
         assertContentEquals(weights(context().withSeed(7)), weights(fork))
     }
@@ -79,11 +79,11 @@ class SeededGraphContextTest {
     @Test
     fun a_fork_keeps_the_seed_of_its_base_or_takes_its_own() {
         val base = context().withSeed(7)
-        val fork = base.forkGraphExecutionContext()
+        val fork = base.recording()
         assertEquals(7L, fork.seed)
         assertEquals(base.random("dropout").nextLong(), fork.random("dropout").nextLong())
-        assertEquals(42L, base.forkGraphExecutionContext { seed = 42 }.seed)
+        assertEquals(42L, base.recording { seed = 42 }.seed)
         assertEquals(42L, fork.withSeed(42).seed)
-        assertEquals(null, context().forkGraphExecutionContext().seed)
+        assertEquals(null, context().recording().seed)
     }
 }

@@ -1,11 +1,9 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.data.iris.Iris
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.CrossEntropyLoss
@@ -37,16 +35,12 @@ object IrisClassifier {
         // end::data[]
 
         // tag::model[]
-        // A graph (autograd) context for training; a plain CPU context for inference.
-        val baseCtx = DirectCpuExecutionContext()
-        val trainCtx = DefaultGraphExecutionContext(
-            baseOps = baseCtx.ops,
-            phase = Phase.TRAIN,
-            createTapeFactory = { _ -> DefaultGradientTape() },
-        )
+        // cpu calculates. ctx is for training: it calculates on cpu and records what gradients need.
+        val cpu = CpuExecutionContext()
+        val ctx = cpu.forTraining()
 
         val rng = Random(42)
-        val model = sequential<FP32, Float>(trainCtx) {
+        val model = sequential<FP32, Float>(ctx) {
             input(4)                                              // sepal/petal measurements
             dense(16) { weights { randn(std = 0.5f, random = rng) } }
             activation { it.relu() }
@@ -70,7 +64,7 @@ object IrisClassifier {
         var firstLoss = 0f
         var lastLoss = 0f
         repeat(300) { epoch ->
-            val loss = runner.step(trainCtx, x, y).data.get()
+            val loss = runner.step(ctx, x, y).data.get()
             if (epoch == 0) firstLoss = loss
             lastLoss = loss
         }
@@ -78,7 +72,7 @@ object IrisClassifier {
 
         // tag::evaluate[]
         // Held-out accuracy on a fresh inference context: argmax of the logits.
-        val evalCtx = DirectCpuExecutionContext()
+        val evalCtx = CpuExecutionContext()
         val preds = model.forward(test.x[0], evalCtx)
         val n = testSet.size
         var correct = 0

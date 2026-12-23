@@ -4,20 +4,20 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.assertEquals
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 
 class ExecutionContextPhaseTest {
 
     @Test
     fun default_is_eval() {
-        val ctx = DefaultNeuralNetworkExecutionContext()
+        val ctx = DefinitionContext()
         assertEquals(Phase.EVAL, ctx.phase)
         assertFalse(ctx.inTraining, "inTraining should be false by default")
     }
 
     @Test
     fun train_scope_sets_training_true() {
-        val base = DefaultNeuralNetworkExecutionContext()
+        val base = DefinitionContext()
         var sawTraining = false
         train(base) { ctx ->
             sawTraining = ctx.inTraining
@@ -27,7 +27,7 @@ class ExecutionContextPhaseTest {
 
     @Test
     fun eval_scope_sets_training_false() {
-        val base = DefaultNeuralNetworkExecutionContext(phase = Phase.TRAIN)
+        val base = DefinitionContext(phase = Phase.TRAIN)
         var sawTraining = true
         eval(base) { ctx ->
             sawTraining = ctx.inTraining

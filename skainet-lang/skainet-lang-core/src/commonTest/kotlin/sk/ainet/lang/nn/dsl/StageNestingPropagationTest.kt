@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.dsl
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.definition
 import sk.ainet.lang.nn.network
 import sk.ainet.lang.nn.reflection.Summary
@@ -18,7 +18,7 @@ class StageNestingPropagationTest {
 
     @Test
     fun testNestedStagesPropagateLastDimension() {
-        val ctx = DefaultNeuralNetworkExecutionContext()
+        val ctx = DefinitionContext()
         val model = definition<FP32, Float> {
             network {
                 input(10)

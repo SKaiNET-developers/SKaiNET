@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="One model definition on the left. The execution context on the right decides eight things about how it runs: where it calculates, whether it is recorded, how layers behave, which random numbers, on how many cores, in which memory, how tensors are stored, and what is observed.">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1E293B"/></marker><marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFFFFF" stroke="#1E293B"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="399" rx="14" fill="#FFFFFF" stroke="#DDE2EA"/>
+<text x="28" y="38" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" fill="#0F172A" font-weight="700">One model, the execution context decides how it runs</text>
+<rect x="28" y="48" width="56" height="3" fill="#C81E1E"/>
+<g transform="translate(20,62)">
+<rect x="6" y="110" width="194" height="110" rx="6" fill="none" stroke="#1E293B" stroke-width="1.2"/>
+<text x="103" y="140" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="middle" font-weight="600">The model</text>
+<text x="103" y="164" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="middle" font-weight="400">sequential { … }</text>
+<text x="103" y="188" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="middle" font-weight="400">written once,</text>
+<text x="103" y="204" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="middle" font-weight="400">knows nothing of the rest</text>
+<line x1="200" y1="165" x2="318" y2="165" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="259" y="156" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="middle" font-weight="400">forward(x, ctx)</text>
+<rect x="320" y="14" width="580" height="302" rx="8" fill="none" stroke="#B8C0CC" stroke-width="1.2"/>
+<text x="340" y="38" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">ExecutionContext decides</text>
+<rect x="340" y="52" width="265" height="54" rx="5" fill="#FFFFFF"/>
+<rect x="340" y="52" width="265" height="54" rx="5" fill="#0B6E8F" fill-opacity="0.10" stroke="#0B6E8F" stroke-width="2"/>
+<text x="352" y="74" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">Where it calculates</text>
+<text x="352" y="93" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">ops</text>
+<text x="593" y="93" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">CPU loops, SIMD, native kernels</text>
+<rect x="620" y="52" width="265" height="54" rx="5" fill="#FFFFFF"/>
+<rect x="620" y="52" width="265" height="54" rx="5" fill="#B4560A" fill-opacity="0.10" stroke="#B4560A" stroke-width="2"/>
+<text x="632" y="74" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">Whether it is recorded</text>
+<text x="632" y="93" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">isRecording</text>
+<text x="873" y="93" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">tape, graph</text>
+<rect x="340" y="118" width="265" height="54" rx="5" fill="none" stroke="#1E293B" stroke-width="1.2"/>
+<text x="352" y="140" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">How layers behave</text>
+<text x="352" y="159" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">phase</text>
+<text x="593" y="159" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">dropout, batch norm</text>
+<rect x="620" y="118" width="265" height="54" rx="5" fill="#FFFFFF"/>
+<rect x="620" y="118" width="265" height="54" rx="5" fill="#5B4BB0" fill-opacity="0.10" stroke="#5B4BB0" stroke-width="2"/>
+<text x="632" y="140" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">Which random numbers</text>
+<text x="632" y="159" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">random, seed</text>
+<text x="873" y="159" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">initial weights</text>
+<rect x="340" y="184" width="265" height="54" rx="5" fill="#FFFFFF"/>
+<rect x="340" y="184" width="265" height="54" rx="5" fill="#5B4BB0" fill-opacity="0.10" stroke="#5B4BB0" stroke-width="2"/>
+<text x="352" y="206" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">On how many cores</text>
+<text x="352" y="225" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">schedule</text>
+<text x="593" y="225" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">never changes a result</text>
+<rect x="620" y="184" width="265" height="54" rx="5" fill="#FFFFFF"/>
+<rect x="620" y="184" width="265" height="54" rx="5" fill="#5B4BB0" fill-opacity="0.10" stroke="#5B4BB0" stroke-width="2"/>
+<text x="632" y="206" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">In which memory</text>
+<text x="632" y="225" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">memoryScope, scratch</text>
+<rect x="340" y="250" width="265" height="54" rx="5" fill="none" stroke="#1E293B" stroke-width="1.2"/>
+<text x="352" y="272" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">How tensors are stored</text>
+<text x="352" y="291" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">tensorDataFactory</text>
+<rect x="620" y="250" width="265" height="54" rx="5" fill="none" stroke="#1E293B" stroke-width="1.2"/>
+<text x="632" y="272" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">What is observed</text>
+<text x="632" y="291" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">hooks, traceSink</text>
+</g>
+</svg>

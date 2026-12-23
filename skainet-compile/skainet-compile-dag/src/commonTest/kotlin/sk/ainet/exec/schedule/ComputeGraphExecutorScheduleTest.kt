@@ -1,6 +1,6 @@
 package sk.ainet.exec.schedule
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.GraphEdge
@@ -56,7 +56,7 @@ class ComputeGraphExecutorScheduleTest {
         return graph
     }
 
-    private fun run(ctx: DirectCpuExecutionContext): FloatArray {
+    private fun run(ctx: CpuExecutionContext): FloatArray {
         fun fill(seed: Int) = FloatArray(heads * seq * headDim) { i -> (((i * 31 + seed * 17) % 23) - 11) / 11f }
         val shape = Shape(1, heads, seq, headDim)
         val inputs: Map<String, Tensor<FP32, Float>> = mapOf(
@@ -71,9 +71,9 @@ class ComputeGraphExecutorScheduleTest {
     @Test
     fun executorRoutesSdpaThroughTheOpsSchedule() {
         val probe = ReversingSchedule(parallelism = 3)
-        val scheduled = run(DirectCpuExecutionContext(schedule = probe))
+        val scheduled = run(CpuExecutionContext(schedule = probe))
         assertTrue(probe.ranges.isNotEmpty(), "the sdpa node must run through the schedule of the ops it was built with")
         assertTrue(probe.ranges.sumOf { (s, e) -> e - s } == heads, "every (batch, head) unit exactly once: ${probe.ranges}")
-        assertContentEquals(run(DirectCpuExecutionContext(schedule = Schedule.Sequential)), scheduled)
+        assertContentEquals(run(CpuExecutionContext(schedule = Schedule.Sequential)), scheduled)
     }
 }

@@ -4,11 +4,9 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -18,8 +16,9 @@ import sk.ainet.lang.tensor.log
 import sk.ainet.lang.tensor.log2
 import sk.ainet.lang.tensor.log10
 import sk.ainet.lang.tensor.withRequiresGrad
-import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * Tier C parity tests — every new backward formula compared to
@@ -29,21 +28,13 @@ import sk.ainet.lang.types.FP32
  */
 class PowLogBackwardTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
-        val cpuOps = DefaultCpuOps(dataFactory)
         val graph = DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
-            baseOps = cpuOps,
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = GraphSink(graph),
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
     }
 
-    private fun floatTensor(c: DefaultGraphExecutionContext, values: FloatArray): Tensor<FP32, Float> =
+    private fun floatTensor(c: RecordingExecutionContext, values: FloatArray): Tensor<FP32, Float> =
         c.fromFloatArray(Shape(values.size), FP32::class, values)
 
     private fun buf(t: Tensor<*, *>): FloatArray = (t.data as FloatArrayTensorData<*>).buffer
@@ -60,7 +51,7 @@ class PowLogBackwardTest {
         x0: FloatArray,
         eps: Float = 1e-3f,
         tol: Float = 1e-2f,
-        f: (DefaultGraphExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>,
+        f: (RecordingExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>,
     ) {
         // 1. Compute analytic grad via the tape.
         val ctx = ctx()

@@ -3,7 +3,7 @@ package sk.ainet.bench.wasm
 import sk.ainet.backend.api.kernel.KernelDispatch
 import sk.ainet.backend.api.kernel.KernelKey
 import sk.ainet.backend.api.kernel.KernelRegistry
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.wasm.WasmCpuOps
 import sk.ainet.lang.memory.Scope
 import sk.ainet.lang.memory.Storage
@@ -22,7 +22,7 @@ import kotlin.time.TimeSource
  * `[SKAINET_PERF_WASM] tier=<tier> scenario=<id> metric=<gflops|gops|melems_per_sec> value=<v> <params>`
  *
  * Kernel scenarios take the best registered provider (`scalar` before `WasmSimd.install()`,
- * `wasm-simd128` after); ops scenarios go through a fresh `DirectCpuExecutionContext`, exactly as
+ * `wasm-simd128` after); ops scenarios go through a fresh `CpuExecutionContext`, exactly as
  * the JVM harness does. A scenario the tier cannot serve yet prints `value=skipped reason=…`.
  */
 internal class WasmScenario(
@@ -44,7 +44,7 @@ private fun lcg(seed: Int): () -> Float {
 internal fun engineScenarios(): List<WasmScenario> = listOf(
     WasmScenario("engine-fp32-gemm", "gflops", mapOf("size" to "1024"), reps = 3) {
         val n = 1024
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val a = ctx.fromFloatArray<FP32, Float>(Shape(n, n), FP32::class, FloatArray(n * n) { ((it % 251) - 125).toFloat() / 127f })
         val b = ctx.fromFloatArray<FP32, Float>(Shape(n, n), FP32::class, FloatArray(n * n) { ((it * 13 % 257) - 128).toFloat() / 127f })
         val flops = 2.0 * n * n * n;
@@ -52,7 +52,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-fp32-linear", "gflops", mapOf("m" to "16", "k" to "768", "n" to "3072"), reps = 10) {
         val m = 16; val k = 768; val n = 3072
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val x = ctx.fromFloatArray<FP32, Float>(Shape(m, k), FP32::class, FloatArray(m * k) { ((it % 251) - 125).toFloat() / 127f })
         val w = ctx.fromFloatArray<FP32, Float>(Shape(n, k), FP32::class, FloatArray(n * k) { ((it * 13 % 257) - 128).toFloat() / 127f })
         ctx.ops.matmulWeightTransposed(x, w) // the resident upload happens here, not in a measured run
@@ -61,7 +61,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-kernel-matmul", "gflops", mapOf("size" to "1024"), reps = 3) {
         val n = 1024
-        DirectCpuExecutionContext()
+        CpuExecutionContext()
         val kernel = checkNotNull(KernelRegistry.bestAvailable()?.matmulFp32()) { "no FP32 kernel" }
         val a = FloatArray(n * n) { ((it % 251) - 125).toFloat() / 127f }
         val b = FloatArray(n * n) { ((it * 13 % 257) - 128).toFloat() / 127f }
@@ -71,7 +71,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-bf16-matmul", "gflops", mapOf("m" to "1024", "n" to "1024", "k" to "1024"), reps = 3) {
         val n = 1024
-        DirectCpuExecutionContext()
+        CpuExecutionContext()
         val kernel = checkNotNull(KernelRegistry.bestAvailable()?.matmulBf16()) { "no BF16 kernel" }
         val rnd = lcg(n)
         val a = FloatArray(n * n) { rnd() - 0.5f }
@@ -87,7 +87,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-q8-matmul", "gops", mapOf("input_dim" to "4096", "output_dim" to "4096"), reps = 10) {
         val inputDim = 4096; val outputDim = 4096
-        DirectCpuExecutionContext()
+        CpuExecutionContext()
         val kernel = checkNotNull(KernelRegistry.bestAvailable()?.matmulQ8_0()) { "no Q8_0 kernel" }
         val numBlocks = inputDim / 32 * outputDim
         val rnd = lcg(inputDim + outputDim)
@@ -100,7 +100,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-q4-gemm", "gops", mapOf("input_dim" to "4096", "output_dim" to "4096"), reps = 10) {
         val inputDim = 4096; val outputDim = 4096
-        DirectCpuExecutionContext()
+        CpuExecutionContext()
         val kernel = checkNotNull(KernelRegistry.bestAvailable()?.matmulQ4K()) { "no Q4_K kernel" }
         val numBlocks = inputDim / 256 * outputDim
         val rnd = lcg(42)
@@ -129,7 +129,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-elementwise-add", "melems_per_sec", mapOf("elements" to "1000000"), reps = 10) {
         val n = 1_000_000
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val a = ctx.fromFloatArray<FP32, Float>(Shape(n), FP32::class, FloatArray(n) { it.toFloat() * 0.5f })
         val b = ctx.fromFloatArray<FP32, Float>(Shape(n), FP32::class, FloatArray(n) { 1f });
         { n / seconds { ctx.ops.add(a, b) } / 1e6 }
@@ -138,7 +138,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     // matmuls has); heap operands above stay on the common lane by design.
     WasmScenario("engine-elementwise-add", "melems_per_sec", mapOf("elements" to "1000000", "operands" to "resident"), reps = 10) {
         val n = 1_000_000
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val ops = ctx.ops as? WasmCpuOps ?: error("resident operands need the sidecar")
         val a = ops.toResident(ctx.fromFloatArray<FP32, Float>(Shape(n), FP32::class, FloatArray(n) { it.toFloat() * 0.5f }))
         val b = ops.toResident(ctx.fromFloatArray<FP32, Float>(Shape(n), FP32::class, FloatArray(n) { 1f }));
@@ -146,27 +146,27 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-reductions-sum", "melems_per_sec", mapOf("elements" to "1000000", "op" to "sum", "operands" to "resident"), reps = 10) {
         val n = 1_000_000
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val ops = ctx.ops as? WasmCpuOps ?: error("resident operands need the sidecar")
         val a = ops.toResident(ctx.fromFloatArray<FP32, Float>(Shape(n), FP32::class, FloatArray(n) { (it % 1024).toFloat() * 0.25f }));
         { n / seconds { ctx.ops.sum(a).data.copyToFloatArray() } / 1e6 }
     },
     WasmScenario("engine-reductions-sum", "melems_per_sec", mapOf("elements" to "1000000", "op" to "sum"), reps = 10) {
         val n = 1_000_000
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val a = ctx.fromFloatArray<FP32, Float>(Shape(n), FP32::class, FloatArray(n) { (it % 1024).toFloat() * 0.25f });
         { n / seconds { ctx.ops.sum(a) } / 1e6 }
     },
     WasmScenario("engine-reductions-mean", "melems_per_sec", mapOf("elements" to "1000000", "op" to "mean"), reps = 10) {
         val n = 1_000_000
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val a = ctx.fromFloatArray<FP32, Float>(Shape(n), FP32::class, FloatArray(n) { (it % 1024).toFloat() * 0.25f });
         { n / seconds { ctx.ops.mean(a) } / 1e6 }
     },
     // The fused row ops (softmax, a LayerNormalization layer, causal attention), the shapes of the JVM harness.
     WasmScenario("engine-softmax", "melems_per_sec", mapOf("rows" to "1024", "cols" to "1024"), reps = 10) {
         val rows = 1024; val cols = 1024
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val rnd = lcg(3)
         val x = ctx.fromFloatArray<FP32, Float>(Shape(rows, cols), FP32::class, FloatArray(rows * cols) { (rnd() - 0.5f) * 8f })
         ctx.ops.softmax(x, -1);
@@ -174,7 +174,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-layer-norm", "melems_per_sec", mapOf("rows" to "1024", "cols" to "768", "affine" to "true"), reps = 10) {
         val rows = 1024; val cols = 768
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val rnd = lcg(5)
         val x = ctx.fromFloatArray<FP32, Float>(Shape(rows, cols), FP32::class, FloatArray(rows * cols) { (rnd() - 0.5f) * 4f })
         val gamma = ctx.fromFloatArray<FP32, Float>(Shape(cols), FP32::class, FloatArray(cols) { 0.5f + (it % 7) * 0.1f })
@@ -185,7 +185,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     },
     WasmScenario("engine-sdpa", "gflops", mapOf("batch" to "1", "heads" to "12", "seq" to "150", "head_dim" to "64", "causal" to "true"), reps = 5) {
         val heads = 12; val seq = 150; val headDim = 64
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val rnd = lcg(7)
         val n = heads * seq * headDim
         val q = ctx.fromFloatArray<FP32, Float>(Shape(1, heads, seq, headDim), FP32::class, FloatArray(n) { rnd() - 0.5f })
@@ -199,7 +199,7 @@ internal fun engineScenarios(): List<WasmScenario> = listOf(
     // in the sidecar (the common scalar loop before WasmSimd.install()).
     WasmScenario("engine-conv2d", "gflops", mapOf("batch" to "1", "c_in" to "64", "c_out" to "64", "hw" to "56", "kernel_size" to "3", "bias" to "true"), reps = 5) {
         val cIn = 64; val cOut = 64; val hw = 56; val k = 3
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val rnd = lcg(9)
         val x = ctx.fromFloatArray<FP32, Float>(Shape(1, cIn, hw, hw), FP32::class, FloatArray(cIn * hw * hw) { rnd() - 0.5f })
         val w = ctx.fromFloatArray<FP32, Float>(Shape(cOut, cIn, k, k), FP32::class, FloatArray(cOut * cIn * k * k) { (rnd() - 0.5f) * 0.2f })

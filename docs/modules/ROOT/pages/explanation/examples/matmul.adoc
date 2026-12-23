@@ -15,13 +15,13 @@ xref:contributing/matmul-kernels.adoc[Reading the matmul benchmark].
 
 [source,kotlin]
 ----
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.dsl.tensor
 import sk.ainet.lang.types.FP32
 
-val ctx = DirectCpuExecutionContext.create()
+val ctx = CpuExecutionContext.create()
 
 lateinit var a: Tensor<FP32, Float>
 lateinit var b: Tensor<FP32, Float>
@@ -93,7 +93,7 @@ goes through `ctx.ops`:
 import kotlin.math.sqrt
 
 class LinearLayer(
-    private val ctx: DirectCpuExecutionContext,
+    private val ctx: CpuExecutionContext,
     private val weights: Tensor<FP32, Float>,
     private val bias: Tensor<FP32, Float>? = null,
 ) {

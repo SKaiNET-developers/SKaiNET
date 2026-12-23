@@ -5,7 +5,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -14,7 +14,7 @@ import sk.ainet.lang.types.Int64
 
 /** `prod`, the product of the elements (#1789), against values worked out by hand. */
 class ProdTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val ops get() = ctx.ops
 
     private fun floats(vararg dims: Int, values: FloatArray): Tensor<FP32, Float> =

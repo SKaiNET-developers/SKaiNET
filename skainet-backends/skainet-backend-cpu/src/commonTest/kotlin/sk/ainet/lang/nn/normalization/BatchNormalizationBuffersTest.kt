@@ -1,6 +1,7 @@
 package sk.ainet.lang.nn.normalization
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.context.withPhase
 import sk.ainet.context.Phase
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -15,8 +16,8 @@ import kotlin.test.assertTrue
 /** The running statistics can be read and put into a new layer (SKEEP-011). Exact: no arithmetic differs. */
 class BatchNormalizationBuffersTest {
 
-    private val train = DirectCpuExecutionContext(phase = Phase.TRAIN)
-    private val eval = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val train = CpuExecutionContext().withPhase(Phase.TRAIN)
+    private val eval = CpuExecutionContext()
 
     private fun layer() = BatchNormalization<FP32, Float>(numFeatures = 2, name = "bn")
 

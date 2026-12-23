@@ -1,11 +1,10 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.TensorOps
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -147,7 +146,7 @@ class IntegerTensorsTapeToHloTest {
         name: String,
         body: (TensorOps, Tensor<DType, Any?>, Tensor<DType, Any?>) -> Tensor<*, *>,
     ): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         @Suppress("UNCHECKED_CAST")
         fun operand(): Tensor<DType, Any?> = when (type) {
             "i64" -> ctx.fromLongArray(Shape(2, 4), LongArray(8))

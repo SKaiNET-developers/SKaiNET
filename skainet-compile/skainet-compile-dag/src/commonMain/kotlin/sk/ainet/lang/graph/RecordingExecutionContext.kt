@@ -4,7 +4,7 @@ import sk.ainet.context.ExecutionStats
 import sk.ainet.context.ExecutionObserverRegistry
 import sk.ainet.context.MemoryInfo
 import sk.ainet.context.Phase
-import sk.ainet.lang.graph.exec.GraphExecutionContext
+import sk.ainet.context.TrainingExecutionContext
 import sk.ainet.lang.tensor.ops.KspTensorOps
 import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.trace.CompositeSink
@@ -18,8 +18,18 @@ import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.tape.ExecutionTape
 import sk.ainet.tape.TapeStack
 
-public class DefaultGraphExecutionContext(
-    override val baseOps: TensorOps = VoidTensorOps(),
+/**
+ * A context that records: it passes every operation to the operations of a base context, which
+ * calculate, and writes down what happened, on a tape, in a compute graph, or both.
+ *
+ * Recording serves three jobs, and each has its own way to create the context from a base context:
+ * `base.forTraining()` for gradients, `base.forExport()` for a compute graph that the compilers
+ * read, and `base.recording()` for a tape of the operations that ran. [symbolic] gives a context
+ * without a base, which records shapes and types and calculates nothing.
+ */
+public class RecordingExecutionContext internal constructor(
+    /** The operations that calculate: those of the base context, or void operations for [symbolic]. */
+    public val baseOps: TensorOps = VoidTensorOps(),
     override val phase: Phase = Phase.EVAL,
     override val tensorDataFactory: TensorDataFactory = DenseTensorDataFactory(),
     /**
@@ -29,7 +39,8 @@ public class DefaultGraphExecutionContext(
     hooks: ForwardHooks? = null,
     override val memoryInfo: MemoryInfo = MemoryInfo.getEmptyInfo(),
     override val executionStats: ExecutionStats = ExecutionStats(),
-    override val createTapeFactory: (GraphExecutionContext) -> ExecutionTape =
+    /** Creates the tape of a recording. */
+    public val createTapeFactory: (RecordingExecutionContext) -> ExecutionTape =
         { _ -> DefaultExecutionTape() },
 
     /** Optional compute graph used by GraphSink presets. */
@@ -39,7 +50,7 @@ public class DefaultGraphExecutionContext(
      * Dynamic TapeSink for the current tape (when recording) will be appended automatically.
      */
     private val baseSink: OpSink = NoOpSink,
-    ) : GraphExecutionContext {
+    ) : TrainingExecutionContext {
 
     private val userHooks: ForwardHooks? = hooks
     private val boundaryScope = PrecisionBoundaryScope(userHooks)
@@ -60,14 +71,14 @@ public class DefaultGraphExecutionContext(
     /**
      * A sibling context over `baseOps.withSchedule(schedule)` — fresh tape stack and trace
      * session, same phase, factory, hooks, stats, tape factory, graph and sink — mirroring
-     * `DirectCpuExecutionContext.withSchedule`. When the base ops cannot be rescheduled the
+     * `CpuExecutionContext.withSchedule`. When the base ops cannot be rescheduled the
      * request is a visible downgrade (the [sk.ainet.context.ExecutionContext] default emits
      * `TraceEvent.ScheduleDowngraded`), never a silent no-op.
      */
     override fun withSchedule(schedule: sk.ainet.context.schedule.Schedule): sk.ainet.context.ExecutionContext {
         if (schedule === this.schedule) return this
         val scheduled = baseOps as? sk.ainet.context.schedule.ScheduledOps ?: return super.withSchedule(schedule)
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = scheduled.withSchedule(schedule),
             phase = phase,
             tensorDataFactory = tensorDataFactory,
@@ -92,7 +103,7 @@ public class DefaultGraphExecutionContext(
      * A sibling context whose random numbers follow from [seed]: fresh tape stack and trace session,
      * everything else the same. It is a training context like this one.
      */
-    override fun withSeed(seed: Long): DefaultGraphExecutionContext = DefaultGraphExecutionContext(
+    override fun withSeed(seed: Long): RecordingExecutionContext = RecordingExecutionContext(
         baseOps = baseOps,
         phase = phase,
         tensorDataFactory = tensorDataFactory,
@@ -105,11 +116,16 @@ public class DefaultGraphExecutionContext(
     ).also { it.random = kotlin.random.Random(seed); it.seed = seed }
 
     private val _tapes = DefaultTapeStack()
-    override val tapeStack: TapeStack get() = _tapes
+    /** The tapes of the recordings that are open, innermost last. */
+    public val tapeStack: TapeStack get() = _tapes
 
     private var lastTape: ExecutionTape? = null
 
-    override val currentTape: ExecutionTape? get() = _tapes.currentTape
+    /** The tape of the innermost open recording, or `null` when none is open. */
+    public val currentTape: ExecutionTape? get() = _tapes.currentTape
+
+    /** `true` while a recording is open. Modules ask this to choose a path that can be traced. */
+    override val isRecording: Boolean get() = currentTape?.isRecording == true
 
     override fun startRecording() {
         val tape = createTapeFactory(this)
@@ -151,12 +167,6 @@ public class DefaultGraphExecutionContext(
     override fun endStep() {
         lastTape = null
         clearSession()
-    }
-
-    override fun collectGarbage() { /* no-op */
-    }
-
-    override fun resetExecutionStats() { /* no-op */
     }
 
     private lateinit var _session: sk.ainet.lang.trace.TraceSession
@@ -208,7 +218,7 @@ public class DefaultGraphExecutionContext(
      * the way out as it was on the way in, also when [block] throws. The tape is `null` when
      * [block] ended its recording itself with [stopRecording].
      */
-    public inline fun <R> record(block: DefaultGraphExecutionContext.() -> R): Pair<ExecutionTape?, R> {
+    public inline fun <R> record(block: RecordingExecutionContext.() -> R): Pair<ExecutionTape?, R> {
         // The depth is what tells this block's tape from the one around it. `isRecording` cannot:
         // after an inner block has stopped, it is true again because the outer tape records (#1730).
         val depth = tapeStack.tapes.size
@@ -224,60 +234,53 @@ public class DefaultGraphExecutionContext(
 
     public companion object {
         /**
-         * A context for training that computes with the operations of [base]: it is in the training
-         * phase and records gradients. Use [base] itself to run the trained model. The same as
-         * `base.forkGraphExecutionContext(Phase.TRAIN) { this.seed = seed }`, for callers without
-         * Kotlin lambdas, such as Java.
+         * A context for training on top of [base]. The same as the Kotlin `base.forTraining()`, for
+         * callers without extension functions, such as Java:
          *
-         * @param seed The seed of the context's random numbers, such as for the initial weights of the
-         * models built on it. Without one, the context shares the random numbers of [base], so a
-         * seeded [base] gives a seeded training context.
+         * ```java
+         * ExecutionContext cpu = CpuExecutionContext.create();
+         * ExecutionContext ctx = RecordingExecutionContext.forTraining(cpu, 42L);
+         * ```
+         *
+         * @param base the context that calculates.
+         * @param seed the seed of the random numbers of the new context; without one it shares
+         * the random numbers of [base].
          */
         @kotlin.jvm.JvmStatic
         @kotlin.jvm.JvmOverloads
-        public fun training(
+        public fun forTraining(
             base: sk.ainet.context.ExecutionContext,
             seed: Long? = null,
-        ): DefaultGraphExecutionContext = base.forkGraphExecutionContext(Phase.TRAIN) { this.seed = seed }
+        ): RecordingExecutionContext = base.forTraining(seed)
 
-        /** Eager-only: no recording. */
-        public fun eager(
-            baseOps: TensorOps = VoidTensorOps(),
-        ): DefaultGraphExecutionContext = DefaultGraphExecutionContext(
-            baseOps = baseOps,
-            baseSink = NoOpSink
-        )
-
-        /** Tape-only preset: tape is created on startRecording(); traces are appended via TapeSink. */
-        public fun tape(
-            baseOps: TensorOps = VoidTensorOps(),
-            tapeFactory: (GraphExecutionContext) -> ExecutionTape = { _ -> DefaultExecutionTape() }
-        ): DefaultGraphExecutionContext = DefaultGraphExecutionContext(
-            baseOps = baseOps,
-            createTapeFactory = tapeFactory,
-            baseSink = NoOpSink // TapeSink is attached dynamically when recording
-        )
-
-        /** Graph-only preset: build graph online using GraphSink. */
-        public fun graph(
-            baseOps: TensorOps = VoidTensorOps(),
-            graph: ComputeGraph = DefaultComputeGraph()
-        ): DefaultGraphExecutionContext = DefaultGraphExecutionContext(
-            baseOps = baseOps,
-            computeGraph = graph,
-            baseSink = sk.ainet.lang.trace.GraphSink(graph)
-        )
-
-        /** Composite preset: graph online; when recording also append to tape. */
-        public fun tapeAndGraph(
-            baseOps: TensorOps = VoidTensorOps(),
+        /**
+         * A context for export on top of [base]: it builds [graph] from every operation that runs.
+         * The same as the Kotlin `base.forExport()`.
+         */
+        @kotlin.jvm.JvmStatic
+        @kotlin.jvm.JvmOverloads
+        public fun forExport(
+            base: sk.ainet.context.ExecutionContext,
             graph: ComputeGraph = DefaultComputeGraph(),
-            tapeFactory: (GraphExecutionContext) -> ExecutionTape = { _ -> DefaultExecutionTape() }
-        ): DefaultGraphExecutionContext = DefaultGraphExecutionContext(
-            baseOps = baseOps,
-            createTapeFactory = tapeFactory,
+        ): RecordingExecutionContext = base.forExport(graph)
+
+        /** A recording context on top of [base], in its phase. The same as the Kotlin `base.recording()`. */
+        @kotlin.jvm.JvmStatic
+        public fun recording(base: sk.ainet.context.ExecutionContext): RecordingExecutionContext = base.recording()
+
+        /**
+         * A recording context without a backend: it records the operations with their shapes and
+         * types and **calculates nothing**. The tensors it returns have no values. Use it to trace a
+         * model for export when no numbers are needed.
+         *
+         * @param graph a graph to build while recording; `null`, the default, means a tape only.
+         */
+        @kotlin.jvm.JvmStatic
+        @kotlin.jvm.JvmOverloads
+        public fun symbolic(graph: ComputeGraph? = null): RecordingExecutionContext = RecordingExecutionContext(
+            baseOps = VoidTensorOps(),
             computeGraph = graph,
-            baseSink = sk.ainet.lang.trace.GraphSink(graph)
+            baseSink = if (graph != null) sk.ainet.lang.trace.GraphSink(graph) else NoOpSink,
         )
     }
 

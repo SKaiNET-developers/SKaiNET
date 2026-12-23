@@ -1,7 +1,7 @@
 package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.WeightShapeOrientation
@@ -30,7 +30,7 @@ class WeightOrientationTest {
     )
 
     private fun load(f: File, form: WeightForm): Map<String, Tensor<FP32, Float>> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val out = LinkedHashMap<String, Tensor<FP32, Float>>()
         runBlocking {
             StreamingGgufParametersLoader(

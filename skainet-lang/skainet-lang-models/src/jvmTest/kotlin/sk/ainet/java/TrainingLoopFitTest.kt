@@ -1,17 +1,15 @@
 package sk.ainet.java
 
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.FP32
 import java.util.function.Supplier
@@ -24,15 +22,7 @@ import kotlin.test.assertTrue
 /** `TrainingLoop.fit`, the Java entry to the training run. It is called here as Java calls it. */
 class TrainingLoopFitTest {
 
-    private val ctx: DefaultGraphExecutionContext = run {
-        val dataFactory = DenseTensorDataFactory()
-        DefaultGraphExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-        )
-    }
+    private val ctx: RecordingExecutionContext = CpuExecutionContext().forTraining()
 
     private fun scalar(value: Float): Tensor<FP32, Float> = ctx.full(Shape(1, 1), FP32::class, value)
 

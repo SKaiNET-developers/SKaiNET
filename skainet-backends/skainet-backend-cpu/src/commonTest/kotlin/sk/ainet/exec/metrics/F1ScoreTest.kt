@@ -5,8 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.metrics.Averaging
 import sk.ainet.lang.nn.metrics.F1Score
 import sk.ainet.lang.nn.metrics.accuracy
@@ -21,7 +20,7 @@ import sk.ainet.lang.types.Int32
 
 class F1ScoreTest {
 
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext()
 
     private fun tensor(shape: Shape, data: FloatArray): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, data)

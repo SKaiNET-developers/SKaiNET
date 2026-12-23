@@ -1,6 +1,6 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -11,12 +11,12 @@ import sk.ainet.lang.types.FP32
  */
 object TransposedConvolution {
 
-    private fun image(ctx: DirectCpuExecutionContext, shape: Shape, vararg values: Float): Tensor<FP32, Float> =
+    private fun image(ctx: CpuExecutionContext, shape: Shape, vararg values: Float): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, values)
 
     /** Stride 1: neighbouring kernel copies overlap and add up. */
     // tag::overlap[]
-    fun overlap(ctx: DirectCpuExecutionContext): Tensor<FP32, Float> {
+    fun overlap(ctx: CpuExecutionContext): Tensor<FP32, Float> {
         val x = image(ctx, Shape(1, 1, 2, 2), 1f, 2f, 3f, 4f)      // [N, C_in, H, W]
         val w = image(ctx, Shape(1, 1, 2, 2), 1f, 1f, 1f, 1f)      // [C_in, C_out / groups, kH, kW]
 
@@ -31,7 +31,7 @@ object TransposedConvolution {
 
     /** Stride 2 with a 2x2 kernel: the copies do not overlap, the image is upsampled by 2. */
     // tag::upsample[]
-    fun upsample(ctx: DirectCpuExecutionContext): Tensor<FP32, Float> {
+    fun upsample(ctx: CpuExecutionContext): Tensor<FP32, Float> {
         val x = image(ctx, Shape(1, 1, 2, 2), 1f, 2f, 3f, 4f)
         val w = image(ctx, Shape(1, 1, 2, 2), 1f, 1f, 1f, 1f)
 

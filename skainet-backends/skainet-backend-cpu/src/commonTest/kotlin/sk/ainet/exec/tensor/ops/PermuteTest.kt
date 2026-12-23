@@ -6,13 +6,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 
 class PermuteTest {
 
-    private fun ctx() = DirectCpuExecutionContext()
+    private fun ctx() = CpuExecutionContext()
 
     @Test
     fun identityPermuteSharesTheDataInATensorOfItsOwn() {

@@ -5,19 +5,18 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.withRequiresGrad
-import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * A whole pre-norm Transformer block trains through the tape: token and position embeddings (`gather`), RMSNorm from
@@ -28,20 +27,13 @@ import sk.ainet.lang.types.FP32
  */
 class TransformerBlockBackwardTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val graph = DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = GraphSink(graph),
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
     }
 
-    private fun DefaultGraphExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
+    private fun RecordingExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
         fromFloatArray(shape, FP32::class, values)
 
     private fun buf(t: Tensor<*, *>): FloatArray = (t.data as FloatArrayTensorData<*>).buffer
@@ -78,7 +70,7 @@ class TransformerBlockBackwardTest {
         }
     }
 
-    private fun rmsNorm(c: DefaultGraphExecutionContext, x: Tensor<FP32, Float>, g: Tensor<FP32, Float>): Tensor<FP32, Float> {
+    private fun rmsNorm(c: RecordingExecutionContext, x: Tensor<FP32, Float>, g: Tensor<FP32, Float>): Tensor<FP32, Float> {
         val ops = c.ops
         val last = x.rank - 1
         val ms = ops.mean(ops.multiply(x, x), last)
@@ -86,12 +78,12 @@ class TransformerBlockBackwardTest {
         return ops.multiply(ops.multiply(x, inv), g)
     }
 
-    private fun heads(c: DefaultGraphExecutionContext, x: Tensor<FP32, Float>): Tensor<FP32, Float> =
+    private fun heads(c: RecordingExecutionContext, x: Tensor<FP32, Float>): Tensor<FP32, Float> =
         c.ops.permute(c.ops.reshape(x, Shape(N, L, HEADS, HEAD_DIM)), intArrayOf(0, 2, 1, 3))
 
     /** The loss: `sum(logits ⊙ w)` with fixed weights, so every logit matters. */
     @Suppress("UNCHECKED_CAST")
-    private fun loss(c: DefaultGraphExecutionContext, p: Map<String, Tensor<FP32, Float>>): Tensor<FP32, Float> {
+    private fun loss(c: RecordingExecutionContext, p: Map<String, Tensor<FP32, Float>>): Tensor<FP32, Float> {
         val ops = c.ops
         val tokens = c.floats(Shape(N, L), TOKENS) as Tensor<DType, *>
         val positions = c.floats(Shape(L), FloatArray(L) { it.toFloat() }) as Tensor<DType, *>
@@ -124,7 +116,7 @@ class TransformerBlockBackwardTest {
         val values = initialValues()
         val c = ctx()
         val params = PARAMS.mapIndexed { i, (name, shape) -> name to c.floats(shape, values[i].copyOf()).withRequiresGrad() }
-        val (tape, l) = c.record { loss(this as DefaultGraphExecutionContext, params.toMap()) }
+        val (tape, l) = c.record { loss(this as RecordingExecutionContext, params.toMap()) }
         (tape as DefaultGradientTape).computeGradients(targets = listOf(l), sources = params.map { it.second })
 
         val eps = 1e-2f

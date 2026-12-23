@@ -1,9 +1,8 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.ops.UpsampleMode
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -30,7 +29,7 @@ class TraceConvPoolUpsampleExportTest {
 
     @Test
     fun trace_mode_conv2d_maxPool2d_upsample2d_lower_through_toStableHlo() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
 
         // NCHW input [1, 3, 8, 8]; conv weight [4, 3, 3, 3] (Cout, Cin, kH, kW); bias [4]
         val input = ctx.fromFloatArray<FP32, Float>(Shape(1, 3, 8, 8), FP32::class, FloatArray(1 * 3 * 8 * 8))

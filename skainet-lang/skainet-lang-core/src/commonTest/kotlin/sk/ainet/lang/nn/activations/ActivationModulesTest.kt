@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.activations
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class ActivationModulesTest {
 
     private val dataFactory = DenseTensorDataFactory()
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun createTensor(shape: Shape) = VoidOpsTensor(
         dataFactory.zeros<FP32, Float>(shape, FP32::class),

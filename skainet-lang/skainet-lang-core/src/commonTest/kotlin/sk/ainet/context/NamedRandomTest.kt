@@ -1,6 +1,6 @@
 package sk.ainet.context
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 /** `ctx.random(name)` and the builder's `random(name)`: sources that follow from a seed and a name. */
 class NamedRandomTest {
 
-    private val plain = DefaultNeuralNetworkExecutionContext()
+    private val plain = DefinitionContext()
 
     @Test
     fun a_context_knows_its_seed() {

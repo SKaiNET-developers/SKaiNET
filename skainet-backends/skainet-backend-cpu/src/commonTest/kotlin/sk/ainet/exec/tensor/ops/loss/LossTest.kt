@@ -4,7 +4,7 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.loss.BCEWithLogitsLoss
 import sk.ainet.lang.nn.loss.BinaryCrossEntropyLoss
@@ -25,7 +25,7 @@ import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
 
 class LossTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun tensor(shape: Shape, data: FloatArray): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, data)

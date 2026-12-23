@@ -2,13 +2,12 @@ package sk.ainet.compile.hlo.generate
 
 import kotlinx.coroutines.test.runTest
 import sk.ainet.context.ExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.Model
 import sk.ainet.lang.model.ModelCard
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tensor.times
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -18,7 +17,7 @@ class HloGeneratorCommonTest {
 
     @Test
     fun commonGeneratorEmitsStableHloOps() = runTest {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val sampleInput = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(2, 2),
             dtype = FP32::class,

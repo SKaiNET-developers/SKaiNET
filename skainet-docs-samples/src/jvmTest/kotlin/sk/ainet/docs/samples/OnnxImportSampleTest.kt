@@ -33,7 +33,7 @@ class OnnxImportSampleTest {
         val masked = OnnxImportSample.runMaskScores(floatArrayOf(0.5f, -1f, 2f, 0f))
 
         // The values the eager and the StableHLO example of the page give.
-        assertEquals(BooleanMask.maskScoresEagerly(sk.ainet.context.DirectCpuExecutionContext.create()).toList(), masked.toList())
+        assertEquals(BooleanMask.maskScoresEagerly(sk.ainet.context.CpuExecutionContext.create()).toList(), masked.toList())
         assertEquals(listOf(0.5f, Float.NEGATIVE_INFINITY, 2f, Float.NEGATIVE_INFINITY), masked.toList())
     }
 
@@ -67,7 +67,7 @@ class OnnxImportSampleTest {
         val positions = OnnxImportSample.runFlatIndex(longArrayOf(0L, 4_000L, 1_000_000_000L), longArrayOf(7L, 1L, 3L))
         assertEquals(listOf(7L, 20_000_001L, 5_000_000_000_003L), positions.toList())
         assertEquals(
-            IntegerTensors.flatIndexEagerly(sk.ainet.context.DirectCpuExecutionContext.create()).toList(), positions.toList(),
+            IntegerTensors.flatIndexEagerly(sk.ainet.context.CpuExecutionContext.create()).toList(), positions.toList(),
         )
     }
 }

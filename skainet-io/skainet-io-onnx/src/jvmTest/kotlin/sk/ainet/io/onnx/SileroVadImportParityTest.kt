@@ -3,8 +3,7 @@ package sk.ainet.io.onnx
 import onnx.ModelProto
 import onnx.TensorProto
 import pbandk.decodeFromByteArray
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
@@ -32,7 +31,7 @@ class SileroVadImportParityTest {
     private val fixture = File(System.getProperty("skainet.test.fixturesDir") ?: "build/test-fixtures")
         .resolve("silero_vad.onnx")
 
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext()
 
     private fun tensor(shape: Shape, data: FloatArray): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, data)

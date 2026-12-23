@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.dsl
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.nn.Module
@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  */
 class MixedPrecisionDslTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // Values deliberately not representable in FP16/BF16, so the boundary's rounding is observable.
     private val w1 = floatArrayOf(

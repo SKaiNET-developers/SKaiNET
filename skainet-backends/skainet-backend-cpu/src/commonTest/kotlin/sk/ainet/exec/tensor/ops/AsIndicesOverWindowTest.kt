@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.memory.Storage
 import sk.ainet.lang.tensor.NonIntegralIndexException
 import sk.ainet.lang.tensor.Shape
@@ -18,7 +18,7 @@ import kotlin.test.assertFailsWith
  */
 class AsIndicesOverWindowTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun window(slab: FloatArray, from: Int, shape: Shape): Tensor<FP32, Float> =
         ctx.fromData(StorageFloatTensorData<FP32>(shape, Storage.Heap.wrap(slab).slice(from * 4L, shape.volume * 4L)), FP32::class)

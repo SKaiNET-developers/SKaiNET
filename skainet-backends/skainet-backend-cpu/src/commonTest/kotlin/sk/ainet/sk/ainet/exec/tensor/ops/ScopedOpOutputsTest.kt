@@ -1,6 +1,6 @@
 package sk.ainet.sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.forwardScope
 import sk.ainet.lang.memory.StorageClosedException
 import sk.ainet.lang.tensor.Shape
@@ -32,7 +32,7 @@ class ScopedOpOutputsTest {
     }
 
     private fun ambientResult(): FloatArray {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val x = ctx.fromFloatArray<FP32, Float>(Shape(2, 4), FP32::class, xVals)
         val w = ctx.fromFloatArray<FP32, Float>(Shape(4, 3), FP32::class, wVals)
         val b = ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, bVals)
@@ -41,7 +41,7 @@ class ScopedOpOutputsTest {
 
     @Test
     fun ambientOutputsAreUntouched() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val a = ctx.fromFloatArray<FP32, Float>(Shape(2, 4), FP32::class, xVals)
         val out = a.ops.add(a, a)
         assertFalse(out.data is StorageFloatTensorData<*>, "Ambient op outputs stay on the plain array path")
@@ -50,7 +50,7 @@ class ScopedOpOutputsTest {
     @Test
     fun opOutputsDrawFromTheSlabAndMatchAmbient() {
         val expected = ambientResult()
-        DirectCpuExecutionContext().forwardScope(slabFloats = 256) { scoped, scope ->
+        CpuExecutionContext().forwardScope(slabFloats = 256) { scoped, scope ->
             val x = scoped.fromFloatArray<FP32, Float>(Shape(2, 4), FP32::class, xVals)
             val w = scoped.fromFloatArray<FP32, Float>(Shape(4, 3), FP32::class, wVals)
             val b = scoped.fromFloatArray<FP32, Float>(Shape(3), FP32::class, bVals)
@@ -65,7 +65,7 @@ class ScopedOpOutputsTest {
     @Test
     fun steadyStateDecodeIsAFlatLine() {
         val expected = ambientResult()
-        val base = DirectCpuExecutionContext()
+        val base = CpuExecutionContext()
         // The real shape of a decode loop: weights persist OUTSIDE the forward scope
         // (Ambient here; ModelScope in a real model), activations live inside it.
         val w = base.fromFloatArray<FP32, Float>(Shape(4, 3), FP32::class, wVals)
@@ -90,7 +90,7 @@ class ScopedOpOutputsTest {
 
     @Test
     fun staleOpOutputThrowsAfterReset() {
-        DirectCpuExecutionContext().forwardScope(slabFloats = 128) { scoped, scope ->
+        CpuExecutionContext().forwardScope(slabFloats = 128) { scoped, scope ->
             val a = scoped.fromFloatArray<FP32, Float>(Shape(2, 4), FP32::class, xVals)
             val out = a.ops.add(a, a)
             scope.reset()
@@ -101,7 +101,7 @@ class ScopedOpOutputsTest {
     @Test
     fun slabOverflowStillComputesCorrectly() {
         val expected = ambientResult()
-        DirectCpuExecutionContext().forwardScope(slabFloats = 4) { scoped, scope ->
+        CpuExecutionContext().forwardScope(slabFloats = 4) { scoped, scope ->
             val x = scoped.fromFloatArray<FP32, Float>(Shape(2, 4), FP32::class, xVals)
             val w = scoped.fromFloatArray<FP32, Float>(Shape(4, 3), FP32::class, wVals)
             val b = scoped.fromFloatArray<FP32, Float>(Shape(3), FP32::class, bVals)

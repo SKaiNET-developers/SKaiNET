@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertFailsWith
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.createDataMap
 import sk.ainet.execute.context.computation
 import sk.ainet.lang.tensor.plus
@@ -20,8 +20,8 @@ import sk.ainet.lang.tensor.dsl.tensor
 class DataMapExecutionContextInteropTest {
 
     @Test
-    fun createDataMap_withDirectCpuExecutionContext_thenUseInComputation() {
-        val exec = DirectCpuExecutionContext()
+    fun createDataMap_withCpuExecutionContext_thenUseInComputation() {
+        val exec = CpuExecutionContext()
 
         val data = createDataMap(exec) { _ ->
             // Create two named FP32 tensors on the same CPU execution context
@@ -52,7 +52,7 @@ class DataMapExecutionContextInteropTest {
 
     @Test
     fun createDataMap_requires_all_tensors_named() {
-        val exec = DirectCpuExecutionContext()
+        val exec = CpuExecutionContext()
         val ex = assertFailsWith<IllegalStateException> {
             createDataMap(exec) { _ ->
                 tensor<FP32, Float>("named") { shape(1) { ones() } }

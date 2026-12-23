@@ -57,7 +57,7 @@ The last line is optional. Without it the program prints `Vector API not availab
 
 == 2. Write Main.kt
 
-Paste the five blocks below into `Main.kt`, in this order. Together they are the whole program, 83 lines.
+Paste the five blocks below into `Main.kt`, in this order. Together they are the whole program, 82 lines.
 
 [source,kotlin]
 ----
@@ -89,8 +89,9 @@ include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=train,inde
 Four things happen here:
 
 . *A context for training.* `cpu` only calculates. Training also needs the gradients, and they are computed from a
-record of the calculation. `forkGraphExecutionContext` gives a second context on the same CPU that keeps this
-record.
+record of the calculation. `cpu.forTraining()` gives a second context on the same CPU that keeps this record and
+puts the network into the training phase. The context decides how a model runs; the model stays the same. More on
+this: xref:explanation/execution-contexts.adoc[Execution contexts].
 . *The network.* 784 pixels go in, 128 units with `relu` are in the middle, 10 scores come out, one for each digit.
 The weights start as Glorot uniform random numbers; `seed = 42` makes them the same on every run.
 . *What to optimize, and how.* `CrossEntropyLoss` compares the 10 scores with the label; it applies the softmax

@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.backend.api.kernel.KernelRegistry
 import sk.ainet.backend.api.kernel.KernelServiceLoader
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.nn.normalization.LayerNormalization
@@ -62,7 +62,7 @@ class NativeFusedKernelsTest {
 
     @Test
     fun softmax_and_log_softmax_run_native_and_match_the_common_loop() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val rows = 64; val cols = 256
         val arr = fill(rows * cols, 1, 4f)
         val x = ctx.fromFloatArray<FP32, Float>(Shape(rows, cols), FP32::class, arr)
@@ -106,7 +106,7 @@ class NativeFusedKernelsTest {
 
     @Test
     fun layer_norm_runs_fused_through_the_module_and_matches_the_decomposition() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         assertTrue(ctx.ops is FusedNormOps, "the JVM ops carry the fused-norm hook")
         val rows = 6; val cols = 768
         val xArr = fill(rows * cols, 3, 2f)
@@ -168,19 +168,19 @@ class NativeFusedKernelsTest {
 
     private class Inputs(val q: Tensor<FP32, Float>, val k: Tensor<FP32, Float>, val v: Tensor<FP32, Float>)
 
-    private fun inputs(ctx: DirectCpuExecutionContext, batch: Int, heads: Int, kvHeads: Int, seqQ: Int, seqKV: Int, headDim: Int, seed: Int = 0) = Inputs(
+    private fun inputs(ctx: CpuExecutionContext, batch: Int, heads: Int, kvHeads: Int, seqQ: Int, seqKV: Int, headDim: Int, seed: Int = 0) = Inputs(
         ctx.fromFloatArray(Shape(batch, heads, seqQ, headDim), FP32::class, fill(batch * heads * seqQ * headDim, 1 + seed)),
         ctx.fromFloatArray(Shape(batch, kvHeads, seqKV, headDim), FP32::class, fill(batch * kvHeads * seqKV * headDim, 2 + seed)),
         ctx.fromFloatArray(Shape(batch, kvHeads, seqKV, headDim), FP32::class, fill(batch * kvHeads * seqKV * headDim, 3 + seed)),
     )
 
     @Suppress("UNCHECKED_CAST")
-    private fun lengthsTensor(ctx: DirectCpuExecutionContext, lengths: IntArray): Tensor<DType, *> =
+    private fun lengthsTensor(ctx: CpuExecutionContext, lengths: IntArray): Tensor<DType, *> =
         ctx.fromIntArray<Int32, Int>(Shape(lengths.size), Int32::class, lengths) as Tensor<DType, *>
 
     @Test
     fun attention_runs_native_with_every_mask_rule_and_matches_the_common_kernel() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val batch = 3
         for ((heads, kvHeads) in listOf(4 to 4, 4 to 2)) for ((seqQ, seqKV) in listOf(6 to 6, 3 to 10, 1 to 7)) for (causal in listOf(false, true)) {
             val x = inputs(ctx, batch, heads, kvHeads, seqQ, seqKV, 8)
@@ -212,7 +212,7 @@ class NativeFusedKernelsTest {
 
     @Test
     fun fully_padded_row_stays_finite_and_a_large_call_threads_in_the_native_pool() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val p = inputs(ctx, 2, 2, 2, 3, 5, 4)
         val out = floats(ctx.ops.scaledDotProductAttention(p.q, p.k, p.v, keyLengths = lengthsTensor(ctx, intArrayOf(0, 5))))
         assertTrue(out.all { it.isFinite() }, "fully padded row produced a non-finite value")

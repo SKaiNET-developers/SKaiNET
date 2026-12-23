@@ -11,7 +11,7 @@ import org.openjdk.jmh.annotations.Param
 import org.openjdk.jmh.annotations.Scope
 import org.openjdk.jmh.annotations.Setup
 import org.openjdk.jmh.annotations.State
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.PanamaVectorQ4KMatmulKernel
 import sk.ainet.exec.schedule.CoroutineSchedule
 import sk.ainet.lang.tensor.Shape
@@ -69,7 +69,7 @@ open class PackedOpsMatmulBench {
         input = FloatArray(batch * inputDim) { ((it % 251) - 125).toFloat() / 127f }
         output = FloatArray(batch * outputDim)
 
-        val ctx = DirectCpuExecutionContext().withSchedule(CoroutineSchedule.hardware())
+        val ctx = CpuExecutionContext().withSchedule(CoroutineSchedule.hardware())
         ops = ctx.ops
         x = ctx.fromFloatArray(Shape(batch, inputDim), FP32::class, input)
         @Suppress("UNCHECKED_CAST")

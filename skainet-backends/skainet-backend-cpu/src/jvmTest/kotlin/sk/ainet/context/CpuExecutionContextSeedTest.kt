@@ -10,7 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 /** A CPU context created with a seed builds the same weights on every run, and keeps the seed. */
-class DirectCpuExecutionContextSeedTest {
+class CpuExecutionContextSeedTest {
 
     private fun weights(ctx: ExecutionContext): FloatArray =
         sequential<FP32, Float>(ctx) { input(3); dense(4) }.assignTensorIds("model").tensors.entries
@@ -18,32 +18,40 @@ class DirectCpuExecutionContextSeedTest {
 
     @Test
     fun create_with_a_seed_builds_the_same_weights_again() {
-        val first = weights(DirectCpuExecutionContext.create(seed = 42))
-        assertContentEquals(first, weights(DirectCpuExecutionContext.create(seed = 42)))
-        assertFalse(first.contentEquals(weights(DirectCpuExecutionContext.create(seed = 43))))
-        assertFalse(weights(DirectCpuExecutionContext.create()).contentEquals(weights(DirectCpuExecutionContext.create())))
+        val first = weights(CpuExecutionContext.create(seed = 42))
+        assertContentEquals(first, weights(CpuExecutionContext.create(seed = 42)))
+        assertFalse(first.contentEquals(weights(CpuExecutionContext.create(seed = 43))))
+        assertFalse(weights(CpuExecutionContext.create()).contentEquals(weights(CpuExecutionContext.create())))
     }
 
     @Test
-    fun withSeed_gives_a_cpu_context_with_the_same_phase() {
-        val seeded = DirectCpuExecutionContext.create(Phase.TRAIN).withSeed(42)
-        assertIs<DirectCpuExecutionContext>(seeded)
+    fun withSeed_gives_a_cpu_context() {
+        val seeded = CpuExecutionContext.create().withSeed(42)
+        assertIs<CpuExecutionContext>(seeded)
+        assertEquals(Phase.EVAL, seeded.phase)
+        assertContentEquals(weights(CpuExecutionContext.create(seed = 42)), weights(seeded))
+    }
+
+    @Test
+    fun the_seed_survives_a_change_of_phase() {
+        val seeded = CpuExecutionContext.create(seed = 42).withPhase(Phase.TRAIN)
         assertEquals(Phase.TRAIN, seeded.phase)
-        assertContentEquals(weights(DirectCpuExecutionContext.create(seed = 42)), weights(seeded))
+        assertEquals(42L, seeded.seed)
+        assertContentEquals(weights(CpuExecutionContext.create(seed = 42)), weights(seeded))
     }
 
     @Test
     fun the_seed_survives_a_change_of_schedule() {
-        val seeded = DirectCpuExecutionContext.create(seed = 42)
+        val seeded = CpuExecutionContext.create(seed = 42)
         val other = seeded.withSchedule(sk.ainet.context.schedule.Schedule.Sequential)
-        assertContentEquals(weights(DirectCpuExecutionContext.create(seed = 42)), weights(other))
+        assertContentEquals(weights(CpuExecutionContext.create(seed = 42)), weights(other))
     }
 
     @Test
     fun the_context_knows_its_seed_and_gives_named_random_numbers() {
-        val seeded = DirectCpuExecutionContext.create(seed = 42)
+        val seeded = CpuExecutionContext.create(seed = 42)
         assertEquals(42L, seeded.seed)
-        assertEquals(null, DirectCpuExecutionContext.create().seed)
+        assertEquals(null, CpuExecutionContext.create().seed)
         val other = seeded.withSchedule(sk.ainet.context.schedule.Schedule.Sequential)
         assertEquals(42L, other.seed)
         assertEquals(seeded.random("dropout").nextLong(), other.random("dropout").nextLong())

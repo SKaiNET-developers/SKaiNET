@@ -1,7 +1,7 @@
 package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.EncodingRequest
 import sk.ainet.lang.memory.plan.WeightForm
@@ -34,7 +34,7 @@ class StagingPolicyParityTest {
     )
 
     private fun load(f: File, form: WeightForm): Map<String, Tensor<FP32, Float>> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val loaded = LinkedHashMap<String, Tensor<FP32, Float>>()
         runBlocking {
             StreamingGgufParametersLoader(
@@ -111,7 +111,7 @@ class StagingPolicyParityTest {
         val f = file()
         try {
             // a source with no path — the documented fallback, not a failure
-            val ctx = DefaultDataExecutionContext()
+            val ctx = DataOnlyExecutionContext()
             val loaded = LinkedHashMap<String, Tensor<FP32, Float>>()
             runBlocking {
                 StreamingGgufParametersLoader(

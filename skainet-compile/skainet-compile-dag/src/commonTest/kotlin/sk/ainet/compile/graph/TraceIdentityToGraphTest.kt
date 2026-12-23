@@ -1,10 +1,7 @@
 package sk.ainet.compile.graph
 
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -17,6 +14,8 @@ import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * #1178: what the tape captured survives to the graph. The trace→graph handoff used to drop all
@@ -26,14 +25,9 @@ import kotlin.test.assertTrue
  */
 class TraceIdentityToGraphTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
-        return DefaultGraphExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining()
     }
 
     @Test

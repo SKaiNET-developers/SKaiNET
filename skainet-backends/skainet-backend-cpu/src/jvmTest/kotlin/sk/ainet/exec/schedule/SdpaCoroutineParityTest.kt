@@ -1,6 +1,6 @@
 package sk.ainet.exec.schedule
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.tensor.Shape
@@ -20,8 +20,8 @@ class SdpaCoroutineParityTest {
 
     @Test
     fun coroutineScheduleMatchesSequentialBitForBit() {
-        val sequential = DirectCpuExecutionContext(schedule = Schedule.Sequential)
-        val parallel = DirectCpuExecutionContext(schedule = CoroutineSchedule(parallelism = 4))
+        val sequential = CpuExecutionContext(schedule = Schedule.Sequential)
+        val parallel = CpuExecutionContext(schedule = CoroutineSchedule(parallelism = 4))
         repeat(3) {
             assertContentEquals(sdpa(sequential, 1, 24, 64, 512, 128), sdpa(parallel, 1, 24, 64, 512, 128))
             assertContentEquals(sdpa(sequential, 2, 8, 128, 128, 64), sdpa(parallel, 2, 8, 128, 128, 64))

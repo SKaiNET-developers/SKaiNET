@@ -1,12 +1,11 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.Phase
 import sk.ainet.data.mnist.MNIST
 import sk.ainet.data.mnist.MNISTDataset
-import sk.ainet.lang.graph.forkGraphExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
@@ -29,7 +28,7 @@ import sk.ainet.lang.types.Int32
 object MnistFiveMinutes {
 
     // tag::cpu[]
-    val cpu = DirectCpuExecutionContext()        // does the calculations
+    val cpu = CpuExecutionContext()              // does the calculations
     // end::cpu[]
 
     // tag::batches[]
@@ -49,7 +48,7 @@ object MnistFiveMinutes {
     // tag::train[]
     fun train(trainSet: MNISTDataset, testSet: MNISTDataset, epochCount: Int = 2): Module<FP32, Float> {
         // The same CPU, but every calculation is recorded: the gradients are computed from the record.
-        val ctx = cpu.forkGraphExecutionContext(phase = Phase.TRAIN)
+        val ctx = cpu.forTraining()
 
         val model = sequential<FP32, Float>(ctx, seed = 42) {
             input(784)                    // 28 x 28 pixels

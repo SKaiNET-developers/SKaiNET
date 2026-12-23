@@ -5,7 +5,7 @@ import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import kotlin.random.Random
 
 @State(Scope.Benchmark)
@@ -43,7 +43,7 @@ public open class TensorCreationBenchmark {
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(BenchmarkTimeUnit.MICROSECONDS)
 public open class CosineDistanceBenchmark {
-    private val ctx: DefaultDataExecutionContext = DefaultDataExecutionContext()
+    private val ctx: DataOnlyExecutionContext = DataOnlyExecutionContext()
     private lateinit var a: Tensor<FP32, Float>
     private lateinit var b: Tensor<FP32, Float>
 

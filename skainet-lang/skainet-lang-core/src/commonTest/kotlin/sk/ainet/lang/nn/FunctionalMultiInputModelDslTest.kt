@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
  * Pipeline: Conv2d(1->16, 3x3, s=1, p=0) -> MaxPool2d(2x2, s=2) -> Flatten -> Concat(aux vector) -> Dense(32) -> Dense(1)
  */
 class FunctionalMultiInputModelDslTest {
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun make(shape: Shape, fill: Float = 0f): Tensor<FP32, Float> =
         tensor(ctx, FP32::class) { tensor { shape(shape) { full(fill) } } }

@@ -2,7 +2,7 @@ package sk.ainet.data.cifar10
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.data.DataBatch
 import sk.ainet.data.Dataset
@@ -74,7 +74,7 @@ public data class CIFAR10Image(
 @Serializable
 public data class CIFAR10Dataset(
     val images: List<CIFAR10Image>,
-    @Transient private val executionContext: ExecutionContext = DefaultDataExecutionContext()
+    @Transient private val executionContext: ExecutionContext = DataOnlyExecutionContext()
 ) : Dataset<CIFAR10Image, Float>() {
 
     override val xSize: Int get() = images.size

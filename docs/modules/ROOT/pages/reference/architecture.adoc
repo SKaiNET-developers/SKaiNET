@@ -135,7 +135,7 @@ Repositories beside this stack, which core does not depend on either:
 SKaiNET runs the *same model graph* through one of two execution
 strategies:
 
-* *Eager execution* — `DirectCpuExecutionContext` calls op
+* *Eager execution* — `CpuExecutionContext` calls op
 implementations as the user invokes them. Used during development,
 testing, and on-device inference paths where AOT compilation is
 impractical (debug builds, dynamic graphs). This is the path the
@@ -602,6 +602,19 @@ under the standard umbrella group.
 with JDK 25.
 
 == 8. Cross-cutting concepts
+
+* *The execution context.* A model is written once, and the `ExecutionContext` passed to `forward` decides
+how it runs: the operations of a backend, recording, phase, random numbers, schedule, memory scope, tensor
+storage and observation. A context is built in layers. `CpuExecutionContext` is the backend and calculates.
+`RecordingExecutionContext` is created on top of it by `forTraining()`, `forExport()` or `recording()` and
+writes down what happens, for gradients, export or inspection. Wrappers (`withSeed`, `withSchedule`,
+`forwardScope`, `withPhase`) add one answer each. The schedule, the memory scope and the trace sink named
+below are members of the context.
+See xref:explanation/execution-contexts.adoc[].
++
+image::execution-context-layers-light.svg["A backend context in the middle, a recording context around it, and wrappers around both. Each layer has one name pattern and its own verbs.",role=only-light]
++
+image::execution-context-layers-dark.svg["A backend context in the middle, a recording context around it, and wrappers around both. Each layer has one name pattern and its own verbs.",role=only-dark]
 
 * *Numerical parity testing.* Every accelerated kernel has a parity
 test against a scalar reference within a documented tolerance

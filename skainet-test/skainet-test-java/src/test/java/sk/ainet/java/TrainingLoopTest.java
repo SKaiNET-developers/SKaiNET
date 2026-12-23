@@ -4,6 +4,7 @@ import kotlin.Pair;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import sk.ainet.context.ExecutionContext;
+import sk.ainet.lang.graph.RecordingExecutionContext;
 import sk.ainet.lang.nn.Module;
 import sk.ainet.lang.nn.training.EpochReport;
 import sk.ainet.lang.tensor.Tensor;
@@ -26,16 +27,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Trains a model from Java as the page "Train a model from Java" shows it: a context from
- * {@link Training#context}, a model from {@link SequentialModelBuilder} and a {@link TrainingLoop}.
+ * {@link RecordingExecutionContext#forTraining}, a model from {@link SequentialModelBuilder} and a
+ * {@link TrainingLoop}.
  */
 class TrainingLoopTest {
 
-    private final ExecutionContext base = SKaiNET.context();
-    private final ExecutionContext ctx = Training.context(base);
+    private final ExecutionContext cpu = SKaiNET.context();
+    private final ExecutionContext ctx = RecordingExecutionContext.forTraining(cpu);
 
-    private final Tensor<?, ?> x = SKaiNET.tensor(base, new int[]{4, 2}, DType.fp32(),
+    private final Tensor<?, ?> x = SKaiNET.tensor(cpu, new int[]{4, 2}, DType.fp32(),
             new float[]{1f, 1f, 1f, -1f, -1f, 1f, -1f, -1f});
-    private final Tensor<?, ?> y = SKaiNET.tensor(base, new int[]{4, 1}, DType.fp32(),
+    private final Tensor<?, ?> y = SKaiNET.tensor(cpu, new int[]{4, 1}, DType.fp32(),
             new float[]{1f, 0.5f, -0.5f, -1f});
 
     private final Supplier<Iterator<Pair<Tensor<?, ?>, Tensor<?, ?>>>> data =
@@ -57,12 +59,12 @@ class TrainingLoopTest {
 
     @Test
     void aPlainContextCanNotTrain() {
-        Module<?, ?> model = new SequentialModelBuilder(base).input(2).dense(1).build();
+        Module<?, ?> model = new SequentialModelBuilder(cpu).input(2).dense(1).build();
         TrainingLoop loop = TrainingLoop.builder()
-                .model(model).loss(Losses.mse()).optimizer(Optimizers.sgd(0.1)).context(base).build();
+                .model(model).loss(Losses.mse()).optimizer(Optimizers.sgd(0.1)).context(cpu).build();
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> loop.step(x, y));
-        assertTrue(error.getMessage().contains("Training.context"), error.getMessage());
+        assertTrue(error.getMessage().contains("TrainingExecutionContext"), error.getMessage());
     }
 
     @Test
@@ -187,14 +189,14 @@ class TrainingLoopTest {
     void theTrainedModelRunsInThePlainContext() {
         TrainingLoop loop = newLoop();
         loop.fit(data, 20);
-        Tensor<?, ?> answer = (Tensor<?, ?>) ((Module) loop.model()).forward(x, base);
+        Tensor<?, ?> answer = (Tensor<?, ?>) ((Module) loop.model()).forward(x, cpu);
         assertArrayEquals(new int[]{4, 1}, answer.getShape().getDimensions());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private float[] answerOfANewModel(ExecutionContext seeded) {
         Module<?, ?> model = new SequentialModelBuilder(seeded).input(2).dense(4).relu().dense(1).build();
-        return ((Tensor<?, ?>) ((Module) model).forward(x, base)).getData().copyToFloatArray();
+        return ((Tensor<?, ?>) ((Module) model).forward(x, cpu)).getData().copyToFloatArray();
     }
 
     @Test
@@ -202,9 +204,9 @@ class TrainingLoopTest {
         float[] first = answerOfANewModel(SKaiNET.context(7L));
         assertArrayEquals(first, answerOfANewModel(SKaiNET.context(7L)));
         assertFalse(java.util.Arrays.equals(first, answerOfANewModel(SKaiNET.context(8L))));
-        // The training context keeps the seed of its base.
-        assertArrayEquals(first, answerOfANewModel(Training.context(SKaiNET.context(7L))));
+        // The training context keeps the seed of its cpu.
+        assertArrayEquals(first, answerOfANewModel(RecordingExecutionContext.forTraining(SKaiNET.context(7L))));
         // A seed given to the training context itself.
-        assertArrayEquals(first, answerOfANewModel(Training.context(base, 7L)));
+        assertArrayEquals(first, answerOfANewModel(RecordingExecutionContext.forTraining(cpu, 7L)));
     }
 }

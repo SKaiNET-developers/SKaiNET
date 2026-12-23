@@ -30,7 +30,7 @@ class MnistPageTest {
             "sk.ainet.data.mnist" to "skainet-data-simple",
             "sk.ainet.lang.graph" to "skainet-compile-dag",
             "sk.ainet.lang.nn" to "skainet-lang-core",
-            "sk.ainet.context.DirectCpuExecutionContext" to "skainet-backend-cpu",
+            "sk.ainet.context.CpuExecutionContext" to "skainet-backend-cpu",
         )
         for ((prefix, module) in modules) {
             assertTrue(sample.contains("import $prefix"), "the sample no longer imports $prefix")

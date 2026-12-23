@@ -1,6 +1,6 @@
 package sk.ainet.compile.graph
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -14,12 +14,12 @@ import kotlin.test.assertNull
  */
 class EagerVsRecordingOnesAddTest {
 
-    private fun createOnesVec5(ctx: DefaultGraphExecutionContext) =
+    private fun createOnesVec5(ctx: RecordingExecutionContext) =
         ctx.ones<FP32, Float>(Shape.Companion(5), FP32::class)
 
     @Test
     fun eager_add_two_ones_vectors_has_no_recording() {
-        val ctx = DefaultGraphExecutionContext()
+        val ctx = RecordingExecutionContext.symbolic()
 
         val a = createOnesVec5(ctx)
         val b = createOnesVec5(ctx)
@@ -37,7 +37,7 @@ class EagerVsRecordingOnesAddTest {
 
     @Test
     fun recording_add_two_ones_vectors_records_to_tape() {
-        val ctx = DefaultGraphExecutionContext()
+        val ctx = RecordingExecutionContext.symbolic()
 
         val a = createOnesVec5(ctx)
         val b = createOnesVec5(ctx)

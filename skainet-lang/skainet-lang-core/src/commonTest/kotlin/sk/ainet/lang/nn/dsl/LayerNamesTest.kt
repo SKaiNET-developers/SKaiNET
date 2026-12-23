@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.dsl
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.assignTensorIds
 import sk.ainet.lang.types.FP16
@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /** Every layer built with the DSL has its own path, and a repeated name is an error (#1673). */
 class LayerNamesTest {
 
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun net(content: NeuralNetworkDsl<FP32, Float>.() -> Unit): Module<FP32, Float> =
         sequential<FP32, Float>(ctx) { content() }

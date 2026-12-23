@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -22,7 +22,7 @@ import sk.ainet.lang.types.FP32
  */
 class SDPAShapeValidationTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun zeros(shape: Shape): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, FloatArray(shape.volume))

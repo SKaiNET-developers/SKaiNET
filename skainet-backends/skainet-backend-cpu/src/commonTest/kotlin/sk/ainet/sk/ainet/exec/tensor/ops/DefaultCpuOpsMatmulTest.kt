@@ -7,7 +7,7 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.execute.context.computation
 import sk.ainet.execute.context.dsl.tensor
@@ -165,7 +165,7 @@ class DefaultCpuOpsMatmulTest {
 
     @Test
     fun matmul_exec_context_extension() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         computation(ctx) {
             val a = tensor<FP32, Float> {
                 shape(2, 3) {

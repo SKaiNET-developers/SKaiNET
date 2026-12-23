@@ -5,11 +5,11 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -29,7 +29,7 @@ class SdpaBackwardKernelJvmTest {
 
     /** Gradients of `sum(sdpa(q, k, v) ⊙ w)` for q, k and v, computed with [ops]. */
     private fun gradients(ops: TensorOps, q: Shape, kv: Shape, causal: Boolean): List<FloatArray> {
-        val c = DefaultGraphExecutionContext(baseOps = ops, phase = Phase.TRAIN, createTapeFactory = { _ -> DefaultGradientTape() })
+        val c = RecordingExecutionContext(baseOps = ops, phase = Phase.TRAIN, createTapeFactory = { _ -> DefaultGradientTape() })
         val xs = listOf(q, kv, kv).mapIndexed { i, s -> c.fromFloatArray<FP32, Float>(s, FP32::class, randn(s.volume, 10 + i)).withRequiresGrad() }
         val w = c.fromFloatArray<FP32, Float>(q, FP32::class, randn(q.volume, 20))
         val (tape, loss) = c.record {
@@ -55,7 +55,7 @@ class SdpaBackwardKernelJvmTest {
             val before: String? = System.getProperty(STRICT)
             System.setProperty(STRICT, "true")
             val actual: List<FloatArray> = try {
-                gradients(DirectCpuExecutionContext().ops, q, kv, causal)
+                gradients(CpuExecutionContext().ops, q, kv, causal)
             } finally {
                 if (before == null) System.clearProperty(STRICT) else System.setProperty(STRICT, before)
             }

@@ -1,13 +1,13 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.topology.assignTensorIds
 import sk.ainet.lang.types.FP32
 
 /** Default names, names of your own, and the ids they give. Used by the how-to page "Name the layers of a model". */
 object LayerNames {
-    private val context = DirectCpuExecutionContext()
+    private val context = CpuExecutionContext()
 
     fun ids(): List<String> {
         // tag::model[]

@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.dsl.tensor
@@ -19,7 +19,7 @@ import kotlin.test.assertNotEquals
 private class FakeDataset(
     private val features: List<FloatArray>,
     private val labels: List<Float>,
-    private val ctx: DefaultDataExecutionContext = DefaultDataExecutionContext()
+    private val ctx: DataOnlyExecutionContext = DataOnlyExecutionContext()
 ) : Dataset<FloatArray, Float>() {
 
     override fun split(splitRatio: Double): Pair<Dataset<FloatArray, Float>, Dataset<FloatArray, Float>> {
@@ -94,7 +94,7 @@ class DatasetAndDataBatchTest {
 
     @Test
     fun dataBatchEqualityAndHashCode() {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val x1: Tensor<FP32, Float> = data<FP32, Float>(ctx) { tensor { shape(2, 2) { from(1f, 2f, 3f, 4f) } } }
         val y1: Tensor<FP32, Float> = tensor(ctx, FP32::class) { tensor { shape(2) { from(0f, 1f) } } }
 
@@ -113,7 +113,7 @@ class DatasetAndDataBatchTest {
 
     @Test
     fun dataBatchCarriesIndicesAndMetadata() {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val x: Tensor<FP32, Float> = data<FP32, Float>(ctx) { tensor { shape(2, 2) { from(1f, 2f, 3f, 4f) } } }
         val y: Tensor<FP32, Float> = tensor(ctx, FP32::class) { tensor { shape(2) { from(0f, 1f) } } }
 
@@ -132,7 +132,7 @@ class DatasetAndDataBatchTest {
 
     @Test
     fun dataBatchSliceUsesLeadingDimension() {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val x: Tensor<FP32, Float> = data<FP32, Float>(ctx) {
             tensor {
                 shape(3, 2) {

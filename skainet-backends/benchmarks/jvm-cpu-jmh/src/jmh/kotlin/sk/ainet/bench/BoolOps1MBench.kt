@@ -11,7 +11,7 @@ import org.openjdk.jmh.annotations.Scope
 import org.openjdk.jmh.annotations.Setup
 import org.openjdk.jmh.annotations.State
 import org.openjdk.jmh.annotations.Warmup
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.VoidOpsTensor
@@ -36,7 +36,7 @@ open class BoolOps1MBench {
     var vectorEnabled: String = "true"
 
     private val dataFactory = DenseTensorDataFactory()
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
 
     private lateinit var a: Tensor<FP32, Float>
     private lateinit var b: Tensor<FP32, Float>
@@ -52,7 +52,7 @@ open class BoolOps1MBench {
     @Setup(Level.Trial)
     fun setup() {
         System.setProperty("skainet.cpu.vector.enabled", vectorEnabled)
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         val n = 1_000_000
         // No pattern a branch predictor can learn: the outcome of a comparison changes at random.
         var state = 12345

@@ -3,7 +3,7 @@ package sk.ainet.apps.tool.quantize
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.StreamingGgufParametersLoader
 import sk.ainet.io.safetensors.SafeTensorsWriter
@@ -51,7 +51,7 @@ class QuantizeCliTest {
         assertEquals(setOf("tok_embeddings.weight", "layers.0.bias"), report.kept.toSet())
         assertTrue(report.outputBytes > 0)
 
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val loaded = LinkedHashMap<String, Tensor<FP32, Float>>()
         runBlocking {
             StreamingGgufParametersLoader(

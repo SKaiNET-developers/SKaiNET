@@ -1,8 +1,8 @@
 package sk.ainet.docs.samples
 
 import sk.ainet.compile.hlo.StableHloConverterFactory
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -20,7 +20,7 @@ object IntegerTensors {
 
     /** The same three numbers as floats and as 64-bit integers. */
     // tag::exact[]
-    fun floatsAndIntegers(ctx: DirectCpuExecutionContext): Pair<FloatArray, LongArray> {
+    fun floatsAndIntegers(ctx: CpuExecutionContext): Pair<FloatArray, LongArray> {
         val asFloats = ctx.fromFloatArray<FP32, Float>(
             Shape(3), FP32::class, floatArrayOf(16_777_216f, 16_777_217f, 20_000_001f),
         )
@@ -33,7 +33,7 @@ object IntegerTensors {
 
     /** A sum past the end of the range wraps around, in 64 bits and in 32. */
     // tag::wrap[]
-    fun pastTheEnd(ctx: DirectCpuExecutionContext): Pair<Long, Int> {
+    fun pastTheEnd(ctx: CpuExecutionContext): Pair<Long, Int> {
         val largest = ctx.fromLongArray(Shape(1), longArrayOf(Long.MAX_VALUE))
         val one = ctx.fromLongArray(Shape(1), longArrayOf(1L))
         val wrapped = largest.ops.add(largest, one).toLongArray()[0] // -9223372036854775808
@@ -48,7 +48,7 @@ object IntegerTensors {
 
     /** Division cuts toward zero, and by zero it gives zero. */
     // tag::divide[]
-    fun quotients(ctx: DirectCpuExecutionContext): LongArray {
+    fun quotients(ctx: CpuExecutionContext): LongArray {
         val a = ctx.fromLongArray(Shape(4), longArrayOf(7L, -7L, 7L, 7L))
         val b = ctx.fromLongArray(Shape(4), longArrayOf(2L, 2L, -2L, 0L))
 
@@ -59,7 +59,7 @@ object IntegerTensors {
 
     /** Floats to integers and 64 bits to 32. */
     // tag::convert[]
-    fun conversions(ctx: DirectCpuExecutionContext): Pair<LongArray, List<Int>> {
+    fun conversions(ctx: CpuExecutionContext): Pair<LongArray, List<Int>> {
         val floats = ctx.fromFloatArray<FP32, Float>(
             Shape(5), FP32::class, floatArrayOf(2.9f, -2.9f, 1e30f, Float.NaN, Float.NEGATIVE_INFINITY),
         )
@@ -90,7 +90,7 @@ object IntegerTensors {
 
     /** [flatIndex] computed eagerly on the CPU backend. */
     // tag::eager[]
-    fun flatIndexEagerly(ctx: DirectCpuExecutionContext): LongArray {
+    fun flatIndexEagerly(ctx: CpuExecutionContext): LongArray {
         val rows = ctx.fromLongArray(Shape(3), longArrayOf(0L, 4_000L, 1_000_000_000L))
         val columns = ctx.fromLongArray(Shape(3), longArrayOf(7L, 1L, 3L))
         val width = ctx.fromLongArray(Shape(1), longArrayOf(5_000L))
@@ -103,7 +103,7 @@ object IntegerTensors {
     /** [flatIndex] recorded on a tape and compiled to a StableHLO module. */
     // tag::stablehlo[]
     fun flatIndexAsStableHlo(): String {
-        val ctx = DefaultGraphExecutionContext.tape() // records shapes and types, computes nothing
+        val ctx = RecordingExecutionContext.symbolic() // records shapes and types, computes nothing
         val rows = ctx.fromLongArray(Shape(3), LongArray(3))
         val columns = ctx.fromLongArray(Shape(3), LongArray(3))
         val width = ctx.fromLongArray(Shape(1), LongArray(1))

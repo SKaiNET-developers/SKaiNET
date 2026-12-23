@@ -1,7 +1,7 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -13,6 +13,7 @@ import sk.ainet.lang.types.FP32
 import kotlin.reflect.KClass
 import java.io.File
 import kotlin.test.Test
+import sk.ainet.lang.graph.recording
 
 /**
  * Writes one StableHLO module per convolution case of #1398 / #1399 to `HLO_IREE_DUMP_DIR`, plus
@@ -92,7 +93,7 @@ class ConvCoverageIreeDumpTest {
         bias: Boolean,
         body: (TensorOps, Tensor<T, Float>, Tensor<T, Float>, Tensor<T, Float>?) -> Tensor<T, Float>
     ): Case {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = DirectCpuExecutionContext().ops)
+        val ctx = CpuExecutionContext().recording()
         val inputValues = values(inputShape.volume, 1)
         val x = ctx.fromFloatArray<T, Float>(inputShape, dtype, inputValues)
         val w = ctx.fromFloatArray<T, Float>(weightShape, dtype, values(weightShape.volume, 2))

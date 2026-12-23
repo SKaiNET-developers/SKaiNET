@@ -1,7 +1,7 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -9,6 +9,7 @@ import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.FP32
 import java.io.File
 import kotlin.test.Test
+import sk.ainet.lang.graph.recording
 
 /**
  * Writes one StableHLO module per comparison, logic operation and `where` (#1705) to
@@ -68,7 +69,7 @@ class BooleanOperationsIreeDumpTest {
         second: FloatArray,
         body: (TensorOps, Tensor<FP32, Float>, Tensor<FP32, Float>) -> Tensor<*, *>,
     ): Case {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = DirectCpuExecutionContext().ops)
+        val ctx = CpuExecutionContext().recording()
         val secondShape = if (second.size == 1) Shape() else Shape(2, 4)
         val a = ctx.fromFloatArray<FP32, Float>(shape = Shape(2, 4), dtype = FP32::class, data = left)
         val b = ctx.fromFloatArray<FP32, Float>(shape = secondShape, dtype = FP32::class, data = second)

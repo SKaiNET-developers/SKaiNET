@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  */
 class RegistryMatmulDispatchTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun half(v: Float): Int {
         val b = v.toRawBits(); val sign = (b ushr 16) and 0x8000

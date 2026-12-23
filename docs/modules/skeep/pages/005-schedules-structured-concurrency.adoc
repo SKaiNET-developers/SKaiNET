@@ -37,7 +37,7 @@ xref:ROOT:explanation/dsl-principles.adoc[The DSL is compute] says such knobs be
   every Kotlin target, with no dependency in `skainet-lang-core`.
 . Structured concurrency on the JVM: a region is a `coroutineScope`; the first failure cancels
   the siblings and is rethrown; no task outlives the region; writes happen-before its return.
-. Hardware-aware defaults: the JVM `DirectCpuExecutionContext` runs core-count coroutines out of
+. Hardware-aware defaults: the JVM `CpuExecutionContext` runs core-count coroutines out of
   the box; every other target and every context that does not opt in runs sequentially.
 . An unhonoured request is visible (`TraceEvent.ScheduleDowngraded`), never a silent downgrade.
 . Bit-identical results under any schedule, proven by tests.
@@ -81,7 +81,7 @@ flowchart LR
   end
   subgraph cores["Run time — cores (one knob)"]
     Knob["Schedule.parallelism<br/>SKAINET_TASK_GROUPS"]
-    Knob --> JVM["DirectCpuExecutionContext.ops<br/>eager + ComputeGraphExecutor"]
+    Knob --> JVM["CpuExecutionContext.ops<br/>eager + ComputeGraphExecutor"]
     Knob --> Task["IREE local-task device<br/>task_topology_group_count"]
     Graph --> JVM
     VMFB --> Task
@@ -147,7 +147,7 @@ cancelled; all writes happen-before the return.
   `ScopedExecutionContext`; it survives `forwardScope` because `withTensorDataFactory` keeps the
   schedule.
 * Ops carry the schedule: `DefaultCpuOpsBase(dataFactory, schedule)`; the platform factory is
-  `(TensorDataFactory, Schedule) -> TensorOps`; `DirectCpuExecutionContext(schedule = …)` defaults
+  `(TensorDataFactory, Schedule) -> TensorOps`; `CpuExecutionContext(schedule = …)` defaults
   to `platformDefaultSchedule()` — `CoroutineSchedule.hardware()` on the JVM, `Sequential` elsewhere.
 
 === The JVM implementation (`skainet-backend-cpu`)
@@ -226,8 +226,8 @@ by contract: `ForwardScope` (bump allocator), `ScratchPool`, the `DefaultCpuOps`
 == Compatibility and Migration
 
 Additive throughout: new interface members with defaults, secondary constructors keeping the
-old JVM signatures (`DirectCpuExecutionContext`, `DefaultCpuOps`), SPI overloads with default
-bodies. Behaviour change on the JVM only: `DirectCpuExecutionContext()` now runs
+old JVM signatures (`CpuExecutionContext`, `DefaultCpuOps`), SPI overloads with default
+bodies. Behaviour change on the JVM only: `CpuExecutionContext()` now runs
 `scaledDotProductAttention` on the hardware schedule — bit-identical, opt out with
 `withSchedule(Schedule.Sequential)`.
 
@@ -236,14 +236,14 @@ bodies. Behaviour change on the JVM only: `DirectCpuExecutionContext()` now runs
 . Registries safe for concurrent reads (`KernelDispatchConcurrencyTest`).
 . `Schedule`, `ScheduleHint`, context seam, trace events (`ScheduledExecutionContextTest`).
 . `CoroutineSchedule`, `parallelChunks(schedule)`, ops/factory/context plumbing
-  (`CoroutineScheduleTest`, `DirectCpuExecutionContextScheduleTest`).
+  (`CoroutineScheduleTest`, `CpuExecutionContextScheduleTest`).
 . Scheduled SDPA (`SdpaScheduleParityTest`, `SdpaCoroutineParityTest`, JMH `SdpaScheduleBench`).
 . Compile lane (`ScheduleDslTest`, `ScheduleAnnotationPassTest`, `ScheduleModuleAttributeTest`).
 . Docs: xref:ROOT:explanation/schedules.adoc[Algorithm and schedule],
   xref:ROOT:tutorials/schedule-getting-started.adoc[Schedule getting started] with an executable sample.
 . Downstream: SKaiNET-transformers per-head attention on the same `Schedule` (its own spec).
 . Phase 2 — graph contexts honour the schedule of their ops (`ScheduledOps`,
-  `ComputeGraphExecutorScheduleTest`, `DefaultGraphExecutionContextScheduleTest`).
+  `ComputeGraphExecutorScheduleTest`, `RecordingExecutionContextScheduleTest`).
 . Phase 2 — grouped-query native SDPA, eager and lowered (`SdpaGqaParityTest`,
   `SdpaGqaHloExportTest`).
 . Phase 2 — structural defaults and the advisory rule (`ScheduleAnnotationPassTest`,

@@ -1,10 +1,10 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.compile.hlo.StableHloConverterFactory
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.and
 import sk.ainet.lang.tensor.equal
@@ -27,13 +27,13 @@ object BooleanMask {
 
     /** A mask over four positions: the last one is padding. */
     // tag::create[]
-    fun padding(ctx: DirectCpuExecutionContext): Tensor<Bool, Boolean> =
+    fun padding(ctx: CpuExecutionContext): Tensor<Bool, Boolean> =
         ctx.fromBooleanArray(Shape(4), booleanArrayOf(true, true, true, false))
     // end::create[]
 
     /** Numbers to booleans: everything except zero is true. */
     // tag::to-bool[]
-    fun fromNumbers(ctx: DirectCpuExecutionContext): BooleanArray {
+    fun fromNumbers(ctx: CpuExecutionContext): BooleanArray {
         val x = ctx.fromFloatArray<FP32, Float>(
             Shape(5), FP32::class, floatArrayOf(0f, -0f, 0.5f, Float.NaN, Float.NEGATIVE_INFINITY),
         )
@@ -45,7 +45,7 @@ object BooleanMask {
 
     /** Booleans to numbers: true is 1, false is 0. */
     // tag::to-float[]
-    fun asNumbers(ctx: DirectCpuExecutionContext): FloatArray {
+    fun asNumbers(ctx: CpuExecutionContext): FloatArray {
         val mask = padding(ctx)
 
         // [1.0, 1.0, 1.0, 0.0]
@@ -55,7 +55,7 @@ object BooleanMask {
 
     /** The positions of the negative values. */
     // tag::compare[]
-    fun negatives(ctx: DirectCpuExecutionContext): BooleanArray {
+    fun negatives(ctx: CpuExecutionContext): BooleanArray {
         val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(1.5f, -2f, 0f, -0.1f))
 
         val lessThanZero = x.ops.lt(x, 0f) // 1.0 where x < 0, in the type of x
@@ -66,7 +66,7 @@ object BooleanMask {
 
     /** The six comparisons of two tensors return a Bool tensor; the operands broadcast. */
     // tag::comparisons[]
-    fun comparisons(ctx: DirectCpuExecutionContext): Map<String, BooleanArray> {
+    fun comparisons(ctx: CpuExecutionContext): Map<String, BooleanArray> {
         val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(1.5f, -2f, 0f, Float.NaN))
         val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
 
@@ -83,7 +83,7 @@ object BooleanMask {
 
     /** The values from 0 to 1, both ends included, and the ones outside. */
     // tag::logic[]
-    fun insideUnitRange(ctx: DirectCpuExecutionContext): Pair<BooleanArray, BooleanArray> {
+    fun insideUnitRange(ctx: CpuExecutionContext): Pair<BooleanArray, BooleanArray> {
         val x = ctx.fromFloatArray<FP32, Float>(Shape(5), FP32::class, floatArrayOf(-0.5f, 0f, 0.25f, 1f, 3f))
         val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
         val one = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(1f))
@@ -104,7 +104,7 @@ object BooleanMask {
 
     /** [maskScores] computed eagerly on the CPU backend. */
     // tag::eager[]
-    fun maskScoresEagerly(ctx: DirectCpuExecutionContext): FloatArray {
+    fun maskScoresEagerly(ctx: CpuExecutionContext): FloatArray {
         val scores = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(0.5f, -1f, 2f, 0f))
         val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
         val minusInfinity = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(Float.NEGATIVE_INFINITY))
@@ -117,7 +117,7 @@ object BooleanMask {
     /** [maskScores] recorded on a tape and compiled to a StableHLO module. */
     // tag::stablehlo[]
     fun maskScoresAsStableHlo(): String {
-        val ctx = DefaultGraphExecutionContext.tape() // records shapes and types, computes nothing
+        val ctx = RecordingExecutionContext.symbolic() // records shapes and types, computes nothing
         val scores = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, FloatArray(4))
         val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, FloatArray(1))
         val minusInfinity = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, FloatArray(1))

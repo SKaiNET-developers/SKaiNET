@@ -1,9 +1,8 @@
 package sk.ainet.lang.nn
 
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.normalization.BatchNormalization
@@ -15,7 +14,6 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.isDeclaredOnly
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
 import kotlin.test.Test
@@ -30,15 +28,7 @@ import kotlin.test.assertTrue
  */
 class NormalizationDefaultParametersTest {
 
-    private fun trainCtx(): DefaultGraphExecutionContext {
-        val dataFactory = DenseTensorDataFactory()
-        return DefaultGraphExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-        )
-    }
+    private fun trainCtx(): RecordingExecutionContext = CpuExecutionContext().forTraining()
 
     private fun values(p: ModuleParameter<FP32, Float>): List<Float> = List(p.value.shape.volume) { p.value.data.get(it) }
 
@@ -46,7 +36,7 @@ class NormalizationDefaultParametersTest {
      * One optimizer step over a fixed input on the layer [build] makes; returns scale and shift afterwards.
      * [build] gets the training context, so explicit initial tensors belong to the context that trains them.
      */
-    private fun oneStep(shape: Shape, useAdam: Boolean = false, build: (DefaultGraphExecutionContext) -> Module<FP32, Float>): Pair<List<Float>, List<Float>> {
+    private fun oneStep(shape: Shape, useAdam: Boolean = false, build: (RecordingExecutionContext) -> Module<FP32, Float>): Pair<List<Float>, List<Float>> {
         val ctx = trainCtx()
         val layer = build(ctx)
         val runner = training<FP32, Float> {
@@ -72,8 +62,8 @@ class NormalizationDefaultParametersTest {
         for (i in shift.indices) assertEquals(explicit.second[i], shift[i], 1e-6f, "$name: shift[$i] differs from a layer given zeros")
     }
 
-    private fun DefaultGraphExecutionContext.ones(n: Int): Tensor<FP32, Float> = fromFloatArray(Shape(n), FP32::class, FloatArray(n) { 1f })
-    private fun DefaultGraphExecutionContext.zeros(n: Int): Tensor<FP32, Float> = fromFloatArray(Shape(n), FP32::class, FloatArray(n))
+    private fun RecordingExecutionContext.ones(n: Int): Tensor<FP32, Float> = fromFloatArray(Shape(n), FP32::class, FloatArray(n) { 1f })
+    private fun RecordingExecutionContext.zeros(n: Int): Tensor<FP32, Float> = fromFloatArray(Shape(n), FP32::class, FloatArray(n))
 
     @Test
     fun layerNorm_with_default_parameters_trains_like_one_given_ones_and_zeros() {

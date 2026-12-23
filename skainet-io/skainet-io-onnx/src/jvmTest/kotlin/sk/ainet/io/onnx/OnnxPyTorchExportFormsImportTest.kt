@@ -8,8 +8,7 @@ import onnx.TensorProto
 import onnx.TensorShapeProto
 import onnx.TypeProto
 import onnx.ValueInfoProto
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
@@ -29,7 +28,7 @@ import kotlin.test.assertTrue
  */
 class OnnxPyTorchExportFormsImportTest {
 
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext()
     private val ops = DefaultCpuOps(DenseTensorDataFactory())
 
     private fun floatInput(name: String, vararg dims: Long) = ValueInfoProto(

@@ -1,7 +1,7 @@
 package sk.ainet.io.gguf.export
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.GGMLQuantizationType
 import sk.ainet.io.gguf.I2sGgufLayout
@@ -74,7 +74,7 @@ class I2sAotConverterTest {
     }
 
     private fun load(f: File, layout: I2sGgufLayout, form: WeightForm): Map<String, Tensor<FP32, Float>> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val loaded = LinkedHashMap<String, Tensor<FP32, Float>>()
         runBlocking {
             StreamingGgufParametersLoader(

@@ -1,6 +1,7 @@
 package sk.ainet.exec.optim
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.context.withPhase
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.optim.AdaGradOptimizer
 import sk.ainet.lang.nn.optim.FtrlOptimizer
@@ -23,7 +24,7 @@ import kotlin.test.assertTrue
  * computed here in `Double`.
  */
 class FtrlOptimizerTest {
-    private val ctx = DirectCpuExecutionContext(phase = Phase.TRAIN)
+    private val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
 
     /** For a weight after a few FP32 steps against the same steps in `Double`. */
     private val tolerance = 1e-4f

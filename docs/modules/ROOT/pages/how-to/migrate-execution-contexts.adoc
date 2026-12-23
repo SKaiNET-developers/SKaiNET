@@ -1,0 +1,300 @@
+= Migrate to the new execution context names
+:description: SKaiNET 0.70.0 renames the execution contexts by role and replaces the ways to create a recording context with the verbs forTraining, forExport and recording. This page lists every old name with its replacement for Kotlin and Java, what was removed without a replacement, and a script that applies the plain renames.
+
+SKaiNET 0.70.0 names the execution contexts by their role.
+The old names are removed in the same release.
+There are no deprecated aliases, so code that uses an old name does not compile against 0.70.0.
+
+This page lists every old name with its replacement.
+Most of the work is a plain rename, and <<script,a script>> on this page does it.
+The rest are calls that create a recording context: each one becomes a verb on the CPU context.
+
+xref:explanation/execution-contexts.adoc[Execution contexts] explains the new names.
+xref:skeep:013-execution-context-naming.adoc[SKEEP-013] records why they changed.
+
+== Before and after
+
+[source,kotlin]
+----
+// before 0.70.0
+val cpu = DirectCpuExecutionContext()
+val ctx = cpu.forkGraphExecutionContext(phase = Phase.TRAIN)
+
+// 0.70.0
+val cpu = CpuExecutionContext()
+val ctx = cpu.forTraining()
+----
+
+Packages did not move.
+`CpuExecutionContext` is in `sk.ainet.context`, and `RecordingExecutionContext` and the verbs are in `sk.ainet.lang.graph`.
+The verbs are extension functions, so each one needs an import, for example `import sk.ainet.lang.graph.forTraining`.
+
+== Renamed types
+
+All rows but the last are plain renames.
+The script below applies them.
+
+[cols="1,1",options="header"]
+|===
+| Before 0.70.0 | 0.70.0
+
+| `DirectCpuExecutionContext`
+| `CpuExecutionContext`
+
+| `DefaultGraphExecutionContext`
+| `RecordingExecutionContext`
+
+| `GraphExecutionContextSettings`
+| `RecordingSettings`
+
+| `DefaultDataExecutionContext`
+| `DataOnlyExecutionContext`
+
+| `NeuralNetworkExecutionContext`, `DefaultNeuralNetworkExecutionContext`
+| `DefinitionContext` (one class)
+
+| `PhaseOverridingExecutionContext`
+| `PhasedExecutionContext`
+
+| `GraphExecutionContext` (interface)
+| removed, see <<removed-interface,below>>
+|===
+
+`ExecutionContext`, `TrainingExecutionContext`, `SeededExecutionContext`, `ScheduledExecutionContext` and `ScopedExecutionContext` keep their names.
+
+== Calls that create a recording context: Kotlin
+
+Before 0.70.0 a recording context was created in seven ways.
+Now a verb on the context that calculates creates it.
+The verb takes the whole context, so its seed, its tensor storage and its schedule come along.
+Pass `cpu` where the old call took `cpu.ops`.
+
+[cols="1,1",options="header"]
+|===
+| Before 0.70.0 | 0.70.0
+
+| `cpu.forkGraphExecutionContext(Phase.TRAIN)`
+| `cpu.forTraining()`
+
+| `cpu.forkGraphExecutionContext(Phase.TRAIN) { seed = 42 }`
+| `cpu.forTraining(seed = 42)`
+
+| `DefaultGraphExecutionContext.training(cpu)`, `.training(cpu, 42)`
+| `cpu.forTraining()`, `cpu.forTraining(seed = 42)`
+
+| `cpu.forkGraphExecutionContext { computeGraph = graph }`
+| `cpu.forExport(graph)`
+
+| `DefaultGraphExecutionContext.graph(cpu.ops)`, `.tapeAndGraph(cpu.ops)`
+| `cpu.forExport()`
+
+| `DefaultGraphExecutionContext.graph(cpu.ops, graph)`
+| `cpu.forExport(graph)`
+
+| `cpu.forkGraphExecutionContext()`, `cpu.forkGraphExecutionContext(Phase.EVAL)`
+| `cpu.recording()`
+
+| `DefaultGraphExecutionContext.tape(cpu.ops)`, `.eager(cpu.ops)`
+| `cpu.recording()`
+
+| `DefaultGraphExecutionContext(baseOps = cpu.ops)`
+| `cpu.recording()`
+
+| `cpu.forkGraphExecutionContext(phase) { hooks = myHooks }`
+| `cpu.recording { hooks = myHooks }`, or the same block on `forTraining` and `forExport`
+
+| `DefaultGraphExecutionContext()`, `.tape()`, `.eager()`
+| `RecordingExecutionContext.symbolic()`
+
+| `DefaultGraphExecutionContext.graph()`, `.tapeAndGraph()`
+| `RecordingExecutionContext.symbolic(DefaultComputeGraph())`
+
+| `DefaultGraphExecutionContext.graph(graph = graph)`
+| `RecordingExecutionContext.symbolic(graph)`
+|===
+
+The last three rows are the calls without operations.
+Such a context calculated nothing, and its name did not say so.
+`symbolic()` is now the only way to create it.
+
+`recording()` keeps the phase of `cpu`.
+The settings block of the three verbs is a `RecordingSettings`: `seed`, `hooks`, `computeGraph` and `createTapeFactory`.
+
+== Calls that create a context: Java
+
+[cols="1,1",options="header"]
+|===
+| Before 0.70.0 | 0.70.0
+
+| `DirectCpuExecutionContext.create()`
+| `CpuExecutionContext.create()`
+
+| `DirectCpuExecutionContext.create(42L)`
+| `CpuExecutionContext.create(42L)`
+
+| `Training.context(cpu)`
+| `RecordingExecutionContext.forTraining(cpu)`
+
+| `Training.context(cpu, 42L)`
+| `RecordingExecutionContext.forTraining(cpu, 42L)`
+
+| `DefaultGraphExecutionContext.training(cpu)`
+| `RecordingExecutionContext.forTraining(cpu)`
+|===
+
+`SKaiNET.context()` and `SKaiNET.context(seed)` did not change.
+The class `sk.ainet.java.Training` is removed.
+New in Java: `RecordingExecutionContext.forExport(cpu)`, `RecordingExecutionContext.recording(cpu)` and `RecordingExecutionContext.symbolic()`.
+
+== Removed without a replacement
+
+=== The phase parameter of the CPU context
+
+`CpuExecutionContext` has no `phase` parameter, and `create(phase)` is gone.
+A CPU context is always in the evaluation phase.
+
+Before 0.70.0, `DirectCpuExecutionContext(phase = Phase.TRAIN)` looked like a training context.
+It switched dropout on and could not compute gradients.
+Choose by what the code needs:
+
+[cols="1,1",options="header"]
+|===
+| The code | 0.70.0
+
+| trains a model
+| `cpu.forTraining()`
+
+| needs dropout or batch statistics, and no gradients
+| `cpu.withPhase(Phase.TRAIN)`, or `train(cpu) { ctx -> }`
+|===
+
+=== The recording context without arguments
+
+The constructor of `RecordingExecutionContext` is internal.
+A recording context is created by a verb on a context that calculates, or by `RecordingExecutionContext.symbolic()`.
+
+If a test created `DefaultGraphExecutionContext()` and only looked at shapes, at the tape or at the graph, use `symbolic()`.
+If it read values from the result, it needs a backend: use `CpuExecutionContext().recording()`.
+
+[#removed-interface]
+=== The interface `GraphExecutionContext`
+
+The interface had one implementation, and its members moved to that class.
+
+[cols="1,1",options="header"]
+|===
+| The code | 0.70.0
+
+| needs gradients: `startRecording`, `backward`, `endStep`
+| ask for `TrainingExecutionContext`
+
+| needs the tape, the tape stack or `baseOps`
+| ask for `RecordingExecutionContext`
+|===
+
+[#script]
+== A script for the plain renames
+
+The script renames the six types in every Kotlin, Java, AsciiDoc and Markdown file below a directory.
+It matches whole words and replaces the longest name first.
+After the renames it prints every line that still needs a change by hand: the calls of the tables above.
+
+Save it as `migrate_execution_contexts.py` and run it from the root of your project.
+Commit your work first, so that `git diff` shows what the script changed.
+
+[source,python]
+----
+#!/usr/bin/env python3
+"""Renames the SKaiNET execution contexts to their 0.70.0 names.
+
+usage: python3 migrate_execution_contexts.py [directory]
+"""
+import pathlib
+import re
+import sys
+
+RENAMES = {
+    "DefaultNeuralNetworkExecutionContext": "DefinitionContext",
+    "PhaseOverridingExecutionContext": "PhasedExecutionContext",
+    "NeuralNetworkExecutionContext": "DefinitionContext",
+    "GraphExecutionContextSettings": "RecordingSettings",
+    "DefaultGraphExecutionContext": "RecordingExecutionContext",
+    "DefaultDataExecutionContext": "DataOnlyExecutionContext",
+    "DirectCpuExecutionContext": "CpuExecutionContext",
+}
+
+# What the renames leave behind. Each needs a decision, see the tables of the migration page.
+BY_HAND = [
+    (r"\bforkGraphExecutionContext\b", "use forTraining(), forExport() or recording()"),
+    (r"\bRecordingExecutionContext\s*\.\s*(training|tape|eager|graph|tapeAndGraph)\s*\(",
+     "use cpu.forTraining(), cpu.forExport(), cpu.recording() or symbolic()"),
+    (r"\bRecordingExecutionContext\s*\(", "the constructor is internal: use a verb on the CPU context, or symbolic()"),
+    (r"\bCpuExecutionContext\s*(\.\s*create\s*)?\([^)]*\b(phase\b|Phase\.)",
+     "the CPU context has no phase: use forTraining() or withPhase()"),
+    (r"\bTraining\s*\.\s*context\s*\(", "use RecordingExecutionContext.forTraining(cpu)"),
+    (r"\bGraphExecutionContext\b", "the interface is removed: use RecordingExecutionContext or TrainingExecutionContext"),
+]
+
+SUFFIXES = {".kt", ".kts", ".java", ".adoc", ".md"}
+SKIP = {"build", ".git", ".gradle", ".idea", "node_modules"}
+
+# Longest name first, whole words only.
+names = sorted(RENAMES, key=len, reverse=True)
+pattern = re.compile(r"\b(" + "|".join(map(re.escape, names)) + r")\b")
+
+
+def without_double_imports(text):
+    """Two old names became DefinitionContext, so a file may now import it twice."""
+    seen, lines = set(), []
+    for line in text.split("\n"):
+        if line.startswith("import "):
+            if line in seen:
+                continue
+            seen.add(line)
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def main(root):
+    changed, by_hand = 0, 0
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.suffix not in SUFFIXES or SKIP & set(path.parts):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        renamed = pattern.sub(lambda match: RENAMES[match.group(1)], text)
+        if renamed != text:
+            if path.suffix in {".kt", ".kts", ".java"}:
+                renamed = without_double_imports(renamed)
+            path.write_text(renamed, encoding="utf-8")
+            changed += 1
+        for number, line in enumerate(renamed.split("\n"), start=1):
+            for check, advice in BY_HAND:
+                if re.search(check, line):
+                    print(f"{path}:{number}: {advice}\n    {line.strip()}")
+                    by_hand += 1
+                    break
+    print(f"{changed} files renamed, {by_hand} lines to change by hand")
+
+
+if __name__ == "__main__":
+    main(pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "."))
+----
+
+The script does not rename files.
+If a file of yours is named after an old class, rename it with `git mv`.
+
+== Check the result
+
+. Build the project. A line the script reported and you did not change fails to compile.
+. Search for what is left:
++
+[source,shell]
+----
+grep -rnE "DirectCpu|DefaultGraphExecution|GraphExecutionContextSettings|forkGraphExecutionContext|DefaultDataExecution|NeuralNetworkExecutionContext|PhaseOverriding|Training\.context" --include="*.kt" --include="*.java" .
+----
++
+The search finds nothing when the migration is complete.
+. Run the tests. A test that created a recording context without arguments and now uses `symbolic()` behaves as before.

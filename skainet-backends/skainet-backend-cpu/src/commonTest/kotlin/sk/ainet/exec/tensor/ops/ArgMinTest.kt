@@ -3,7 +3,7 @@ package sk.ainet.exec.tensor.ops
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -12,7 +12,7 @@ import sk.ainet.lang.types.Int64
 
 /** `argMin`, the mirror of `argMax` (#1786), against positions worked out by hand. */
 class ArgMinTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val ops get() = ctx.ops
 
     private fun floats(vararg dims: Int, values: FloatArray): Tensor<FP32, Float> =

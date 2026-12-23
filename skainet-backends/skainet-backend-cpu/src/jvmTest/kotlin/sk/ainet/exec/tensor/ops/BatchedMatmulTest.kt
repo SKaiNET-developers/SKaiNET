@@ -1,7 +1,7 @@
 package sk.ainet.exec.tensor.ops
 
 import sk.ainet.backend.api.kernel.KernelStrictness
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.schedule.CoroutineSchedule
@@ -74,7 +74,7 @@ class BatchedMatmulTest {
 
     @Test
     fun aBatchedProductIsTheProductOfEachPairOfMatrices() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         for ((a, b) in cases) {
             val label = "${a.toList()} x ${b.toList()}"
             val (shape, actual) = product(ctx, a, b)
@@ -88,7 +88,7 @@ class BatchedMatmulTest {
 
     @Test
     fun aBatchedProductHasAKernelInStrictMode() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val before = KernelStrictness.overrideEnabled
         KernelStrictness.overrideEnabled = true
         try {
@@ -100,8 +100,8 @@ class BatchedMatmulTest {
 
     @Test
     fun coroutineScheduleMatchesSequentialBitForBit() {
-        val sequential = DirectCpuExecutionContext(schedule = Schedule.Sequential)
-        val parallel = DirectCpuExecutionContext(schedule = CoroutineSchedule(parallelism = 5))
+        val sequential = CpuExecutionContext(schedule = Schedule.Sequential)
+        val parallel = CpuExecutionContext(schedule = CoroutineSchedule(parallelism = 5))
         // A cold kernel call can differ from a compiled one in the last bit (see DenseMatmulCoroutineParityTest).
         repeat(WARM_UP) { for ((a, b) in cases) { product(sequential, a, b); product(parallel, a, b) } }
         for ((a, b) in cases) {
@@ -121,7 +121,7 @@ class BatchedMatmulTest {
                 inner.forRange(n, grain, body)
             }
         }
-        product(DirectCpuExecutionContext(schedule = counting), intArrayOf(2, 3, 1, 100, 64), intArrayOf(2, 3, 1, 64, 100))
+        product(CpuExecutionContext(schedule = counting), intArrayOf(2, 3, 1, 100, 64), intArrayOf(2, 3, 1, 64, 100))
         assertTrue(used.get() > 0, "a product of six matrices never reached the schedule")
     }
 }

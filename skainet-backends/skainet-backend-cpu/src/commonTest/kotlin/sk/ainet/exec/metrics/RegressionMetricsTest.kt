@@ -4,8 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.metrics.MeanAbsoluteError
 import sk.ainet.lang.nn.metrics.MeanSquaredError
 import sk.ainet.lang.nn.metrics.meanAbsoluteError
@@ -21,7 +20,7 @@ import sk.ainet.lang.types.FP32
  */
 class RegressionMetricsTest {
 
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext()
 
     // The inputs are exact in binary and the sums are doubles, so only the division rounds.
     private val delta = 1e-12

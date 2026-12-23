@@ -1,7 +1,7 @@
 package sk.ainet.io.data.mnist
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.data.mnist.MNISTConstants
 import sk.ainet.data.mnist.MNISTLoaderConfig
 import sk.ainet.data.mnist.MNISTLoaderFactory
@@ -47,7 +47,7 @@ class MNISTIntegrationTest {
         assertEquals(MNISTConstants.IMAGE_PIXELS, sample.image.size)
 
         // Convert to an Int8 tensor with shape [1, 28, 28]
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val shape = Shape(1, MNISTConstants.IMAGE_SIZE, MNISTConstants.IMAGE_SIZE)
         val tensor = ctx.fromByteArray<Int8, Byte>(shape, Int8::class, sample.image)
 

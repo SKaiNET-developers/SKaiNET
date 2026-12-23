@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.sliceView
@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  */
 class SlicedOperandTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun ramp(vararg dims: Int): Tensor<FP32, Float> {
         val shape = Shape(*dims)

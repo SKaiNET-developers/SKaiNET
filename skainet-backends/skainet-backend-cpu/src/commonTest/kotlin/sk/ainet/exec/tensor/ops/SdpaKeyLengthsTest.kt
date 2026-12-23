@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.tensor.Shape
@@ -43,7 +43,7 @@ class SdpaKeyLengthsTest {
 
     @Test
     fun lengths_path_equals_the_dense_mask_bit_for_bit() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         for ((heads, kvHeads) in listOf(4 to 4, 4 to 2)) for ((seqQ, seqKV) in listOf(6 to 6, 3 to 10, 1 to 7)) for (causal in listOf(false, true)) {
             val batch = 3
             val lengths = intArrayOf(seqKV, (seqKV + 1) / 2, 1)
@@ -57,7 +57,7 @@ class SdpaKeyLengthsTest {
     /** #1577: causal alone with `seqQ > seqKV` threw; the query rows before the first key attend to nothing. */
     @Test
     fun causal_with_more_queries_than_keys_equals_the_dense_mask_and_averages_empty_rows() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         for ((heads, kvHeads) in listOf(2 to 2, 4 to 2)) {
             val batch = 2; val seqQ = 4; val seqKV = 2; val headDim = 3
             val x = inputs(ctx, batch, heads, kvHeads, seqQ, seqKV, headDim)
@@ -77,7 +77,7 @@ class SdpaKeyLengthsTest {
 
     @Test
     fun window_band_equals_the_dense_mask_bit_for_bit() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         for ((seqQ, seqKV) in listOf(8 to 8, 1 to 16, 5 to 12)) for ((window, rightContext) in listOf(3 to 0, 4 to 2, 16 to 4)) {
             val x = inputs(ctx, 2, 4, 2, seqQ, seqKV, 8)
             val structured = ctx.ops.scaledDotProductAttention(x.q, x.k, x.v, window = window, rightContext = rightContext)
@@ -93,7 +93,7 @@ class SdpaKeyLengthsTest {
 
     @Test
     fun padded_batch_equals_the_unpadded_single_passes() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         val heads = 4; val headDim = 8; val maxLen = 10
         val lengths = intArrayOf(10, 4, 7)
         // Build each sequence alone, then the padded batch from the same rows (padding rows are junk).
@@ -126,7 +126,7 @@ class SdpaKeyLengthsTest {
 
     @Test
     fun fully_padded_row_stays_finite() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         val x = inputs(ctx, 2, 2, 2, 3, 5, 4)
         val out = floats(ctx.ops.scaledDotProductAttention(x.q, x.k, x.v, keyLengths = lengthsTensor(ctx, intArrayOf(0, 5))))
         assertTrue(out.all { it.isFinite() }, "fully padded row produced a non-finite value")
@@ -137,9 +137,9 @@ class SdpaKeyLengthsTest {
 
     @Test
     fun structured_path_is_schedule_independent() {
-        val x0 = inputs(DirectCpuExecutionContext(schedule = Schedule.Sequential), 2, 8, 2, 64, 64, 32)
-        val seq = DirectCpuExecutionContext(schedule = Schedule.Sequential)
-        val par = DirectCpuExecutionContext(schedule = object : Schedule {
+        val x0 = inputs(CpuExecutionContext(schedule = Schedule.Sequential), 2, 8, 2, 64, 64, 32)
+        val seq = CpuExecutionContext(schedule = Schedule.Sequential)
+        val par = CpuExecutionContext(schedule = object : Schedule {
             override val parallelism = 3
             override val name = "reversing"
             override fun forRange(n: Int, grain: Int, body: (Int, Int) -> Unit) {
@@ -156,7 +156,7 @@ class SdpaKeyLengthsTest {
 
     @Test
     fun rejects_bad_lengths_and_window_arguments() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val x = inputs(ctx, 2, 2, 2, 3, 5, 4)
         assertFailsWith<IllegalArgumentException> { ctx.ops.scaledDotProductAttention(x.q, x.k, x.v, keyLengths = lengthsTensor(ctx, intArrayOf(5))) }
         assertFailsWith<IllegalArgumentException> { ctx.ops.scaledDotProductAttention(x.q, x.k, x.v, keyLengths = lengthsTensor(ctx, intArrayOf(5, 6))) }

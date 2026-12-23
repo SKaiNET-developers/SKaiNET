@@ -1,7 +1,7 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.context.withSchedule
@@ -45,7 +45,7 @@ object ScheduleDemo {
 
     fun run(): Result {
         // tag::sequential[]
-        val ctx = DirectCpuExecutionContext()                       // JVM: CoroutineSchedule.hardware()
+        val ctx = CpuExecutionContext()                       // JVM: CoroutineSchedule.hardware()
         val defaultName = ctx.schedule.name                          // e.g. "coroutines(12)"
         val sequential = ctx.withSchedule(Schedule.Sequential) { seq ->
             attention(seq)                                           // one task, the caller's thread

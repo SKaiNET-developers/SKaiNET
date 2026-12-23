@@ -1,6 +1,6 @@
 package sk.ainet.lang.tensor.ops
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
 import sk.ainet.lang.tensor.data.Q8_0TensorData
@@ -16,7 +16,7 @@ import kotlin.math.abs
 
 class QuantizedMatmulTest {
 
-    private val ctx = DefaultDataExecutionContext()
+    private val ctx = DataOnlyExecutionContext()
 
     /**
      * Create Q8_0 block data for testing.

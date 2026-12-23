@@ -1,6 +1,6 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tape.toComputeGraph
@@ -44,7 +44,7 @@ class Conv1dTapeToHloTest {
     @Test
     fun conv1d_gelu_add_produces_valid_stablehlo() {
         // 1. Create tape-recording context
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
 
         // 2. Create tensors (values irrelevant — VoidTensorOps only tracks shapes)
         val input = ctx.fromFloatArray<FP32, Float>(
@@ -145,7 +145,7 @@ class Conv1dTapeToHloTest {
      */
     @Test
     fun conv1d_stride2_output_shape_is_correct() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
 
         val input = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(1, 3, 16), dtype = FP32::class,
@@ -192,7 +192,7 @@ class Conv1dTapeToHloTest {
      */
     @Test
     fun matmul_add_edges_are_wired_correctly() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
 
         val input = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(4, 8), dtype = FP32::class,
@@ -253,7 +253,7 @@ class Conv1dTapeToHloTest {
      */
     @Test
     fun scalar_and_unary_ops_produce_valid_stablehlo() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val x = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(2, 4), dtype = FP32::class,
             data = FloatArray(2 * 4)
@@ -309,7 +309,7 @@ class Conv1dTapeToHloTest {
      */
     @Test
     fun layer_norm_pattern_wires_all_edges() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
 
         val x = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(2, 8), dtype = FP32::class,
@@ -372,7 +372,7 @@ class Conv1dTapeToHloTest {
      */
     @Test
     fun traced_rank3_transpose_swaps_the_last_two_axes() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
 
         val input = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(2, 3, 4), dtype = FP32::class,

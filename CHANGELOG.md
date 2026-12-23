@@ -2,8 +2,56 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: the execution contexts are named by role, and verbs create a recording context** (`skainet-lang-core`,
+  `skainet-backend-cpu`, `skainet-compile-dag`, SKEEP-013, #1808): a class name now says whether a context
+  calculates, records, wraps another context or does not calculate. There are no deprecated aliases: code that uses
+  an old name does not compile. Old name, then new name:
+  - `DirectCpuExecutionContext` is `CpuExecutionContext`. It has **no `phase` parameter** and is always in the
+    evaluation phase; `create(phase)` is gone. To train, use `cpu.forTraining()`. For dropout without gradients, use
+    `cpu.withPhase(Phase.TRAIN)` or `train(cpu) { }`.
+  - `DefaultGraphExecutionContext` is `RecordingExecutionContext`. Its constructor is internal.
+  - `GraphExecutionContextSettings` is `RecordingSettings`.
+  - `cpu.forkGraphExecutionContext(Phase.TRAIN)` and `DefaultGraphExecutionContext.training(cpu, seed)` are
+    `cpu.forTraining(seed)`: training phase and gradient tape in one call.
+  - `DefaultGraphExecutionContext.graph(cpu.ops)` and `.tapeAndGraph(cpu.ops)` are `cpu.forExport()` or
+    `cpu.forExport(graph)`.
+  - `DefaultGraphExecutionContext.tape(cpu.ops)`, `.eager(cpu.ops)`, the constructor and
+    `cpu.forkGraphExecutionContext(Phase.EVAL)` are `cpu.recording()`.
+  - `DefaultGraphExecutionContext()` and the companion functions without operations are
+    `RecordingExecutionContext.symbolic()`. Such a context records shapes and types and calculates nothing; the
+    name now says so, and no other call creates one.
+  - The interface `GraphExecutionContext` is removed. Its members are on `RecordingExecutionContext`; code that
+    needs gradients asks for `TrainingExecutionContext`.
+  - `DefaultDataExecutionContext` is `DataOnlyExecutionContext`.
+  - `NeuralNetworkExecutionContext` and `DefaultNeuralNetworkExecutionContext` are one class, `DefinitionContext`.
+  - `PhaseOverridingExecutionContext` is `PhasedExecutionContext`. New beside `train { }` and `eval { }`:
+    `ctx.withPhase(phase)`.
+  - Java: `Training.context(cpu)` and `Training.context(cpu, seed)` are `RecordingExecutionContext.forTraining(cpu)`
+    and `forTraining(cpu, seed)`; the class `sk.ainet.java.Training` is removed. New statics:
+    `RecordingExecutionContext.forExport(cpu)`, `recording(cpu)` and `symbolic()`. `SKaiNET.context()` is unchanged.
+
+  The verbs take the whole context where the old calls took `cpu.ops`, so the seed, the tensor storage and the
+  schedule of the CPU context come along. To migrate: the page "Migrate to the new execution context names" has
+  the full table and a script for the plain renames.
+
+- **The gradient tape computes on the operations of its context** (`skainet-compile-dag`, #1812): a tape that a
+  recording context starts replays and differentiates on the operations of that context, and no longer on the
+  operations of whichever tensor a backward rule holds. `MaxPool2d`, `TransposedConv1d`, `TransposedConv2d`,
+  `Upsample2d`, `RepeatVector`, `GroupNormalization`, `LayerNormalization` and `Rgb2GrayScaleMatMul` use the
+  operations of the context they are called with where they used those of their input. Results do not change.
+  This prepares SKEEP-014, which removes `ops` from `Tensor`.
+
 ### Added
 
+- **The execution context as a core concept in the docs** (docs, #1808): the explanation page "Execution contexts"
+  (the eight things a context decides, the context types and their responsibilities, the three jobs of recording,
+  phase and recording as two switches, the naming rule, the layers, one context for one run) with four figures;
+  the how-to pages "Choose an execution context" (the one call for each task, in Kotlin and in Java) and "Migrate
+  to the new execution context names"; SKEEP-013; and an entry on the docs homepage, in the README and in the
+  concepts section of the architecture page. `ExecutionContextPageTest` fails when the explanation page does not
+  name a public context type.
 - **The training run as a flow, for apps with a user interface** (`skainet-lang-core`, #1682):
   `run.epochFlow(ctx, train, validation)` gives the reports of `run.epochs(...)` as a `Flow` and gives way after
   every training step and every validation batch, so a chart, a progress bar and a cancel button keep working while
@@ -18,11 +66,8 @@
 - **Tutorial "Train MNIST in five minutes"** (docs): a new Kotlin project of three files that downloads MNIST, trains
   a `784 -> 128 -> 10` network for two epochs and reaches 96 % test accuracy. The page gives the whole build file and
   the whole `Main.kt`; its blocks are parts of `MnistFiveMinutes.kt` in `skainet-docs-samples`, which the build
-  compiles and trains on generated images, without the download. The project was run from the page against the
-  released 0.69.0 libraries.
-
-### Added
-
+  compiles and trains on generated images, without the download. The project was run from the page against a
+  local build of these sources.
 - **Fused FP32 kernels on Android** (`skainet-backend-jni-cpu`, #1276): the JNI provider now carries the kernels of
   `f32_fused.c`, `f32_conv.c` and `f32_ops.c` that the JVM binds through FFM and Kotlin/Native through cinterop:
   softmax and log-softmax over the last dimension, layer norm and RMS norm, scaled dot-product attention with its
@@ -52,15 +97,6 @@
 - **Explanation page "Integer tensors"** (docs, #1767): why integers are not stored as floats, the two widths,
   overflow, division, the conversion rules, and one index computation run eagerly, compiled to StableHLO (the
   module on the page is the one the sample emits, and it was run with IREE) and imported from ONNX.
-
-### Changed
-
-- **The gradient tape computes on the operations of its context** (`skainet-compile-dag`, #1812): a tape that a
-  recording context starts replays and differentiates on the operations of that context, and no longer on the
-  operations of whichever tensor a backward rule holds. `MaxPool2d`, `TransposedConv1d`, `TransposedConv2d`,
-  `Upsample2d`, `RepeatVector`, `GroupNormalization`, `LayerNormalization` and `Rgb2GrayScaleMatMul` use the
-  operations of the context they are called with where they used those of their input. Results do not change.
-  This prepares SKEEP-014, which removes `ops` from `Tensor`.
 
 ### Fixed
 

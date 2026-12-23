@@ -3,10 +3,9 @@ package sk.ainet.docs.samples
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -39,19 +38,15 @@ object TrainingRunSample {
     private val validationFeatures = floatArrayOf(0.8f, 1.0f, 1.3f, 1.1f, -0.8f, -1.0f, -1.3f, -1.1f)
     private val validationLabels = floatArrayOf(1f, 1f, -1f, -1f)
 
-    private val baseCtx = DirectCpuExecutionContext()
+    private val cpu = CpuExecutionContext()
 
-    private fun trainingContext() = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.TRAIN,
-        createTapeFactory = { _ -> DefaultGradientTape() },
-    )
+    private fun trainingContext() = cpu.forTraining()
 
     private fun batch(features: FloatArray, labels: FloatArray) =
-        baseCtx.fromFloatArray<FP32, Float>(Shape(labels.size, 2), FP32::class, features) to
-            baseCtx.fromFloatArray<FP32, Float>(Shape(labels.size, 1), FP32::class, labels)
+        cpu.fromFloatArray<FP32, Float>(Shape(labels.size, 2), FP32::class, features) to
+            cpu.fromFloatArray<FP32, Float>(Shape(labels.size, 1), FP32::class, labels)
 
-    private fun newRun(ctx: DefaultGraphExecutionContext) = run {
+    private fun newRun(ctx: RecordingExecutionContext) = run {
         val rng = Random(42)
         val model = sequential<FP32, Float>(ctx) {
             input(2)

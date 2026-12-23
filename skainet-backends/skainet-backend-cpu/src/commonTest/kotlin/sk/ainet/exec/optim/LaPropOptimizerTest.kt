@@ -6,7 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.context.withPhase
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.optim.LaPropOptimizer
 import sk.ainet.lang.nn.optim.Optimizer
@@ -24,7 +25,7 @@ import sk.ainet.lang.types.FP32
  * (`skainet-test-groundtruth`, optimizer cases).
  */
 class LaPropOptimizerTest {
-    private val ctx = DirectCpuExecutionContext(phase = Phase.TRAIN)
+    private val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
 
     /** For a weight that took one or two steps in FP32. */
     private val tolerance = 1e-6f

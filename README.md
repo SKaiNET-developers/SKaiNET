@@ -49,6 +49,23 @@ Choose the line that says what you want to do first.
 The version in the snippets below and the version on the documentation site are the
 same: a test in the build compares them.
 
+### Core concept: the execution context
+
+A model is written once. The execution context it is given decides how it runs: where
+it calculates, whether it is recorded, in which phase, with which random numbers, on how
+many cores and in which memory.
+
+```kotlin
+val cpu = CpuExecutionContext()     // calculates
+val ctx = cpu.forTraining()         // on top of it: training phase and gradients
+```
+
+Build and train the model on `ctx`, then run it on `cpu`. Read
+[Execution contexts](https://skainet-developers.github.io/SKaiNET/skainet/explanation/execution-contexts.html)
+for the concept, and
+[Choose an execution context](https://skainet-developers.github.io/SKaiNET/skainet/how-to/choose-execution-context.html)
+for the one call for each task, in Kotlin and in Java.
+
 ---
 
 ## Quickstart
@@ -79,7 +96,7 @@ val model = sequential<FP32, Float> {
 ### Core Tensor Ops
 
 ```kotlin
-val ctx = DirectCpuExecutionContext()
+val ctx = CpuExecutionContext()
 val a = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(1f, 2f, 3f, 4f))
 val b = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(5f, 6f, 7f, 8f))
 

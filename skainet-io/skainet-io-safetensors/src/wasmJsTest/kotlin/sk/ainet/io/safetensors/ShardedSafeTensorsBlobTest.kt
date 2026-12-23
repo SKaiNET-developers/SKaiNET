@@ -5,7 +5,7 @@ package sk.ainet.io.safetensors
 import kotlinx.coroutines.test.runTest
 import org.khronos.webgl.Uint8Array
 import org.w3c.files.Blob
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JsBlobRandomAccessSource
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -68,7 +68,7 @@ class ShardedSafeTensorsBlobTest {
     private val index = ShardFixtures.twoShardIndex(shards)
 
     private suspend fun loadAll(loader: ShardedSafeTensorsParametersLoader): Pair<List<String>, Map<String, Tensor<FP32, Float>>> {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val order = ArrayList<String>()
         val out = HashMap<String, Tensor<FP32, Float>>()
         loader.load<FP32, Float>(ctx, FP32::class) { name, tensor ->

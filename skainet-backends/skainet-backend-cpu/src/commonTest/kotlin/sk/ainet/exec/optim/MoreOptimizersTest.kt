@@ -3,7 +3,8 @@ package sk.ainet.exec.optim
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.context.withPhase
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.optim.AdaDeltaOptimizer
 import sk.ainet.lang.nn.optim.AdaGradOptimizer
@@ -27,7 +28,7 @@ import sk.ainet.lang.types.FP32
  * `TS-009` (`skainet-test-groundtruth`, optimizer cases).
  */
 class MoreOptimizersTest {
-    private val ctx = DirectCpuExecutionContext(phase = Phase.TRAIN)
+    private val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
 
     /** For two weights that took the same steps in FP32. */
     private val tolerance = 1e-6f

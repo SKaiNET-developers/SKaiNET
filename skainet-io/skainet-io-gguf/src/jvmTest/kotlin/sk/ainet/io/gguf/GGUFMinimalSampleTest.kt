@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  * - lazily materialize tensors and create DSL tensors respecting dtype
  * - build a name->tensor map (using ExecutionContext)
  */
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
@@ -58,7 +58,7 @@ class GGUFMinimalSampleTest {
             assertTrue(metaTensorByName.isNotEmpty())
 
             // 4) Lazily materialize a couple of tensors and create DSL tensors with an ExecutionContext
-            val ctx = DefaultDataExecutionContext()
+            val ctx = DataOnlyExecutionContext()
 
             // Pick up to first 3 tensors to demonstrate
             val sample = reader.tensors.take(3)

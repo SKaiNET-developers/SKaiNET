@@ -63,6 +63,11 @@ This guide covers building neural networks, defining loss functions and optimize
 
 `SequentialModelBuilder` provides a fluent API for stacking dense layers and activations. It lives in `sk.ainet.java`.
 
+The builder takes an execution context. You write the model once, and the context decides how it runs:
+where it calculates and whether it records what training needs. `SKaiNET.context()` is the short form of
+`CpuExecutionContext.create()`: it calculates on the CPU and records nothing. See
+xref:explanation/execution-contexts.adoc[Execution contexts].
+
 [source,java]
 ----
 import sk.ainet.java.SKaiNET;
@@ -182,15 +187,17 @@ pick it.
 
 Training needs its own context. The one from `SKaiNET.context()` computes and keeps no record, and a
 training step has to record its operations so that gradients can be computed from them.
-`Training.context(ctx)` makes such a context from a plain one; it is in `skainet-compile-dag-jvm`. A
+`RecordingExecutionContext.forTraining(ctx)` makes such a context on top of a CPU context; the class is
+in `skainet-compile-dag-jvm`. `forTraining(ctx, 42L)` also sets the seed of the random numbers. A
 `TrainingLoop` with a plain context fails at the first step with an `IllegalArgumentException`.
 
 [source,java]
 ----
-import sk.ainet.java.Training;
 import sk.ainet.java.TrainingLoop;
+import sk.ainet.lang.graph.RecordingExecutionContext;
 
-var trainingCtx = Training.context(ctx);   // records the steps; ctx stays the one for inference
+// records the steps; ctx stays the one for inference
+var trainingCtx = RecordingExecutionContext.forTraining(ctx);
 
 TrainingLoop loop = TrainingLoop.builder()
         .model(model)
@@ -443,6 +450,7 @@ package com.example;
 import sk.ainet.java.*;
 import sk.ainet.data.mnist.MNISTBlocking;
 import sk.ainet.data.mnist.MNISTDataset;
+import sk.ainet.lang.graph.RecordingExecutionContext;
 import sk.ainet.lang.nn.Module;
 import sk.ainet.lang.types.DType;
 import kotlin.Pair;
@@ -471,7 +479,7 @@ public class MnistTraining {
                 .model(model)
                 .loss(Losses.crossEntropy())
                 .optimizer(Optimizers.adam(0.001))
-                .context(Training.context(ctx))
+                .context(RecordingExecutionContext.forTraining(ctx))
                 .build();
 
         // 4. Load MNIST
@@ -561,7 +569,9 @@ future.thenAccept(result -> {
 [cols=",",options="header",]
 |===
 |Package |Key Classes
-|`sk.ainet.java` |`SKaiNET`, `SequentialModelBuilder`, `Training`, `TrainingLoop`, `TrainingResult`, `Losses`, `Optimizers`, `TensorJavaOps`, `Checkpoints`
+|`sk.ainet.java` |`SKaiNET`, `SequentialModelBuilder`, `TrainingLoop`, `TrainingResult`, `Losses`, `Optimizers`, `TensorJavaOps`, `Checkpoints`
+|`sk.ainet.context` |`ExecutionContext`, `CpuExecutionContext`
+|`sk.ainet.lang.graph` |`RecordingExecutionContext` (`forTraining`, `forExport`, `recording`, `symbolic`)
 |`sk.ainet.data.mnist` |`MNISTBlocking`, `MNISTDataset`, `MNISTImage`, `MNISTLoaderConfig`
 |`sk.ainet.lang.types` |`DType`
 |`sk.ainet.lang.nn.loss` |`Loss` (interface returned by `Losses` factory)

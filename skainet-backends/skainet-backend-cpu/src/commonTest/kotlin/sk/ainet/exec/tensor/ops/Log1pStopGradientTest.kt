@@ -5,7 +5,7 @@ import kotlin.math.ln1p
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.log1p
 import sk.ainet.lang.tensor.stopGradient
@@ -14,7 +14,7 @@ import sk.ainet.lang.types.FP32
 /** Forward of `log1p` and `stopGradient`. Their backward rules are tested with the gradient tape. */
 class Log1pStopGradientTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // Relative, because the point of log1p is values far below 1.
     private val rtol = 1e-6

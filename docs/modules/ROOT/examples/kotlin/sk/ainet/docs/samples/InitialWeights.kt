@@ -1,8 +1,7 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.forkGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.heNormal
 import sk.ainet.lang.nn.dsl.orthogonal
@@ -21,7 +20,7 @@ import kotlin.math.sin
 
 /** Default weights, seeds and named initializers. Used by the how-to page "Choose the initial weights". */
 object InitialWeights {
-    private val context = DirectCpuExecutionContext()
+    private val context = CpuExecutionContext()
 
     /** The weights of the first dense layer of [model]. */
     fun firstWeights(model: Module<FP32, Float>): FloatArray =
@@ -54,7 +53,7 @@ object InitialWeights {
 
     fun seededContext(): List<Module<FP32, Float>> {
         // tag::context[]
-        val seeded = DirectCpuExecutionContext.create(seed = 42)
+        val seeded = CpuExecutionContext.create(seed = 42)
         val first = sequential<FP32, Float>(seeded) { input(4); dense(16) }
         val second = sequential<FP32, Float>(seeded) { input(4); dense(16) }   // other weights than first
         // end::context[]
@@ -81,9 +80,7 @@ object InitialWeights {
         fun column(values: FloatArray) = context.fromFloatArray<FP32, Float>(Shape(values.size, 1), FP32::class, values)
         val examples = column(questions) to column(FloatArray(64) { sin(questions[it]) })
         // tag::training[]
-        val trainingContext = context.forkGraphExecutionContext(phase = Phase.TRAIN) {
-            seed = 42
-        }
+        val trainingContext = context.forTraining(seed = 42)
         // end::training[]
         val model = sequential<FP32, Float>(trainingContext) {
             input(1)

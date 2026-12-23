@@ -3,7 +3,7 @@ package sk.ainet.exec.tensor.ops
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.tensor.Shape
@@ -24,7 +24,7 @@ class DefaultCpuOpsJvmNnIntegrationTest {
         fun runOnce(vectorFlag: Boolean) {
             System.setProperty("skainet.cpu.vector.enabled", vectorFlag.toString())
 
-            data(DirectCpuExecutionContext())  { ctx ->
+            data(CpuExecutionContext())  { ctx ->
                 // in=3, out=2
                 val weights = tensor<FP32, Float> {
                     // Rows = outFeatures, Cols = inFeatures

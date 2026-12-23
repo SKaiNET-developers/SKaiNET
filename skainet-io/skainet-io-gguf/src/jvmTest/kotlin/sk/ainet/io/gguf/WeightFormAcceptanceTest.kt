@@ -2,7 +2,7 @@ package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
 import sk.ainet.backend.api.kernel.KernelRegistry
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.ScalarKernelProvider
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.EncodingRequest
@@ -41,7 +41,7 @@ class WeightFormAcceptanceTest {
     @BeforeTest
     fun registerKernels() {
         // What every PlatformCpuOpsFactory does at startup, and what this module does not get for
-        // free: consumed as a dependency, `DirectCpuExecutionContext` resolves to the *common*
+        // free: consumed as a dependency, `CpuExecutionContext` resolves to the *common*
         // `DefaultCpuOps` with an empty registry, and packed matmul is silently wrong in exactly
         // that configuration (#1124, found by this test). Registering the scalar provider puts the
         // test in the configuration a real application runs in.
@@ -79,7 +79,7 @@ class WeightFormAcceptanceTest {
         // order, the engine means [out, in].
         val form = WeightFormResolver.resolve(TensorEncoding.Q8_0, profile, capabilities)
             .copy(shape = WeightShapeOrientation.OUT_IN)
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         var weight: Tensor<FP32, Float>? = null
         runBlocking {
             StreamingGgufParametersLoader(
@@ -91,7 +91,7 @@ class WeightFormAcceptanceTest {
     }
 
     private fun activation(): Tensor<FP32, Float> {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         return ctx.fromFloatArray<FP32, Float>(
             Shape(1, inDim), FP32::class, FloatArray(inDim) { (it % 13) * 0.0625f },
         )

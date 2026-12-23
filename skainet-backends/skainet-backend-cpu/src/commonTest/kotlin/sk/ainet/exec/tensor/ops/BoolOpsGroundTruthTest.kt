@@ -3,7 +3,7 @@ package sk.ainet.exec.tensor.ops
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.Bool
@@ -15,7 +15,7 @@ import sk.ainet.lang.types.FP32
  * as 1 and 0. Its gradients are checked on the JVM by the ground truth integration test.
  */
 class BoolOpsGroundTruthTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val ops = ctx.ops
 
     private fun tensor(t: BoolOpsGroundTruth.Tensor): Tensor<FP32, Float> =

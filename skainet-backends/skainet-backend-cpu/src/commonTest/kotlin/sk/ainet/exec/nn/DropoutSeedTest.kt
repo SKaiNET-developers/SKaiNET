@@ -1,6 +1,7 @@
 package sk.ainet.exec.nn
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.context.withPhase
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.layers.Dropout
 import sk.ainet.lang.tensor.Shape
@@ -17,7 +18,7 @@ class DropoutSeedTest {
     /** The outputs of [passes] training passes of one new layer on a context with [seed]. */
     private fun masks(seed: Long, name: String = "drop", passes: Int = 2, random: Random = Random.Default): List<FloatArray> {
         val layer = Dropout<FP32, Float>(p = 0.5f, name = name, random = random)
-        val ctx = DirectCpuExecutionContext.create(seed = seed, phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext.create(seed = seed).withPhase(Phase.TRAIN)
         val x = ctx.fromFloatArray<FP32, Float>(Shape(64), FP32::class, FloatArray(64) { 1f })
         return List(passes) { layer.forward(x, ctx).data.copyToFloatArray() }
     }

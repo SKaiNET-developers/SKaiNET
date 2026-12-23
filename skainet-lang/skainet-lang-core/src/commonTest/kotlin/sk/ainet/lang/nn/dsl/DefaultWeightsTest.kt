@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.dsl
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.assignTensorIds
 import sk.ainet.lang.tensor.Shape
@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 /** A layer without a weights block starts with Glorot uniform weights and a zero bias. */
 class DefaultWeightsTest {
 
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun values(model: Module<FP32, Float>): Map<String, FloatArray> =
         model.assignTensorIds("model").tensors.entries.associate { (id, tensor) ->

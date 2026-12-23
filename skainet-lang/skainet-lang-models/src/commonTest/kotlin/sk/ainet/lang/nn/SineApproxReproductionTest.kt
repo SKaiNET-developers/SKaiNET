@@ -1,9 +1,7 @@
 package sk.ainet.lang.nn
 
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -26,12 +24,8 @@ class SineApproxReproductionTest {
         val lr = 0.01
         val seed = 42
 
-        val baseCtx = DirectCpuExecutionContext()
-        val trainCtxFinal = DefaultGraphExecutionContext(
-            baseOps = baseCtx.ops,
-            phase = Phase.TRAIN,
-            createTapeFactory = { _ -> DefaultGradientTape() }
-        )
+        val baseCtx = CpuExecutionContext()
+        val trainCtxFinal = baseCtx.forTraining()
 
         val random = Random(seed)
 

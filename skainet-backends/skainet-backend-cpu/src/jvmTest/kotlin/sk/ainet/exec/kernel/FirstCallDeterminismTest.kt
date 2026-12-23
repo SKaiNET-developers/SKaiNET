@@ -1,7 +1,7 @@
 package sk.ainet.exec.kernel
 
 import jdk.incubator.vector.FloatVector
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import java.io.File
@@ -81,7 +81,7 @@ object FirstCallProbe {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         var changed = 0
         run {
             val (m, k, n) = shapes[args[0].toInt()]

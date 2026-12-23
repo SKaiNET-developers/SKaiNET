@@ -7,7 +7,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.GGMLQuantizationType
 import sk.ainet.io.gguf.export.GGUFWriter
@@ -97,7 +97,7 @@ public fun quantizeSafeTensorsToGguf(
     val requantize = WeightForm(encoding = EncodingRequest.RequantizeTo(encoding), shape = WeightShapeOrientation.OUT_IN)
     fun kept(name: String) = keepPrefixes.any { name.startsWith(it) }
 
-    val ctx = DefaultDataExecutionContext()
+    val ctx = DataOnlyExecutionContext()
     val loaded = LinkedHashMap<String, Tensor<FP32, Float>>()
     runBlocking {
         SafeTensorsParametersLoader(

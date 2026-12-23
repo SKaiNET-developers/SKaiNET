@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.dsl.NeuralNetworkDsl
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  */
 class PoolingTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // The tolerance the suite states for a forward value.
     private val atol = 1e-5f

@@ -4,18 +4,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.ops.KspTensorOps
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.graph.recording
+import sk.ainet.lang.graph.forExport
+import sk.ainet.context.CpuExecutionContext
 
 /**
- * Integration tests for TracingTensorOps with DefaultGraphExecutionContext.
+ * Integration tests for TracingTensorOps with RecordingExecutionContext.
  * 
  * These tests verify that the generated TracingTensorOps wrapper works correctly
  * with real TensorOps implementations and that OpTrace emission functions properly
@@ -32,15 +34,15 @@ class KspTracingIntegrationTest {
     }
 
     @Test
-    fun kspTracingTensorOps_isUsedByDefaultGraphExecutionContext() {
-        // Test that DefaultGraphExecutionContext now uses TracingTensorOps instead of manual TracingTensorOps
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+    fun kspTracingTensorOps_isUsedByRecordingExecutionContext() {
+        // Test that RecordingExecutionContext now uses TracingTensorOps instead of manual TracingTensorOps
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         ctx.startRecording()
         
         val ops = ctx.ops
         
         // Verify that the ops instance is KspTensorOps
-        assertTrue(ops is KspTensorOps, "DefaultGraphExecutionContext should use KspTensorOps")
+        assertTrue(ops is KspTensorOps, "RecordingExecutionContext should use KspTensorOps")
         
         ctx.stopRecording()
     }
@@ -48,7 +50,7 @@ class KspTracingIntegrationTest {
     @Test
     fun kspTracingTensorOps_delegatesCorrectlyToBaseImplementation() {
         // Test that TracingTensorOps properly delegates to base implementation
-        val ctx = DefaultGraphExecutionContext.eager(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         val ops = ctx.ops
         
         val a = ones(Shape(intArrayOf(2, 2)))
@@ -68,7 +70,7 @@ class KspTracingIntegrationTest {
     @Test
     fun kspTracingTensorOps_emitsOpTracesCorrectly() {
         // Test that TracingTensorOps emits OpTrace events correctly
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         ctx.startRecording()
         val ops = ctx.ops
         
@@ -103,7 +105,7 @@ class KspTracingIntegrationTest {
     @Test
     fun kspTracingTensorOps_handlesMultiOutputOperations() {
         // Test that TracingTensorOps correctly handles operations that return multiple tensors
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         ctx.startRecording()
         val ops = ctx.ops
         
@@ -129,7 +131,7 @@ class KspTracingIntegrationTest {
     @Test
     fun kspTracingTensorOps_handlesScalarOperations() {
         // Test that TracingTensorOps correctly handles scalar operations
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         ctx.startRecording()
         val ops = ctx.ops
         
@@ -156,7 +158,7 @@ class KspTracingIntegrationTest {
     @Test
     fun kspTracingTensorOps_handlesShapeOperations() {
         // Test that TracingTensorOps correctly handles shape manipulation operations
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         ctx.startRecording()
         val ops = ctx.ops
         
@@ -185,7 +187,7 @@ class KspTracingIntegrationTest {
     fun kspTracingTensorOps_compatibleWithExistingTracingInfrastructure() {
         // Test that TracingTensorOps works with existing tracing infrastructure (graphs, composite sinks)
         val graph = DefaultComputeGraph()
-        val ctx = DefaultGraphExecutionContext.tapeAndGraph(DefaultCpuOps(dataFactory), graph)
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).forExport(graph)
         
         ctx.startRecording()
         val ops = ctx.ops
@@ -211,7 +213,7 @@ class KspTracingIntegrationTest {
     @Test
     fun kspTracingTensorOps_maintainsBackwardCompatibility() {
         // Test that switching from TracingTensorOps to TracingTensorOps maintains backward compatibility
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         
         // This test verifies that the same API and behavior is maintained
         ctx.startRecording()
@@ -250,7 +252,7 @@ class KspTracingIntegrationTest {
     fun kspTracingTensorOps_handlesComplexWorkflow() {
         // Test a more complex workflow that exercises multiple aspects of TracingTensorOps
         val graph = DefaultComputeGraph()
-        val ctx = DefaultGraphExecutionContext.tapeAndGraph(DefaultCpuOps(dataFactory), graph)
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).forExport(graph)
         
         val (tape, result) = ctx.record {
             val ops = this.ops

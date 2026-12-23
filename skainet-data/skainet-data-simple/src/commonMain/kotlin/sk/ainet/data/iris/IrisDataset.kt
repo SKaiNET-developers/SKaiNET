@@ -1,6 +1,6 @@
 package sk.ainet.data.iris
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.data.DataBatch
 import sk.ainet.data.Dataset
@@ -26,7 +26,7 @@ import kotlin.random.Random
  */
 public data class IrisDataset(
     val samples: List<IrisSample>,
-    private val executionContext: ExecutionContext = DefaultDataExecutionContext()
+    private val executionContext: ExecutionContext = DataOnlyExecutionContext()
 ) : Dataset<FloatArray, Int>() {
 
     override val inputShape: Shape get() = Shape(Iris.featureNames.size)

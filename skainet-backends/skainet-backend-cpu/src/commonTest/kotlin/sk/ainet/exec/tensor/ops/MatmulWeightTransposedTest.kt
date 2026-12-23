@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.matmulWeightTransposed
@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  */
 class MatmulWeightTransposedTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val outDim = 4
     private val inDim = 96          // three Q8_0 blocks per row: the case where block order matters
 

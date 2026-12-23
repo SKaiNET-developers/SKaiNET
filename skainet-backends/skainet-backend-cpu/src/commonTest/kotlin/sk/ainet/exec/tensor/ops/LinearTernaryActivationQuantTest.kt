@@ -2,7 +2,7 @@ package sk.ainet.exec.tensor.ops
 
 import sk.ainet.backend.api.kernel.BitNetGemvKernel
 import sk.ainet.backend.api.kernel.KernelDispatch
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.memory.I8Absmax
 import sk.ainet.lang.memory.TernaryCodec
 import sk.ainet.lang.nn.Linear
@@ -42,7 +42,7 @@ class LinearTernaryActivationQuantTest {
     }
 
     private fun forward(weight: TensorData<FP32, Float>): FloatArray {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val layer = Linear<FP32, Float>(
             inFeatures = k, outFeatures = n, name = "lin",
             initWeights = ctx.fromData(weight, FP32::class), initBias = null,

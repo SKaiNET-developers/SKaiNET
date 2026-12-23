@@ -6,11 +6,9 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.definition
 import sk.ainet.lang.nn.network
@@ -21,12 +19,13 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.withRequiresGrad
-import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * SKEEP-008 phase A3 (#1433): `convert` is differentiable between floating-point dtypes, so
@@ -34,20 +33,13 @@ import sk.ainet.lang.types.Int32
  */
 class MixedPrecisionBackwardTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val graph = DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = GraphSink(graph),
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
     }
 
-    private fun DefaultGraphExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
+    private fun RecordingExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
         fromFloatArray(shape, FP32::class, values)
 
     private fun values(t: Tensor<*, *>): FloatArray {
@@ -64,17 +56,17 @@ class MixedPrecisionBackwardTest {
     }
 
     /** `sum(out ⊙ weights)`: the gradient of this loss w.r.t. `out` is `weights`. */
-    private fun weightedSum(c: DefaultGraphExecutionContext, out: Tensor<FP32, Float>, weights: FloatArray): Tensor<FP32, Float> {
+    private fun weightedSum(c: RecordingExecutionContext, out: Tensor<FP32, Float>, weights: FloatArray): Tensor<FP32, Float> {
         val weighted = out.ops.multiply(out, c.floats(out.shape, weights))
         return weighted.ops.sum(weighted)
     }
 
     private fun gradOf(
-        c: DefaultGraphExecutionContext,
+        c: RecordingExecutionContext,
         x: Tensor<FP32, Float>,
-        loss: DefaultGraphExecutionContext.() -> Tensor<FP32, Float>,
+        loss: RecordingExecutionContext.() -> Tensor<FP32, Float>,
     ): FloatArray {
-        val (tape, l) = c.record { (this as DefaultGraphExecutionContext).loss() }
+        val (tape, l) = c.record { (this as RecordingExecutionContext).loss() }
         (tape as DefaultGradientTape).computeGradients(targets = listOf(l), sources = listOf(x))
         return values(assertNotNull(x.grad, "no gradient reached the source"))
     }
@@ -144,7 +136,7 @@ class MixedPrecisionBackwardTest {
     private val x0 = floatArrayOf(0.3f, -1.1f)
 
     /** input(2) → dense(3) → dense(2), linear, with the first layer in [first] and the second in a stage of [second]. */
-    private fun <A : DType, B : DType> network(c: DefaultGraphExecutionContext, first: A, second: B): Module<FP32, Float> =
+    private fun <A : DType, B : DType> network(c: RecordingExecutionContext, first: A, second: B): Module<FP32, Float> =
         definition {
             network<FP32, Float>(c) {
                 // The Input module sets the flag on the tensor it is given; without it the

@@ -1,6 +1,6 @@
 package sk.ainet.lang.tensor.ops
 
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.context.data
@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
  * using existing unsqueeze operation.
  */
 class MatrixToBCHWConversionTest {
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     @Test
     fun convertMatrixWH_to_1x1xWH_with_unsqueeze() {

@@ -1,17 +1,14 @@
-public final class sk/ainet/context/DirectCpuExecutionContext : sk/ainet/context/ExecutionContext {
-	public static final field Companion Lsk/ainet/context/DirectCpuExecutionContext$Companion;
+public final class sk/ainet/context/CpuExecutionContext : sk/ainet/context/ExecutionContext {
+	public static final field Companion Lsk/ainet/context/CpuExecutionContext$Companion;
 	public fun <init> ()V
 	public fun <init> (Lsk/ainet/context/ExecutionStats;)V
-	public fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/context/Phase;)V
-	public fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;)V
-	public fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;)V
-	public synthetic fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/schedule/Schedule;)V
-	public synthetic fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/schedule/Schedule;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public static final fun create ()Lsk/ainet/context/DirectCpuExecutionContext;
-	public static final fun create (J)Lsk/ainet/context/DirectCpuExecutionContext;
-	public static final fun create (JLsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
-	public static final fun create (Lsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
+	public fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/lang/nn/hooks/ForwardHooks;)V
+	public fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;)V
+	public synthetic fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/schedule/Schedule;)V
+	public synthetic fun <init> (Lsk/ainet/context/ExecutionStats;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/schedule/Schedule;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun create ()Lsk/ainet/context/CpuExecutionContext;
+	public static final fun create (J)Lsk/ainet/context/CpuExecutionContext;
 	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
@@ -41,7 +38,7 @@ public final class sk/ainet/context/DirectCpuExecutionContext : sk/ainet/context
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
-	public fun withSeed (J)Lsk/ainet/context/DirectCpuExecutionContext;
+	public fun withSeed (J)Lsk/ainet/context/CpuExecutionContext;
 	public synthetic fun withSeed (J)Lsk/ainet/context/ExecutionContext;
 	public fun withTensorDataFactory (Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
 	public fun wrapByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
@@ -50,13 +47,9 @@ public final class sk/ainet/context/DirectCpuExecutionContext : sk/ainet/context
 	public fun zeros (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 }
 
-public final class sk/ainet/context/DirectCpuExecutionContext$Companion {
-	public final fun create ()Lsk/ainet/context/DirectCpuExecutionContext;
-	public final fun create (J)Lsk/ainet/context/DirectCpuExecutionContext;
-	public final fun create (JLsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
-	public final fun create (Lsk/ainet/context/Phase;)Lsk/ainet/context/DirectCpuExecutionContext;
-	public static synthetic fun create$default (Lsk/ainet/context/DirectCpuExecutionContext$Companion;JLsk/ainet/context/Phase;ILjava/lang/Object;)Lsk/ainet/context/DirectCpuExecutionContext;
-	public static synthetic fun create$default (Lsk/ainet/context/DirectCpuExecutionContext$Companion;Lsk/ainet/context/Phase;ILjava/lang/Object;)Lsk/ainet/context/DirectCpuExecutionContext;
+public final class sk/ainet/context/CpuExecutionContext$Companion {
+	public final fun create ()Lsk/ainet/context/CpuExecutionContext;
+	public final fun create (J)Lsk/ainet/context/CpuExecutionContext;
 }
 
 public final class sk/ainet/exec/kernel/PanamaVectorBf16MatmulKernel : sk/ainet/backend/api/kernel/Bf16MatmulKernel {

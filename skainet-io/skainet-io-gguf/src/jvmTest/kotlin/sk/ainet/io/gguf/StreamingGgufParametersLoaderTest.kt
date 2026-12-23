@@ -1,7 +1,7 @@
 package sk.ainet.io.gguf
 
 import org.junit.Test
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -100,7 +100,7 @@ class StreamingGgufParametersLoaderTest {
     }
 
     private fun loadAll(file: File): Map<String, Tensor<FP32, Float>> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val loaded = mutableMapOf<String, Tensor<FP32, Float>>()
         kotlinx.coroutines.runBlocking {
             StreamingGgufParametersLoader(
@@ -180,7 +180,7 @@ class StreamingGgufParametersLoaderTest {
             )
         )
         try {
-            val ctx = DefaultDataExecutionContext()
+            val ctx = DataOnlyExecutionContext()
             val loaded = mutableListOf<String>()
             val e = assertFailsWith<IllegalArgumentException> {
                 kotlinx.coroutines.runBlocking {
@@ -251,7 +251,7 @@ class StreamingGgufParametersLoaderTest {
             )
         )
         try {
-            val ctx = DefaultDataExecutionContext()
+            val ctx = DataOnlyExecutionContext()
             val e = assertFailsWith<IllegalArgumentException> {
                 kotlinx.coroutines.runBlocking {
                     StreamingGgufParametersLoader(
@@ -271,7 +271,7 @@ class StreamingGgufParametersLoaderTest {
     fun `progress callback invoked correctly`() {
         val file = createGgufFile(listOf(f32Tensor(), quantTensor("weight_q80", GGMLQuantizationType.Q8_0)))
         try {
-            val ctx = DefaultDataExecutionContext()
+            val ctx = DataOnlyExecutionContext()
             val progressCalls = mutableListOf<Triple<Long, Long, String?>>()
 
             kotlinx.coroutines.runBlocking {

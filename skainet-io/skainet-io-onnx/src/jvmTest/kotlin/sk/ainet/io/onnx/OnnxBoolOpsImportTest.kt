@@ -9,8 +9,7 @@ import onnx.TensorShapeProto
 import onnx.TypeProto
 import onnx.ValueInfoProto
 import pbandk.ByteArr
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.ComputeGraph
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
@@ -30,7 +29,7 @@ import kotlin.test.assertTrue
  */
 class OnnxBoolOpsImportTest {
 
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext()
     private val ops = DefaultCpuOps(DenseTensorDataFactory())
 
     private fun floats(vararg values: Float): Tensor<FP32, Float> =

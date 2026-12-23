@@ -2,7 +2,7 @@ package sk.ainet.exec.nn
 
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -10,7 +10,7 @@ import sk.ainet.lang.types.FP32
 /** Value-level behavior of bias-less Linear on the real CPU backend. */
 class LinearNoBiasTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     @Test
     fun forward_without_bias_is_a_pure_projection() {

@@ -8,11 +8,10 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readByteArray
 import kotlinx.io.writeString
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.ByteArrayRandomAccessSource
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.TrainingRunner
 import sk.ainet.lang.nn.dsl.sequential
@@ -45,7 +44,6 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.tensor.data.Bf16DenseTensorData
-import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.Fp16DenseTensorData
 import sk.ainet.lang.tensor.data.NarrowFloatInputMajorTensorData
 import sk.ainet.lang.tensor.data.Q8_0Quantizer
@@ -74,15 +72,7 @@ import kotlin.test.assertTrue
 /** Checkpoints as files (SKEEP-011). The comparisons are exact on purpose: nothing is converted. */
 class CheckpointFileTest {
 
-    private val ctx: DefaultGraphExecutionContext = run {
-        val dataFactory = DenseTensorDataFactory()
-        DefaultGraphExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-        )
-    }
+    private val ctx: RecordingExecutionContext = CpuExecutionContext().forTraining()
 
     private fun matrix(rows: Int, columns: Int, seed: Int): Tensor<FP32, Float> {
         val random = Random(seed)

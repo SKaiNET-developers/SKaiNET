@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.compute
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.model.compute.Rgb2GrayScale
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -43,7 +43,7 @@ class Rgb2GrayScaleTest {
 
     @Test
     fun testOutputShapeIsN1HW() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
 
         val model = Rgb2GrayScale()
         val module = model.model(ctx)
@@ -61,7 +61,7 @@ class Rgb2GrayScaleTest {
 
     @Test
     fun testZeroInputProducesZeroOutputShapeAndValues() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
 
         val model = Rgb2GrayScale()
         val module = model.model(ctx)

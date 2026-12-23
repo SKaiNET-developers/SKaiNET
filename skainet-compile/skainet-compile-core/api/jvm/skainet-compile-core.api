@@ -241,7 +241,7 @@ public abstract interface class sk/ainet/compile/export/GraphExportWriter {
 
 public final class sk/ainet/compile/nn/DefaultNetworkContext : sk/ainet/compile/nn/NeuralNetworkContext {
 	public fun <init> ()V
-	public fun getExecutionContext ()Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;
+	public fun getExecutionContext ()Lsk/ainet/lang/nn/DefinitionContext;
 }
 
 public final class sk/ainet/compile/nn/DefaultOperationRegistry : sk/ainet/compile/nn/OperationRegistry {
@@ -266,7 +266,7 @@ public final class sk/ainet/compile/nn/GlobalOperationRegistry {
 }
 
 public abstract interface class sk/ainet/compile/nn/NeuralNetworkContext {
-	public abstract fun getExecutionContext ()Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;
+	public abstract fun getExecutionContext ()Lsk/ainet/lang/nn/DefinitionContext;
 }
 
 public final class sk/ainet/compile/nn/NeuralNetworkContextKt {

@@ -1,10 +1,8 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -23,7 +21,7 @@ import kotlin.random.Random
 
 // tag::data[]
 class SineTraining {
-    private val context = DirectCpuExecutionContext()
+    private val context = CpuExecutionContext()
 
     // 64 questions from 0 to π/2, and the right answer to each
     private val questions = FloatArray(64) { it / 63f * (PI.toFloat() / 2) }
@@ -36,11 +34,7 @@ class SineTraining {
 // end::data[]
 
 // tag::model[]
-    private val trainingContext = DefaultGraphExecutionContext(
-        baseOps = context.ops,
-        phase = Phase.TRAIN,
-        createTapeFactory = { _ -> DefaultGradientTape() },
-    )
+    private val trainingContext = context.forTraining()
 
     private val random = Random(42)
     private val model = sequential<FP32, Float>(trainingContext) {

@@ -2,7 +2,7 @@ package sk.ainet.bench
 
 import org.openjdk.jmh.annotations.*
 import java.util.concurrent.TimeUnit
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -16,14 +16,14 @@ open class Reductions1MBench {
     var vectorEnabled: String = "true"
 
     private val dataFactory = DenseTensorDataFactory()
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
 
     private lateinit var a: VoidOpsTensor<FP32, Float>
 
     @Setup(Level.Trial)
     fun setup() {
         System.setProperty("skainet.cpu.vector.enabled", vectorEnabled)
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         val n = 1_000_000
         val shape = Shape(n)
         val arrA = FloatArray(n) { (it % 1024).toFloat() * 0.25f }

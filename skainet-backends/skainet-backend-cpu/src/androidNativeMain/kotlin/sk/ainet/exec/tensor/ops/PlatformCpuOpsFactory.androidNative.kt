@@ -7,7 +7,7 @@ import sk.ainet.lang.tensor.ops.TensorOps
 
 /**
  * Android's native targets get the same portable factory the Linux one uses, and for the same
- * reason: `DirectCpuExecutionContext` is pure Kotlin here, with no cinterop of its own.
+ * reason: `CpuExecutionContext` is pure Kotlin here, with no cinterop of its own.
  *
  * It is a copy rather than a `dependsOn(linuxMain)` on purpose. Android native is Linux-based,
  * but it is bionic, not glibc — `linuxMain` is free to grow code that assumes the latter, and

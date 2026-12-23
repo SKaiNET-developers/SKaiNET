@@ -3,7 +3,7 @@ package sk.ainet.compile.hlo
 import sk.ainet.compile.hlo.converters.BlockQuantWeight
 import sk.ainet.compile.opt.passes.BlockQuantMatmulFusionPass
 import sk.ainet.lang.graph.ComputeGraph
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.memory.PackedBlockDecoder
 import sk.ainet.lang.memory.Storage
@@ -13,7 +13,6 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q4_0Quantizer
 import sk.ainet.lang.tensor.data.Q8_0Quantizer
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tensor.storage.PackedBlockStorage
 import sk.ainet.lang.trace.PackedConstantHandling
 import sk.ainet.lang.types.FP32
@@ -45,7 +44,7 @@ class BlockQuantMatmulExportTest {
 
     /** Trace `x · Wᵀ` with [packed] as W, then build the graph keeping packed weights. */
     private fun traceLinear(packed: TensorData<*, *>, xShape: Shape = Shape(1, k), op: String = "linear"): ComputeGraph {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val x = ctx.fromFloatArray<FP32, Float>(xShape, FP32::class, FloatArray(xShape.volume))
         @Suppress("UNCHECKED_CAST")
         val w = ctx.fromData(packed as TensorData<FP32, Float>, FP32::class)

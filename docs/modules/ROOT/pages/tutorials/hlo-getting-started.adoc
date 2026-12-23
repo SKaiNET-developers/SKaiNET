@@ -159,7 +159,8 @@ fun Tensor<Float32, Shape4D>.rgb2GrayScaleMatMul(): Tensor<Float32, Shape4D> {
 
 === Step 2: HLO Conversion Process
 
-The conversion pipeline transforms this operation:
+The conversion pipeline transforms this operation. The compute graph comes from an execution context
+that records the operations: see xref:explanation/execution-contexts.adoc[Execution contexts].
 
 [mermaid]
 ----

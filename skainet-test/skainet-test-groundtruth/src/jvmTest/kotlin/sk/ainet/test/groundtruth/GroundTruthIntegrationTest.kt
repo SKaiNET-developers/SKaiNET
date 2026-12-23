@@ -1,7 +1,7 @@
 package sk.ainet.test.groundtruth
 
 import org.junit.Test
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  */
 class GroundTruthIntegrationTest {
 
-    private val context = DirectCpuExecutionContext()
+    private val context = CpuExecutionContext()
     private val validator = GroundTruthValidator(context)
 
     // =========================================================================

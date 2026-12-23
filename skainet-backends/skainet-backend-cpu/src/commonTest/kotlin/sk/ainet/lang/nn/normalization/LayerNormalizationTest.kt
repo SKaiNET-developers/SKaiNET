@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.normalization
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 class LayerNormalizationTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun assertAlmostEquals(expected: Float, actual: Float, eps: Float = 1e-4f, msg: String = "") {
         assertTrue(abs(expected - actual) <= eps, msg.ifEmpty { "Expected $expected, got $actual (diff=${abs(expected - actual)})" })

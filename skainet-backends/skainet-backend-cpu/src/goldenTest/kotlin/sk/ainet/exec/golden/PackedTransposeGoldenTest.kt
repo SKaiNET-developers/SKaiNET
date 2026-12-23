@@ -1,6 +1,6 @@
 package sk.ainet.exec.golden
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.golden.GoldenSupport.Packed
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -39,7 +39,7 @@ class PackedTransposeGoldenTest {
         const val SEED = 0x5EED_0003L
     }
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun build(p: Packed, shape: Shape, bytes: ByteArray): PackedBlockStorage = when (p) {
         Packed.Q4_0 -> Q4_0BlockTensorData(shape, bytes)

@@ -2,13 +2,11 @@ package sk.ainet.compile.grad
 
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.context.Phase
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.tensor.withRequiresGrad
 import sk.ainet.lang.tensor.mean
 import sk.ainet.lang.tensor.sum
@@ -18,6 +16,8 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.*
 import sk.ainet.tape.ExecutionTape
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 class FiniteDifferenceGradientTest {
 
@@ -31,15 +31,9 @@ class FiniteDifferenceGradientTest {
         return true
     }
 
-    private fun createTrainCtx(): DefaultGraphExecutionContext {
+    private fun createTrainCtx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
-        val cpuOps = DefaultCpuOps(dataFactory)
-        return DefaultGraphExecutionContext(
-            baseOps = cpuOps,
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) }
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining()
     }
 
     @Test

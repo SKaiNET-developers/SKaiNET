@@ -1,7 +1,7 @@
 package sk.ainet.exec.tensor.ops
 
 import sk.ainet.backend.api.kernel.KernelDispatch
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.backend.api.kernel.KernelRegistry
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
  */
 class PackedMatmulEmptyRegistryTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     @BeforeTest
     fun emptyTheRegistry() {

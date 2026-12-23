@@ -2,11 +2,10 @@ package sk.ainet.compile.hlo.generate
 
 import sk.ainet.compile.hlo.StableHloConverterFactory
 import sk.ainet.compile.hlo.StableHloModule
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.Model
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.operators.bind
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.types.DType
 
@@ -56,7 +55,7 @@ public object HloGenerator {
          */
         packedConstants: sk.ainet.lang.trace.PackedConstantHandling = sk.ainet.lang.trace.PackedConstantHandling.FAIL,
     ): StableHloModule {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val traceInput = sampleInput.bind(ctx)
 
         // Capture the rebound sample input's tensor ref ID so we can mark it as a function argument.
@@ -94,7 +93,7 @@ public object HloGenerator {
     private suspend fun traceForwardPass(
         model: Model<DType, Any?, Tensor<DType, Any?>, Tensor<DType, Any?>>,
         sampleInput: Tensor<DType, Any?>,
-        ctx: DefaultGraphExecutionContext
+        ctx: RecordingExecutionContext
     ) {
         val module = model.create(ctx)
         // Register each parameter's module-path identity on the trace session before recording

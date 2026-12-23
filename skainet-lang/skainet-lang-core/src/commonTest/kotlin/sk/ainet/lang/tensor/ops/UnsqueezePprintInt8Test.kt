@@ -1,6 +1,6 @@
 package sk.ainet.lang.tensor.ops
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.pprint
 import sk.ainet.lang.types.Int8
@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class UnsqueezePprintInt8Test {
     @Test
     fun unsqueeze_keeps_data_and_pprint_not_zeros() {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         // Create 1x2x2 tensor with bytes: [1,2,3,4]
         val shape = Shape(1, 2, 2)
         val bytes = byteArrayOf(1, 2, 3, 4)

@@ -22,13 +22,16 @@ never in the DSL — and it never changes a result: a scheduled run is bit-ident
 sequential one.*
 ****
 
+xref:explanation/execution-contexts.adoc[Execution contexts] explains what else the context
+decides.
+
 Three consequences follow.
 
 * **No schedule words in `network { }`.** A model is defined once. Whether its attention heads
   run on one thread or twelve is decided where the model is *run*, with
   `ctx.withSchedule(…)`, exactly like `forwardScope` decides where activations live.
 * **The default is sequential — except where the platform already parallelised.** On the JVM a
-  `DirectCpuExecutionContext()` runs `CoroutineSchedule.hardware()`, the core-count coroutine
+  `CpuExecutionContext()` runs `CoroutineSchedule.hardware()`, the core-count coroutine
   schedule; that is what the Panama matmul kernels always did, now visible and switchable.
   Every other target and every context that does not opt in runs `Schedule.Sequential`.
 * **A request that cannot be honoured is visible.** A context that cannot rebuild its ops
@@ -100,7 +103,7 @@ a region costs more than it saves below `SDPA_PARALLEL_MIN_WORK` multiply-adds.
 | The decorator form (`ScheduledExecutionContext`), composable with `forwardScope`. Tensors
   created through `scheduled` are bound to the scheduled ops — the usual ops-binding rule.
 
-| `DirectCpuExecutionContext(schedule = …)`
+| `CpuExecutionContext(schedule = …)`
 | The JVM context; omitted, it takes `platformDefaultSchedule()`.
 
 | `DefaultCpuOpsBase(dataFactory, schedule)`
@@ -127,7 +130,7 @@ sink:
 [source,kotlin]
 ----
 val sink = RecordingTraceSink()
-val ctx = DirectCpuExecutionContext(schedule = CoroutineSchedule.hardware(sink = sink))
+val ctx = CpuExecutionContext(schedule = CoroutineSchedule.hardware(sink = sink))
 // … run …
 sink.eventsOf<TraceEvent.ScheduleRegion>()      // op, schedule, elements, tasks, duration
 sink.eventsOf<TraceEvent.ScheduleDowngraded>()  // requested, effective, reason

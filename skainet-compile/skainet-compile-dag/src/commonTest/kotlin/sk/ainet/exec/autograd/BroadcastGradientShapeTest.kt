@@ -1,9 +1,6 @@
 package sk.ainet.exec.autograd
 
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -11,6 +8,8 @@ import sk.ainet.lang.tensor.withRequiresGrad
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * The gradient of a broadcast input has the shape of that input, also when its first dimension is 1. The values are
@@ -20,12 +19,7 @@ class BroadcastGradientShapeTest {
 
     private val ctx = run {
         val dataFactory = DenseTensorDataFactory()
-        DefaultGraphExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-        )
+        CpuExecutionContext(tensorDataFactory = dataFactory).forTraining()
     }
 
     private fun tensor(shape: Shape): Tensor<FP32, Float> =

@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -19,7 +19,7 @@ class IndexSelectMultiDimIndicesTest {
 
     @Test
     fun indexSelectAcceptsMultiDimensionalIndices() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         // x: [3,4], row r = [4r, 4r+1, 4r+2, 4r+3]
         val x = ctx.fromFloatArray<FP32, Float>(Shape(3, 4), FP32::class, FloatArray(12) { it.toFloat() })
         // rank-2 indices [[0,2],[2,0]] along dim=1 -> flat sequence [0,2,2,0]
@@ -42,7 +42,7 @@ class IndexSelectMultiDimIndicesTest {
 
     @Test
     fun indexSelectAcceptsRank3Indices() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(10f, 20f, 30f, 40f))
         // rank-3 indices [2,2,2] (volume 8) along dim=0 -> a [batch, group, seq]-shaped lookup.
         val ids = ctx.fromIntArray<Int32, Int>(Shape(2, 2, 2), Int32::class, intArrayOf(0, 1, 2, 3, 3, 2, 1, 0))
@@ -57,7 +57,7 @@ class IndexSelectMultiDimIndicesTest {
     @Test
     fun indexSelectHandlesSingleIndex() {
         // numIndices=1 boundary, still rank 2 (not rank 1) indices.
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val x = ctx.fromFloatArray<FP32, Float>(Shape(3, 2), FP32::class, floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f))
         val ids = ctx.fromIntArray<Int32, Int>(Shape(1, 1), Int32::class, intArrayOf(2))
 

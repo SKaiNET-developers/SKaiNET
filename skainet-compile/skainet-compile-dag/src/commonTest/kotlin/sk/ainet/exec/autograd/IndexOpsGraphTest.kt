@@ -5,7 +5,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.dag.add
 import sk.ainet.lang.dag.gatherElements
 import sk.ainet.lang.dag.gatherNd
@@ -23,6 +23,8 @@ import sk.ainet.lang.tensor.toLongArray
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int64
+import sk.ainet.lang.graph.recording
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * `topK`, `gatherElements` and `gatherNd` in a recorded graph: `topK` is one node with two
@@ -35,7 +37,7 @@ class IndexOpsGraphTest {
 
     @Test
     fun recorded_index_operations_replay_to_the_eager_values() {
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         val x = ctx.fromFloatArray<FP32, Float>(Shape(2, 4), FP32::class, floatArrayOf(1f, 9f, 3f, 7f, -2f, -8f, 0f, -1f))
         val rows = ctx.fromLongArray(Shape(2, 2), longArrayOf(1L, 3L, 0L, 0L))
 
@@ -73,7 +75,7 @@ class IndexOpsGraphTest {
 
     @Test
     fun recorded_scatter_and_suppression_replay_to_the_eager_values() {
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         // Three boxes: the first two overlap, the third is alone.
         val boxes = ctx.fromFloatArray<FP32, Float>(
             Shape(1, 3, 4), FP32::class, floatArrayOf(0f, 0f, 2f, 2f, 0f, 0.5f, 2f, 2.5f, 5f, 5f, 6f, 6f),
@@ -126,7 +128,7 @@ class IndexOpsGraphTest {
             output(scatterNd(x, rows, updates, sk.ainet.lang.tensor.ops.ScatterReduction.ADD, id = "written"))
         }
         val graph = program.toComputeGraph()
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         @Suppress("UNCHECKED_CAST")
         val inputs = mapOf(
             "x" to ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(1f, 2f, 3f, 4f)),
@@ -161,7 +163,7 @@ class IndexOpsGraphTest {
         assertEquals(null, program.nodes.single { it.id == "picked" }.outputs.single().spec.shape)
 
         val graph = program.toComputeGraph()
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         @Suppress("UNCHECKED_CAST")
         val inputs = mapOf(
             // The first two boxes overlap, the third is alone.
@@ -182,7 +184,7 @@ class IndexOpsGraphTest {
     fun a_recorded_and_a_dsl_built_roi_align_run_to_the_eager_values() {
         // A 4 by 4 map whose value is 10 * row + column; one region over pixels 0..2.
         val ramp = FloatArray(16) { (it / 4) * 10f + it % 4 }
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         val map = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 4, 4), FP32::class, ramp)
         val rois = ctx.fromFloatArray<FP32, Float>(Shape(1, 4), FP32::class, floatArrayOf(0f, 0f, 2f, 2f))
         val batch = ctx.fromLongArray(Shape(1), longArrayOf(0L))
