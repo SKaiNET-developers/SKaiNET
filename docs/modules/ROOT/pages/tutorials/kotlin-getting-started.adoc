@@ -76,6 +76,7 @@ include::example$kotlin/sk/ainet/docs/samples/TrainingDemo.kt[tag=loop]
 
 == Next steps
 
+* xref:tutorials/mnist-five-minutes.adoc[Train MNIST in five minutes] — a whole project that reads handwritten digits, from an empty folder to 96 % accuracy.
 * xref:tutorials/training-getting-started.adoc[Train your first network] — what training is, step by step, with a network that learns the sine curve.
 * xref:how-to/build-tensors.adoc[Build tensors with the data DSL] — every way to construct a `Tensor`.
 * xref:how-to/tensor-ops.adoc[Apply tensor operations] — matmul, reshape, broadcasting, activations.
