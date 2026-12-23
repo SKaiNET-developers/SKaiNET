@@ -232,6 +232,8 @@ has no such type, or SKaiNET does not read it into this element type.
   type: dequantize it, or keep it as a packed storage encoding.
 * `Bool` takes one byte per element, 0 or 1. Its width in the table is that byte, not the one
   bit of information.
+* xref:explanation/integer-tensors.adoc[Integer tensors] explains the integer types with
+  examples: where a float stops being exact, overflow, division and conversion.
 * `Int64` has storage of its own, one `Long` per element, so every 64-bit integer is exact.
   Create one with `ctx.fromLongArray(shape, longs)`, `zeros`, `ones` or `full`, and read it with
   `toLongArray()`. `copyToFloatArray()` and a `TensorView` read floats: an integer beyond 2^24
@@ -264,6 +266,10 @@ the nearest end of the range. NaN becomes 0.
 
 | `Int64` to `Int32`
 | The low 32 bits are kept, as a cast in C or `Long.toInt()` does. 2^31 becomes -2^31.
+
+| `Int64` to `Int8`
+| The low 8 bits are kept: 128 becomes -128 and 300 becomes 44. The same holds for a
+conversion to `Int8` from `Int32` and, after the fraction is dropped, from a float.
 
 | `Int64` to a float
 | The nearest value of the float type.

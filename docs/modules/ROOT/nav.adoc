@@ -68,6 +68,7 @@
 ** xref:explanation/onnx-import.adoc[How SKaiNET imports ONNX]
 ** xref:explanation/mixed-precision.adoc[Mixed precision]
 ** xref:explanation/booleans.adoc[Booleans, masks and comparisons]
+** xref:explanation/integer-tensors.adoc[Integer tensors]
 ** xref:explanation/quantized-vector-index.adoc[How the quantized vector index works]
 ** xref:explanation/theory/index.adoc[Mathematical theory]
 *** xref:explanation/theory/matmul.adoc[Matrix multiplication]

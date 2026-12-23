@@ -139,4 +139,40 @@ class Int64TensorTest {
         assertEquals(Shape(0, 3), ops.convert(empty, FP32).shape)
         assertEquals(0, empty.toLongArray().size)
     }
+
+    @Test
+    fun to_int8_the_low_8_bits_are_kept() {
+        // `convert` types its result with the element class of its input; read it as what it holds.
+        fun read(tensor: sk.ainet.lang.tensor.Tensor<*, *>): List<Int> =
+            List(tensor.shape.volume) { (tensor.data.get(it) as Number).toInt() }
+
+        val longs = ctx.fromLongArray(Shape(8), longArrayOf(7L, -7L, 127L, 128L, 300L, -129L, 4_294_967_297L, Long.MIN_VALUE))
+        val bytes = ops.convert(longs, sk.ainet.lang.types.Int8)
+        assertEquals<Any>(sk.ainet.lang.types.Int8::class, bytes.dtype)
+        assertEquals(listOf(7, -7, 127, -128, 44, 127, 1, 0), read(bytes))
+        // The same cut for any source: an Int32 and a float beyond the range of 8 bits.
+        val ints = ctx.fromIntArray<Int32, Int>(Shape(3), Int32::class, intArrayOf(128, -129, 513))
+        assertEquals(listOf(-128, 127, 1), read(ops.convert(ints, sk.ainet.lang.types.Int8)))
+        val floats = ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(2.9f, -2.9f, 200.5f))
+        assertEquals(listOf(2, -2, -56), read(ops.convert(floats, sk.ainet.lang.types.Int8)))
+    }
+
+    @Test
+    fun from_int8_every_value_is_taken_exactly() {
+        val bytes = ctx.fromIntArray<sk.ainet.lang.types.Int8, Int>(Shape(4), sk.ainet.lang.types.Int8::class, intArrayOf(7, -7, 127, -128))
+        @Suppress("UNCHECKED_CAST")
+        val longs = ops.convert(bytes, Int64) as sk.ainet.lang.tensor.Tensor<Int64, *>
+        assertEquals<Any>(Int64::class, longs.dtype)
+        assertContentEquals(longArrayOf(7L, -7L, 127L, -128L), longs.toLongArray())
+    }
+
+    @Test
+    fun a_64_bit_float_is_not_a_type_of_the_cpu_backend() {
+        // FP64 is declared as a type, and the CPU backend holds no tensor of it: there is nothing
+        // to convert from, and a conversion to it is refused with the list of the targets.
+        val longs = ctx.fromLongArray(Shape(2), longArrayOf(1L, 2L))
+        val refused = kotlin.test.assertFailsWith<IllegalArgumentException> { ops.convert(longs, sk.ainet.lang.types.FP64) }
+        kotlin.test.assertTrue("Int64" in refused.message.orEmpty() && "Float64" in refused.message.orEmpty(), refused.message)
+        kotlin.test.assertFailsWith<IllegalArgumentException> { ctx.zeros<sk.ainet.lang.types.FP64, Double>(Shape(2), sk.ainet.lang.types.FP64::class) }
+    }
 }
