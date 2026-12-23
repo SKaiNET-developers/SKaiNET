@@ -104,6 +104,12 @@ head and parallel over heads through the schedule, the normalisation as its deco
 chain. The decomposition is also what a recording or differentiating op set always sees, so the
 hook changes no recorded graph and no gradient.
 
+Convolution has a kernel of its own (`KernelProvider.convFp32`, `Fp32ConvKernel`): conv1d, conv2d and
+conv3d as one routine over three spatial dimensions, `skainet_f32_conv`, which gathers the patches and
+multiplies them with the weight rows, both on several threads. The cinterop provider on Kotlin/Native
+has it; the common ops class asks for it for dense FP32 operands. The JVM keeps its Vector API path
+and the browser tier calls the same routine in its sidecar.
+
 Packed weights reach a kernel through the registry by declaring their
 xref:explanation/packed-weight-layout.adoc[block order]; a canonical weight is relayouted once,
 not per call.
@@ -115,8 +121,8 @@ not per call.
 | Target | Providers available | Notes
 | *JVM* | Scalar + Panama + Native-FFM | Full SIMD/native acceleration.
 | *Android* | Scalar + Native-JNI | Panama (`jdk.incubator.vector`) and FFM (`java.lang.foreign`) are JDK-only — ART has neither, so Android's native tier is JNI, not a degraded JVM. Includes the NEON `bitnet_gemv` pack.
-| *Kotlin/Native — linux x64/arm64* | Scalar + Native-cinterop | Static archive embedded in the klib; manual `installNativeKernels()`, no ServiceLoader on K/N. After that call dense matmul, `x · Wᵀ`, softmax, the normalizations and attention run in the C kernels; convolution is still the Kotlin loop.
-| *Kotlin/Native — macOS/iOS* | Scalar + Apple Accelerate + Native-cinterop | Accelerate covers dense FP32 and reductions; cinterop covers packed quant with runtime `FEAT_DotProd` dispatch, so one archive serves A12 through M-series, and after `installNativeKernels()` softmax, the normalizations and attention.
+| *Kotlin/Native — linux x64/arm64* | Scalar + Native-cinterop | Static archive embedded in the klib; manual `installNativeKernels()`, no ServiceLoader on K/N. After that call dense matmul, `x · Wᵀ`, softmax, the normalizations, attention and convolution run in the C kernels.
+| *Kotlin/Native — macOS/iOS* | Scalar + Apple Accelerate + Native-cinterop | Accelerate covers dense FP32 and reductions; cinterop covers packed quant with runtime `FEAT_DotProd` dispatch, so one archive serves A12 through M-series, and after `installNativeKernels()` softmax, the normalizations, attention and convolution.
 | *JS / WASM (Js, Wasi)* | Scalar; wasmJs + `skainet-backend-wasm-simd` | No SIMD in Kotlin code: packed weights are relaid once per weight into kernel feed order and served by the scalar packed kernels; dense `[out, in]` weights are multiplied in place without a transpose copy (SKEEP-007 Tier 0). On wasmJs, `WasmSimd.install()` adds the SIMD128 sidecar pack — the engine's C kernels compiled by Emscripten, with pthreads on cross-origin-isolated pages (SKEEP-007 Tier 1) — and binds `HOST_OFFHEAP` to the sidecar's linear memory, so matmul and convolution outputs, elementwise arithmetic, activations, reductions, softmax, the normalisations and attention stay resident there between kernels and cross back to the Kotlin heap only when read.
 |===
 

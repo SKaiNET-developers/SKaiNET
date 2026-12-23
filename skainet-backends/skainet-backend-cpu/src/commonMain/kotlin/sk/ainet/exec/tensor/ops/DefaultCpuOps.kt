@@ -887,6 +887,59 @@ public open class DefaultCpuOpsBase(
     override fun <T : DType, V> rmsNorm(input: Tensor<T, V>, gamma: Tensor<T, V>?, eps: Float, normalizedRank: Int): Tensor<T, V>? =
         normByProvider(input, gamma, null, eps, normalizedRank, rms = true)
 
+    /**
+     * `conv1d`, `conv2d` or `conv3d` ([spatial] = 1, 2, 3) through a provider's kernel, or `null`:
+     * for operands that are not dense FP32 on the heap, for a small convolution, and for anything
+     * the validation of the common path would reject, which then raises its own message.
+     */
+    private fun <T : DType, V> convByProvider(
+        input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?,
+        spatial: Int, stride: IntArray, padding: IntArray, dilation: IntArray, groups: Int,
+    ): Tensor<T, V>? {
+        if (input.dtype != FP32::class || weight.dtype != FP32::class || (bias != null && bias.dtype != FP32::class)) return null
+        val rank = spatial + 2
+        if (input.rank != rank || weight.rank != rank || groups < 1) return null
+        val n = input.shape[0]
+        val cIn = input.shape[1]
+        val cOut = weight.shape[0]
+        if (n <= 0 || cOut <= 0 || cIn % groups != 0 || cOut % groups != 0 || weight.shape[1] != cIn / groups) return null
+        if (bias != null) {
+            val fits = (bias.rank == 1 && bias.shape[0] == cOut) || (bias.rank == rank && bias.shape[1] == cOut && bias.shape.volume == cOut)
+            if (!fits) return null
+        }
+        // Three spatial dimensions for the kernel; a lower rank fills the leading ones with the identity.
+        val geometry = IntArray(sk.ainet.backend.api.kernel.Fp32ConvKernel.GEOMETRY_INTS) { 1 }
+        geometry[0] = n; geometry[1] = cIn; geometry[2] = cOut; geometry[3] = groups
+        for (j in 13..15) geometry[j] = 0
+        var patches = 1L
+        var kernelSize = 1L
+        for (i in 0 until spatial) {
+            val j = 3 - spatial + i
+            val size = input.shape[2 + i]
+            val k = weight.shape[2 + i]
+            val s = stride[i]; val p = padding[i]; val d = dilation[i]
+            if (s <= 0 || d <= 0 || k <= 0 || p < 0) return null
+            val outSize = (size + 2 * p - d * (k - 1) - 1) / s + 1
+            if (size + 2 * p - d * (k - 1) - 1 < 0 || outSize <= 0) return null
+            geometry[4 + j] = size; geometry[7 + j] = k; geometry[10 + j] = s
+            geometry[13 + j] = p; geometry[16 + j] = d; geometry[19 + j] = outSize
+            patches *= outSize
+            kernelSize *= k
+        }
+        val colSize = (cIn / groups) * kernelSize
+        if (colSize <= 0 || patches * colSize > Int.MAX_VALUE || n.toLong() * cOut * patches > Int.MAX_VALUE) return null
+        if (patches * colSize * cOut < PROVIDER_MATMUL_MIN_WORK) return null
+        val kernel = providerKernel { it.convFp32() } ?: return null
+        val src = heapFloatWindow(input.data) ?: return null
+        val w = heapFloatWindow(weight.data) ?: return null
+        val outShape = Shape(*(intArrayOf(n, cOut) + geometry.copyOfRange(22 - spatial, 22)))
+        val out = FloatArray(outShape.volume)
+        kernel.conv(src.arr, src.off, w.arr, w.off, bias?.let { wholeFloatsOf(it) }, out, 0, geometry)
+        @Suppress("UNCHECKED_CAST")
+        val outData = dataFactory.adoptFloatArray<T, Float>(outShape, input.dtype, out) as TensorData<T, V>
+        return newTensor(outData, input.dtype, *listOfNotNull(input, weight, bias).toTypedArray())
+    }
+
     /** Attention through a provider's kernel, or `null`. The operands are checked by the caller. */
     private fun <T : DType, V> attentionByProvider(
         query: Tensor<T, V>, key: Tensor<T, V>, value: Tensor<T, V>, mask: Tensor<T, V>?,
@@ -2057,6 +2110,7 @@ public open class DefaultCpuOpsBase(
         dilation: Pair<Int, Int>,
         groups: Int
     ): Tensor<T, V> {
+        convByProvider(input, weight, bias, 2, intArrayOf(stride.first, stride.second), intArrayOf(padding.first, padding.second), intArrayOf(dilation.first, dilation.second), groups)?.let { return it }
         // Validate shapes
         require(input.rank == 4) { "conv2d: input must be 4D (N, C_in, H, W), got ${input.shape.dimensions.contentToString()}" }
         require(weight.rank == 4) { "conv2d: weight must be 4D (C_out, C_in/groups, kH, kW), got ${weight.shape.dimensions.contentToString()}" }
@@ -2218,6 +2272,7 @@ public open class DefaultCpuOpsBase(
         dilation: Int,
         groups: Int
     ): Tensor<T, V> {
+        convByProvider(input, weight, bias, 1, intArrayOf(stride), intArrayOf(padding), intArrayOf(dilation), groups)?.let { return it }
         // Validate shapes
         require(input.rank == 3) { "conv1d: input must be 3D (N, C_in, L), got ${input.shape.dimensions.contentToString()}" }
         require(weight.rank == 3) { "conv1d: weight must be 3D (C_out, C_in/groups, K), got ${weight.shape.dimensions.contentToString()}" }
@@ -2626,6 +2681,7 @@ public open class DefaultCpuOpsBase(
         dilation: Triple<Int, Int, Int>,
         groups: Int
     ): Tensor<T, V> {
+        convByProvider(input, weight, bias, 3, intArrayOf(stride.first, stride.second, stride.third), intArrayOf(padding.first, padding.second, padding.third), intArrayOf(dilation.first, dilation.second, dilation.third), groups)?.let { return it }
         // Validate shapes
         require(input.rank == 5) { "conv3d: input must be 5D (N, C_in, D, H, W), got ${input.shape.dimensions.contentToString()}" }
         require(weight.rank == 5) { "conv3d: weight must be 5D (C_out, C_in/groups, kD, kH, kW), got ${weight.shape.dimensions.contentToString()}" }

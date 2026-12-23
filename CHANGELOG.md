@@ -17,7 +17,14 @@
   the JVM and the browser tier keep their own paths. Measured with a release binary on an Apple M4 Pro, common
   loop against kernel: attention with 8 heads over 1500 positions 1726 ms to 59 ms, `x · Wᵀ` of 1500×512 by
   2048×512 221 ms to 10 ms, matmul 512×512 72 ms to 0.7 ms, softmax 1500×1500 4.6 ms to 0.9 ms. The kernels run
-  on several threads, the loops on one. Convolution has no kernel on native targets yet.
+  on several threads, the loops on one.
+- **A convolution kernel for native targets** (`skainet-backend-api`, `skainet-backend-native-cpu`,
+  `skainet-backend-cpu`, #910): `KernelProvider.convFp32()` returns an `Fp32ConvKernel`, one routine for conv1d,
+  conv2d and conv3d over three spatial dimensions, with groups, stride, padding, dilation and bias. The cinterop
+  provider on Kotlin/Native has it (`NativeKnFp32ConvKernel`, the C routine `skainet_f32_conv`), and the common ops
+  class asks for it for dense FP32 operands. The new function has a default that returns `null`, so a provider
+  outside this repository needs no change. Measured as above: the first two convolutions of the Whisper base
+  encoder, 80 to 512 channels over 3000 frames 195 ms to 3.2 ms, and 512 to 512 with stride 2 613 ms to 8.1 ms.
 
 - **Layers are found by role and name** (`skainet-lang-core`, SKEEP-012, #1688): `model.select(".block[0] .norm")`
   gives the normalization layers of the first block as a list of `SelectedLayer` (path and module). A step that starts

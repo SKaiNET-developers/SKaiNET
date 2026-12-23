@@ -7,9 +7,11 @@ import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import sk.ainet.backend.api.kernel.Fp32AttentionKernel
+import sk.ainet.backend.api.kernel.Fp32ConvKernel
 import sk.ainet.backend.api.kernel.Fp32MatmulWtKernel
 import sk.ainet.backend.api.kernel.Fp32NormKernel
 import sk.ainet.backend.api.kernel.Fp32SoftmaxKernel
+import sk.ainet.kernels.cinterop.skainet_f32_conv
 import sk.ainet.kernels.cinterop.skainet_f32_layer_norm
 import sk.ainet.kernels.cinterop.skainet_f32_rms_norm
 import sk.ainet.kernels.cinterop.skainet_f32_sdpa
@@ -176,6 +178,53 @@ public object NativeKnFp32MatmulWtKernel : Fp32MatmulWtKernel {
             w.usePinned { pw ->
                 out.usePinned { po ->
                     skainet_fp32_matmul_wt(px.addressOf(0), xOffset, pw.addressOf(0), wOffset, po.addressOf(0), outOffset, m, n, k)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * `skainet_f32_conv` through cinterop: im2col and a matrix product per batch and group, both
+ * threaded over patches in the row pool. The scratch for the patches is allocated per call.
+ */
+@OptIn(ExperimentalForeignApi::class)
+public object NativeKnFp32ConvKernel : Fp32ConvKernel {
+    override fun conv(
+        input: FloatArray, inputOffset: Int,
+        weight: FloatArray, weightOffset: Int,
+        bias: FloatArray?,
+        out: FloatArray, outOffset: Int,
+        geometry: IntArray,
+    ) {
+        require(geometry.size == Fp32ConvKernel.GEOMETRY_INTS) {
+            "NativeKnFp32ConvKernel: the geometry has ${geometry.size} values, ${Fp32ConvKernel.GEOMETRY_INTS} are needed"
+        }
+        require(geometry.all { it >= 0 }) { "NativeKnFp32ConvKernel: a value of the geometry is negative" }
+        val n = geometry[0]; val cIn = geometry[1]; val cOut = geometry[2]; val groups = geometry[3]
+        require(groups >= 1 && cIn % groups == 0 && cOut % groups == 0) {
+            "NativeKnFp32ConvKernel: groups ($groups) must divide cIn ($cIn) and cOut ($cOut)"
+        }
+        val inSize = geometry[4].toLong() * geometry[5] * geometry[6]
+        val kernelSize = geometry[7].toLong() * geometry[8] * geometry[9]
+        val patches = geometry[19].toLong() * geometry[20] * geometry[21]
+        val colSize = (cIn / groups) * kernelSize
+        val outCount = n.toLong() * cOut * patches
+        if (outCount == 0L) return
+        require(patches * colSize in 1..Int.MAX_VALUE) { "NativeKnFp32ConvKernel: the patch scratch of ${patches * colSize} floats cannot be allocated" }
+        requireRange(input, inputOffset, n.toLong() * cIn * inSize, "NativeKnFp32ConvKernel: input")
+        requireRange(weight, weightOffset, cOut.toLong() * colSize, "NativeKnFp32ConvKernel: weight")
+        requireRange(out, outOffset, outCount, "NativeKnFp32ConvKernel: output")
+        if (bias != null) requireRange(bias, 0, cOut.toLong(), "NativeKnFp32ConvKernel: bias")
+        val col = FloatArray((patches * colSize).toInt())
+        withFloats(input, inputOffset) { i ->
+            withFloats(weight, weightOffset) { w ->
+                withFloats(bias, 0) { b ->
+                    withFloats(out, outOffset) { o ->
+                        withFloats(col, 0) { c ->
+                            withInts(geometry) { g -> skainet_f32_conv(i, w, b, o, c, g) }
+                        }
+                    }
                 }
             }
         }

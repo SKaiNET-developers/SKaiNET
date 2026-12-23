@@ -152,4 +152,57 @@ class NativeKnOpsUseKernelsTest {
         assertContentEquals(direct, withKernel, "x · Wᵀ went through the kernel")
         assertClose(common, withKernel, "x · Wᵀ")
     }
+
+    @Test
+    fun conv1d_goes_through_the_kernel_with_stride_padding_dilation_and_groups() {
+        for ((groups, stride, padding, dilation) in listOf(listOf(1, 1, 1, 1), listOf(1, 2, 1, 1), listOf(2, 1, 2, 2), listOf(4, 3, 0, 1))) {
+            val cIn = 8; val cOut = 12; val k = 3; val length = 50
+            val x = tensor(Shape(2, cIn, length), fill(2 * cIn * length, 20))
+            val w = tensor(Shape(cOut, cIn / groups, k), fill(cOut * (cIn / groups) * k, 21))
+            for (bias in listOf(null, tensor(Shape(cOut), fill(cOut, 22)), tensor(Shape(1, cOut, 1), fill(cOut, 23)))) {
+                val what = "groups=$groups stride=$stride padding=$padding dilation=$dilation bias=${bias?.shape}"
+                var shape: Shape? = null
+                val (common, withKernel) = both {
+                    val out = ops.conv1d(x, w, bias, stride, padding, dilation, groups)
+                    if (shape == null) shape = out.shape else assertEquals(shape, out.shape, what)
+                    floats(out)
+                }
+                assertClose(common, withKernel, what)
+            }
+        }
+    }
+
+    @Test
+    fun conv1d_is_the_kernel_called_directly() {
+        // The first convolution of the Whisper encoder, shortened: 80 mel bins to 64 channels.
+        val x = fill(80 * 300, 24); val w = fill(64 * 80 * 3, 25); val b = fill(64, 26)
+        installNativeKernels()
+        val got = floats(ops.conv1d(tensor(Shape(1, 80, 300), x), tensor(Shape(64, 80, 3), w), tensor(Shape(64), b), 1, 1, 1, 1))
+        val direct = FloatArray(64 * 300)
+        val geometry = intArrayOf(1, 80, 64, 1, 1, 1, 300, 1, 1, 3, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 300)
+        NativeKnFp32ConvKernel.conv(x, 0, w, 0, b, direct, 0, geometry)
+        assertContentEquals(direct, got, "conv1d went through the kernel")
+    }
+
+    @Test
+    fun conv2d_and_conv3d_go_through_the_kernel() {
+        val x2 = tensor(Shape(2, 6, 13, 11), fill(2 * 6 * 13 * 11, 27))
+        val w2 = tensor(Shape(8, 3, 3, 2), fill(8 * 3 * 3 * 2, 28))
+        val b2 = tensor(Shape(8), fill(8, 29))
+        val (common2, kernel2) = both { floats(ops.conv2d(x2, w2, b2, 2 to 1, 1 to 2, 1 to 2, 2)) }
+        assertClose(common2, kernel2, "conv2d")
+
+        val x3 = tensor(Shape(1, 4, 5, 7, 6), fill(4 * 5 * 7 * 6, 30))
+        val w3 = tensor(Shape(6, 4, 2, 3, 3), fill(6 * 4 * 2 * 3 * 3, 31))
+        val (common3, kernel3) = both { floats(ops.conv3d(x3, w3, null, Triple(1, 2, 1), Triple(1, 1, 0), Triple(1, 1, 1), 1)) }
+        assertClose(common3, kernel3, "conv3d")
+    }
+
+    @Test
+    fun a_small_convolution_stays_on_the_common_loop() {
+        val x = tensor(Shape(1, 2, 6), fill(12, 32))
+        val w = tensor(Shape(2, 2, 3), fill(12, 33))
+        val (common, withKernel) = both { floats(ops.conv1d(x, w, null, 1, 0, 1, 1)) }
+        assertContentEquals(common, withKernel)
+    }
 }
