@@ -380,6 +380,10 @@
 
 ### Changed
 
+- **SKEEP-012 is reduced to the mechanism** (docs, #1688): the proposal for selecting layers by role and name now
+  covers `roles`, `select` and the selector syntax in core and names no model family. The roles of transformer
+  layers, the structure of the transformer models and attention heads moved to SKaiNET-transformers #588. Status
+  stays Draft.
 - **Breaking: `TensorOps.argMax` returns `Tensor<Int64, Long>` for every input type** (`skainet-lang-core`,
   `skainet-backend-cpu`, `skainet-compile-*`, #1766): for a float tensor the positions came back as whole-numbered
   floats in the type of the input, for an `Int64` tensor as `Int64`, and from the ONNX importer as `Int64`. Now
