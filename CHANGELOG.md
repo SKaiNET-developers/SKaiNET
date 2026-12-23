@@ -48,8 +48,8 @@
 - **Tutorial "Train MNIST in five minutes"** (docs): a new Kotlin project of three files that downloads MNIST, trains
   a `784 -> 128 -> 10` network for two epochs and reaches 96 % test accuracy. The page gives the whole build file and
   the whole `Main.kt`; its blocks are parts of `MnistFiveMinutes.kt` in `skainet-docs-samples`, which the build
-  compiles and trains on generated images, without the download. The project was run from the page against the
-  released 0.69.0 libraries.
+  compiles and trains on generated images, without the download. The project was run from the page against a
+  local build of these sources.
 - **Fused FP32 kernels on Android** (`skainet-backend-jni-cpu`, #1276): the JNI provider now carries the kernels of
   `f32_fused.c`, `f32_conv.c` and `f32_ops.c` that the JVM binds through FFM and Kotlin/Native through cinterop:
   softmax and log-softmax over the last dimension, layer norm and RMS norm, scaled dot-product attention with its
