@@ -2,14 +2,15 @@ package sk.ainet.data.mnist
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
-import io.ktor.client.request.get
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.call.body
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sk.ainet.data.common.DatasetArchiveFormatException
+import sk.ainet.data.common.DatasetDownload
+import sk.ainet.data.common.DatasetLimits
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.zip.GZIPInputStream
 
 /**
@@ -70,8 +71,7 @@ public class MNISTLoaderAndroid(config: MNISTLoaderConfig) : MNISTLoaderCommon(c
         try {
             val file = File(outputPath)
 
-            val httpResponse: HttpResponse = client.get(url)
-            val responseBody: ByteArray = httpResponse.body()
+            val responseBody = DatasetDownload.get(client, url, DatasetLimits.IDX_FILE_BYTES)
             file.writeBytes(responseBody)
 
             println("File saved to ${file.path}")
@@ -87,14 +87,26 @@ public class MNISTLoaderAndroid(config: MNISTLoaderConfig) : MNISTLoaderCommon(c
      * @param outputFilePath The path to save the decompressed file to.
      */
     private fun decompressGzipFile(gzipFilePath: String, outputFilePath: String) {
-        GZIPInputStream(FileInputStream(gzipFilePath)).use { gzipInputStream ->
-            FileOutputStream(outputFilePath).use { outputStream ->
-                val buffer = ByteArray(1024)
-                var len: Int
-                while (gzipInputStream.read(buffer).also { len = it } > 0) {
-                    outputStream.write(buffer, 0, len)
+        val limit = DatasetLimits.IDX_FILE_BYTES
+        val output = File(outputFilePath)
+        try {
+            GZIPInputStream(FileInputStream(gzipFilePath)).use { gzipInputStream ->
+                FileOutputStream(output).use { outputStream ->
+                    val buffer = ByteArray(8192)
+                    var total = 0L
+                    while (true) {
+                        val len = gzipInputStream.read(buffer)
+                        if (len < 0) break
+                        total += len
+                        if (total > limit) throw DatasetArchiveFormatException("gzip: the output is longer than the limit of $limit bytes")
+                        outputStream.write(buffer, 0, len)
+                    }
                 }
             }
+        } catch (e: Exception) {
+            // A partly written file must not be found as a cached one by the next load.
+            output.delete()
+            throw if (e is IOException) DatasetArchiveFormatException("gzip: ${e.message}") else e
         }
     }
 

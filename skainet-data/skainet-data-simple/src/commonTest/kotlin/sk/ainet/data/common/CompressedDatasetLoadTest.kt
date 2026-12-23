@@ -16,6 +16,7 @@ import sk.ainet.data.mnist.MNISTLoaderFactory
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -42,9 +43,11 @@ class CompressedDatasetLoadTest {
             SystemFileSystem.createDirectories(root)
         }
 
-        fun file(name: String, hex: String): String {
+        fun file(name: String, hex: String): String = file(name, ArchiveFixtures.bytes(hex))
+
+        fun file(name: String, content: ByteArray): String {
             val path = Path(root, name)
-            SystemFileSystem.sink(path).buffered().use { it.write(ArchiveFixtures.bytes(hex)) }
+            SystemFileSystem.sink(path).buffered().use { it.write(content) }
             return "file://$path"
         }
 
@@ -132,6 +135,68 @@ class CompressedDatasetLoadTest {
             SystemFileSystem.delete(Path(work.root, "cifar-10-binary.tar.gz"))
             val again = CommonCifar10Batches(config).batch("test_batch.bin")
             assertEquals(DatasetFixtures.cifarLabel(5, 2), again[2 * 3073])
+        } finally {
+            work.delete()
+        }
+    }
+
+    @Test
+    fun only_the_batch_files_of_the_archive_reach_the_cache() = runTest {
+        if (!canUseFiles()) return@runTest
+        val work = Workspace()
+        try {
+            val batch = ByteArray(3073) { 7 }
+            val archive = work.file(
+                "extra.tar.gz",
+                ArchiveBuilders.gzipStored(
+                    ArchiveBuilders.tar(
+                        "cifar-10-batches-bin/data_batch_1.bin" to batch,
+                        "cifar-10-batches-bin/other.bin" to byteArrayOf(1),
+                        "cifar-10-batches-bin/readme.html" to byteArrayOf(2),
+                    )
+                ),
+            )
+            val batches = CommonCifar10Batches(CIFAR10LoaderConfig(cacheDir = work.cache.toString(), archiveUri = archive))
+            assertEquals(batch.toList(), batches.batch("data_batch_1.bin").toList())
+            val written = SystemFileSystem.list(Path(work.cache, "cifar-10-batches-bin")).map { it.name }
+            assertEquals(listOf("data_batch_1.bin"), written)
+        } finally {
+            work.delete()
+        }
+    }
+
+    @Test
+    fun a_batch_file_that_is_in_the_archive_twice_is_refused_and_nothing_is_cached() = runTest {
+        if (!canUseFiles()) return@runTest
+        val work = Workspace()
+        try {
+            val archive = work.file(
+                "twice.tar.gz",
+                ArchiveBuilders.gzipStored(
+                    ArchiveBuilders.tar(
+                        "dir1/data_batch_1.bin" to ByteArray(3073) { 1 },
+                        "dir2/data_batch_1.bin" to ByteArray(3073) { 2 },
+                    )
+                ),
+            )
+            val batches = CommonCifar10Batches(CIFAR10LoaderConfig(cacheDir = work.cache.toString(), archiveUri = archive))
+            val error = assertFailsWith<DatasetArchiveFormatException> { batches.batch("data_batch_1.bin") }
+            assertTrue(error.message!!.contains("data_batch_1.bin more than once"), error.message)
+            assertTrue(!SystemFileSystem.exists(Path(work.cache, "cifar-10-batches-bin", "data_batch_1.bin")))
+        } finally {
+            work.delete()
+        }
+    }
+
+    @Test
+    fun the_decoded_size_of_a_dataset_file_is_limited() = runTest {
+        if (!canUseFiles()) return@runTest
+        val work = Workspace()
+        try {
+            val reader = CommonDatasetSourceReader(work.cache.toString(), useCache = false)
+            val labels = work.file("labels.gz", DatasetFixtures.IDX_LABELS_GZ)
+            assertEquals(13, reader.readGzipDecoded(labels, maxBytes = 13).size)
+            assertFailsWith<DatasetArchiveFormatException> { reader.readGzipDecoded(labels, maxBytes = 12) }
         } finally {
             work.delete()
         }

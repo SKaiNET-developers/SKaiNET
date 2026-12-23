@@ -2,11 +2,10 @@ package sk.ainet.data.fashionmnist
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.js.Js
-import io.ktor.client.request.get
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.call.body
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sk.ainet.data.common.DatasetDownload
+import sk.ainet.data.common.DatasetLimits
 import sk.ainet.data.common.Gzip
 
 /**
@@ -31,7 +30,7 @@ public class FashionMNISTLoaderWasmJs(config: FashionMNISTLoaderConfig) : Fashio
             val data = downloadFile(url)
 
             // The browser has no synchronous inflater that Kotlin/Wasm can call; the common one decodes.
-            return@withContext Gzip.decodeIfGzip(data)
+            return@withContext Gzip.decodeIfGzip(data, DatasetLimits.IDX_FILE_BYTES)
         }
 
     /**
@@ -46,8 +45,7 @@ public class FashionMNISTLoaderWasmJs(config: FashionMNISTLoaderConfig) : Fashio
         }
 
         try {
-            val httpResponse: HttpResponse = client.get(url)
-            return httpResponse.body()
+            return DatasetDownload.get(client, url, DatasetLimits.IDX_FILE_BYTES)
         } finally {
             client.close()
         }

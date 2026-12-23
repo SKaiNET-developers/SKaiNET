@@ -1,12 +1,12 @@
 = SKEEP-012: Selecting layers by role and name
-:description: SKaiNET proposal for finding layers in a model the way jQuery finds elements in a page: a layer has a unique name and may have roles, a short selector finds layers by both, and the roles use the GGUF words that checkpoints and models already use.
+:description: SKaiNET proposal for finding layers in a model the way jQuery finds elements in a page: a layer has a unique name and may have roles, and a short selector finds layers by both. Core holds the mechanism; which roles the layers of a model family have is decided where the models are.
 
 Status: Draft +
-Audience: SKaiNET and SKaiNET-transformers maintainers and contributors; users who inspect, change or fine-tune models +
+Audience: SKaiNET maintainers and contributors; authors of model libraries on top of SKaiNET; users who inspect, change or fine-tune models +
 Created: 2026-12-17 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1688[#1688] +
 Depends on: https://github.com/SKaiNET-developers/SKaiNET/issues/1673[#1673], unique layer names +
-Origin: "give me the heads of the first transformer block" should be one line, for every model.
+Origin: "give me the normalization layers of the first block" should be one line, for every model.
 
 == Summary
 
@@ -14,114 +14,73 @@ A web page has ids and classes, and jQuery finds elements by both. This proposal
 layers of a model:
 
 . A layer has a *name*, unique within its block. It says _which_ layer it is. #1673 makes sure of that.
-. A layer can have *roles*. A role says _what_ it is: `blk`, `attn`, `ffn`, `norm`.
+. A layer can have *roles*. A role says _what_ it is. Roles are strings.
 . `model.select("...")` finds layers by role and name.
-. The roles are *GGUF words*. SKaiNET doesn't invent another vocabulary.
+. Core holds this mechanism and sets one role itself, `norm`. Every other role is given by whoever defines
+  the model.
 
 [source,kotlin]
 ----
-model.select(".blk[0] .attn")           // the attention layer of the first block
-model.select(".blk .attn")              // the attention layer of every block
-model.select(".blk[0] .attn").heads()   // its heads, from SKaiNET-transformers
+val model = sequential<FP32, Float> {
+    stage("block.0", roles = setOf("block")) { dense(64, id = "fc"); layerNorm(intArrayOf(64), id = "norm") }
+    stage("block.1", roles = setOf("block")) { dense(64, id = "fc"); layerNorm(intArrayOf(64), id = "norm") }
+    stage("head", roles = setOf("head")) { dense(10, id = "fc") }
+}
+
+model.select(".block[0] .norm")   // the normalization layer of the first block
+model.select(".block .norm")      // the normalization layer of every block
+model.select(".head fc")          // the layer named fc directly inside the head
 ----
 
 The result is an ordinary Kotlin list. `filter`, `map` and `forEach` do the rest.
 
-The code on this page is a sketch. None of it exists yet.
+The code on this page is a sketch. None of it exists yet. `block` and `head` are roles this example gives its
+own stages; core doesn't know them.
+
+== Scope
+
+This proposal is about `skainet-lang-core`. It names no model family.
+
+A library that defines models decides which roles its layers have, what each one means, and documents them.
+SKaiNET-transformers does this for transformer models in
+https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/588[SKaiNET-transformers #588]: the role
+words, the structure of its models, and attention heads. Those parts were in this proposal until 2026-12-23,
+see <<decisions,Decisions>>.
 
 == Motivation
 
 === The same question is written by hand today
 
-SKaiNET has `findByPath` for one exact path, and forward hooks take a `Regex`. Everything else is written
-by hand. SKaiNET-transformers has these patterns in several places:
+SKaiNET has `findByPath` for one exact path, and forward hooks take a path or a `Regex`. Everything else is
+written by hand, with patterns such as these:
 
-* `modules.filterIsInstance<MultiHeadAttention<T, V>>().firstOrNull()` for the attention layer of a block;
-* `filterIsInstance<RMSNormalization<T, V>>().getOrNull(1)` for the norm before the feed-forward part,
-  which depends on the order of the layers;
-* `pathParts.firstOrNull { it.startsWith("blk.") }` for the block a layer belongs to.
+* `modules.filterIsInstance<SomeLayer<T, V>>().firstOrNull()` for the one layer of a kind in a block;
+* `filterIsInstance<SomeNorm<T, V>>().getOrNull(1)` for the second normalization layer, which depends on the
+  order of the layers;
+* `pathParts.firstOrNull { it.startsWith("block.") }` for the block a layer belongs to.
 
-=== Names differ between models
+=== Names can't carry the meaning
 
-[cols="2,2,2",options="header"]
-|===
-| Model in SKaiNET-transformers | First block | Its attention layer
-
-| Llama, Qwen, Gemma, Apertus
-| `blk.0`
-| `attn`
-
-| Voxtral, acoustic part
-| `acoustic.blk.0`
-| `attn`
-
-| BERT
-| `encoder.layer.0.attn` and `encoder.layer.0.ffn`
-| `attention`
-|===
-
-A query by name works for one model family. The names can't simply be made equal, because the
-`WeightNameResolver` classes use them to find the weights in a file.
+A query by name works for one model. Two models that have the same parts can name them differently, and the
+names can't simply be made equal: code that loads weights finds them by name. A role is separate from the
+name, so it can be the same in both models while the names stay.
 
 === Why this needs a SKEEP
 
-Selectors end up in user code as strings, where the compiler can't check them. The syntax and the meaning
-of each role are a promise, across two repositories.
-
-== Existing conventions
-
-Files have names for the same things already. One weight, the query projection of the first attention layer:
-
-[cols="2,3",options="header"]
-|===
-| Where | Name
-
-| GGUF
-| `blk.0.attn_q.weight`
-
-| Hugging Face, Llama
-| `model.layers.0.self_attn.q_proj.weight`
-
-| Hugging Face, BERT
-| `bert.encoder.layer.0.attention.self.query.weight`
-
-| SKaiNET model, with root `model`
-| `model.blk.0.attn.q_proj.weight`
-
-| SKaiNET `NameMap` (xref:skeep:006-input-frontends-and-model-identity.adoc[SKEEP-006])
-| `model.layers[0].attn.q_proj.weight`
-|===
-
-These differ in kind:
-
-* *GGUF has a written standard.* The
-  https://github.com/ggml-org/ggml/blob/master/docs/gguf.md#standardized-tensor-names[specification]
-  lists `token_embd`, `output_norm`, `output`, and within `blk.N` names such as `attn_norm`, `attn_q`, `ffn_norm` and
-  `ffn_up`. It recommends them for transformer models. SKaiNET's decoder models already name their layers this way.
-  This page refers to GGUF format version 3. The list is the same in ggml 1.0.0, which has a version number of its own.
-* *Hugging Face names follow the Python class of each model.* They can mean different things:
-  `post_attention_layernorm` is the norm before the feed-forward part in Llama, and a norm after attention
-  in Gemma 3. `TransformerNameMaps` has a separate table for each case.
-* *`NameMap` translates* both into one set of ids.
-
-So this proposal takes its words from GGUF, and leaves names in files to `NameMap`:
-
-* Roles are not used for loading. No loader, resolver or `NameMap` changes.
-* Names of layers don't change either, except in BERT, see <<decisions,Decisions>>.
-* GGUF names _tensors_, and a role names a _layer_. `blk.0.attn_q` and `blk.0.attn_k` are two tensors of
-  one attention layer, so the role is their common part, `attn`. `norm` and `embd` are shortened in the same way.
+Selectors end up in user code as strings, where the compiler can't check them. The syntax is a promise.
 
 == Goals
 
-* One query works for every model that has the part it asks for.
+* One query works for every model that has the part it asks for and gives it the same role.
 * A selector that finds nothing is noticed.
-* A model author has little to do: most layers bring their role with them.
-* `skainet-lang-core` knows nothing about transformers.
+* A model author has little to do: a layer class can bring its role with it.
+* `skainet-lang-core` knows nothing about any model family.
 
 == Non-Goals
 
 * *A full query language.* No conditions, no "or", no parent or sibling steps. Kotlin has them.
-* *New names for weights in files.*
+* *A vocabulary of roles.* Core defines `norm` and no other word.
+* *New names for weights in files.* Roles are not used for loading. No loader, resolver or `NameMap` changes.
 * *Changing a model.* `select` finds layers. Freezing them, a weight decay of their own, or loading only some
   of them are separate features that can take a selection.
 
@@ -133,54 +92,35 @@ So this proposal takes its words from GGUF, and leaves names in files to `NameMa
 ----
 public interface ModuleNode {
     // ...
-    /** What this layer is, such as `attn`. Empty if nobody said. */
+    /** What this layer is, such as `norm`. Empty if nobody said. */
     public val roles: Set<String> get() = emptySet()
 }
 ----
 
-Roles are strings and not an enum, because models outside this repository need roles of their own.
+Roles are strings and not an enum, because libraries outside this repository need roles of their own.
 
-[cols="1,3,2",options="header"]
+Who gives a layer its roles:
+
+[cols="1,3",options="header"]
 |===
-| Role | Meaning | Who sets it
+| Who | How
 
-| `blk`
-| One repeated unit of the model: in a transformer, attention and feed-forward together
+| The layer class
+| It overrides `roles`. Core does this in one case: `BatchNormalization`, `GroupNormalization` and
+  `LayerNormalization` have the role `norm`.
+
 | The model definition
-
-| `attn`
-| An attention layer
-| The layer, `MultiHeadAttention`
-
-| `ffn`
-| The feed-forward part of a block
-| The layer, such as `SwiGLUFFN`
-
-| `norm`
-| Any normalization layer
-| The layer
-
-| `embd`
-| An embedding
-| The layer
-
-| `output`
-| The layer that gives the final result
-| The model definition
+| `stage` gets a parameter for it, for what a class can't know: `stage("block.0", roles = setOf("block")) { ... }`.
 |===
 
-A model definition can add roles where a class can't know them. Two examples are the norm before attention,
-`attn_norm`, and the one before the feed-forward part, `ffn_norm`. Again the words are those of GGUF. A layer can
-have several roles, so this norm is found as `.norm` and as `.attn_norm`.
+A layer can have several roles. A model definition can give one normalization layer a second role next to
+`norm`, and it is found by both.
 
-`stage` and the block classes get a parameter for it:
+Roles are *never derived from a name*. A guess such as "it contains `norm`" would be wrong for a layer named
+`normalize_input` that isn't a normalization layer.
 
-[source,kotlin]
-----
-stage("encoder.0", roles = setOf("blk")) { /* ... */ }
-----
-
-Roles are *never derived from a name*. A guess such as "it contains `attn`" would be wrong for `attn_norm`.
+A role is written in ASCII letters, digits and `_`, and doesn't start with a digit. So a role never needs
+quoting in a selector.
 
 === Selectors
 
@@ -188,19 +128,19 @@ Roles are *never derived from a name*. A guess such as "it contains `attn`" woul
 |===
 | Selector | Finds
 
-| `.attn`
-| Every layer with the role `attn`
+| `.norm`
+| Every layer with the role `norm`
 
-| `blk.0/attn`
-| The layer at this path. `/` separates levels, because names such as `blk.0` contain a dot.
+| `block.0/fc`
+| The layer at this path. `/` separates levels, because names such as `block.0` contain a dot.
 
-| `.blk .attn`
-| Layers with the role `attn` anywhere inside a layer with the role `blk`
+| `.block .norm`
+| Layers with the role `norm` anywhere inside a layer with the role `block`
 
-| `.blk attn_norm`
-| The layer named `attn_norm` directly inside each block
+| `.block fc`
+| The layer named `fc` directly inside each block
 
-| `.blk[0]`, `.blk[0..3]`
+| `.block[0]`, `.block[0..3]`
 | The first one, the first four. The range includes its end, as in Kotlin.
 |===
 
@@ -209,8 +149,8 @@ The rules:
 . Steps are separated by a space. Each step searches inside the results of the one before. The first step
   searches inside the model.
 . A step that starts with a dot is a role, and it is found at any depth. Any other step is a path. It starts directly
-  below the result of the step before, or below the outermost block. So nobody writes `MLP/`.
-. An index counts from 0 *within each result of the step before*. `.blk .norm[0]` is the first norm of every
+  below the result of the step before, or below the outermost block. So nobody writes the name of the model itself.
+. An index counts from 0 *within each result of the step before*. `.block .norm[0]` is the first norm of every
   block, not the first norm of the model.
 . Results come in the order of the model, and each layer once.
 
@@ -233,11 +173,11 @@ public fun ModuleNode.selectOrEmpty(selector: String): List<SelectedLayer>
 failed and what was there:
 
 ....
-Nothing matches '.blk .atn': no layer has the role 'atn'.
-Roles in this model: attn, blk, embd, ffn, norm, output
+Nothing matches '.block .nrm': no layer has the role 'nrm'.
+Roles in this model: block, head, norm
 ....
 
-A search *by type* stays in Kotlin: `select(".blk").filter { it.module is MyBlock }`. Class names as strings would be
+A search *by type* stays in Kotlin: `select(".block").filter { it.module is MyBlock }`. Class names as strings would be
 unreliable, because Android's code shrinker renames classes.
 
 === Forward hooks
@@ -245,135 +185,100 @@ unreliable, because Android's code shrinker renames classes.
 [source,kotlin]
 ----
 forwardHooks<FP32, Float> {
-    observe(model.select(".blk .attn")) { call -> println(call.output.shape) }
+    observe(model.select(".block .norm")) { call -> println(call.output.shape) }
 }
 ----
 
 `observe` and `replace` get an overload that takes a selection. It compares the modules themselves, so `bindPaths`
 isn't needed. The overloads with a path and a `Regex` stay.
 
-=== Attention heads
-
-`heads()` lives in SKaiNET-transformers. A head isn't a layer. It is a part of the weights of an attention
-layer, and only `MultiHeadAttention` knows how they are divided:
-
-[cols="1,2",options="header"]
-|===
-| Weight | Head `h` with size `d`
-
-| `q_proj`
-| Rows `h * d` until `(h + 1) * d`
-
-| `k_proj`, `v_proj`
-| The same, but for head `h / (nHeads / nKVHeads)`
-
-| `o_proj`
-| Columns `h * d` until `(h + 1) * d`
-|===
-
-[source,kotlin]
-----
-public class AttentionHead<T : DType, V>(
-    public val layer: String,        // the path of the attention layer
-    public val index: Int,
-    public val keyValueIndex: Int,   // several heads can share one
-    public val q: Tensor<T, V>,
-    public val k: Tensor<T, V>,
-    public val v: Tensor<T, V>,
-    public val o: Tensor<T, V>,
-)
-----
-
-* `keyValueIndex` is there because in many models several heads share their key and value weights. Without it, a program
-  could count or change shared weights twice.
-* The tensors are copies for reading.
-* Quantized weights can't always be cut at a head. Then `heads()` fails and says so.
-
-The _output_ of a single head and the _attention pattern_ are not part of this proposal. A hook sees the attention
-layer's result after all heads are combined, and the pattern never leaves `scaledDotProductAttention`.
-
 === Alternatives considered
 
-Patterns over paths, `blk.*/attn` and `**/norm`::
-Familiar from files, but tied to the names of one model family. With roles there would be two ways to say the same
-thing.
+Patterns over paths, `block.*/fc` and `**/norm`::
+Familiar from files, but tied to the names of one model. With roles there would be two ways to say the same thing.
 
 Regular expressions::
 They exist for hooks. Dots in names have to be escaped, and they depend on names too.
 
-Only Kotlin functions, `model.blocks[0].attention`::
-Checked by the compiler, which is better. But core would need to know transformers, or each model would need its own
-class. SKaiNET-transformers can still offer such properties on top.
+Only Kotlin functions, `model.blocks[0].norm`::
+Checked by the compiler, which is better. But core would need to know the parts of every kind of model, or each
+model would need its own class. A model library can still offer such properties on top of a selection.
 
 Equal names for all models::
-Breaks the resolvers that find weights by name, and still doesn't say what a layer is.
+Breaks the code that finds weights by name, and still doesn't say what a layer is.
 
-The words of Hugging Face::
-Familiar to more people, but they depend on the model class, and one name can mean two things.
-
-Words of our own, such as `block` and `attention`::
-Easier to read. But it would be one more vocabulary next to the ones above, and the decoder models already use
-the GGUF words.
+A list of roles in core, as an enum or as constants::
+Core would have to know the words of every model family, and a library outside this repository couldn't add its
+own. Each library can publish constants for the roles it defines.
 
 == Compatibility and Migration
 
-* Everything is an addition, with one exception. Names, paths, ids and loading stay as they are.
-* The exception is BERT in SKaiNET-transformers: its new block changes the paths and ids of its layers. Code that
-  looks them up by path has to be adapted. The same files must load as before.
+* Everything is an addition. Names, paths, ids and loading stay as they are.
 * A model without roles can be searched by path from the start.
-* The roles in the table and the selector rules are a promise once this is released. Roles can be added, but not
-  change their meaning.
-* `roles` is a new member with a default on a public interface. Before this is accepted, check that implementations
-  compiled against an older version still work on the JVM.
+* The selector rules are a promise once this is released. So is the role `norm` on the three normalization
+  layers of core.
+* `roles` is a new member with a default on a public interface. Before this is accepted, check that an
+  implementation of `ModuleNode` compiled against an older version still works, on the JVM and on one native
+  target.
+* `stage` is a member of the public interface `NeuralNetworkDsl`. The roles come as a new overload with a default
+  body, not as a new parameter of the existing function, so that an implementation outside this repository keeps
+  compiling.
 
 == Rollout Plan
 
-. *Names*, #1673.
-. *Core*: `roles`, `select`, `selectOrEmpty`, the role `norm` on the normalization layers, `stage(roles = ...)`, and the
-  overloads for hooks.
-. *BERT*: one block around the attention and feed-forward parts, with `BertSafeTensorsNameResolver` and
-  `BertGgufNameResolver` checked against real files.
-. *SKaiNET-transformers*: roles on the layers and in the model definitions, and tests of the same selectors on every model.
-. *Heads*: `heads()` for weights.
-. *Docs*: a how-to page, "Look inside a transformer", with a tested sample.
+. *Names*, #1673. Done.
+. *The compatibility check* of the two points above.
+. *Core*: `roles`, `select`, `selectOrEmpty`, the role `norm` on the normalization layers, `stage` with roles, and
+  the overloads for hooks.
+. *Docs*: a how-to page, "Find layers in a model", with a tested sample.
+
+Model libraries follow in their own time. For transformer models that is
+https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/588[SKaiNET-transformers #588].
 
 == Acceptance Criteria
 
-* `.blk[0] .attn` finds exactly one layer in Llama, Qwen, Gemma, Apertus, Voxtral and BERT.
+All of them hold for models that the tests of this repository build themselves.
+
 * Each row of the selector table and each of the four rules has a test.
-* Nothing found and a wrong syntax each give an error that names the step.
-* The heads of a layer, put back together, are the original weights, also with shared key and value weights.
-* Loading every supported model gives the same result as before.
+* Nothing found and a wrong syntax each give an error that names the step; the error for an unknown role lists
+  the roles of the model.
+* `.norm` finds every `BatchNormalization`, `GroupNormalization` and `LayerNormalization` of a model, and nothing else.
+* A hook given a selection sees exactly the layers of the selection.
+* A class that implements `ModuleNode` without `roles` can be selected by path and has no roles.
+* Loading and the ids of `NameMap` give the same result as before.
 
 == Risks
 
-* *A role is missing or wrong.* The tests on every model are the protection. The error lists the roles of the model.
-* *Core gets transformer words.* Only `norm` is set in core. The others are strings that core doesn't know.
-* *The syntax grows.* Each addition looks small. The answer is the second non-goal: Kotlin does the rest.
+* *Two libraries use one word for different things.* Core can't prevent it. Each library documents its roles, and a
+  role that is more than a common word should carry a prefix.
+* *The syntax grows.* Each addition looks small. The answer is the first non-goal: Kotlin does the rest.
+* *A role is missing where a user expects it.* The error lists the roles of the model.
 
 [[decisions]]
 == Decisions
 
-. *The roles are GGUF words* (2026-12-17). `.blk` is harder to read than `.block`, but it is the word in the files and in
-  the decoder models.
-. *A block in BERT is one layer* (2026-12-17). SKaiNET-transformers builds each one from two separate parts,
-  `encoder.layer.0.attn` and `encoder.layer.0.ffn`. They get a common block with the role `blk`. Until that is done,
-  `.blk` finds nothing in BERT and says so, and `.attn[0]` works.
+. *Core holds the mechanism only* (2026-12-23). The first draft was one document for two repositories: it gave the
+  roles of transformer models in GGUF words, decided the structure of one model family, defined attention heads, and
+  had acceptance criteria that named six models of SKaiNET-transformers. All of that moved to
+  https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/588[SKaiNET-transformers #588], with the two
+  decisions taken on 2026-12-17 (the roles are GGUF words; a block in BERT is one layer). A core proposal can now
+  be accepted and tested without the other repository.
+. *Core sets the role `norm` and no other.* This was in the first draft ("only `norm` is set in core") and stays.
 
 == Open Questions
 
-. *What is `.ffn` in Apertus?* Its feed-forward layers `ffn_up` and `ffn_down` are directly in the block. Proposal: a
-  layer with the role `ffn` around them, as with the block in BERT.
-. *Should a name from a file work as a query?* `NameMap` turns `blk.0.attn_q.weight` into `model.layers[0].attn.q_proj.weight`,
-  but the model's own id is `model.blk.0.attn.q_proj.weight`. Roles could connect the two, since both ids say "block 0, attention,
-  q_proj". Proposal: not in the first version.
-. *Encoder and decoder in one model.* Both have blocks. Proposal: roles `enc` and `dec` on the two halves, after the GGUF
-  prefixes `enc.blk.N` and `dec.blk.N`, so `.enc .blk[0]` is clear.
+. *Should a name from a file work as a query?* `NameMap` turns a tensor name of a file into the id of a parameter.
+  A selector could accept such a name and find the layer that owns the parameter. Proposal: not in the first version;
+  it would tie selection to loading, which this proposal keeps apart.
+. *Should `dense` and the convolutions have a role?* Proposal: no. Their type already says what they are, and
+  `filter { it.module is ... }` finds them.
+. *Should roles be visible in the printed summary of a model?* It would make the error message less often needed.
+  Proposal: yes, as a column, but as a separate change.
 
 == References
 
-* GGUF, https://github.com/ggml-org/ggml/blob/master/docs/gguf.md#standardized-tensor-names[Standardized tensor names]
-* llama.cpp, https://github.com/ggml-org/llama.cpp/blob/master/gguf-py/gguf/constants.py[tensor names per architecture]
 * jQuery, https://api.jquery.com/category/selectors/[Selectors]
+* https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/588[SKaiNET-transformers #588], roles for
+  transformer layers and attention heads
 * xref:skeep:006-input-frontends-and-model-identity.adoc[SKEEP-006], `NameMap` and model families
 * xref:skeep:011-training-checkpoints.adoc[SKEEP-011], which uses layer paths as keys

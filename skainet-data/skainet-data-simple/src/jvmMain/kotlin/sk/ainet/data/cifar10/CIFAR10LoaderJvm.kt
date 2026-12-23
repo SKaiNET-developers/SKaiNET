@@ -2,6 +2,7 @@ package sk.ainet.data.cifar10
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sk.ainet.data.common.DatasetLimits
 import sk.ainet.data.common.JvmDatasetSourceReader
 import sk.ainet.data.common.gunzip
 import java.io.File
@@ -19,7 +20,8 @@ public class CIFAR10LoaderJvm(config: CIFAR10LoaderConfig) : CIFAR10LoaderCommon
         cacheDir = config.cacheDir,
         useCache = config.useCache,
         huggingFaceTokenProvider = config.huggingFaceTokenProvider,
-        useEnvironmentHuggingFaceToken = config.useEnvironmentHuggingFaceToken
+        useEnvironmentHuggingFaceToken = config.useEnvironmentHuggingFaceToken,
+        maxDownloadBytes = DatasetLimits.CIFAR10_DOWNLOAD_BYTES
     )
 
     /**
@@ -46,7 +48,7 @@ public class CIFAR10LoaderJvm(config: CIFAR10LoaderConfig) : CIFAR10LoaderCommon
         // Check if we need to resolve and extract the archive
         if (!extractedDir.exists() || !config.useCache) {
             println("Extracting CIFAR-10 archive...")
-            extractTarGz(sources.read(config.archiveUri), cacheDir.path)
+            extractBatches(sources.read(config.archiveUri), extractedDir)
         }
 
         if (!batchFile.exists()) {
@@ -57,93 +59,17 @@ public class CIFAR10LoaderJvm(config: CIFAR10LoaderConfig) : CIFAR10LoaderCommon
     }
 
     /**
-     * Extracts a .tar.gz archive using a simple TAR parser.
-     *
-     * @param archiveBytes The bytes of the .tar.gz file.
-     * @param outputDir The directory to extract files to.
+     * Writes the batch files of the `.tar.gz` archive into [extractedDir], each under its file name. The
+     * names come from a fixed list, never from the archive, so nothing is written outside the directory.
      */
-    private fun extractTarGz(archiveBytes: ByteArray, outputDir: String) {
-        val outputDirFile = File(outputDir)
-        extractTar(archiveBytes.gunzip(), outputDirFile)
-    }
-
-    /**
-     * Extracts files from a TAR archive.
-     *
-     * TAR format:
-     * - 512-byte header blocks
-     * - File content (rounded up to 512-byte blocks)
-     * - Two empty 512-byte blocks at the end
-     */
-    private fun extractTar(tarBytes: ByteArray, outputDir: File) {
-        var offset = 0
-        val headerSize = 512
-
-        while (offset + headerSize <= tarBytes.size) {
-            // Check for end of archive (two zero blocks)
-            if (isZeroBlock(tarBytes, offset, headerSize)) {
-                break
-            }
-
-            // Parse header
-            val filename = parseString(tarBytes, offset, 100).trimEnd('\u0000', '/')
-            val fileSizeOctal = parseString(tarBytes, offset + 124, 12).trim('\u0000', ' ')
-            val typeFlag = tarBytes[offset + 156].toInt().toChar()
-
-            val fileSize = if (fileSizeOctal.isNotEmpty()) {
-                fileSizeOctal.toLongOrNull(8) ?: 0L
-            } else {
-                0L
-            }
-
-            // Move past header
-            offset += headerSize
-
-            // Skip if it's a directory or special file
-            if (typeFlag == '5' || typeFlag == 'x' || typeFlag == 'g' || filename.isEmpty()) {
-                // Round up to next 512-byte boundary
-                offset += ((fileSize + 511) / 512 * 512).toInt()
-                continue
-            }
-
-            // Only extract regular files (type '0' or '\0')
-            if (typeFlag == '0' || typeFlag == '\u0000') {
-                val outputFile = File(outputDir, filename)
-
-                // Ensure parent directory exists
-                outputFile.parentFile?.mkdirs()
-
-                // Extract file content
-                if (fileSize > 0 && offset + fileSize <= tarBytes.size) {
-                    FileOutputStream(outputFile).use { fos ->
-                        fos.write(tarBytes, offset, fileSize.toInt())
-                    }
-                    println("Extracted: ${outputFile.path}")
-                }
-            }
-
-            // Move to next header (content is padded to 512-byte boundary)
-            offset += ((fileSize + 511) / 512 * 512).toInt()
+    private fun extractBatches(archiveBytes: ByteArray, extractedDir: File) {
+        val batches = Cifar10Archive.batchEntries(archiveBytes.gunzip(Cifar10Archive.MAX_ARCHIVE_BYTES))
+        extractedDir.mkdirs()
+        for (entry in batches) {
+            val outputFile = File(extractedDir, Cifar10Archive.fileName(entry))
+            FileOutputStream(outputFile).use { it.write(entry.bytes()) }
+            println("Extracted: ${outputFile.path}")
         }
-    }
-
-    private fun isZeroBlock(bytes: ByteArray, offset: Int, size: Int): Boolean {
-        for (i in 0 until size) {
-            if (offset + i >= bytes.size) return true
-            if (bytes[offset + i] != 0.toByte()) return false
-        }
-        return true
-    }
-
-    private fun parseString(bytes: ByteArray, offset: Int, length: Int): String {
-        val sb = StringBuilder()
-        for (i in 0 until length) {
-            if (offset + i >= bytes.size) break
-            val b = bytes[offset + i]
-            if (b == 0.toByte()) break
-            sb.append(b.toInt().toChar())
-        }
-        return sb.toString()
     }
 
     public companion object {

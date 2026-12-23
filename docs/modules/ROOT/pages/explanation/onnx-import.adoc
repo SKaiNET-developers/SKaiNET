@@ -138,6 +138,12 @@ post-processing does not import: after the first filter by score every shape in 
 values (see <<_a_result_whose_length_depends_on_the_values>>). Export the network up to its raw
 outputs and decode them outside the core library.
 
+The build holds this as a test: suite TS-026 of `skainet-ground-truth` stores narrow versions of
+two such networks (a MobileNetV3-style and a ResNet-style backbone, each with a feature pyramid
+and heads) as `torch.onnx.export` wrote them at opsets 13 and 17, with the result of ONNX
+Runtime. Each is imported and run in the graph executor, and agrees with ONNX Runtime to about
+one part in a million.
+
 == Why a model is refused at import
 
 A model can be valid ONNX and still not run here: its opset is outside the range, it uses an

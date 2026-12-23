@@ -51,6 +51,13 @@
   the time of a `floor` on the JVM (0.47 ms), on macOS through vForce (0.50 ms) and on WASI (1.4 ms): the Wasm
   targets round by adding and taking away 2^52, since `kotlin.math.round` takes 5 ms there. On JS it is
   `kotlin.math.round`, 7 ms for one million.
+- **Whole exported networks are imported and run in the build** (`skainet-io-onnx`, #1772): the new ground truth
+  suite TS-026 holds narrow versions of the fixed-shape part of two detectors (a MobileNetV3-style and a
+  ResNet-style backbone, each with a feature pyramid and heads) as `torch.onnx.export` wrote them at opsets 13
+  and 17, with the result of ONNX Runtime. `OnnxExportedModelsGroundTruthTest` imports each from its bytes and
+  runs it in the graph executor; the four agree with ONNX Runtime to about one part in a million. The fixture
+  exporter writes a string beyond 8000 characters in pieces, since a class file holds no longer constant than
+  65535 bytes.
 - **Reference streams for the inflate, gzip and tar readers** (tests, #1770): `ArchiveReferenceStreamsTest` in
   `skainet-data-simple` decodes, on every target, 44 DEFLATE streams (all ten zlib levels, four strategies, a small
   window, flushes, and six streams assembled bit by bit), 8 gzip files (among them the system `gzip`) and 6 tar
@@ -420,6 +427,10 @@
 
 ### Changed
 
+- **SKEEP-012 is reduced to the mechanism** (docs, #1688): the proposal for selecting layers by role and name now
+  covers `roles`, `select` and the selector syntax in core and names no model family. The roles of transformer
+  layers, the structure of the transformer models and attention heads moved to SKaiNET-transformers #588. Status
+  stays Draft.
 - **Breaking: `TensorOps.argMax` returns `Tensor<Int64, Long>` for every input type** (`skainet-lang-core`,
   `skainet-backend-cpu`, `skainet-compile-*`, #1766): for a float tensor the positions came back as whole-numbered
   floats in the type of the input, for an `Int64` tensor as `Int64`, and from the ONNX importer as `Int64`. Now
@@ -490,6 +501,21 @@
   and the field is a hint for the first member only. The first output array of the inflater was at least 1024 bytes
   even under a smaller limit; it now never passes the limit. The position after a tar entry is computed as a 64-bit
   number, which matters for an archive within 511 bytes of the largest array.
+- **Dataset loaders: limits on what is downloaded and what reaches the cache** (`skainet-data-simple`, #1771): the
+  CIFAR-10 reader of the native and browser targets wrote every `.bin` entry of the archive into its cache under the
+  last segment of its path, so two entries with the same file name in different directories took each other's place.
+  It now keeps the six batch files only and refuses an archive that holds one of them twice. Downloads of these
+  targets were held whole in memory whatever their size; they are now read as they arrive and refused beyond a limit
+  (64 MiB for a MNIST or Fashion-MNIST file, 256 MiB for the CIFAR-10 archive), also when the server declares no
+  length. The decoded size of a MNIST or Fashion-MNIST file is limited to 64 MiB, where it was 1 GiB.
+- **CIFAR-10 on the JVM and on Android: an archive could write files outside the cache directory**
+  (`skainet-data-simple`, #1771): both loaders had a tar reader of their own that wrote every regular entry under the
+  name the archive gave it, so an entry named `../x` was written outside the cache. They now read the archive with
+  the common tar reader, which refuses such names, and write only the six batch files, each under its fixed name; a
+  batch file that is in the archive twice is refused. The JVM and Android loaders for MNIST, Fashion-MNIST and
+  CIFAR-10 have the same limits as the other targets on what they download and decode (64 MiB for a MNIST or
+  Fashion-MNIST file; 256 MiB downloaded and 512 MiB decoded for CIFAR-10), and a damaged gzip stream is reported
+  as `DatasetArchiveFormatException`.
 - **Nine docs pages had no page title** (docs, #978): their first heading was a section (`==` or `====`), so the
   site showed them without a title in the browser tab and in search results. The headings of these pages are
   promoted so that each page starts with one `=` title; the text is unchanged.

@@ -1,5 +1,6 @@
 package sk.ainet.data.mnist
 
+import sk.ainet.data.common.DatasetLimits
 import sk.ainet.data.common.JvmDatasetSourceReader
 
 /**
@@ -12,7 +13,8 @@ public class MNISTLoaderJvm(config: MNISTLoaderConfig) : MNISTLoaderCommon(confi
         cacheDir = config.cacheDir,
         useCache = config.useCache,
         huggingFaceTokenProvider = config.huggingFaceTokenProvider,
-        useEnvironmentHuggingFaceToken = config.useEnvironmentHuggingFaceToken
+        useEnvironmentHuggingFaceToken = config.useEnvironmentHuggingFaceToken,
+        maxDownloadBytes = DatasetLimits.IDX_FILE_BYTES
     )
 
     /**
@@ -23,7 +25,7 @@ public class MNISTLoaderJvm(config: MNISTLoaderConfig) : MNISTLoaderCommon(confi
      * @return The bytes of the decompressed file.
      */
     override suspend fun downloadAndCacheFile(url: String, filename: String): ByteArray {
-        return sources.readGzipDecoded(url)
+        return sources.readGzipDecoded(url, DatasetLimits.IDX_FILE_BYTES)
     }
 
     public companion object {

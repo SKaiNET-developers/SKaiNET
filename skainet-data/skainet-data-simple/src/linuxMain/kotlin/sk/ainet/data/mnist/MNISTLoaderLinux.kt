@@ -3,6 +3,7 @@ package sk.ainet.data.mnist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sk.ainet.data.common.CommonDatasetSourceReader
+import sk.ainet.data.common.DatasetLimits
 
 /**
  * Linux implementation of the MNIST loader: the files are downloaded through Ktor or read from
@@ -22,7 +23,7 @@ public class MNISTLoaderLinux(config: MNISTLoaderConfig) : MNISTLoaderCommon(con
      * @return The bytes of the decompressed file.
      */
     override suspend fun downloadAndCacheFile(url: String, filename: String): ByteArray =
-        withContext(Dispatchers.Default) { sources.readGzipDecoded(url) }
+        withContext(Dispatchers.Default) { sources.readGzipDecoded(url, DatasetLimits.IDX_FILE_BYTES) }
 
     public companion object {
         public fun create(): MNISTLoaderLinux = MNISTLoaderLinux(MNISTLoaderConfig())
