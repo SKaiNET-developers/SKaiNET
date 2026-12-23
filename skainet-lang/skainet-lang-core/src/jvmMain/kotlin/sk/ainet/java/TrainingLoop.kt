@@ -12,11 +12,18 @@ import sk.ainet.lang.nn.training.EpochReport
 import sk.ainet.lang.nn.training.RestoreReport
 import sk.ainet.lang.nn.training.TrainingCheckpoint
 import sk.ainet.lang.nn.training.checkpoint
+import sk.ainet.lang.nn.training.epochFlow
 import sk.ainet.lang.nn.training.epochs
 import sk.ainet.lang.nn.training.restore
 import sk.ainet.lang.nn.training.untilNoImprovement
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.future.future
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 
@@ -182,6 +189,58 @@ public class TrainingLoop private constructor(
             reports = reports.untilNoImprovement(patience) { it.validation?.loss ?: it.loss }
         }
         return reports.take(epochs).toList()
+    }
+
+    /**
+     * [fit] in the background: returns at once, and the future completes with the history.
+     *
+     * ```java
+     * CompletableFuture<List<EpochReport>> training = loop.fitAsync(train, 50,
+     *         report -> SwingUtilities.invokeLater(() -> chart.add(report.getEpoch(), report.getLoss())));
+     * cancelButton.addActionListener(e -> training.cancel(true));
+     * ```
+     *
+     * Cancelling the future ends the run after the training step that is running; the model is in a
+     * consistent state and can be trained further. [onEpoch] is called on the training thread.
+     *
+     * @param epochDataProvider returns the (x, y) batches of one epoch; called once per epoch.
+     * @param epochs the epoch limit.
+     * @param onEpoch called with the report of every epoch; `null` for nothing. An exception it throws
+     *        ends the run and completes the future with it.
+     */
+    public fun fitAsync(
+        epochDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>,
+        epochs: Int,
+        onEpoch: java.util.function.Consumer<EpochReport>?
+    ): CompletableFuture<List<EpochReport>> = fitAsync(epochDataProvider, null, epochs, 0, 1, onEpoch)
+
+    /**
+     * [fit] in the background, with validation, early stopping and the number of the first epoch as the
+     * `fit` with the same parameters has them. See the other `fitAsync` for cancelling.
+     */
+    @Suppress("UNCHECKED_CAST")
+    public fun fitAsync(
+        epochDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>,
+        validationDataProvider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>?,
+        epochs: Int,
+        patience: Int,
+        firstEpoch: Int,
+        onEpoch: java.util.function.Consumer<EpochReport>?
+    ): CompletableFuture<List<EpochReport>> {
+        require(epochs >= 1) { "epochs must be at least 1, found $epochs" }
+        require(patience >= 0) { "patience must not be negative, found $patience" }
+        require(firstEpoch >= 1) { "firstEpoch must be at least 1, found $firstEpoch" }
+        fun batches(provider: java.util.function.Supplier<Iterator<Pair<Tensor<*, *>, Tensor<*, *>>>>) =
+            Iterable { provider.get() as Iterator<Batch<DType, Any?>> }
+
+        var reports = runner
+            .epochFlow(ctx, batches(epochDataProvider), validationDataProvider?.let { batches(it) }, firstEpoch = firstEpoch)
+        if (onEpoch != null) reports = reports.onEach { onEpoch.accept(it) }
+        if (patience > 0) {
+            reports = reports.untilNoImprovement(patience) { it.validation?.loss ?: it.loss }
+        }
+        // One thread at a time: a step is never run by two threads, and the next one sees its result.
+        return CoroutineScope(Dispatchers.Default.limitedParallelism(1)).future { reports.take(epochs).toList() }
     }
 
     /**

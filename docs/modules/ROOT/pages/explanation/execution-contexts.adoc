@@ -285,6 +285,7 @@ val second = cpu.forTraining(seed = 2)   // its own tapes, its own random number
 ----
 
 A run can move to another thread.
+`run.epochFlow(ctx, train).flowOn(Dispatchers.Default)` in Kotlin and `TrainingLoop.fitAsync(...)` in Java do that.
 The context then moves with the run.
 The rule stays the same: no other run uses that context until the run has ended.
 
