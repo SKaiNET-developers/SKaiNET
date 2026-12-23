@@ -36,6 +36,13 @@
   schedule of the CPU context come along. To migrate: the page "Migrate to the new execution context names" has
   the full table and a script for the plain renames.
 
+- **The gradient tape computes on the operations of its context** (`skainet-compile-dag`, #1812): a tape that a
+  recording context starts replays and differentiates on the operations of that context, and no longer on the
+  operations of whichever tensor a backward rule holds. `MaxPool2d`, `TransposedConv1d`, `TransposedConv2d`,
+  `Upsample2d`, `RepeatVector`, `GroupNormalization`, `LayerNormalization` and `Rgb2GrayScaleMatMul` use the
+  operations of the context they are called with where they used those of their input. Results do not change.
+  This prepares SKEEP-014, which removes `ops` from `Tensor`.
+
 ### Added
 
 - **The execution context as a core concept in the docs** (docs, #1808): the explanation page "Execution contexts"

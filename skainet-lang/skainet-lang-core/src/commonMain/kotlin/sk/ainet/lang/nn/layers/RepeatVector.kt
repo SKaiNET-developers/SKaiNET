@@ -29,7 +29,7 @@ public class RepeatVector<T : DType, V>(
     override fun forward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> =
         sk.ainet.lang.nn.hooks.withForwardHooks(ctx, this, input) {
             require(input.shape.rank == 2) { "RepeatVector($name) needs [N, F], found ${input.shape}" }
-            val step = input.ops.unsqueeze(input, 1)
-            if (n == 1) step else input.ops.concat(List(n) { step }, 1)
+            val step = ctx.ops.unsqueeze(input, 1)
+            if (n == 1) step else ctx.ops.concat(List(n) { step }, 1)
         }
 }

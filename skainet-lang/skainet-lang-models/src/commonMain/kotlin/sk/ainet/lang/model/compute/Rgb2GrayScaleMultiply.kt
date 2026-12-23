@@ -54,10 +54,10 @@ public class Rgb2GrayScaleMatMul(constCtx: ExecutionContext) : Model<FP16, Float
 
                 // Elementwise weighted sum across channel dimension using broadcasting
                 val weighted = input * weights // (N,3,H,W)
-                val grayHW = input.ops.sum(weighted, 1) // (N,H,W)
+                val grayHW = ctx.ops.sum(weighted, 1) // (N,H,W)
 
                 // Restore channel dimension to get (N,1,H,W)
-                val gray = input.ops.unsqueeze(grayHW, 1)
+                val gray = ctx.ops.unsqueeze(grayHW, 1)
                 gray
             }
 

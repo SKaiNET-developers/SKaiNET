@@ -131,8 +131,9 @@ public class RecordingExecutionContext internal constructor(
         val tape = createTapeFactory(this)
         if (tape is DefaultExecutionTape) {
             tape.session = this.session
-        } else if (tape is DefaultGradientTape) {
-            tape.session = this.session
+            // The tape replays and differentiates on the operations of this context, whatever
+            // operations the tensors it meets were created with.
+            tape.tapeOps = this.ops
         }
         tape.startRecording()
         _tapes.pushTape(tape)
