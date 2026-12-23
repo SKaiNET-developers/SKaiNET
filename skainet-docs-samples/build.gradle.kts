@@ -59,3 +59,11 @@ kotlin {
         }
     }
 }
+
+// Some JVM tests read pages of the docs and the README and compare them with the code. These files
+// are inputs of the test task, so that a change to a page runs the tests again.
+tasks.named<Test>("jvmTest") {
+    inputs.file(rootProject.file("README.md")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file("docs/antora.yml")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("docs/modules/ROOT/pages")).withPathSensitivity(PathSensitivity.RELATIVE)
+}

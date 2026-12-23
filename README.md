@@ -17,18 +17,25 @@ _Click the diagram for the full [architecture reference](https://skainet-develop
 
 ## Start in 5 minutes
 
-SKaiNET is a Kotlin Multiplatform AI framework. New here? Choose the path that
-matches what you want to try first.
+Build, train and run neural networks in Kotlin and Java. SKaiNET is a Kotlin
+Multiplatform library: the same code runs on the JVM, on Android, on iOS and
+macOS, on Linux, in the browser and on WASI.
 
-| Goal | Start here | Time |
-|---|---|---:|
-| Run tensor operations | [Quickstart](#quickstart) (below) | 2–5 min |
-| Build and train a neural net | [Hello Neural Net](#hello-neural-net) (below) | 5 min |
-| Run a local GGUF model | [SKaiNET Transformers starter](https://github.com/SKaiNET-developers/SKaiNET-transformers#start-in-5-minutes) | 5 min after model setup |
-| Read low-bit weights (4-bit, ternary) | [Weights at 1.7 bits](docs/modules/ROOT/pages/tutorials/low-bit-weights-getting-started.adoc) | 10 min |
+Choose the line that says what you want to do first.
 
-Working in Java? SKaiNET ships first-class Java support — see the
-[Java getting-started guide](docs/modules/ROOT/pages/tutorials/java-getting-started.adoc).
+<!-- The docs homepage (docs/modules/ROOT/pages/index.adoc) has the same table.
+     StartPathsTest in skainet-docs-samples fails when the goals differ. -->
+<!-- tag::start[] -->
+| I want to | Start here |
+|---|---|
+| Use SKaiNET from Kotlin | [Kotlin getting started](https://skainet-developers.github.io/SKaiNET/skainet/tutorials/kotlin-getting-started.html), or the [Quickstart](#quickstart) below |
+| Use SKaiNET from Java | [Java getting started](https://skainet-developers.github.io/SKaiNET/skainet/tutorials/java-getting-started.html) |
+| Calculate with tensors | [Apply tensor operations](https://skainet-developers.github.io/SKaiNET/skainet/how-to/tensor-ops.html) |
+| Train a neural network | [Train your first network](https://skainet-developers.github.io/SKaiNET/skainet/tutorials/training-getting-started.html) |
+| Run a language model from a GGUF file | [SKaiNET-transformers](https://github.com/SKaiNET-developers/SKaiNET-transformers#start-in-5-minutes) |
+| Read weights of 4 bits and less | [Weights at 1.7 bits](https://skainet-developers.github.io/SKaiNET/skainet/tutorials/low-bit-weights-getting-started.html) |
+| Run on a board or a microcontroller | [Embedded targets](https://skainet-developers.github.io/SKaiNET/skainet/reference/ecosystem.html#_embedded_targets) |
+<!-- end::start[] -->
 
 > [!NOTE]
 > **Looking for LLM inference?** Llama, Qwen, Gemma, Apertus, BERT embeddings and
@@ -39,8 +46,8 @@ Working in Java? SKaiNET ships first-class Java support — see the
 > pinned together by the
 > [transformers BOM](https://central.sonatype.com/artifact/sk.ainet.transformers/skainet-transformers-bom).
 
-Use the version shown in this README as the source of truth for first-run snippets.
-If another page shows a different version, please open an issue or PR.
+The version in the snippets below and the version on the documentation site are the
+same: a test in the build compares them.
 
 ---
 
@@ -107,11 +114,14 @@ StreamingGGUFReader.open(source).use { reader ->
 
 ## Ecosystem
 
-SKaiNET is a modular ecosystem. While this repository contains the core engine, specialized high-level libraries are maintained in standalone repositories:
+This repository is the general core: tensors and networks, and nothing about a particular kind of model or data. Work for one kind of model or data is built on it and has its own repository:
 
 | Project | Description |
 |---|---|
-| [SKaiNET-transformers](https://github.com/SKaiNET-developers/SKaiNET-transformers) | Pre-built transformer architectures and layers |
+| [SKaiNET-transformers](https://github.com/SKaiNET-developers/SKaiNET-transformers) | Language models: Llama, Qwen, Gemma, BERT embeddings, chat with a GGUF file |
+| [SKaiNET-vision](https://github.com/SKaiNET-developers/SKaiNET-vision) | Images: reading, resize, crop, letterbox, bounding boxes |
+| [SKaiNET-audio](https://github.com/SKaiNET-developers/SKaiNET-audio) | Audio: WAV, resampling, mel spectrograms, voice activity detection |
+| [SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET-labs) | Experimental exporters, for example Minerva for microcontrollers |
 | [SKaiNET-examples](https://github.com/SKaiNET-developers/SKaiNET-examples) | Sample projects and integration demos |
 
 ---

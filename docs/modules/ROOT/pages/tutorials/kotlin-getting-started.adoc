@@ -6,6 +6,29 @@ tutorial takes the shortest path through them: build a small classifier in code
 and run one forward pass. Every snippet below is compiled and executed in CI from `skainet-docs-samples` — see
 the `skainet-docs-samples` module (`Quickstart.kt`).
 
+== Add the dependency
+
+Two modules are enough for this page. The BOM gives both the same version.
+
+[source,kotlin,subs="attributes+"]
+----
+dependencies {
+    implementation(platform("sk.ainet:skainet-bom:{skainet_version}"))
+
+    implementation("sk.ainet.core:skainet-lang-core")     // tensors and networks
+    implementation("sk.ainet.core:skainet-backend-cpu")   // the calculations
+}
+----
+
+The snippets below use these imports:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Quickstart.kt[tag=imports]
+----
+
+The training part at the end needs `sk.ainet.core:skainet-compile-dag` too, for the gradients.
+
 == Define a model
 
 A network *is* a Kotlin block. The `sequential { }` DSL stacks layers in order;
