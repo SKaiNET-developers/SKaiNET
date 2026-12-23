@@ -156,6 +156,9 @@ internal class DefaultCpuOpsJvm(
      */
     override fun preferDirectWeightTransposed(): Boolean = false
 
+    // This class has its own dense matmul path; the common one does not ask a provider (#910).
+    override fun providerDenseMatmulKernel(): sk.ainet.backend.api.kernel.Fp32MatmulKernel? = null
+
     @Suppress("UNCHECKED_CAST")
     override fun <T : DType, V> matmulWeightTransposed(x: Tensor<T, V>, weight: Tensor<T, V>): Tensor<T, V> {
         // A dense FP32 `[out, in]` weight with a native direct kernel is multiplied in place, no

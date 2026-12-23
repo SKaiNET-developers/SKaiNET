@@ -14,6 +14,28 @@
   have a reference case now; the other seven are computed at import or not run by ONNX Runtime.
   One thing the cases showed about the reference: with `fmod`, ONNX Runtime computes an integer
   remainder in float64, so `(2^53 + 1) mod 2` is 0 there and 1 in SKaiNET, which keeps the integers.
+- **Softmax, normalization and attention kernels on Kotlin/Native** (`skainet-backend-native-cpu`, #910): the
+  provider `NativeKnKernelProvider` now carries the fused row kernels of `f32_fused.c` and the direct `x · Wᵀ`
+  kernel, the same C routines the JVM provider binds through FFM: `NativeKnFp32SoftmaxKernel`,
+  `NativeKnFp32NormKernel` (layer norm and RMS norm), `NativeKnFp32AttentionKernel` and
+  `NativeKnFp32MatmulWtKernel`. The arrays are pinned and read in place, so a call copies nothing.
+- **Operations on native targets use the kernels of a registered provider** (`skainet-backend-cpu`, #910): the
+  common ops class asks the kernel registry for softmax and log-softmax over the last dimension, attention, dense
+  matmul and `x · Wᵀ`, and offers layer norm and RMS norm through the `FusedNormOps` hook. On Linux native targets
+  that is every one of them after `installNativeKernels()`; on Apple targets softmax, the normalizations and
+  attention (dense matmul stays with Accelerate). Without a provider above the scalar one nothing changes, and
+  the JVM and the browser tier keep their own paths. Measured with a release binary on an Apple M4 Pro, common
+  loop against kernel: attention with 8 heads over 1500 positions 1726 ms to 59 ms, `x · Wᵀ` of 1500×512 by
+  2048×512 221 ms to 10 ms, matmul 512×512 72 ms to 0.7 ms, softmax 1500×1500 4.6 ms to 0.9 ms. The kernels run
+  on several threads, the loops on one.
+- **A convolution kernel for native targets** (`skainet-backend-api`, `skainet-backend-native-cpu`,
+  `skainet-backend-cpu`, #910): `KernelProvider.convFp32()` returns an `Fp32ConvKernel`, one routine for conv1d,
+  conv2d and conv3d over three spatial dimensions, with groups, stride, padding, dilation and bias. The cinterop
+  provider on Kotlin/Native has it (`NativeKnFp32ConvKernel`, the C routine `skainet_f32_conv`), and the common ops
+  class asks for it for dense FP32 operands. The new function has a default that returns `null`, so a provider
+  outside this repository needs no change. Measured as above: the first two convolutions of the Whisper base
+  encoder, 80 to 512 channels over 3000 frames 195 ms to 3.2 ms, and 512 to 512 with stride 2 613 ms to 8.1 ms.
+
 - **Layers are found by role and name** (`skainet-lang-core`, SKEEP-012, #1688): `model.select(".block[0] .norm")`
   gives the normalization layers of the first block as a list of `SelectedLayer` (path and module). A step that starts
   with a dot is a role and is found at any depth; any other step is a path, with `/` between levels; `[0]` and `[0..3]`

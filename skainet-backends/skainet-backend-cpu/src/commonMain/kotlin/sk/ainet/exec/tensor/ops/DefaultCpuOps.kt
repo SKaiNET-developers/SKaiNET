@@ -54,7 +54,7 @@ public open class DefaultCpuOpsBase(
     protected val dataFactory: TensorDataFactory,
     /** How this ops instance maps independent work onto cores (SKEEP-005); [Schedule.Sequential] by default. */
     final override val schedule: sk.ainet.context.schedule.Schedule,
-) : TensorOps, sk.ainet.context.schedule.ScheduledOps {
+) : TensorOps, sk.ainet.context.schedule.ScheduledOps, sk.ainet.lang.tensor.ops.FusedNormOps {
     public constructor(dataFactory: TensorDataFactory) : this(dataFactory, sk.ainet.context.schedule.Schedule.Sequential)
 
     /**
@@ -793,6 +793,179 @@ public open class DefaultCpuOpsBase(
      */
     protected open fun ensureKernelProviders() {}
 
+    // ── kernels of a registered provider for dense FP32 (#910) ──────────────────────────────────
+    //
+    // A provider above the scalar reference may carry kernels for softmax, the normalizations,
+    // attention and dense matmul: the cinterop provider on Kotlin/Native, the FFM provider on the
+    // JVM. The functions below ask for them on every call, since a provider can be registered
+    // after this ops instance was built; the list holds one or two providers.
+
+    /** The kernel [pick] takes from the first available provider that has one, in priority order. */
+    private inline fun <K : Any> providerKernel(pick: (sk.ainet.backend.api.kernel.KernelProvider) -> K?): K? {
+        ensureKernelProviders()
+        for (provider in sk.ainet.backend.api.kernel.KernelRegistry.providers()) {
+            if (!provider.isAvailable()) continue
+            pick(provider)?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * The dense FP32 matmul kernel of the best provider when that provider is above the scalar
+     * reference (priority 0), else `null`: the loops of this class are that reference already.
+     * A tier with its own dense matmul path (the JVM, Accelerate) returns `null` here.
+     */
+    protected open fun providerDenseMatmulKernel(): sk.ainet.backend.api.kernel.Fp32MatmulKernel? {
+        ensureKernelProviders()
+        val best = sk.ainet.backend.api.kernel.KernelRegistry.bestAvailable() ?: return null
+        return if (best.priority > 0) best.matmulFp32() else null
+    }
+
+    /** As [providerDenseMatmulKernel], for the direct `x · Wᵀ` kernel. */
+    private fun providerMatmulWtKernel(): sk.ainet.backend.api.kernel.Fp32MatmulWtKernel? {
+        ensureKernelProviders()
+        val best = sk.ainet.backend.api.kernel.KernelRegistry.bestAvailable() ?: return null
+        return if (best.priority > 0) best.matmulFp32Wt() else null
+    }
+
+    /**
+     * Below this many multiply-adds a dense product stays on the loop of this class: the call into
+     * a provider's kernel and its set-up cost more than the arithmetic.
+     */
+    private val PROVIDER_MATMUL_MIN_WORK: Long = 4096L
+
+    /** Below this many elements softmax stays on the loop of this class. */
+    private val PROVIDER_SOFTMAX_MIN_ELEMENTS: Int = 1024
+
+    /** A dense FP32 tensor as one whole array from index 0: its own array when it is one, a copy otherwise. */
+    private fun wholeFloatsOf(t: Tensor<*, *>): FloatArray = floatsFromZero(t.data) ?: t.data.copyToFloatArray()
+
+    /** Softmax or log-softmax over the last dimension through a provider's kernel, or `null`. */
+    private fun <T : DType, V> softmaxByProvider(tensor: Tensor<T, V>, dim: Int, log: Boolean): Tensor<T, V>? {
+        if (tensor.dtype != FP32::class) return null
+        val rank = tensor.rank
+        if (rank == 0) return null
+        val nd = if (dim < 0) dim + rank else dim
+        if (nd != rank - 1) return null
+        val cols = tensor.shape[nd]
+        val n = tensor.shape.volume
+        if (cols <= 0 || n < PROVIDER_SOFTMAX_MIN_ELEMENTS) return null
+        val kernel = providerKernel { it.softmaxFp32() } ?: return null
+        val src = heapFloatWindow(tensor.data) ?: return null
+        val out = FloatArray(n)
+        kernel.softmaxRows(src.arr, src.off, out, 0, n / cols, cols, log)
+        return floatResult(tensor.shape, tensor.dtype, out, tensor)
+    }
+
+    private fun <T : DType, V> normByProvider(
+        input: Tensor<T, V>, gamma: Tensor<T, V>?, beta: Tensor<T, V>?, eps: Float, normalizedRank: Int, rms: Boolean,
+    ): Tensor<T, V>? {
+        if (input.dtype != FP32::class) return null
+        val rank = input.rank
+        if (normalizedRank !in 1..rank) return null
+        var cols = 1
+        for (i in rank - normalizedRank until rank) cols *= input.shape[i]
+        val n = input.shape.volume
+        if (cols == 0 || n == 0) return null
+        if (gamma != null && gamma.shape.volume != cols) return null
+        if (beta != null && beta.shape.volume != cols) return null
+        val kernel = providerKernel { it.normFp32() } ?: return null
+        val src = heapFloatWindow(input.data) ?: return null
+        val g = gamma?.let { wholeFloatsOf(it) }
+        val b = beta?.let { wholeFloatsOf(it) }
+        val out = FloatArray(n)
+        if (rms) kernel.rmsNorm(src.arr, src.off, g, out, 0, n / cols, cols, eps)
+        else kernel.layerNorm(src.arr, src.off, g, b, out, 0, n / cols, cols, eps)
+        return floatResult(input.shape, input.dtype, out, input)
+    }
+
+    /** Layer norm in one call through a provider's kernel; `null` when there is none, and the caller composes it. */
+    override fun <T : DType, V> layerNorm(input: Tensor<T, V>, gamma: Tensor<T, V>?, beta: Tensor<T, V>?, eps: Float, normalizedRank: Int): Tensor<T, V>? =
+        normByProvider(input, gamma, beta, eps, normalizedRank, rms = false)
+
+    /** RMS norm in one call through a provider's kernel; `null` when there is none, and the caller composes it. */
+    override fun <T : DType, V> rmsNorm(input: Tensor<T, V>, gamma: Tensor<T, V>?, eps: Float, normalizedRank: Int): Tensor<T, V>? =
+        normByProvider(input, gamma, null, eps, normalizedRank, rms = true)
+
+    /**
+     * `conv1d`, `conv2d` or `conv3d` ([spatial] = 1, 2, 3) through a provider's kernel, or `null`:
+     * for operands that are not dense FP32 on the heap, for a small convolution, and for anything
+     * the validation of the common path would reject, which then raises its own message.
+     */
+    private fun <T : DType, V> convByProvider(
+        input: Tensor<T, V>, weight: Tensor<T, V>, bias: Tensor<T, V>?,
+        spatial: Int, stride: IntArray, padding: IntArray, dilation: IntArray, groups: Int,
+    ): Tensor<T, V>? {
+        if (input.dtype != FP32::class || weight.dtype != FP32::class || (bias != null && bias.dtype != FP32::class)) return null
+        val rank = spatial + 2
+        if (input.rank != rank || weight.rank != rank || groups < 1) return null
+        val n = input.shape[0]
+        val cIn = input.shape[1]
+        val cOut = weight.shape[0]
+        if (n <= 0 || cOut <= 0 || cIn % groups != 0 || cOut % groups != 0 || weight.shape[1] != cIn / groups) return null
+        if (bias != null) {
+            val fits = (bias.rank == 1 && bias.shape[0] == cOut) || (bias.rank == rank && bias.shape[1] == cOut && bias.shape.volume == cOut)
+            if (!fits) return null
+        }
+        // Three spatial dimensions for the kernel; a lower rank fills the leading ones with the identity.
+        val geometry = IntArray(sk.ainet.backend.api.kernel.Fp32ConvKernel.GEOMETRY_INTS) { 1 }
+        geometry[0] = n; geometry[1] = cIn; geometry[2] = cOut; geometry[3] = groups
+        for (j in 13..15) geometry[j] = 0
+        var patches = 1L
+        var kernelSize = 1L
+        for (i in 0 until spatial) {
+            val j = 3 - spatial + i
+            val size = input.shape[2 + i]
+            val k = weight.shape[2 + i]
+            val s = stride[i]; val p = padding[i]; val d = dilation[i]
+            if (s <= 0 || d <= 0 || k <= 0 || p < 0) return null
+            val outSize = (size + 2 * p - d * (k - 1) - 1) / s + 1
+            if (size + 2 * p - d * (k - 1) - 1 < 0 || outSize <= 0) return null
+            geometry[4 + j] = size; geometry[7 + j] = k; geometry[10 + j] = s
+            geometry[13 + j] = p; geometry[16 + j] = d; geometry[19 + j] = outSize
+            patches *= outSize
+            kernelSize *= k
+        }
+        val colSize = (cIn / groups) * kernelSize
+        if (colSize <= 0 || patches * colSize > Int.MAX_VALUE || n.toLong() * cOut * patches > Int.MAX_VALUE) return null
+        if (patches * colSize * cOut < PROVIDER_MATMUL_MIN_WORK) return null
+        val kernel = providerKernel { it.convFp32() } ?: return null
+        val src = heapFloatWindow(input.data) ?: return null
+        val w = heapFloatWindow(weight.data) ?: return null
+        val outShape = Shape(*(intArrayOf(n, cOut) + geometry.copyOfRange(22 - spatial, 22)))
+        val out = FloatArray(outShape.volume)
+        kernel.conv(src.arr, src.off, w.arr, w.off, bias?.let { wholeFloatsOf(it) }, out, 0, geometry)
+        @Suppress("UNCHECKED_CAST")
+        val outData = dataFactory.adoptFloatArray<T, Float>(outShape, input.dtype, out) as TensorData<T, V>
+        return newTensor(outData, input.dtype, *listOfNotNull(input, weight, bias).toTypedArray())
+    }
+
+    /** Attention through a provider's kernel, or `null`. The operands are checked by the caller. */
+    private fun <T : DType, V> attentionByProvider(
+        query: Tensor<T, V>, key: Tensor<T, V>, value: Tensor<T, V>, mask: Tensor<T, V>?,
+        scale: Float, causal: Boolean, keyLengths: Tensor<DType, *>?, window: Int, rightContext: Int,
+    ): Tensor<T, V>? {
+        if (query.dtype != FP32::class || key.dtype != FP32::class || value.dtype != FP32::class) return null
+        val kernel = providerKernel { it.attentionFp32() } ?: return null
+        val batch = query.shape[0]
+        val heads = query.shape[1]
+        val seqQ = query.shape[2]
+        val headDim = query.shape[3]
+        val kvHeads = key.shape[1]
+        val seqKV = key.shape[2]
+        val lengths = sdpaKeyLengths(keyLengths, batch, seqKV)
+        val maskDims = sdpaMaskDims(mask, batch, heads, kvHeads, seqQ, seqKV)
+        val effectiveScale = if (scale == 0f) (1.0 / kotlin.math.sqrt(headDim.toDouble())).toFloat() else scale
+        val out = FloatArray(batch * heads * seqQ * headDim)
+        kernel.sdpa(
+            wholeFloatsOf(query), wholeFloatsOf(key), wholeFloatsOf(value), out,
+            batch, heads, kvHeads, seqQ, seqKV, headDim,
+            effectiveScale, causal, window, rightContext,
+            lengths, mask?.let { wholeFloatsOf(it) }, maskDims,
+        )
+        return floatResult(Shape(batch, heads, seqQ, headDim), query.dtype, out, query, key, value)
+    }
+
     private var packedKernelsInstalled = false
 
     protected val DENSE_FP32: Format = Format.dense(FP32)
@@ -960,6 +1133,13 @@ public open class DefaultCpuOpsBase(
                     val n = b.shape[1]
                     require(k == b.shape[0]) { "Matrix multiplication shape mismatch: ${a.shape} vs ${b.shape}" }
                     val out = FloatArray(m * n)
+                    val kernel = if (m.toLong() * n * k >= PROVIDER_MATMUL_MIN_WORK) providerDenseMatmulKernel() else null
+                    if (kernel != null) {
+                        kernel.matmul(aBuf, aBase, k, bBuf, bBase, n, out, 0, n, m, n, k)
+                        @Suppress("UNCHECKED_CAST")
+                        val kernelData = dataFactory.adoptFloatArray<T, Float>(Shape(m, n), a.dtype, out) as sk.ainet.lang.tensor.data.TensorData<T, V>
+                        return@timeFp32 newTensor(kernelData, a.dtype, a, b)
+                    }
                     // Loop order i-p-j, not i-j-p. The inner statement below walks `b` and `out`
                     // contiguously; the j-inner-p form it replaces read `b` with stride n, touching
                     // a fresh cache line on nearly every multiply — for a [1536, 256] weight that is
@@ -1523,7 +1703,11 @@ public open class DefaultCpuOpsBase(
         if (x.shape.dimensions.last() != k) return null
         val m = if (k == 0) 0 else x.shape.volume / k
         val out = FloatArray(m * n)
-        KernelProfile.timeFp32 { denseRowDotTiled(xWin.arr, xWin.off, wWin.arr, wWin.off, out, m, n, k) }
+        val kernel = if (m.toLong() * n * k >= PROVIDER_MATMUL_MIN_WORK) providerMatmulWtKernel() else null
+        KernelProfile.timeFp32 {
+            if (kernel != null) kernel.matmulWt(xWin.arr, xWin.off, wWin.arr, wWin.off, out, 0, m, n, k)
+            else denseRowDotTiled(xWin.arr, xWin.off, wWin.arr, wWin.off, out, m, n, k)
+        }
         val outShape = if (x.rank == 1) Shape(n) else Shape(*(x.shape.dimensions.copyOf(x.rank - 1) + n))
         val outData = dataFactory.adoptFloatArray<T, Float>(outShape, x.dtype, out) as sk.ainet.lang.tensor.data.TensorData<T, V>
         return newTensor(outData, x.dtype, x, weight)
@@ -1926,6 +2110,7 @@ public open class DefaultCpuOpsBase(
         dilation: Pair<Int, Int>,
         groups: Int
     ): Tensor<T, V> {
+        convByProvider(input, weight, bias, 2, intArrayOf(stride.first, stride.second), intArrayOf(padding.first, padding.second), intArrayOf(dilation.first, dilation.second), groups)?.let { return it }
         // Validate shapes
         require(input.rank == 4) { "conv2d: input must be 4D (N, C_in, H, W), got ${input.shape.dimensions.contentToString()}" }
         require(weight.rank == 4) { "conv2d: weight must be 4D (C_out, C_in/groups, kH, kW), got ${weight.shape.dimensions.contentToString()}" }
@@ -2087,6 +2272,7 @@ public open class DefaultCpuOpsBase(
         dilation: Int,
         groups: Int
     ): Tensor<T, V> {
+        convByProvider(input, weight, bias, 1, intArrayOf(stride), intArrayOf(padding), intArrayOf(dilation), groups)?.let { return it }
         // Validate shapes
         require(input.rank == 3) { "conv1d: input must be 3D (N, C_in, L), got ${input.shape.dimensions.contentToString()}" }
         require(weight.rank == 3) { "conv1d: weight must be 3D (C_out, C_in/groups, K), got ${weight.shape.dimensions.contentToString()}" }
@@ -2495,6 +2681,7 @@ public open class DefaultCpuOpsBase(
         dilation: Triple<Int, Int, Int>,
         groups: Int
     ): Tensor<T, V> {
+        convByProvider(input, weight, bias, 3, intArrayOf(stride.first, stride.second, stride.third), intArrayOf(padding.first, padding.second, padding.third), intArrayOf(dilation.first, dilation.second, dilation.third), groups)?.let { return it }
         // Validate shapes
         require(input.rank == 5) { "conv3d: input must be 5D (N, C_in, D, H, W), got ${input.shape.dimensions.contentToString()}" }
         require(weight.rank == 5) { "conv3d: weight must be 5D (C_out, C_in/groups, kD, kH, kW), got ${weight.shape.dimensions.contentToString()}" }
@@ -3281,6 +3468,7 @@ public open class DefaultCpuOpsBase(
         require(rank > 0) { "softmax: tensor must have rank > 0" }
         val nd = if (dim < 0) dim + rank else dim
         require(nd in 0 until rank) { "softmax: dim ${dim} out of range for rank ${rank}" }
+        softmaxByProvider(tensor, dim, log = false)?.let { return it }
         if (nd == rank - 1) {
             val src = floatBufferOf(tensor)
             val last = tensor.shape[nd]
@@ -3347,6 +3535,7 @@ public open class DefaultCpuOpsBase(
         require(rank > 0) { "logSoftmax: tensor must have rank > 0" }
         val nd = if (dim < 0) dim + rank else dim
         require(nd in 0 until rank) { "logSoftmax: dim ${dim} out of range for rank ${rank}" }
+        softmaxByProvider(tensor, dim, log = true)?.let { return it }
         if (nd == rank - 1) {
             val src = floatBufferOf(tensor)
             val last = tensor.shape[nd]
@@ -5788,6 +5977,7 @@ public open class DefaultCpuOpsBase(
         rightContext: Int
     ): Tensor<T, V> {
         requireSdpaOperands(query, key, value, window, rightContext)
+        attentionByProvider(query, key, value, mask, scale, causal, keyLengths, window, rightContext)?.let { return it }
 
         val batch = query.shape[0]
         val heads = query.shape[1]

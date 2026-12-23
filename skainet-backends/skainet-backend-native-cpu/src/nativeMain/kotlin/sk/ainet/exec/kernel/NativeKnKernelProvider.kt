@@ -4,7 +4,12 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
+import sk.ainet.backend.api.kernel.Fp32AttentionKernel
+import sk.ainet.backend.api.kernel.Fp32ConvKernel
 import sk.ainet.backend.api.kernel.Fp32MatmulKernel
+import sk.ainet.backend.api.kernel.Fp32MatmulWtKernel
+import sk.ainet.backend.api.kernel.Fp32NormKernel
+import sk.ainet.backend.api.kernel.Fp32SoftmaxKernel
 import sk.ainet.backend.api.kernel.KernelProvider
 import sk.ainet.backend.api.kernel.KernelRegistry
 import sk.ainet.backend.api.kernel.Q4KMatmulKernel
@@ -30,8 +35,9 @@ import sk.ainet.kernels.cinterop.skainet_q8_0_matmul
  *
  * **Registration is manual on K/N** (no `ServiceLoader`): a consumer calls
  * [installNativeKernels] once at startup. [Q5KMatmulKernel] (the FunctionGemma
- * Q5_K_M hot path) plus Q4_K / Q6_K / Q8_0 / Q4_0 / Q5_0 / Q5_1 and dense FP32
- * SGEMM (#722) are wired; the rest cascade to the scalar provider.
+ * Q5_K_M hot path) plus Q4_K / Q6_K / Q8_0 / Q4_0 / Q5_0 / Q5_1, dense FP32
+ * SGEMM (#722), dense `x · Wᵀ`, the fused softmax, normalization and attention
+ * kernels and convolution (#910) are wired; the rest cascade to the scalar provider.
  */
 @OptIn(ExperimentalForeignApi::class)
 public object NativeKnKernelProvider : KernelProvider {
@@ -55,6 +61,14 @@ public object NativeKnKernelProvider : KernelProvider {
     override fun matmulQ4_0(): Q4_0MatmulKernel = NativeKnQ4_0MatmulKernel
     override fun matmulQ5_0(): Q5_0MatmulKernel = NativeKnQ5_0MatmulKernel
     override fun matmulQ5_1(): Q5_1MatmulKernel = NativeKnQ5_1MatmulKernel
+
+    // Dense `x · Wᵀ` on the weight as it is stored, and the fused row kernels (#910): the same C
+    // routines the JVM provider binds through FFM.
+    override fun matmulFp32Wt(): Fp32MatmulWtKernel = NativeKnFp32MatmulWtKernel
+    override fun softmaxFp32(): Fp32SoftmaxKernel = NativeKnFp32SoftmaxKernel
+    override fun normFp32(): Fp32NormKernel = NativeKnFp32NormKernel
+    override fun attentionFp32(): Fp32AttentionKernel = NativeKnFp32AttentionKernel
+    override fun convFp32(): Fp32ConvKernel = NativeKnFp32ConvKernel
 }
 
 /**

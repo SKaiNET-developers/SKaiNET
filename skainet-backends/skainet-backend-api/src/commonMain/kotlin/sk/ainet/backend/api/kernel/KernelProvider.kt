@@ -132,6 +132,12 @@ public interface KernelProvider {
     public fun attentionFp32(): Fp32AttentionKernel? = null
 
     /**
+     * Dense FP32 convolution for conv1d, conv2d and conv3d ([Fp32ConvKernel]), or `null` when the
+     * ops layer runs its own loop. Reported by [supports] as `"conv"` with `["Float32"]`.
+     */
+    public fun convFp32(): Fp32ConvKernel? = null
+
+    /**
      * Capability query: does this provider carry a kernel for
      * [opName] with the given [dtypeKeys]?
      *
@@ -154,8 +160,8 @@ public interface KernelProvider {
      * plus `"matmul_wt"` with `["Float32", "Float32"]` for the direct
      * `x · Wᵀ` kernel ([matmulFp32Wt]) and the fused row kernels with a
      * single `["Float32"]` key — `"softmax"` ([softmaxFp32]),
-     * `"layer_norm"` / `"rms_norm"` ([normFp32]) and `"sdpa"`
-     * ([attentionFp32]). Providers that ship additional kernels override
+     * `"layer_norm"` / `"rms_norm"` ([normFp32]), `"sdpa"`
+     * ([attentionFp32]) and `"conv"` ([convFp32]). Providers that ship additional kernels override
      * and chain through `super.supports(...)` for the base cases.
      */
     public fun supports(opName: String, dtypeKeys: List<String>): Boolean {
@@ -165,6 +171,7 @@ public interface KernelProvider {
                 "softmax" -> softmaxFp32() != null
                 "layer_norm", "rms_norm" -> normFp32() != null
                 "sdpa" -> attentionFp32() != null
+                "conv" -> convFp32() != null
                 else -> false
             }
         }
