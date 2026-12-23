@@ -56,8 +56,8 @@ mindmap
 [cols="2,1,1,1,1,1,1",options="header"]
 |===
 | Weight format | Scalar (all targets) | Panama (JVM) | Native FFM (JVM) | Native JNI (Android) | Native cinterop (K/N) | Wasm SIMD128 (wasmJs)
-| FP32 | ✅ | ✅ | ✅ | ❌ | ❌ | ✅
-| FP32 `x · Wᵀ` direct (weight `[out, in]`, no transposed copy) | row-dot | ❌ (cached transpose) | ✅ | ❌ | ❌ | ✅
+| FP32 | ✅ | ✅ | ✅ | ❌ | ✅ | ✅
+| FP32 `x · Wᵀ` direct (weight `[out, in]`, no transposed copy) | row-dot | ❌ (cached transpose) | ✅ | ❌ | ✅ | ✅
 | BF16 | ✅ | ✅ | ✅ | ❌ | ❌ | ✅
 | FP16 | ✅ | ✅ | ✅ | ❌ | ❌ | ✅
 | Q8_0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅
@@ -88,13 +88,18 @@ same dispatch keys as the FFM and JNI ternary packs (`WasmTernaryKernelPack`).
 The dense `x · Wᵀ` row is the product a `Linear` layer computes. The JVM and the wasm tier multiply
 the `[out, in]` weight in place through `skainet_fp32_matmul_wt` (`KernelProvider.matmulFp32Wt`;
 the JVM makes a heap weight resident off-heap once, the sidecar keeps it in its linear memory) and
-never materialise the transposed copy the Panama path caches per weight.
+never materialise the transposed copy the Panama path caches per weight. On Kotlin/Native the common
+ops class does the same once `installNativeKernels()` has run: the arrays are pinned and the kernel
+reads them in place. Dense matmul on Linux goes to `skainet_fp32_matmul` the same way; on Apple it
+stays with Accelerate. A product of fewer than 4096 multiply-adds stays on the Kotlin loop.
 
 The fused row kernels — softmax / log-softmax over the last dimension, layer norm and RMS norm
 (what `LayerNormalization` calls through the optional `FusedNormOps` hook), and scaled dot-product
 attention with its structural masks and grouped-query heads — are one C pass each (`f32_fused.c`),
-served by the JVM FFM provider (`softmaxFp32`, `normFp32`, `attentionFp32`) and the wasm sidecar
-alike. Where neither is present the ops layer runs its common implementation: attention scalar per
+served by the JVM FFM provider (`softmaxFp32`, `normFp32`, `attentionFp32`), by the cinterop
+provider on Kotlin/Native and by the wasm sidecar. The common ops class asks the registered
+providers for them, so Linux and Apple native targets use them after `installNativeKernels()`.
+Where no provider has them the ops layer runs its common implementation: attention scalar per
 head and parallel over heads through the schedule, the normalisation as its decomposed elementwise
 chain. The decomposition is also what a recording or differentiating op set always sees, so the
 hook changes no recorded graph and no gradient.
@@ -110,8 +115,8 @@ not per call.
 | Target | Providers available | Notes
 | *JVM* | Scalar + Panama + Native-FFM | Full SIMD/native acceleration.
 | *Android* | Scalar + Native-JNI | Panama (`jdk.incubator.vector`) and FFM (`java.lang.foreign`) are JDK-only — ART has neither, so Android's native tier is JNI, not a degraded JVM. Includes the NEON `bitnet_gemv` pack.
-| *Kotlin/Native — linux x64/arm64* | Scalar + Native-cinterop | Static archive embedded in the klib; manual `installNativeKernels()`, no ServiceLoader on K/N.
-| *Kotlin/Native — macOS/iOS* | Scalar + Apple Accelerate + Native-cinterop | Accelerate covers dense FP32 and reductions; cinterop covers packed quant with runtime `FEAT_DotProd` dispatch, so one archive serves A12 through M-series.
+| *Kotlin/Native — linux x64/arm64* | Scalar + Native-cinterop | Static archive embedded in the klib; manual `installNativeKernels()`, no ServiceLoader on K/N. After that call dense matmul, `x · Wᵀ`, softmax, the normalizations and attention run in the C kernels; convolution is still the Kotlin loop.
+| *Kotlin/Native — macOS/iOS* | Scalar + Apple Accelerate + Native-cinterop | Accelerate covers dense FP32 and reductions; cinterop covers packed quant with runtime `FEAT_DotProd` dispatch, so one archive serves A12 through M-series, and after `installNativeKernels()` softmax, the normalizations and attention.
 | *JS / WASM (Js, Wasi)* | Scalar; wasmJs + `skainet-backend-wasm-simd` | No SIMD in Kotlin code: packed weights are relaid once per weight into kernel feed order and served by the scalar packed kernels; dense `[out, in]` weights are multiplied in place without a transpose copy (SKEEP-007 Tier 0). On wasmJs, `WasmSimd.install()` adds the SIMD128 sidecar pack — the engine's C kernels compiled by Emscripten, with pthreads on cross-origin-isolated pages (SKEEP-007 Tier 1) — and binds `HOST_OFFHEAP` to the sidecar's linear memory, so matmul and convolution outputs, elementwise arithmetic, activations, reductions, softmax, the normalisations and attention stay resident there between kernels and cross back to the Kotlin heap only when read.
 |===
 
