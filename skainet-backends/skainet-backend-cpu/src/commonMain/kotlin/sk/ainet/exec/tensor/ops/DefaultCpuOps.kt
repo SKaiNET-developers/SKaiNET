@@ -1221,6 +1221,21 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, input.dtype, *listOfNotNull(input, weight, bias).toTypedArray())
     }
 
+    /** Below this many elements GELU stays on the loop of this class. */
+    private val PROVIDER_GELU_MIN_ELEMENTS: Int = 4096
+
+    /** GELU through a provider's kernel, or `null`: for a tensor that is not dense FP32 on the heap, and for a small one. */
+    private fun <T : DType, V> geluByProvider(tensor: Tensor<T, V>, exact: Boolean): Tensor<T, V>? {
+        if (tensor.dtype != FP32::class) return null
+        val n = tensor.shape.volume
+        if (n < PROVIDER_GELU_MIN_ELEMENTS) return null
+        val kernel = providerKernel { it.geluFp32() } ?: return null
+        val src = heapFloatWindow(tensor.data) ?: return null
+        val out = FloatArray(n)
+        kernel.gelu(src.arr, src.off, out, 0, n, exact)
+        return floatResult(tensor.shape, tensor.dtype, out, tensor)
+    }
+
     /** Attention through a provider's kernel, or `null`. The operands are checked by the caller. */
     private fun <T : DType, V> attentionByProvider(
         query: Tensor<T, V>, key: Tensor<T, V>, value: Tensor<T, V>, mask: Tensor<T, V>?,
@@ -3909,6 +3924,7 @@ public open class DefaultCpuOpsBase(
 
     @TensorOp()
     override fun <T : DType, V> gelu(tensor: Tensor<T, V>, approximate: Boolean): Tensor<T, V> {
+        geluByProvider(tensor, exact = !approximate)?.let { return it }
         if (!approximate) return geluExact(tensor)
         floatUnaryFast(tensor) { x ->
             val inner = x + 0.044715f * (x * x * x)

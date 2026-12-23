@@ -11,6 +11,11 @@ set(SKAINET_KERNEL_SOURCES
     ${SKAINET_KERNELS_ROOT}/src/skainet_cpu_features.c
     ${SKAINET_KERNELS_ROOT}/src/fp32_matmul.c
     ${SKAINET_KERNELS_ROOT}/src/fp32_matmul_wt.c
+    # Fused row kernels and convolution (#1276): softmax, layer / RMS norm, attention, im2col, GELU.
+    ${SKAINET_KERNELS_ROOT}/src/f32_fused.c
+    ${SKAINET_KERNELS_ROOT}/src/f32_conv.c
+    # Element-wise kernels; GELU is taken from here.
+    ${SKAINET_KERNELS_ROOT}/src/f32_ops.c
     ${SKAINET_KERNELS_ROOT}/src/bf16_matmul.c
     ${SKAINET_KERNELS_ROOT}/src/fp16_matmul.c
     ${SKAINET_KERNELS_ROOT}/src/q4_0_matmul.c
@@ -44,6 +49,8 @@ function(skainet_add_jni_lib target)
     target_compile_options(${target} PRIVATE ${SKAINET_C_FLAGS})
     target_compile_definitions(${target} PRIVATE SKAINET_HAVE_NEOGPU_TERNARY)
     target_link_options(${target} PRIVATE ${SKAINET_LINK_FLAGS})
+    # exp and sqrt of the fused kernels; bionic keeps them in libm.
+    target_link_libraries(${target} PRIVATE m)
 endfunction()
 
 # Baseline: NDK default -march (armv8-a on arm64-v8a). NEON is architecturally

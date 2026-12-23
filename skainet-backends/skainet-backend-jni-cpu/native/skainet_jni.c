@@ -540,3 +540,162 @@ Java_sk_ainet_exec_kernel_jni_JniKernels_bf16Matmul(
     if (pb) (*env)->ReleasePrimitiveArrayCritical(env, b, pb, JNI_ABORT);
     if (pa) (*env)->ReleasePrimitiveArrayCritical(env, a, pa, JNI_ABORT);
 }
+
+/* ---------------------------------------------------------------------------
+ * Fused dense FP32 kernels (f32_fused.c, f32_conv.c; #1276): softmax rows, layer norm and RMS
+ * norm, scaled dot-product attention, convolution. Same pinning rules as above. An array that
+ * may be absent (gamma, beta, bias, key lengths, mask) arrives as a null reference and reaches
+ * the kernel as NULL; the pin of an array that is present must succeed, or nothing is computed
+ * and JNI_FALSE is returned for the caller to fall back.
+ */
+
+/* Pins `arr` into `ptr` when it is present and every earlier pin succeeded. */
+#define SKAINET_PIN(ptr, arr) \
+    if (ok && (arr) != NULL) { (ptr) = (*env)->GetPrimitiveArrayCritical(env, (arr), NULL); if ((ptr) == NULL) ok = 0; }
+#define SKAINET_UNPIN(ptr, arr, mode) \
+    if ((ptr) != NULL) (*env)->ReleasePrimitiveArrayCritical(env, (arr), (ptr), (mode));
+
+JNIEXPORT jboolean JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_f32SoftmaxRows(
+    JNIEnv* env, jobject thiz,
+    jfloatArray input, jint inputOffset,
+    jfloatArray output, jint outOffset,
+    jint rows, jint cols, jboolean logForm
+) {
+    (void) thiz;
+    int ok = 1;
+    jfloat* in = NULL; jfloat* out = NULL;
+    SKAINET_PIN(in, input)
+    SKAINET_PIN(out, output)
+    if (ok) skainet_f32_softmax_rows(in + inputOffset, out + outOffset, rows, cols, logForm ? 1 : 0);
+    SKAINET_UNPIN(out, output, 0)
+    SKAINET_UNPIN(in, input, JNI_ABORT)
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_f32LayerNorm(
+    JNIEnv* env, jobject thiz,
+    jfloatArray input, jint inputOffset,
+    jfloatArray gamma, jfloatArray beta,
+    jfloatArray output, jint outOffset,
+    jint rows, jint cols, jfloat eps
+) {
+    (void) thiz;
+    int ok = 1;
+    jfloat* in = NULL; jfloat* g = NULL; jfloat* b = NULL; jfloat* out = NULL;
+    SKAINET_PIN(in, input)
+    SKAINET_PIN(g, gamma)
+    SKAINET_PIN(b, beta)
+    SKAINET_PIN(out, output)
+    if (ok) skainet_f32_layer_norm(in + inputOffset, g, b, out + outOffset, rows, cols, eps);
+    SKAINET_UNPIN(out, output, 0)
+    SKAINET_UNPIN(b, beta, JNI_ABORT)
+    SKAINET_UNPIN(g, gamma, JNI_ABORT)
+    SKAINET_UNPIN(in, input, JNI_ABORT)
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_f32RmsNorm(
+    JNIEnv* env, jobject thiz,
+    jfloatArray input, jint inputOffset,
+    jfloatArray gamma,
+    jfloatArray output, jint outOffset,
+    jint rows, jint cols, jfloat eps
+) {
+    (void) thiz;
+    int ok = 1;
+    jfloat* in = NULL; jfloat* g = NULL; jfloat* out = NULL;
+    SKAINET_PIN(in, input)
+    SKAINET_PIN(g, gamma)
+    SKAINET_PIN(out, output)
+    if (ok) skainet_f32_rms_norm(in + inputOffset, g, out + outOffset, rows, cols, eps);
+    SKAINET_UNPIN(out, output, 0)
+    SKAINET_UNPIN(g, gamma, JNI_ABORT)
+    SKAINET_UNPIN(in, input, JNI_ABORT)
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_f32Sdpa(
+    JNIEnv* env, jobject thiz,
+    jfloatArray query, jfloatArray key, jfloatArray value, jfloatArray output,
+    jint batch, jint heads, jint kvHeads,
+    jint seqQ, jint seqKV, jint headDim,
+    jfloat scale, jboolean causal, jint window, jint rightContext,
+    jintArray keyLengths,
+    jfloatArray mask, jint maskB, jint maskH, jint maskQ, jint maskK
+) {
+    (void) thiz;
+    int ok = 1;
+    jfloat* q = NULL; jfloat* k = NULL; jfloat* v = NULL; jfloat* out = NULL;
+    jint* lengths = NULL; jfloat* m = NULL;
+    SKAINET_PIN(q, query)
+    SKAINET_PIN(k, key)
+    SKAINET_PIN(v, value)
+    SKAINET_PIN(lengths, keyLengths)
+    SKAINET_PIN(m, mask)
+    SKAINET_PIN(out, output)
+    if (ok) {
+        skainet_f32_sdpa(q, k, v, out, batch, heads, kvHeads, seqQ, seqKV, headDim,
+                         scale, causal ? 1 : 0, window, rightContext,
+                         (const int32_t*) lengths, m, maskB, maskH, maskQ, maskK);
+    }
+    SKAINET_UNPIN(out, output, 0)
+    SKAINET_UNPIN(m, mask, JNI_ABORT)
+    SKAINET_UNPIN(lengths, keyLengths, JNI_ABORT)
+    SKAINET_UNPIN(v, value, JNI_ABORT)
+    SKAINET_UNPIN(k, key, JNI_ABORT)
+    SKAINET_UNPIN(q, query, JNI_ABORT)
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_f32Conv(
+    JNIEnv* env, jobject thiz,
+    jfloatArray input, jint inputOffset,
+    jfloatArray weight, jint weightOffset,
+    jfloatArray bias,
+    jfloatArray output, jint outOffset,
+    jfloatArray scratch,
+    jintArray geometry
+) {
+    (void) thiz;
+    int ok = 1;
+    jfloat* in = NULL; jfloat* w = NULL; jfloat* b = NULL; jfloat* out = NULL; jfloat* col = NULL;
+    jint* geo = NULL;
+    SKAINET_PIN(in, input)
+    SKAINET_PIN(w, weight)
+    SKAINET_PIN(b, bias)
+    SKAINET_PIN(geo, geometry)
+    SKAINET_PIN(col, scratch)
+    SKAINET_PIN(out, output)
+    if (ok) skainet_f32_conv(in + inputOffset, w + weightOffset, b, out + outOffset, col, (const int32_t*) geo);
+    SKAINET_UNPIN(out, output, 0)
+    SKAINET_UNPIN(col, scratch, JNI_ABORT)
+    SKAINET_UNPIN(geo, geometry, JNI_ABORT)
+    SKAINET_UNPIN(b, bias, JNI_ABORT)
+    SKAINET_UNPIN(w, weight, JNI_ABORT)
+    SKAINET_UNPIN(in, input, JNI_ABORT)
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+/* GELU, both forms, through the element-wise kernel of f32_ops.c. The op codes are its own. */
+JNIEXPORT jboolean JNICALL
+Java_sk_ainet_exec_kernel_jni_JniKernels_f32Gelu(
+    JNIEnv* env, jobject thiz,
+    jfloatArray input, jint inputOffset,
+    jfloatArray output, jint outOffset,
+    jint count, jboolean exact
+) {
+    (void) thiz;
+    int ok = 1;
+    jfloat* in = NULL; jfloat* out = NULL;
+    SKAINET_PIN(in, input)
+    SKAINET_PIN(out, output)
+    if (ok) skainet_f32_unary(exact ? 4 /* GELU_EXACT */ : 3 /* GELU_TANH */, in + inputOffset, out + outOffset, count);
+    SKAINET_UNPIN(out, output, 0)
+    SKAINET_UNPIN(in, input, JNI_ABORT)
+    return ok ? JNI_TRUE : JNI_FALSE;
+}

@@ -2,6 +2,11 @@ package sk.ainet.exec.kernel.jni
 
 import sk.ainet.backend.api.kernel.Bf16MatmulKernel
 import sk.ainet.backend.api.kernel.Fp16MatmulKernel
+import sk.ainet.backend.api.kernel.Fp32AttentionKernel
+import sk.ainet.backend.api.kernel.Fp32ConvKernel
+import sk.ainet.backend.api.kernel.Fp32GeluKernel
+import sk.ainet.backend.api.kernel.Fp32NormKernel
+import sk.ainet.backend.api.kernel.Fp32SoftmaxKernel
 import sk.ainet.backend.api.kernel.Fp32MatmulWtKernel
 import sk.ainet.backend.api.kernel.KernelProvider
 import sk.ainet.backend.api.kernel.Q4KMatmulKernel
@@ -53,6 +58,18 @@ public object JniKernelProvider : KernelProvider {
     override fun matmulFp32(): Fp32MatmulKernel? = if (available) JniFp32Matmul else null
 
     override fun matmulFp32Wt(): Fp32MatmulWtKernel? = if (available) JniFp32MatmulWt else null
+
+    // The fused row kernels and convolution (#1276). The ops class of the CPU backend asks for
+    // them on every softmax over the last dimension, layer norm, RMS norm, attention, conv and GELU.
+    override fun softmaxFp32(): Fp32SoftmaxKernel? = if (available) JniFp32SoftmaxKernel else null
+
+    override fun normFp32(): Fp32NormKernel? = if (available) JniFp32NormKernel else null
+
+    override fun attentionFp32(): Fp32AttentionKernel? = if (available) JniFp32AttentionKernel else null
+
+    override fun convFp32(): Fp32ConvKernel? = if (available) JniFp32ConvKernel else null
+
+    override fun geluFp32(): Fp32GeluKernel? = if (available) JniFp32GeluKernel else null
 
     override fun matmulFp16(): Fp16MatmulKernel? = if (available) JniFp16Matmul else null
 

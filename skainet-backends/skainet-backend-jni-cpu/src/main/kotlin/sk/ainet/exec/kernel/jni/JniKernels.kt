@@ -335,4 +335,57 @@ public object JniKernels {
         inputDim: Int, outputDim: Int,
         output: FloatArray, outputOffset: Int,
     )
+
+    // Fused dense FP32 kernels (#1276). Each returns `false` when an array could not be pinned
+    // and nothing was computed. The caller has checked every range: the kernel does not.
+
+    /** `skainet_f32_softmax_rows`: softmax, or log-softmax, of each of [rows] rows of [cols] floats. */
+    public external fun f32SoftmaxRows(
+        input: FloatArray, inputOffset: Int,
+        output: FloatArray, outOffset: Int,
+        rows: Int, cols: Int, logForm: Boolean,
+    ): Boolean
+
+    /** `skainet_f32_layer_norm` over rows of [cols] floats; [gamma] and [beta] may be absent. */
+    public external fun f32LayerNorm(
+        input: FloatArray, inputOffset: Int,
+        gamma: FloatArray?, beta: FloatArray?,
+        output: FloatArray, outOffset: Int,
+        rows: Int, cols: Int, eps: Float,
+    ): Boolean
+
+    /** `skainet_f32_rms_norm` over rows of [cols] floats; [gamma] may be absent. */
+    public external fun f32RmsNorm(
+        input: FloatArray, inputOffset: Int,
+        gamma: FloatArray?,
+        output: FloatArray, outOffset: Int,
+        rows: Int, cols: Int, eps: Float,
+    ): Boolean
+
+    /** `skainet_f32_sdpa`: scaled dot-product attention with the structural mask rules and a dense mask. */
+    public external fun f32Sdpa(
+        query: FloatArray, key: FloatArray?, value: FloatArray?, output: FloatArray,
+        batch: Int, heads: Int, kvHeads: Int,
+        seqQ: Int, seqKV: Int, headDim: Int,
+        scale: Float, causal: Boolean, window: Int, rightContext: Int,
+        keyLengths: IntArray?,
+        mask: FloatArray?, maskB: Int, maskH: Int, maskQ: Int, maskK: Int,
+    ): Boolean
+
+    /** `skainet_f32_conv`: im2col into [scratch] and a matrix product, per batch and group. */
+    public external fun f32Conv(
+        input: FloatArray, inputOffset: Int,
+        weight: FloatArray, weightOffset: Int,
+        bias: FloatArray?,
+        output: FloatArray, outOffset: Int,
+        scratch: FloatArray,
+        geometry: IntArray,
+    ): Boolean
+
+    /** `skainet_f32_unary` with the GELU op: the tanh form, or with [exact] the form with `erf`. */
+    public external fun f32Gelu(
+        input: FloatArray, inputOffset: Int,
+        output: FloatArray, outOffset: Int,
+        count: Int, exact: Boolean,
+    ): Boolean
 }
