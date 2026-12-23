@@ -197,8 +197,10 @@ git checkout -b release/1.2.0
    for history — do not let a "Previously, in ..." cascade accumulate here again
 ** `docs/antora.yml` (`skainet_version`) and any hardcoded dependency-coordinate snippets in the
    tutorials (grep for the previous version string across `docs/` and `README.md` to catch drift)
-** `./gradlew generateKernelMatrix generateDocs` — run this *after* the version bump below, not
-   before, or the regenerated docs stamp the wrong version
+** regenerate the reference pages with the command in the documentation block of `build.gradle.kts`
+   (the three coverage dump tests, then `generateKernelMatrix generateDocs`) — run this *after* the
+   version bump below, not before, or the regenerated docs stamp the wrong version. `generateDocs`
+   without the three tests drops the StableHLO, Backward and ONNX columns of the status matrix
 ** `gradle.properties` (`VERSION_NAME`) — its own commit, last, matching `release: X.Y.Z`
 ** Run final tests; fix any release-blocking bugs on the branch
 

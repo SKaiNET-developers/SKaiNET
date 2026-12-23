@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-23
+
+Headline: **a core without use-case code, and much more of ONNX.** Image code moved to SKaiNET-vision and the audio
+value types to SKaiNET-audio; the C and Minerva exporters moved to SKaiNET-labs. The ONNX importer reads 94
+operators where it read 57, imports networks exported from PyTorch, and is checked against ONNX Runtime. `Bool` is a
+new element type with comparisons, logic and `where`; `Int64` tensors hold exact integers and are read from and
+written to files. New operations for detection models (`topK`, `gatherNd`, `gatherElements`, `scatterNd`,
+`nonMaxSuppression`, `roiAlign`) come with gradients and StableHLO export. Training has checkpoints in memory and as
+files, seeds for initial weights, and forward hooks that intervene; layers are found by role and name with
+`model.select(...)`. On Kotlin/Native the operations use the C kernels of a registered provider for matrix products,
+softmax, normalization, attention and convolution. Files written by `GGUFWriter` now follow the dimension order of
+the format. The build uses Kotlin 2.5.0, so a Kotlin/Native consumer needs a compiler of that version or later.
+**This release has breaking changes**: the modules `skainet-io-image`, `skainet-data-media`, `skainet-compile-c` and
+`skainet-compile-minerva` are gone without a deprecation release, `TensorOps.argMax` returns `Int64` indices,
+`TensorOps` and `DType` have new members, layers start with Glorot uniform weights, and a repeated layer name within
+a block is an error. The entries below give the migration.
+
 ### Added
 
 - **ONNX: `Round`, `ArgMin`, `ReduceProd`, `CumSum` and `Mod` are checked against ONNX Runtime**
