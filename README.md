@@ -75,7 +75,7 @@ Add the core dependencies (Gradle Kotlin DSL):
 ```kotlin
 dependencies {
     // Recommended: import the umbrella BOM and drop versions on the engine modules.
-    implementation(platform("sk.ainet:skainet-bom:0.69.0"))
+    implementation(platform("sk.ainet:skainet-bom:0.70.0"))
 
     implementation("sk.ainet.core:skainet-lang-core")
     implementation("sk.ainet.core:skainet-backend-cpu")
@@ -309,36 +309,28 @@ val withoutLabel = dataPipeline<RawDataset>()
 
 ---
 
-## What's New in 0.69.0
+## What's New in 0.70.0
 
-A core without use-case code, and much more of ONNX. This release has breaking changes: four modules left the
-core, and `argMax` returns `Int64` indices; the changelog gives the migration.
+The execution context decides what runs. This release has breaking changes: a tensor has no operations any more,
+and the context classes have new names; the changelog gives the migration.
 
-- **Image and audio code live in their own libraries** — image I/O, image transforms and the image value types are
-  in [SKaiNET-vision](https://github.com/SKaiNET-developers/SKaiNET-vision), `Audio` and `ChannelLayout` in
-  [SKaiNET-audio](https://github.com/SKaiNET-developers/SKaiNET-audio). The C and Minerva exporters are in
-  [SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET-labs). Core keeps the general transform pipeline.
-- **ONNX import: 94 operators** — up from 57, with integer and bool tensors, the operators of image classifiers,
-  transformer blocks and detection heads, and networks exported from PyTorch. 87 of the operators are checked
-  against ONNX Runtime, and a model that can not run is refused at import.
-- **`Bool` and exact `Int64`** — `Bool` is the element type of a mask, with comparisons, logic and `where`.
-  `Int64` tensors hold exact 64-bit integers, in memory and in SafeTensors and GGUF files.
-- **Operations for detection models** — `topK`, `gatherElements`, `gatherNd`, `scatterNd`, `nonMaxSuppression`
-  and `roiAlign`, with gradients and StableHLO export; also `floor`, `ceil`, `round`, `argMin`, `prod`, `cumSum`,
-  `remainder` and `fmod`.
-- **More for training** — checkpoints in memory and as files, seeds for initial weights, named initializers,
-  forward hooks that intervene, 3D pooling and transposed convolution, the FTRL optimizer.
-- **Layers are found by role and name** — `model.select(".block[0] .norm")` gives the normalization layers of the
-  first block; forward hooks take such a selection.
-- **Kotlin/Native uses the C kernels** — after `installNativeKernels()`, matrix products, softmax, normalization,
-  attention and convolution of the CPU operations run on the kernels of `skainet-backend-native-cpu`.
-- **Files that other tools read** — tensors written by `GGUFWriter` follow the dimension order of the format, and
-  the quantizers write the bytes llama.cpp writes. Files written by 0.68.0 or earlier keep their old
-  dimension order; write them again to correct them.
-- **Also** — the build uses Kotlin 2.5.0, and MNIST, Fashion-MNIST and CIFAR-10 load from their compressed files
-  on every target.
-
-See [CHANGELOG.md](CHANGELOG.md) for full release notes, including every prior release.
+- **A tensor is data; the context in scope computes** — `Tensor.ops` is gone. `a + b`, `matmul` and `relu` run on
+  the execution context in scope, so the same expression is eager, recorded or exported, depending on the context.
+  Inside `train(ctx) { }`, `ctx.record { }` and the model DSL nothing changes; in your own code write
+  `context(ctx) { a + b }`.
+- **Execution contexts named by role** — `CpuExecutionContext` calculates, `RecordingExecutionContext` records.
+  `cpu.forTraining()` gives the context for training, `cpu.forExport()` the one for export, `cpu.recording()` a
+  plain recording one. Java has the same words as static methods. The page "Execution contexts" explains the
+  types, and "Migrate to the new execution context names" has the table and a script.
+- **The training run as a flow** — `run.epochFlow(ctx, train, validation)` gives way after every step, so a chart,
+  a progress bar and a cancel button keep working while a model trains, also in a browser. From Java,
+  `TrainingLoop.fitAsync(...)` returns a `CompletableFuture`.
+- **Fused kernels on Android** — with `skainet-backend-jni-cpu` on the classpath, softmax, layer norm, RMS norm,
+  attention, convolution and GELU of FP32 tensors run on the C kernels.
+- **Faster integer tensors** — `Int32` arithmetic and the shape operations run on the `IntArray`, and an `Int64`
+  result that is never read allocates nothing.
+- **Train MNIST in five minutes** — a tutorial with a whole project of three files, from an empty folder to 96 %
+  test accuracy.
 
 ---
 
@@ -362,15 +354,11 @@ We love contributions! Whether it's a new operator, documentation, or a bug fix:
 
 Browse the full codebase documentation on [DeepWiki](https://deepwiki.com/SKaiNET-developers/SKaiNET).
 
-### Contributors (0.69.0)
+### Contributors (0.70.0)
 
-- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — the move of image and audio code out
-  of core, the ONNX importer, `Bool` and `Int64`, the detection operations, checkpoints, layer selection, the
-  native kernels, and the release
-- **Jay** ([@jay23606](https://github.com/jay23606)) — IRPA: file ranges above 2 GiB, and file ranges on
-  Kotlin/Native through `mmap`
-- **Miro Hudak** ([@mocarancan](https://github.com/mocarancan)) — the first-convolution tutorial and the image
-  tensor helpers, which continue in SKaiNET-vision
+- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — tensors without operations, the
+  execution context names, the training flow, the Android kernels, the integer tensor work, the MNIST tutorial,
+  and the release
 
 ---
 
@@ -385,7 +373,7 @@ from it). Ready-to-paste BibTeX:
   author       = {Harakal, Michal and {SKaiNET-developers contributors}},
   title        = {{SKaiNET}: A {Kotlin} Multiplatform {AI} Framework},
   year         = {2026},
-  note         = {Version 0.69.0. MIT License},
+  note         = {Version 0.70.0. MIT License},
   howpublished = {\url{https://github.com/SKaiNET-developers/SKaiNET}}
 }
 ```
