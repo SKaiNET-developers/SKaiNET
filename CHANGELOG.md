@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Softmax, normalization and attention kernels on Kotlin/Native** (`skainet-backend-native-cpu`, #910): the
+  provider `NativeKnKernelProvider` now carries the fused row kernels of `f32_fused.c` and the direct `x · Wᵀ`
+  kernel, the same C routines the JVM provider binds through FFM: `NativeKnFp32SoftmaxKernel`,
+  `NativeKnFp32NormKernel` (layer norm and RMS norm), `NativeKnFp32AttentionKernel` and
+  `NativeKnFp32MatmulWtKernel`. The arrays are pinned and read in place, so a call copies nothing. This is the
+  binding only: the operations on native targets do not ask for these kernels yet.
+
 - **Layers are found by role and name** (`skainet-lang-core`, SKEEP-012, #1688): `model.select(".block[0] .norm")`
   gives the normalization layers of the first block as a list of `SelectedLayer` (path and module). A step that starts
   with a dot is a role and is found at any depth; any other step is a path, with `/` between levels; `[0]` and `[0..3]`
