@@ -31,13 +31,16 @@ import sk.ainet.lang.graph.GraphNode
  */
 public class ArgMaxOperationsConverter : StableHloOperationConverter {
 
-    override val supportedOperations: Set<String> = setOf("argMax", "argmax")
+    override val supportedOperations: Set<String> = setOf("argMax", "argmax", "argMin", "argmin")
 
     override fun convert(
         node: GraphNode,
         operands: List<String>,
         context: ConversionContext
     ): ConversionResult {
+        // argMin is the same lowering with the minimum in place of the maximum.
+        val least = node.operation.name.lowercase() == "argmin"
+        val extreme = if (least) "stablehlo.minimum" else "stablehlo.maximum"
         if (operands.size != 1) {
             return ConversionResult.Failure(
                 "argMax requires exactly 1 operand, got ${operands.size}",
@@ -75,7 +78,7 @@ public class ArgMaxOperationsConverter : StableHloOperationConverter {
         val broadcastDims = (0 until rank).filter { it != nd }.joinToString(", ")
         val dimSize = inShape[nd]                                  // sentinel: > any valid index
         // Below every value: -inf for floats, the smallest integer for an integer tensor.
-        val negInf = tm.lowestLiteral(valElem)
+        val negInf = if (least) tm.highestLiteral(valElem) else tm.lowestLiteral(valElem)
 
         val ops = mutableListOf<String>()
         fun emit(op: String) { ops += op; context.emitOperation(op) }
@@ -85,7 +88,7 @@ public class ArgMaxOperationsConverter : StableHloOperationConverter {
         val maxV = context.nextTempValue()
         emit(
             "$maxV = stablehlo.reduce(${operands[0]} init: $maxInit) " +
-                "applies stablehlo.maximum across dimensions = [$nd] : " +
+                "applies $extreme across dimensions = [$nd] : " +
                 "($fullValType, tensor<$valElem>) -> $reducedValType"
         )
         val maxB = context.nextTempValue()

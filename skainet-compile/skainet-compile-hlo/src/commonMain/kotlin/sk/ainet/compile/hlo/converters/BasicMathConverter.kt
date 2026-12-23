@@ -23,7 +23,9 @@ public class BasicMathConverter : StableHloOperationConverter {
     override val supportedOperations: Set<String> = setOf(
         "add", "subtract", "multiply", "divide",
         "sub", "mul", "div", // Common aliases
-        "pow"
+        "pow",
+        // The remainder in its two forms: fmod is stablehlo.remainder, remainder is composed from it.
+        "fmod", "remainder"
     )
 
     override fun convert(
@@ -90,10 +92,51 @@ public class BasicMathConverter : StableHloOperationConverter {
         val operation = "$resultValue = $stableHloOp $adaptedLeft, $adaptedRight : $resultType"
         context.emitOperation(operation)
 
+        if (node.operation.name.lowercase() == "remainder") {
+            return withTheSignOfTheDivisor(resultValue, adaptedRight, resultType, typeMapper.mapDType(targetSpec.dtype), operation, context)
+        }
+
         return ConversionResult.Success(
             outputValueName = resultValue,
             emittedOperations = listOf(operation)
         )
+    }
+
+    /**
+     * `stablehlo.remainder` has the sign of the dividend. The remainder with the sign of the
+     * divisor adds the divisor where the two signs differ and the remainder is not zero, as
+     * the kernel does. A remainder of zero keeps the sign `stablehlo.remainder` gave it, that
+     * of the dividend, where the kernel gives it the sign of the divisor: the two differ in
+     * the sign of a zero and in nothing else.
+     */
+    private fun withTheSignOfTheDivisor(
+        truncated: String,
+        divisor: String,
+        type: String,
+        elem: String,
+        first: String,
+        context: ConversionContext,
+    ): ConversionResult {
+        val ops = mutableListOf(first)
+        fun emit(text: (String) -> String): String {
+            val value = context.nextTempValue()
+            val op = "$value = ${text(value)}"
+            ops += op
+            context.emitOperation(op)
+            return value
+        }
+        val inner = type.removePrefix("tensor<").removeSuffix(">")
+        val mask = if ('x' in inner) "tensor<${inner.substringBeforeLast('x')}xi1>" else "tensor<i1>"
+        val zeroLiteral = if (context.getTypeMapper().isFloatElement(elem)) "0.0" else "0"
+        val zero = emit { "stablehlo.constant dense<$zeroLiteral> : $type" }
+        val notZero = emit { "stablehlo.compare NE, $truncated, $zero : ($type, $type) -> $mask" }
+        val negative = emit { "stablehlo.compare LT, $truncated, $zero : ($type, $type) -> $mask" }
+        val divisorNegative = emit { "stablehlo.compare LT, $divisor, $zero : ($type, $type) -> $mask" }
+        val signsDiffer = emit { "stablehlo.xor $negative, $divisorNegative : $mask" }
+        val move = emit { "stablehlo.and $notZero, $signsDiffer : $mask" }
+        val moved = emit { "stablehlo.add $truncated, $divisor : $type" }
+        val result = emit { "stablehlo.select $move, $moved, $truncated : $mask, $type" }
+        return ConversionResult.Success(outputValueName = result, emittedOperations = ops)
     }
 
     private fun getStableHloOperation(operationName: String): String? {
@@ -103,6 +146,7 @@ public class BasicMathConverter : StableHloOperationConverter {
             "multiply", "mul" -> "stablehlo.multiply"
             "divide", "div" -> "stablehlo.divide"
             "pow" -> "stablehlo.power"
+            "fmod", "remainder" -> "stablehlo.remainder"
             else -> null
         }
     }

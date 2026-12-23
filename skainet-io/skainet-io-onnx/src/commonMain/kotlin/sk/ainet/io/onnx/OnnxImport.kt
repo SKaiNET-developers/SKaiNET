@@ -454,7 +454,7 @@ public class OnnxToComputeGraphImporter {
         val dtype = (op as? OnnxCastOperation)?.targetDtype
             ?: logic?.resultDtype
             // The indices ArgMax gives are INT64 whatever it reads.
-            ?: "INT64".takeIf { op.name == "onnxArgMax" }
+            ?: "INT64".takeIf { op.name == "onnxArgMax" || op.name == "onnxArgMin" }
             // So are the positions TopK gives as its second output.
             ?: (op as? OnnxIndexOperation)?.dtypeOf(outputIndex)
             ?: info?.dtype
@@ -678,7 +678,7 @@ public class OnnxToComputeGraphImporter {
             )
             "TANH" -> OnnxMappedOperation(opName = "tanh", type = "activation")
             "SQRT" -> OnnxMappedOperation(opName = "sqrt", type = "math")
-            "REDUCEMEAN", "REDUCESUM", "REDUCEMAX", "REDUCEMIN" -> {
+            "REDUCEMEAN", "REDUCESUM", "REDUCEPROD", "REDUCEMAX", "REDUCEMIN" -> {
                 // Opset <= 17 (ReduceSum: <= 12) carries axes as an attribute, later versions
                 // as an optional input that must be known at import. No axes reduces every axis.
                 val axesInput = inputs.getOrNull(1)?.takeIf { it.isNotEmpty() }
@@ -829,12 +829,29 @@ public class OnnxToComputeGraphImporter {
             "COS" -> OnnxMappedOperation(opName = "cos", type = "math")
             "SIGN" -> OnnxMappedOperation(opName = "sign", type = "math")
             "FLOOR" -> OnnxMappedOperation(opName = "floor", type = "math")
+            // fmod=0 (the default) has the sign of the divisor, fmod=1 that of the dividend.
+            "MOD" -> OnnxMappedOperation(opName = if ((attrInt("fmod") ?: 0) != 0) "fmod" else "remainder", type = "math")
+            // The axis is the second input and has to be known at import.
+            "CUMSUM" -> {
+                val axis = folder.constant(inputs.getOrNull(1))?.intList()?.singleOrNull()
+                when {
+                    axis == null -> unsupported("CumSum needs an axis that is known at import (a constant input)")
+                    (attrInt("reverse") ?: 0) != 0 -> unsupported("CumSum with reverse=1 is not supported")
+                    (attrInt("exclusive") ?: 0) != 0 -> unsupported("CumSum with exclusive=1 is not supported")
+                    else -> OnnxMappedOperation(
+                        opName = "cumSum",
+                        type = "math",
+                        parameters = mapOf("dim" to axis, ONNX_INPUTS_CONSUMED_AT_IMPORT to true),
+                    )
+                }
+            }
             "CEIL" -> OnnxMappedOperation(opName = "ceil", type = "math")
-            "ARGMAX" -> if ((attrInt("select_last_index") ?: 0) != 0) {
-                unsupported("ArgMax with select_last_index is not supported")
+            "ROUND" -> OnnxMappedOperation(opName = "round", type = "math")
+            "ARGMAX", "ARGMIN" -> if ((attrInt("select_last_index") ?: 0) != 0) {
+                unsupported("$opType with select_last_index is not supported")
             } else {
                 OnnxShapedOperation(
-                    opName = "onnxArgMax",
+                    opName = if (upper == "ARGMIN") "onnxArgMin" else "onnxArgMax",
                     type = "reduction",
                     parameters = mapOf("axis" to (attrInt("axis") ?: 0), "keepDims" to ((attrInt("keepdims") ?: 1) != 0)),
                 ) { shape, params ->

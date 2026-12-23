@@ -310,6 +310,8 @@ public class ComputeGraphExecutor(
                 else listOf(ops.divide(inputs[0], inputs[0])) // fallback: x/x = 1
             }
             "pow" -> listOf(ops.pow(inputs[0], inputs[1]))
+            "remainder" -> listOf(ops.remainder(inputs[0], inputs[1]))
+            "fmod" -> listOf(ops.fmod(inputs[0], inputs[1]))
             "powScalar" -> {
                 val exponent = (params["exponent"] as? Number)
                     ?: error("powScalar requires 'exponent' parameter")
@@ -541,6 +543,12 @@ public class ComputeGraphExecutor(
                 val dim = params["dim"] as? Int ?: -1
                 listOf(ops.sum(inputs[0], dim))
             }
+            // No dim is the product of every element.
+            "prod" -> listOf(ops.prod(inputs[0], params["dim"] as? Int))
+            "cumSum" -> listOf(ops.cumSum(inputs[0], (params["dim"] as Number).toInt()))
+            // The positions are Int64 whatever was searched.
+            "argMax" -> listOf(ops.argMax(inputs[0], params["dim"] as? Int ?: -1) as Tensor<T, V>)
+            "argMin" -> listOf(ops.argMin(inputs[0], params["dim"] as? Int ?: -1) as Tensor<T, V>)
             "softmax" -> {
                 val dim = params["dim"] as? Int ?: -1
                 listOf(ops.softmax(inputs[0], dim))
@@ -590,13 +598,15 @@ public class ComputeGraphExecutor(
             "sign" -> listOf(ops.sign(inputs[0]))
             "floor" -> listOf(ops.floor(inputs[0]))
             "ceil" -> listOf(ops.ceil(inputs[0]))
-            "onnxArgMax" -> {
+            "round" -> listOf(ops.round(inputs[0]))
+            "onnxArgMax", "onnxArgMin" -> {
                 val dims = inputs[0].shape.dimensions.toList()
                 val axis = ((params["axis"] as? Number)?.toInt() ?: 0).let { if (it < 0) it + dims.size else it }
                 val keepDims = params["keepDims"] as? Boolean ?: true
                 val outDims = dims.mapIndexedNotNull { i, d -> if (i != axis) d else if (keepDims) 1 else null }
                 // ONNX gives the indices as INT64, and so does the backend for every input type.
-                val indices = ops.reshape(ops.argMax(inputs[0], axis), Shape(*outDims.toIntArray()))
+                val positions = if (opName == "onnxArgMin") ops.argMin(inputs[0], axis) else ops.argMax(inputs[0], axis)
+                val indices = ops.reshape(positions, Shape(*outDims.toIntArray()))
                 listOf(indices as Tensor<T, V>)
             }
             // Expand and Tile repeat the data by joining copies of it along an axis.
@@ -711,6 +721,7 @@ public class ComputeGraphExecutor(
                     result = when (kind) {
                         "mean" -> ops.mean(result, axis)
                         "sum" -> ops.sum(result, axis)
+                        "prod" -> ops.prod(result, axis)
                         // The core has no maximum over an axis: the slices of the axis are
                         // compared two at a time, max(a, b) = a + relu(b - a).
                         "max", "min" -> (0 until result.shape[axis]).map { ops.narrow(result, axis, it, 1) }

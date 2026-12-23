@@ -73,6 +73,11 @@ public operator fun <T : DType, V> Number.div(t: Tensor<T, V>): Tensor<T, V> = t
 
 // Power — element-wise. `tensor.pow(other)` for binary, `tensor.pow(n)`
 // for scalar exponent. No operator form because Kotlin has no `**`.
+/** The remainder with the sign of the divisor; see [sk.ainet.lang.tensor.ops.TensorOps.remainder]. */
+public fun <T : DType, V> Tensor<T, V>.remainder(other: Tensor<T, V>): Tensor<T, V> = ops.remainder(this, other)
+
+/** The remainder with the sign of the dividend; see [sk.ainet.lang.tensor.ops.TensorOps.fmod]. */
+public fun <T : DType, V> Tensor<T, V>.fmod(other: Tensor<T, V>): Tensor<T, V> = ops.fmod(this, other)
 public fun <T : DType, V> Tensor<T, V>.pow(other: Tensor<T, V>): Tensor<T, V> = ops.pow(this, other)
 public fun <T : DType, V> Tensor<T, V>.pow(n: Number): Tensor<T, V> = ops.powScalar(this, n)
 
@@ -99,6 +104,10 @@ public fun <T : DType, V> Tensor<T, V>.fakeQuantize(mode: sk.ainet.lang.tensor.o
 public fun <T : DType, V> Tensor<T, V>.softmax(dim: Int = -1): Tensor<T, V> = ops.softmax(this, dim)
 public fun <T : DType, V> Tensor<T, V>.logSoftmax(dim: Int = -1): Tensor<T, V> = ops.logSoftmax(this, dim)
 public fun <T : DType, V> Tensor<T, V>.sum(dim: Int? = null): Tensor<T, V> = ops.sum(this, dim)
+/** The product of all elements, or along [dim]; see [sk.ainet.lang.tensor.ops.TensorOps.prod]. */
+public fun <T : DType, V> Tensor<T, V>.prod(dim: Int? = null): Tensor<T, V> = ops.prod(this, dim)
+/** The running sum along [dim]; see [sk.ainet.lang.tensor.ops.TensorOps.cumSum]. */
+public fun <T : DType, V> Tensor<T, V>.cumSum(dim: Int): Tensor<T, V> = ops.cumSum(this, dim)
 public fun <T : DType, V> Tensor<T, V>.mean(dim: Int? = null): Tensor<T, V> = ops.mean(this, dim)
 public fun <T : DType, V> Tensor<T, V>.variance(dim: Int? = null): Tensor<T, V> = ops.variance(this, dim)
 public fun <T : DType, V> Tensor<T, V>.sqrt(): Tensor<T, V> = ops.sqrt(this)
@@ -106,6 +115,9 @@ public fun <T : DType, V> Tensor<T, V>.abs(): Tensor<T, V> = ops.abs(this)
 public fun <T : DType, V> Tensor<T, V>.sign(): Tensor<T, V> = ops.sign(this)
 public fun <T : DType, V> Tensor<T, V>.floor(): Tensor<T, V> = ops.floor(this)
 public fun <T : DType, V> Tensor<T, V>.ceil(): Tensor<T, V> = ops.ceil(this)
+
+/** Element-wise rounding to the nearest whole number, a half to the even one. */
+public fun <T : DType, V> Tensor<T, V>.round(): Tensor<T, V> = ops.round(this)
 
 /** One element along [dim] for every element of [indices]; see [sk.ainet.lang.tensor.ops.TensorOps.gatherElements]. */
 public fun <T : DType, V> Tensor<T, V>.gatherElements(indices: Tensor<*, *>, dim: Int): Tensor<T, V> {

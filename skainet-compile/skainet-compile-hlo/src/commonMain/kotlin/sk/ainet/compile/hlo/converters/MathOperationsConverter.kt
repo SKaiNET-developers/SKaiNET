@@ -28,7 +28,8 @@ public class MathOperationsConverter : StableHloOperationConverter {
         // Common aliases
         "sub", "mul", "div",
         // Additional mathematical operations
-        "pow", "mod", "remainder",
+        // "mod" is the plain stablehlo.remainder, which has the sign of the dividend, as "fmod" has.
+        "pow", "mod", "remainder", "fmod",
         // Element-wise operations
         "element_add", "element_sub", "element_mul", "element_div",
         // Element-wise type conversion. Not strictly "math", but
@@ -52,7 +53,7 @@ public class MathOperationsConverter : StableHloOperationConverter {
         // Handle additional mathematical operations
         return when (node.operation.name.lowercase()) {
             "pow" -> convertPower(node, operands, context)
-            "mod", "remainder" -> convertRemainder(node, operands, context)
+            "mod" -> convertRemainder(node, operands, context)
             "element_add", "element_sub", "element_mul", "element_div" ->
                 convertElementWise(node, operands, context)
             "cast", "convert", "to" -> convertCast(node, operands, context)

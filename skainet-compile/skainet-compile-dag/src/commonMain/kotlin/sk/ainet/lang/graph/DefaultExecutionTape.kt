@@ -189,17 +189,22 @@ public open class DefaultExecutionTape(
                     "subtract" -> listOf(ops.subtract(typedInputs[0], typedInputs[1]))
                     "multiply" -> listOf(ops.multiply(typedInputs[0], typedInputs[1]))
                     "divide" -> listOf(ops.divide(typedInputs[0], typedInputs[1]))
+                    "remainder" -> listOf(ops.remainder(typedInputs[0], typedInputs[1]))
+                    "fmod" -> listOf(ops.fmod(typedInputs[0], typedInputs[1]))
                     "matmul" -> listOf(ops.matmul(typedInputs[0], typedInputs[1]))
                     "relu" -> listOf(ops.relu(typedInputs[0]))
                     "sigmoid" -> listOf(ops.sigmoid(typedInputs[0]))
                     "tanh" -> listOf(ops.tanh(typedInputs[0]))
                     "sum" -> listOf(ops.sum(typedInputs[0], params["dim"] as? Int))
+                    "prod" -> listOf(ops.prod(typedInputs[0], params["dim"] as? Int))
+                    "cumSum" -> listOf(ops.cumSum(typedInputs[0], (params["dim"] as Number).toInt()))
                     "mean" -> listOf(ops.mean(typedInputs[0], params["dim"] as? Int))
                     "concat" -> listOf(ops.concat(typedInputs, params["dim"] as Int))
                     "abs" -> listOf(ops.abs(typedInputs[0]))
                     "sign" -> listOf(ops.sign(typedInputs[0]))
                     "floor" -> listOf(ops.floor(typedInputs[0]))
                     "ceil" -> listOf(ops.ceil(typedInputs[0]))
+                    "round" -> listOf(ops.round(typedInputs[0]))
                     "gatherElements" -> listOf(ops.gatherElements(typedInputs[0], inputs[1] as Tensor<DType, *>, params["dim"] as Int))
                     "gatherNd" -> listOf(ops.gatherNd(typedInputs[0], inputs[1] as Tensor<DType, *>, params["batchDims"] as Int))
                     "scatterNd" -> listOf(
@@ -678,6 +683,28 @@ public class DefaultGradientTape(
         return listOf(ga, gb)
     }
 
+    // a - floor(a / b) * b: the quotient is constant almost everywhere, so the gradient is 1 for
+    // the dividend and minus the whole quotient for the divisor.
+    override fun remainderBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        val ops = upstream.ops
+        val quotient = ops.floor(ops.divide(inputs[0], inputs[1]))
+        return listOf(
+            matchShape(upstream, inputs[0]),
+            matchShape(ops.mulScalar(ops.multiply(upstream, quotient), -1), inputs[1]),
+        )
+    }
+
+    // The same with the quotient cut toward zero: trunc(q) = sign(q) * floor(|q|).
+    override fun fmodBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
+        val ops = upstream.ops
+        val exact = ops.divide(inputs[0], inputs[1])
+        val quotient = ops.multiply(ops.sign(exact), ops.floor(ops.abs(exact)))
+        return listOf(
+            matchShape(upstream, inputs[0]),
+            matchShape(ops.mulScalar(ops.multiply(upstream, quotient), -1), inputs[1]),
+        )
+    }
+
     override fun addScalarBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
         listOf(matchShape(upstream, inputs[0]))
 
@@ -749,6 +776,12 @@ public class DefaultGradientTape(
         val dim = (attributes["dim"] as? Int) ?: -1
         return listOf(sumGrad(upstream, inputs[0], dim))
     }
+
+    override fun cumSumBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        listOf(cumSumGrad(upstream, (attributes["dim"] as Number).toInt()))
+
+    override fun prodBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> =
+        listOf(prodGrad(upstream, inputs[0], attributes["dim"] as? Int))
 
     override fun meanBackward(upstream: Tensor<DType, Any>, output: Tensor<DType, Any>, inputs: List<Tensor<DType, Any>>, attributes: Map<String, Any?>): List<Tensor<DType, Any>?> {
         val dim = (attributes["dim"] as? Int) ?: -1
@@ -1715,6 +1748,8 @@ public class DefaultGradientTape(
             "multiply" to ::multiplyBackward,
             "mulScalar" to ::mulScalarBackward,
             "divide" to ::divideBackward,
+            "remainder" to ::remainderBackward,
+            "fmod" to ::fmodBackward,
             "divScalar" to ::divScalarBackward,
             "rdivScalar" to ::rdivScalarBackward,
             "matmul" to ::matmulBackward,
@@ -1724,6 +1759,8 @@ public class DefaultGradientTape(
             "leakyRelu" to ::leakyReluBackward,
             "elu" to ::eluBackward,
             "sum" to ::sumBackward,
+            "prod" to ::prodBackward,
+            "cumSum" to ::cumSumBackward,
             "mean" to ::meanBackward,
             "softmax" to ::softmaxBackward,
             "logSoftmax" to ::logSoftmaxBackward,
@@ -1882,6 +1919,12 @@ public class DefaultGradientTape(
                 val dim = (operation.parameters["dim"] as? Int) ?: -1
                 listOf(sumGrad(upstream, inputs[0], dim))
             }
+            operation.name == "cumSum" -> BackwardOp(inputs, output) { upstream ->
+                listOf(cumSumGrad(upstream, (operation.parameters["dim"] as Number).toInt()))
+            }
+            operation.name == "prod" -> BackwardOp(inputs, output) { upstream ->
+                listOf(prodGrad(upstream, inputs[0], operation.parameters["dim"] as? Int))
+            }
             operation.name == "mean" -> BackwardOp(inputs, output) { upstream ->
                 val dim = (operation.parameters["dim"] as? Int) ?: -1
                 listOf(meanGrad(upstream, inputs[0], dim))
@@ -1952,6 +1995,44 @@ public class DefaultGradientTape(
         } else {
             broadcastToInput(upstream, input, dim)
         }
+    }
+
+    /**
+     * The gradient of a running sum: element `i` reaches the outputs `i..n-1`, so it gets the
+     * sum of the upstream gradient from `i` to the end of its line. That is the whole sum of
+     * the line, less the running sum up to `i`, plus the element itself.
+     */
+    private fun <T : DType, V> cumSumGrad(upstream: Tensor<T, V>, dim: Int): Tensor<T, V> {
+        val ops = upstream.ops
+        val axis = if (dim < 0) dim + upstream.rank else dim
+        val whole = ops.add(zerosLike(upstream), ops.unsqueeze(ops.sum(upstream, axis), axis))
+        return ops.add(ops.subtract(whole, ops.cumSum(upstream, axis)), upstream)
+    }
+
+    /**
+     * The gradient of a product: for each element the product of the others of its group
+     * ([dim], or the whole tensor when it is `null`). Taken without dividing by an element that
+     * is zero: the product of the elements that are not zero, and the number of those that are.
+     */
+    private fun <T : DType, V> prodGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, dim: Int?): Tensor<T, V> {
+        val ops = input.ops
+        val zero = zerosLike(input)
+        val one = onesLike(input)
+        val isZero = ops.equal(input, zero)
+        val notZero = ops.where(isZero, one, input)
+        val axis = dim?.let { if (it < 0) it + input.rank else it }
+        // A value for each group, repeated over the elements of the group.
+        fun overTheGroup(perGroup: Tensor<T, V>): Tensor<T, V> =
+            ops.add(zero, if (axis == null) perGroup else ops.unsqueeze(perGroup, axis))
+        val product = overTheGroup(ops.prod(notZero, axis))
+        val zeros = overTheGroup(ops.sum(ops.where(isZero, one, zero), axis))
+        val others = ops.where(
+            isZero,
+            // The only zero of its group: the others are the whole product.
+            ops.where(ops.equal(zeros, one), product, zero),
+            ops.where(ops.equal(zeros, zero), ops.divide(product, notZero), zero),
+        )
+        return ops.multiply(overTheGroup(upstream), others)
     }
 
     private fun <T : DType, V> meanGrad(upstream: Tensor<T, V>, input: Tensor<T, V>, dim: Int): Tensor<T, V> {

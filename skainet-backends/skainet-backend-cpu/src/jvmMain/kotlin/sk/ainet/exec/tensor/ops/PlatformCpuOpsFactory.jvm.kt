@@ -60,3 +60,5 @@ private fun isJdk21Plus(): Boolean {
 
 internal actual fun platformDefaultSchedule(): sk.ainet.context.schedule.Schedule =
     sk.ainet.exec.schedule.CoroutineSchedule.hardware()
+
+internal actual fun roundHalfEven(x: Float): Float = kotlin.math.round(x)

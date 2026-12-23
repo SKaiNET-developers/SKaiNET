@@ -212,6 +212,43 @@ public object TensorJavaOps {
 
     // ---- Reduction ----
 
+    /** The product of all elements, or along a dimension if dim is specified. */
+    @JvmStatic
+    @JvmOverloads
+    public fun prod(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.prod(ta, dim)
+    }
+
+    /** The remainder of a / b with the sign of the divisor b, as Python's % gives it. */
+    @JvmStatic
+    public fun remainder(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.remainder(ta, tb)
+    }
+
+    /** The remainder of a / b with the sign of the dividend a, as C's fmod gives it. */
+    @JvmStatic
+    public fun fmod(a: Tensor<*, *>, b: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val tb = b as Tensor<DType, Any?>
+        return ta.ops.fmod(ta, tb)
+    }
+
+    /** The running sum along a dimension: element i is the sum of the elements 0..i. */
+    @JvmStatic
+    public fun cumSum(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.cumSum(ta, dim)
+    }
+
     /** Sum all elements, or sum along a dimension if dim is specified. */
     @JvmStatic
     public fun sum(a: Tensor<*, *>, dim: Int? = null): Tensor<*, *> {
@@ -276,6 +313,36 @@ public object TensorJavaOps {
         @Suppress("UNCHECKED_CAST")
         val ta = a as Tensor<DType, Any?>
         return ta.ops.ceil(ta)
+    }
+
+    /** Element-wise rounding to the nearest whole number; a half goes to the even one. */
+    @JvmStatic
+    public fun round(a: Tensor<*, *>): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.round(ta)
+    }
+
+    /**
+     * Index of the largest value along [dim], an Int64 tensor without that dimension. Equal
+     * values give the lowest index.
+     */
+    @JvmStatic
+    public fun argMax(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.argMax(ta, dim)
+    }
+
+    /**
+     * Index of the smallest value along [dim], an Int64 tensor without that dimension. Equal
+     * values give the lowest index.
+     */
+    @JvmStatic
+    public fun argMin(a: Tensor<*, *>, dim: Int): Tensor<*, *> {
+        @Suppress("UNCHECKED_CAST")
+        val ta = a as Tensor<DType, Any?>
+        return ta.ops.argMin(ta, dim)
     }
 
     /**

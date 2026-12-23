@@ -14,7 +14,53 @@
   recognizes the layers themselves, so `bindPaths` is not needed for it. New how-to page "Find layers in a model".
   A class that implements `NeuralNetworkDsl` or `ForwardHooksBuilder` outside this repository has to add the new
   members.
-
+- **What ONNX support means, in the docs**: the page "How SKaiNET imports ONNX" has a section "How far the
+  coverage goes". It states what the importer holds to (opsets 13 to 20, the operators of the reference list
+  within their limits, a refusal that names operator and node for everything else), that the list grows when a
+  model is refused and not to complete the standard's list, and that language models come as GGUF or
+  SafeTensors through `SKaiNET-transformers` and not as ONNX.
+- **`remainder` and `fmod`** (#1788): the remainder of a division in its two forms, element-wise with the
+  broadcasting of `divide`. `remainder` has the sign of the divisor (Python's `%`, `torch.remainder`:
+  `remainder(-7, 3) = 2`), `fmod` that of the dividend (C's `fmod`: `fmod(-7, 3) = -1`). A float divisor of
+  zero gives `NaN`; Int32 and Int64 are computed in integers, and an integer divisor of zero gives the
+  dividend. `TensorOps`, `Tensor.remainder()` / `Tensor.fmod()`, `TensorJavaOps`; both run in a `dag { }`,
+  record on the tapes and are differentiable (1 for the dividend, minus the whole quotient for the divisor).
+  StableHLO: `fmod` is `stablehlo.remainder`, `remainder` adds the divisor where the signs differ; the node
+  name `remainder`, which no operation produced before, no longer exports as the plain `stablehlo.remainder`.
+  ONNX `Mod` imports to one or the other by its `fmod` attribute (the importer now reads 94 operators).
+  The float kernel gives the bits of Kotlin's `%` without calling it: one million pairs take 2 to 3.5 ms on
+  the JVM and 3.7 ms on WASI, where `%` takes 10 ms and 20 ms; Apple targets use vForce (`fmod` 0.7 ms).
+- **`cumSum`** (#1790): the running sum along a dimension, `cumSum([1, 2, 3, 4]) = [1, 3, 6, 10]`, with the shape
+  of the input. Int32 and Int64 are summed as integers; floats are summed in order, one running value for each
+  line, so every platform gives the same bits. `TensorOps.cumSum`, `Tensor.cumSum()`, `TensorJavaOps.cumSum`; it
+  runs in a `dag { }`, records on the tapes, exports as one `stablehlo.reduce_window` with `stablehlo.add`
+  (`CumSumConverter`), and ONNX `CumSum` imports to it with a constant `axis` (`reverse=1` and `exclusive=1`
+  are refused; the importer now reads 93 operators). Differentiable: an element gets the upstream gradient
+  summed from its position to the end of its line. One million floats take the time of one pass over the
+  array: 0.7 to 0.9 ms on the JVM, 1.1 to 1.3 ms on WASI, 4.0 to 4.7 ms on macOS (debug).
+- **`prod`** (#1789): the product of all elements or along a dimension, with the shapes of `sum`; the product
+  over no element is 1, and Int32 and Int64 are multiplied as integers. `TensorOps.prod`, `Tensor.prod()`,
+  `TensorJavaOps.prod`; it runs in a `dag { }`, records on the tapes, exports as `stablehlo.reduce` with
+  `stablehlo.multiply` from 1, and ONNX `ReduceProd` imports to it (the importer now reads 92 operators).
+  Differentiable: the gradient of an element is the product of the others of its group, taken without a
+  division by the element, so a zero among the values gives the exact gradient and no `NaN`. One million
+  floats take the time of a `sum`: 0.3 to 1.9 ms on the JVM, 0.8 ms on WASI, 2.4 to 4.3 ms on macOS (debug).
+- **`argMin`** (#1786): the index of the smallest value along a dimension, the mirror of `argMax`: the dimension
+  is removed, equal values give the lowest index, the positions are `Int64`, and a `NaN` is never the smallest.
+  `TensorOps.argMin`, `TensorJavaOps.argMin` (and `TensorJavaOps.argMax`, which had no Java entry); a `dag { }`
+  node `argMin` and `argMax` now runs in the graph executor; StableHLO export through
+  `ArgMaxOperationsConverter` with the minimum in place of the maximum; ONNX `ArgMin` imports
+  (`select_last_index=1` is refused, as for `ArgMax`; the importer now reads 91 operators).
+  Both searches read a dense FP32 tensor as an array: one million floats take 0.6 ms on the JVM and 0.5 to 2.7 ms
+  on WASI, where the element-by-element path they took before needs 8 ms and 27 ms.
+- **`round`** (#1787): element-wise rounding to the nearest whole number, a half to the even neighbour (0.5 to 0,
+  1.5 to 2, 2.5 to 2), as IEEE 754, `torch.round` and ONNX `Round` round. `TensorOps.round`, the extension
+  `Tensor.round()`, `TensorJavaOps.round`; it runs in a `dag { }`, records on the tapes, exports as
+  `stablehlo.round_nearest_even`, and ONNX `Round` imports to it (the importer now reads 90 operators).
+  Non-differentiable, like `floor` and `ceil`; an integer tensor is returned as it is. One million floats take
+  the time of a `floor` on the JVM (0.47 ms), on macOS through vForce (0.50 ms) and on WASI (1.4 ms): the Wasm
+  targets round by adding and taking away 2^52, since `kotlin.math.round` takes 5 ms there. On JS it is
+  `kotlin.math.round`, 7 ms for one million.
 - **Whole exported networks are imported and run in the build** (`skainet-io-onnx`, #1772): the new ground truth
   suite TS-026 holds narrow versions of the fixed-shape part of two detectors (a MobileNetV3-style and a
   ResNet-style backbone, each with a feature pyramid and heads) as `torch.onnx.export` wrote them at opsets 13

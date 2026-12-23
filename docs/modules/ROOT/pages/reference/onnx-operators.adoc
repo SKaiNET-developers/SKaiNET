@@ -33,7 +33,7 @@ Only the version of the default domain is checked. A node of another domain, suc
 
 == Operators
 
-The importer reads 89 operators. The table is the list `OnnxOperators.supported`; a test
+The importer reads 94 operators. The table is the list `OnnxOperators.supported`; a test
 fails when the two differ. The generated
 xref:reference/ops-status-matrix.adoc#_onnx_operators[operator coverage matrix] shows which
 operation each operator runs as and how many models check it against ONNX Runtime.
@@ -53,6 +53,9 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | every form
 
 | `ArgMax`
+| `select_last_index=0`
+
+| `ArgMin`
 | `select_last_index=0`
 
 | `AveragePool`
@@ -87,6 +90,9 @@ operation each operator runs as and how many models check it against ONNX Runtim
 
 | `Cos`
 | every form
+
+| `CumSum`
+| a constant `axis`; `reverse=0`; `exclusive=0`
 
 | `Div`
 | every form
@@ -193,6 +199,9 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | `Min`
 | every form
 
+| `Mod`
+| every form
+
 | `Mul`
 | every form
 
@@ -232,6 +241,9 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | `ReduceMin`
 | `axes` as attribute or constant input
 
+| `ReduceProd`
+| `axes` as attribute or constant input
+
 | `ReduceSum`
 | `axes` as attribute or constant input
 
@@ -245,6 +257,9 @@ operation each operator runs as and how many models check it against ONNX Runtim
 | `mode=nearest` on a 4D input; constant whole-number `scales` for H and W, 1 for N and C, or constant `sizes` for H and W on an input of known shape; coordinate modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`
 
 | `RoiAlign`
+| every form
+
+| `Round`
 | every form
 
 | `ScatterND`

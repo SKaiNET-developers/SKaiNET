@@ -499,12 +499,22 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
 
     private fun dimOf(dim: Int?): Map<String, Any> = if (dim == null) emptyMap() else mapOf("dim" to dim)
 
+    override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        call("remainder", "math", base.remainder(a, b), a, b)
+    override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        call("fmod", "math", base.fmod(a, b), a, b)
+    override fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> =
+        call("cumSum", "math", base.cumSum(tensor, dim), tensor, parameters = mapOf("dim" to dim))
+    override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
+        call("prod", "reduction", base.prod(tensor, dim), tensor, parameters = dimOf(dim))
     override fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
         call("sum", "reduction", base.sum(tensor, dim), tensor, parameters = dimOf(dim))
     override fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
         call("mean", "reduction", base.mean(tensor, dim), tensor, parameters = dimOf(dim))
     override fun <T : DType, V> variance(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> =
         call("variance", "reduction", base.variance(tensor, dim), tensor, parameters = dimOf(dim))
+    override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> =
+        call("argMin", "reduction", base.argMin(tensor, dim), tensor, parameters = mapOf("dim" to dim))
     override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> =
         call("argMax", "reduction", base.argMax(tensor, dim), tensor, parameters = mapOf("dim" to dim))
 
@@ -516,6 +526,7 @@ internal class RecordingTensorOpsDecorator(private val base: TensorOps) : Tensor
     override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> = call("sign", "math", base.sign(tensor), tensor)
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> = call("floor", "math", base.floor(tensor), tensor)
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> = call("ceil", "math", base.ceil(tensor), tensor)
+    override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> = call("round", "math", base.round(tensor), tensor)
     override fun <T : DType, V> exp(tensor: Tensor<T, V>): Tensor<T, V> = call("exp", "math", base.exp(tensor), tensor)
     override fun <T : DType, V> expm1(tensor: Tensor<T, V>): Tensor<T, V> = call("expm1", "math", base.expm1(tensor), tensor)
     override fun <T : DType, V> log1p(tensor: Tensor<T, V>): Tensor<T, V> = call("log1p", "math", base.log1p(tensor), tensor)

@@ -389,6 +389,7 @@ public final class sk/ainet/compile/hlo/TypeMapper {
 	public final fun createTensorType (Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;
 	public final fun formatShape (Ljava/util/List;)Ljava/lang/String;
 	public final fun getScalarType (Ljava/lang/String;)Ljava/lang/String;
+	public final fun highestLiteral (Ljava/lang/String;)Ljava/lang/String;
 	public final fun inferBroadcastType (Lsk/ainet/lang/tensor/ops/TensorSpec;Lsk/ainet/lang/tensor/ops/TensorSpec;)Lsk/ainet/lang/tensor/ops/TensorSpec;
 	public final fun isFloatElement (Ljava/lang/String;)Z
 	public final fun lowestLiteral (Ljava/lang/String;)Ljava/lang/String;
@@ -449,6 +450,12 @@ public final class sk/ainet/compile/hlo/converters/ContextEmitter : sk/ainet/com
 	public final fun getLines ()Ljava/util/List;
 	public fun newValue ()Ljava/lang/String;
 	public fun op (Ljava/lang/String;)V
+}
+
+public final class sk/ainet/compile/hlo/converters/CumSumConverter : sk/ainet/compile/hlo/StableHloOperationConverter {
+	public fun <init> ()V
+	public fun convert (Lsk/ainet/lang/graph/GraphNode;Ljava/util/List;Lsk/ainet/compile/hlo/ConversionContext;)Lsk/ainet/compile/hlo/ConversionResult;
+	public fun getSupportedOperations ()Ljava/util/Set;
 }
 
 public final class sk/ainet/compile/hlo/converters/ErfLowering {

@@ -17,6 +17,8 @@ import platform.Accelerate.vDSP_mtrans
 import platform.Accelerate.vDSP_vthres
 import platform.Accelerate.vvceilf
 import platform.Accelerate.vvfloorf
+import platform.Accelerate.vvfmodf
+import platform.Accelerate.vvnintf
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.TensorDataFactory
@@ -111,6 +113,22 @@ public class AccelerateCpuOps(
         return result ?: super.divide(a, b)
     }
 
+    // vForce's fmod is the C one, exact and with the sign of the dividend, a zero included.
+    override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        tryVdspBinary(a, b, ::vforceFmod) ?: super.fmod(a, b)
+
+    // The same, then the divisor added where the signs differ; a zero takes the divisor's sign.
+    override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> =
+        tryVdspBinary(a, b) { x, y, out, n ->
+            vforceFmod(x, y, out, n)
+            for (i in 0 until n) {
+                val r = out[i]
+                val divisor = y[i]
+                if (r == 0f) out[i] = if (divisor < 0f) -0f else 0f
+                else if ((r < 0f) != (divisor < 0f)) out[i] = r + divisor
+            }
+        } ?: super.remainder(a, b)
+
     // ── reductions ──────────────────────────────────────────────────────
 
     override fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
@@ -201,14 +219,24 @@ public class AccelerateCpuOps(
 
     // ── rounding ────────────────────────────────────────────────────────
 
+    private val FLOOR = 0
+    private val CEIL = 1
+    private val NEAREST = 2
+
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> =
-        wholeNumbers(tensor, up = false) ?: super.floor(tensor)
+        wholeNumbers(tensor, FLOOR) ?: super.floor(tensor)
 
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> =
-        wholeNumbers(tensor, up = true) ?: super.ceil(tensor)
+        wholeNumbers(tensor, CEIL) ?: super.ceil(tensor)
 
-    /** vForce floor or ceiling over the whole array of dense FP32 data, or `null` for any other data. */
-    private fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, up: Boolean): Tensor<T, V>? {
+    override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> =
+        wholeNumbers(tensor, NEAREST) ?: super.round(tensor)
+
+    /**
+     * vForce floor, ceiling or rounding over the whole array of dense FP32 data, or `null` for
+     * any other data. `vvnintf` rounds a half to the even neighbour, as the shared kernel does.
+     */
+    private fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, mode: Int): Tensor<T, V>? {
         if (tensor.dtype != FP32::class) return null
         val buf = floatsFromZero(tensor.data) ?: return null
         val out = FloatArray(buf.size)
@@ -216,10 +244,10 @@ public class AccelerateCpuOps(
         buf.usePinned { pin ->
             out.usePinned { oPin ->
                 count.usePinned { nPin ->
-                    if (up) {
-                        vvceilf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
-                    } else {
-                        vvfloorf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
+                    when (mode) {
+                        CEIL -> vvceilf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
+                        NEAREST -> vvnintf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
+                        else -> vvfloorf(oPin.addressOf(0), pin.addressOf(0), nPin.addressOf(0))
                     }
                 }
             }
@@ -369,6 +397,20 @@ public class AccelerateCpuOps(
             b.usePinned { bPin ->
                 out.usePinned { oPin ->
                     vDSP_vmul(aPin.addressOf(0), 1, bPin.addressOf(0), 1, oPin.addressOf(0), 1, n.toULong())
+                }
+            }
+        }
+    }
+
+    /** `out = fmod(a, b)`: vvfmodf takes the result, the dividend, the divisor and the count. */
+    private fun vforceFmod(a: FloatArray, b: FloatArray, out: FloatArray, n: Int) {
+        val count = intArrayOf(n)
+        a.usePinned { aPin ->
+            b.usePinned { bPin ->
+                out.usePinned { oPin ->
+                    count.usePinned { nPin ->
+                        vvfmodf(oPin.addressOf(0), aPin.addressOf(0), bPin.addressOf(0), nPin.addressOf(0))
+                    }
                 }
             }
         }

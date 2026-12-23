@@ -273,10 +273,17 @@ private class TestTensorOps : TensorOps {
     override fun <T : DType, V> erf(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> fakeQuantize(x: Tensor<T, V>, mode: sk.ainet.lang.tensor.ops.FakeQuantMode): Tensor<T, V> = x
     override fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> = tensor
+    override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> = tensor
+    override fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> = tensor
+    override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = a
+    override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = a
     override fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> = tensor
     override fun <T : DType, V> variance(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> = tensor
     @Suppress("UNCHECKED_CAST")
     override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<sk.ainet.lang.types.Int64, Long> =
+        tensor as Tensor<sk.ainet.lang.types.Int64, Long>
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<sk.ainet.lang.types.Int64, Long> =
         tensor as Tensor<sk.ainet.lang.types.Int64, Long>
     override fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> pow(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = a
@@ -288,6 +295,7 @@ private class TestTensorOps : TensorOps {
     override fun <T : DType, V> sign(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> = tensor
+    override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> = tensor
     override fun <T : DType, V> clamp(tensor: Tensor<T, V>, minVal: Float, maxVal: Float): Tensor<T, V> = tensor
     override fun <T : DType, V> reshape(tensor: Tensor<T, V>, newShape: sk.ainet.lang.tensor.Shape): Tensor<T, V> = tensor
     override fun <T : DType, V> flatten(tensor: Tensor<T, V>, startDim: Int, endDim: Int): Tensor<T, V> = tensor

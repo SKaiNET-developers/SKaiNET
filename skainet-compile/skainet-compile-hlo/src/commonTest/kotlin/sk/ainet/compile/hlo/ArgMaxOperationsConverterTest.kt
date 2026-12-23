@@ -2,6 +2,7 @@ package sk.ainet.compile.hlo
 
 import sk.ainet.compile.hlo.converters.ArgMaxOperationsConverter
 import sk.ainet.lang.dag.argMax
+import sk.ainet.lang.dag.argMin
 import sk.ainet.lang.dag.dag
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.graph.dsl.toComputeGraph
@@ -25,7 +26,7 @@ class ArgMaxOperationsConverterTest {
 
     @Test
     fun testSupportedOperations() {
-        assertEquals(setOf("argMax", "argmax"), converter.supportedOperations)
+        assertEquals(setOf("argMax", "argmax", "argMin", "argmin"), converter.supportedOperations)
     }
 
     @Test
@@ -79,6 +80,38 @@ class ArgMaxOperationsConverterTest {
         assertTrue(mlir.contains("dense<8> : tensor<1x4x8xi64>"), "sentinel must be an i64 tensor:\n$mlir")
         assertFalse(mlir.contains("dense<8> : tensor<1x4x8xf32>"), "no int-literal f32 constant (the #876 bug):\n$mlir")
         assertTrue(mlir.contains("-> tensor<1x4xi64>"), "final reduce must collapse to the reduced i64 shape:\n$mlir")
+    }
+
+    @Test
+    fun argMinIsTheSameLoweringWithTheMinimum() {
+        val program = dag {
+            val x = input<FP32>("x", TensorSpec("x", listOf(1, 4, 8), "FP32"))
+            output(argMin(x, 2, "am"))
+        }
+        val mlir = StableHloConverterFactory.createExtended().convert(program.toComputeGraph(), "argmin_dag").content
+
+        // The reduce over the values starts at +inf and takes the minimum; no maximum is left.
+        assertTrue(mlir.contains("stablehlo.constant dense<0x7F800000> : tensor<f32>"), "starts at +inf:\n$mlir")
+        assertTrue(
+            mlir.contains("applies stablehlo.minimum across dimensions = [2] : (tensor<1x4x8xf32>, tensor<f32>) -> tensor<1x4xf32>"),
+            "the smallest value along the axis:\n$mlir",
+        )
+        assertFalse(mlir.contains("stablehlo.maximum"), "no maximum in argMin:\n$mlir")
+        // The lowest index among the equal ones, as for argMax.
+        assertTrue(mlir.contains("stablehlo.compare EQ"), mlir)
+        assertTrue(mlir.contains("dense<8> : tensor<1x4x8xi64>"), mlir)
+        assertTrue(mlir.contains("-> tensor<1x4xi64>"), mlir)
+    }
+
+    @Test
+    fun argMinOfIntegersStartsAtTheLargestInteger() {
+        val node = GraphNode(
+            "am", createMockOperation("argMin", mapOf("dim" to 0)),
+            listOf(TensorSpec("x", listOf(5), "Int32")), listOf(TensorSpec("i", emptyList(), "Int64")),
+        )
+        val result = converter.convert(node, listOf("%x"), ConversionContext(typeMapper))
+        assertIs<ConversionResult.Success>(result)
+        assertTrue(result.emittedOperations.any { it.contains("dense<2147483647> : tensor<i32>") }, result.emittedOperations.joinToString("\n"))
     }
 
     @Test

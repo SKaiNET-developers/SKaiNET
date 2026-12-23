@@ -103,6 +103,23 @@ class OnnxRoundingRangeSliceImportTest {
     }
 
     @Test
+    fun round_runs_on_a_graph_input_and_takes_a_half_to_the_even_neighbour() {
+        val x = floats(Shape(8), 0.5f, 1.5f, 2.5f, -0.5f, -1.5f, 0.49f, 2.51f, -3f)
+        val graph = import(
+            GraphProto(
+                node = listOf(node("Round", listOf("x"), "y")),
+                input = listOf(valueInfo("x", 8)),
+                output = listOf(valueInfo("y", 8)),
+            )
+        )
+        assertEquals("round", graph.nodes.single { it.id == "y" }.operation.name)
+        assertContentEquals(
+            floatArrayOf(0f, 2f, 2f, -0f, -2f, 0f, 3f, -3f),
+            run(graph, "y", mapOf("x" to x)).data.copyToFloatArray(),
+        )
+    }
+
+    @Test
     fun a_range_of_constants_is_computed_at_import() {
         // 0, 0.5, 1, 1.5 added to the input: the Range node is gone, its values are a constant.
         val graph = import(

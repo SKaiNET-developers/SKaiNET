@@ -87,6 +87,22 @@ public class TypeMapper {
     }
 
     /**
+     * A literal above every value of the element type: +inf for a float, the largest integer
+     * for a signed integer type. The identity of `stablehlo.minimum`.
+     */
+    public fun highestLiteral(mlirElementType: String): String = when {
+        // +inf is -inf without its sign bit: the first hex digit F becomes 7.
+        isFloatElement(mlirElementType) -> negInfBits(mlirElementType).replaceFirst("0xF", "0x7")
+        mlirElementType == "i64" -> Long.MAX_VALUE.toString()
+        mlirElementType == "i32" -> Int.MAX_VALUE.toString()
+        mlirElementType == "i16" -> Short.MAX_VALUE.toString()
+        mlirElementType == "i8" -> Byte.MAX_VALUE.toString()
+        mlirElementType == "i4" -> "7"
+        mlirElementType == "i1" -> "1"
+        else -> error("highestLiteral: no largest value is known for $mlirElementType")
+    }
+
+    /**
      * Bit-pattern literal for -inf in the given MLIR float element type. The
      * width MUST match the type — a 32-bit `0xFF800000` in a `bf16` constant is
      * "out of range" to iree-compile. Used as the identity for `stablehlo.maximum`

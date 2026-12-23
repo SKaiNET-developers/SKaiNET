@@ -20,7 +20,7 @@ class ReductionOperationsConverterTest {
 
     @Test
     fun testSupportedOperations() {
-        val expectedOperations = setOf("sum", "mean", "variance")
+        val expectedOperations = setOf("sum", "prod", "mean", "variance")
         assertEquals(expectedOperations, converter.supportedOperations)
     }
 
@@ -51,6 +51,37 @@ class ReductionOperationsConverterTest {
         assertTrue(result.emittedOperations.any { it.contains("stablehlo.reduce(") && it.contains("stablehlo.add") },
             "Sum must emit a real stablehlo.reduce with stablehlo.add as the combinator")
         assertTrue(result.emittedOperations.any { it.contains("dimensions = [1]") })
+    }
+
+    @Test
+    fun prodIsAReduceWithMultiplyThatStartsAtOne() {
+        val node = GraphNode(
+            "p", createMockOperation("prod", mapOf("dim" to 1)),
+            listOf(TensorSpec("input", listOf(2, 3, 4), "FP32")), listOf(TensorSpec("output", listOf(2, 4), "FP32")),
+        )
+        val result = converter.convert(node, listOf("%input"), ConversionContext(TypeMapper()))
+        assertIs<ConversionResult.Success>(result)
+        val ops = result.emittedOperations
+        assertTrue(ops.any { it.contains("stablehlo.constant dense<1.0> : tensor<f32>") }, ops.joinToString("\n"))
+        assertTrue(
+            ops.any {
+                it.contains("applies stablehlo.multiply across dimensions = [1] : (tensor<2x3x4xf32>, tensor<f32>) -> tensor<2x4xf32>")
+            },
+            ops.joinToString("\n"),
+        )
+    }
+
+    @Test
+    fun prodOfIntegersStartsAtTheIntegerOneAndNoDimTakesEveryAxis() {
+        val node = GraphNode(
+            "p", createMockOperation("prod", emptyMap()),
+            listOf(TensorSpec("input", listOf(2, 3), "Int64")), listOf(TensorSpec("output", emptyList(), "Int64")),
+        )
+        val result = converter.convert(node, listOf("%input"), ConversionContext(TypeMapper()))
+        assertIs<ConversionResult.Success>(result)
+        val ops = result.emittedOperations
+        assertTrue(ops.any { it.contains("stablehlo.constant dense<1> : tensor<i64>") }, ops.joinToString("\n"))
+        assertTrue(ops.any { it.contains("applies stablehlo.multiply across dimensions = [0, 1]") }, ops.joinToString("\n"))
     }
 
     @Test
