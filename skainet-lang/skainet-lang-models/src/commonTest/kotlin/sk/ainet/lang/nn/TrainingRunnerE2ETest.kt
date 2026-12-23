@@ -1,9 +1,8 @@
 package sk.ainet.lang.nn
 
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
-import sk.ainet.lang.graph.DefaultGradientTape
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.optim.sgd
@@ -11,7 +10,6 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,16 +17,7 @@ import kotlin.test.assertTrue
 
 class TrainingRunnerE2ETest {
 
-    private fun createTrainCtx(): RecordingExecutionContext {
-        val dataFactory = DenseTensorDataFactory()
-        val cpuOps = DefaultCpuOps(dataFactory)
-        return RecordingExecutionContext(
-            baseOps = cpuOps,
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) }
-        )
-    }
+    private fun createTrainCtx(): RecordingExecutionContext = CpuExecutionContext().forTraining()
 
     @Test
     fun test_trainStep_e2e() {

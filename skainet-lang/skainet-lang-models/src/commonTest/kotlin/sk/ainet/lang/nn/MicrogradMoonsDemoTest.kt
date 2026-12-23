@@ -1,9 +1,7 @@
 package sk.ainet.lang.nn
 
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -72,11 +70,7 @@ class MicrogradMoonsDemoTest {
         //    Tanh on the final layer keeps outputs in (-1, +1) for the ±1 targets.
         // ------------------------------------------------------------------
         val baseCtx = CpuExecutionContext()
-        val trainCtx = RecordingExecutionContext(
-            baseOps = baseCtx.ops,
-            phase = Phase.TRAIN,
-            createTapeFactory = { _ -> DefaultGradientTape() }
-        )
+        val trainCtx = baseCtx.forTraining()
         val initRng = Random(seed)
         val model = sequential<FP32, Float>(trainCtx) {
             input(2)

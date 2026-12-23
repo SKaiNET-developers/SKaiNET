@@ -2,31 +2,17 @@ package sk.ainet.test.groundtruth
 
 import org.junit.Test
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
-import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.data.DenseTensorDataFactory
-import sk.ainet.lang.trace.GraphSink
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A context whose tape computes gradients, as the gradient check of the validator needs. */
-internal fun gradientContext(): RecordingExecutionContext {
-    val dataFactory = DenseTensorDataFactory()
-    val graph = DefaultComputeGraph()
-    return RecordingExecutionContext(
-        baseOps = DefaultCpuOps(dataFactory),
-        phase = Phase.TRAIN,
-        tensorDataFactory = dataFactory,
-        createTapeFactory = { _ -> DefaultGradientTape(true) },
-        computeGraph = graph,
-        baseSink = GraphSink(graph),
-    )
-}
+internal fun gradientContext(): RecordingExecutionContext =
+    CpuExecutionContext().forTraining { computeGraph = DefaultComputeGraph() }
 
 /**
  * Cases with gradients built by hand, so the gradient check and the attention entry of the

@@ -1,9 +1,8 @@
 package sk.ainet.lang.nn
 
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
-import sk.ainet.lang.graph.DefaultGradientTape
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.normalization.BatchNormalization
@@ -15,7 +14,6 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.isDeclaredOnly
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
 import kotlin.test.Test
@@ -30,15 +28,7 @@ import kotlin.test.assertTrue
  */
 class NormalizationDefaultParametersTest {
 
-    private fun trainCtx(): RecordingExecutionContext {
-        val dataFactory = DenseTensorDataFactory()
-        return RecordingExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-        )
-    }
+    private fun trainCtx(): RecordingExecutionContext = CpuExecutionContext().forTraining()
 
     private fun values(p: ModuleParameter<FP32, Float>): List<Float> = List(p.value.shape.volume) { p.value.data.get(it) }
 

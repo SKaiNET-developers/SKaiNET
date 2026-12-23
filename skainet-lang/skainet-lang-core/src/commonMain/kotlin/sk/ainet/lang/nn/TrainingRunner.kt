@@ -31,8 +31,8 @@ public fun <T : DType, V> trainStep(
 ): Tensor<T, V> {
     require(ctx is TrainingExecutionContext) { 
         "Training requires a TrainingExecutionContext to record gradients. " +
-        "Ensure your context supports autograd (e.g., RecordingExecutionContext). " +
-        "From Java, Training.context(SKaiNET.context()) of skainet-compile-dag creates one."
+        "Create one from your CPU context with skainet-compile-dag: " +
+        "cpu.forTraining() in Kotlin, RecordingExecutionContext.forTraining(cpu) in Java."
     }
 
     // 1. Record forward pass and compute loss

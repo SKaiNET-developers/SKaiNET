@@ -1,9 +1,7 @@
 package sk.ainet.lang.nn
 
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -27,11 +25,7 @@ class SineApproxReproductionTest {
         val seed = 42
 
         val baseCtx = CpuExecutionContext()
-        val trainCtxFinal = RecordingExecutionContext(
-            baseOps = baseCtx.ops,
-            phase = Phase.TRAIN,
-            createTapeFactory = { _ -> DefaultGradientTape() }
-        )
+        val trainCtxFinal = baseCtx.forTraining()
 
         val random = Random(seed)
 
