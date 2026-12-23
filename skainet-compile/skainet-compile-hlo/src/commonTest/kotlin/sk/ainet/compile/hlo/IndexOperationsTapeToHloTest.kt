@@ -169,4 +169,27 @@ class IndexOperationsTapeToHloTest {
         assertFalse(content.contains("Unsupported"), content)
         return content
     }
+
+    @Test
+    fun a_module_that_ends_in_topK_returns_the_values_and_the_positions() {
+        // Nothing reads the two results, so both are results of the module. Only the first was
+        // returned before: the positions were computed and dropped.
+        val graph = sk.ainet.lang.graph.DefaultComputeGraph()
+        val spec = sk.ainet.lang.tensor.ops.TensorSpec("x", listOf(2, 6), "FP32")
+        val input = sk.ainet.lang.graph.GraphNode("input_x", sk.ainet.lang.tensor.ops.InputOperation<FP32, Float>(), emptyList(), listOf(spec))
+        val top = sk.ainet.lang.graph.GraphNode(
+            "top",
+            sk.ainet.lang.tensor.ops.GenericOperation("topK", mapOf("k" to 3, "dim" to -1, "largest" to true)),
+            listOf(spec),
+            listOf(
+                sk.ainet.lang.tensor.ops.TensorSpec("values", listOf(2, 3), "FP32"),
+                sk.ainet.lang.tensor.ops.TensorSpec("indices", listOf(2, 3), "Int64"),
+            ),
+        )
+        graph.addNode(input); graph.addNode(top)
+        graph.addEdge(sk.ainet.lang.graph.GraphEdge("e", input, top, 0, 0, spec))
+        val content = StableHloConverterFactory.createExtended().convert(graph, "top_k_both").content
+        assertContains(content, "-> (tensor<2x3xf32>, tensor<2x3xi64>)")
+        assertContains(content, Regex("return %v\\d+, %v\\d+ : tensor<2x3xf32>, tensor<2x3xi64>"))
+    }
 }

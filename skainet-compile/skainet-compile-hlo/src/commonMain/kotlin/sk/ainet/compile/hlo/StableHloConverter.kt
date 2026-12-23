@@ -64,11 +64,6 @@ public class StableHloConverter @kotlin.jvm.JvmOverloads constructor(
         val inputNodes = topo.filter { it.operation.type == "input" || it.operation.name == "input" }
         val outputNodes = graph.getOutputNodes()
         
-        // Determine output specifications from output nodes
-        val outputSpecs = determineOutputSpecs(outputNodes)
-        
-        // Build function signature with proper return types
-        val functionSignature = buildFunctionSignature(inputNodes, outputSpecs, functionName)
 
         // Collect every TensorSpec with a non-null tensorEncoding into a
         // single name -> structural-facts map. Emitting this as a structured
@@ -86,7 +81,13 @@ public class StableHloConverter @kotlin.jvm.JvmOverloads constructor(
         // surgery.
         initializeInputValues(inputNodes, context)
         processNodes(topo, context)
-        generateReturnStatement(outputNodes, context)
+
+        // The results of the module are known once the nodes are converted: every output of an
+        // output node that has a value. The signature and the return statement take the same list.
+        val returned = returnedOutputs(outputNodes, context)
+        val outputSpecs = if (returned.isNotEmpty()) returned.mapNotNull { it.second } else determineOutputSpecs(outputNodes)
+        val functionSignature = buildFunctionSignature(inputNodes, outputSpecs, functionName)
+        generateReturnStatement(outputNodes, returned, context)
 
         val headerAttributes = mutableListOf<String>()
         if (structuralLayouts.isNotEmpty()) {
@@ -354,59 +355,49 @@ public class StableHloConverter @kotlin.jvm.JvmOverloads constructor(
     }
 
     /**
-     * Determine output specifications from output nodes
+     * The results of the module: every output of every output node that a converter gave a
+     * value, in the order of the nodes and of their outputs. A node with two results, such as
+     * `topK`, gives both when nothing in the graph reads them; the first output alone would
+     * drop the positions without a word.
      */
-    private fun determineOutputSpecs(outputNodes: List<GraphNode>): List<TensorSpec> {
-        return outputNodes.mapNotNull { node ->
-            // For output nodes, we want their output specifications
-            // If a node has multiple outputs, we take the first one
-            // In the future, this could be enhanced to handle multiple outputs per node
-            node.outputs.firstOrNull()
+    private fun returnedOutputs(outputNodes: List<GraphNode>, context: ConversionContext): List<Pair<String, TensorSpec?>> =
+        outputNodes.flatMap { node ->
+            // A node that declares no output still has its one value.
+            val first = context.getValueName(node.id)?.let { listOf(it to node.outputs.firstOrNull()) } ?: emptyList()
+            first + node.outputs.drop(1).mapIndexedNotNull { i, spec -> context.getValueName(node.id, i + 1)?.let { it to spec } }
         }
-    }
-    
+
+    /** The output specifications of a module none of whose output nodes was converted. */
+    private fun determineOutputSpecs(outputNodes: List<GraphNode>): List<TensorSpec> =
+        outputNodes.mapNotNull { it.outputs.firstOrNull() }
+
     /**
      * Generate the return statement with output values
      */
-    private fun generateReturnStatement(outputNodes: List<GraphNode>, context: ConversionContext) {
+    private fun generateReturnStatement(
+        outputNodes: List<GraphNode>,
+        returned: List<Pair<String, TensorSpec?>>,
+        context: ConversionContext,
+    ) {
         if (outputNodes.isEmpty()) {
             // No outputs - just return
             context.emitLine("    return")
-        } else {
-            // Get the SSA value names for output nodes
-            val outputValues = outputNodes.mapNotNull { node ->
-                context.getValueName(node.id)
+        } else if (returned.isEmpty()) {
+            // No output values found - this might happen if output nodes failed to convert
+            if (errorPolicy == ConversionErrorPolicy.STRICT) {
+                throw HloConversionException(
+                    "Module produced no return values: none of the ${outputNodes.size} " +
+                        "output node(s) [${outputNodes.joinToString(", ") { it.id }}] was " +
+                        "successfully converted. A compute-free module with an empty " +
+                        "return is never servable (issue #1247)."
+                )
             }
-            
-            if (outputValues.isEmpty()) {
-                // No output values found - this might happen if output nodes failed to convert
-                if (errorPolicy == ConversionErrorPolicy.STRICT) {
-                    throw HloConversionException(
-                        "Module produced no return values: none of the ${outputNodes.size} " +
-                            "output node(s) [${outputNodes.joinToString(", ") { it.id }}] was " +
-                            "successfully converted. A compute-free module with an empty " +
-                            "return is never servable (issue #1247)."
-                    )
-                }
-                context.emitComment("Warning: No output values found for return statement")
-                context.emitLine("    return")
-            } else {
-                // Return the output values
-                val returnValues = outputValues.joinToString(", ")
-                context.emitLine("    return $returnValues : ${buildReturnTypeSignature(outputNodes)}")
-            }
-        }
-    }
-    
-    /**
-     * Build the return type signature for the return statement
-     */
-    private fun buildReturnTypeSignature(outputNodes: List<GraphNode>): String {
-        val outputSpecs = outputNodes.mapNotNull { it.outputs.firstOrNull() }
-        return if (outputSpecs.isNotEmpty()) {
-            outputSpecs.joinToString(", ") { typeMapper.mapTensorType(it) }
+            context.emitComment("Warning: No output values found for return statement")
+            context.emitLine("    return")
         } else {
-            ""
+            val values = returned.joinToString(", ") { it.first }
+            val types = returned.mapNotNull { it.second }.joinToString(", ") { typeMapper.mapTensorType(it) }
+            context.emitLine("    return $values : $types")
         }
     }
 }
