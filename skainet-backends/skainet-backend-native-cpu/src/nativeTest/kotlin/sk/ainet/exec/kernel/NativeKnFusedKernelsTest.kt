@@ -2,10 +2,13 @@ package sk.ainet.exec.kernel
 
 import kotlin.math.abs
 import kotlin.math.sqrt
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import sk.ainet.backend.api.kernel.KernelRegistry
 import sk.ainet.context.DirectCpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
@@ -22,6 +25,13 @@ import sk.ainet.lang.types.Int32
  * shapes leave rows and columns off a multiple of the vector width.
  */
 class NativeKnFusedKernelsTest {
+
+    // The reference must be the common loops: no provider may be registered while it computes.
+    @BeforeTest
+    fun setUp() = KernelRegistry.clearForTesting()
+
+    @AfterTest
+    fun tearDown() = KernelRegistry.clearForTesting()
 
     private val ctx = DirectCpuExecutionContext()
 

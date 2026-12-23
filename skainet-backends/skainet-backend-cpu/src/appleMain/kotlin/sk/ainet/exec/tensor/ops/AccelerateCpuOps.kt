@@ -48,6 +48,9 @@ public class AccelerateCpuOps(
     /** Accelerate's `[k, n]` GEMM beats a scalar row-dot, so keep the cached transpose (SKEEP-007 §T0.2). */
     override fun preferDirectWeightTransposed(): Boolean = false
 
+    // This class has its own dense matmul path; the common one does not ask a provider (#910).
+    override fun providerDenseMatmulKernel(): sk.ainet.backend.api.kernel.Fp32MatmulKernel? = null
+
     // ── matmul ──────────────────────────────────────────────────────────
 
     override fun <T : DType, V> matmul(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {

@@ -8,8 +8,16 @@
   provider `NativeKnKernelProvider` now carries the fused row kernels of `f32_fused.c` and the direct `x · Wᵀ`
   kernel, the same C routines the JVM provider binds through FFM: `NativeKnFp32SoftmaxKernel`,
   `NativeKnFp32NormKernel` (layer norm and RMS norm), `NativeKnFp32AttentionKernel` and
-  `NativeKnFp32MatmulWtKernel`. The arrays are pinned and read in place, so a call copies nothing. This is the
-  binding only: the operations on native targets do not ask for these kernels yet.
+  `NativeKnFp32MatmulWtKernel`. The arrays are pinned and read in place, so a call copies nothing.
+- **Operations on native targets use the kernels of a registered provider** (`skainet-backend-cpu`, #910): the
+  common ops class asks the kernel registry for softmax and log-softmax over the last dimension, attention, dense
+  matmul and `x · Wᵀ`, and offers layer norm and RMS norm through the `FusedNormOps` hook. On Linux native targets
+  that is every one of them after `installNativeKernels()`; on Apple targets softmax, the normalizations and
+  attention (dense matmul stays with Accelerate). Without a provider above the scalar one nothing changes, and
+  the JVM and the browser tier keep their own paths. Measured with a release binary on an Apple M4 Pro, common
+  loop against kernel: attention with 8 heads over 1500 positions 1726 ms to 59 ms, `x · Wᵀ` of 1500×512 by
+  2048×512 221 ms to 10 ms, matmul 512×512 72 ms to 0.7 ms, softmax 1500×1500 4.6 ms to 0.9 ms. The kernels run
+  on several threads, the loops on one. Convolution has no kernel on native targets yet.
 
 - **Layers are found by role and name** (`skainet-lang-core`, SKEEP-012, #1688): `model.select(".block[0] .norm")`
   gives the normalization layers of the first block as a list of `SelectedLayer` (path and module). A step that starts

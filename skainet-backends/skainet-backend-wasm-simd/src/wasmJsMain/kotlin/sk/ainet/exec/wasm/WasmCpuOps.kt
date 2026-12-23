@@ -55,6 +55,9 @@ public class WasmCpuOps(
     /** The sidecar computes `x · Wᵀ` from the weight's rows itself; no Kotlin-side row-dot and no transposed copy. */
     override fun preferDirectWeightTransposed(): Boolean = false
 
+    // This class has its own dense matmul path; the common one does not ask a provider (#910).
+    override fun providerDenseMatmulKernel(): sk.ainet.backend.api.kernel.Fp32MatmulKernel? = null
+
     // ── operands and outputs ──────────────────────────────────────────────────────────────────────
 
     /** A sidecar address for an operand: a resident tensor's own, or a staged copy freed after the call. */
