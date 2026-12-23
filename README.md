@@ -66,6 +66,10 @@ for the concept, and
 [Choose an execution context](https://skainet-developers.github.io/SKaiNET/skainet/how-to/choose-execution-context.html)
 for the one call for each task, in Kotlin and in Java.
 
+A tensor is data and does not compute. `a + b` runs on the execution context in scope, so the
+same expression gives a result, a gradient or an exported graph. Read
+[Data, operations and the execution context](https://skainet-developers.github.io/SKaiNET/skainet/explanation/data-operations-context.html).
+
 ---
 
 ## Quickstart
@@ -100,8 +104,11 @@ val ctx = CpuExecutionContext()
 val a = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(1f, 2f, 3f, 4f))
 val b = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(5f, 6f, 7f, 8f))
 
-val c = a.matmul(b)
-val d = c.relu()
+// A tensor is data. The context in scope decides which operations run.
+val d = context(ctx) {
+    val c = a.matmul(b)
+    c.relu()
+}
 ```
 
 ### GGUF Model Loading
