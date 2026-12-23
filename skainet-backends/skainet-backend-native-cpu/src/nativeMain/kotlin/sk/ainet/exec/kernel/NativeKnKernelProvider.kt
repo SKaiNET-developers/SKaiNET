@@ -5,6 +5,7 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import sk.ainet.backend.api.kernel.Fp32AttentionKernel
+import sk.ainet.backend.api.kernel.Fp32ConvKernel
 import sk.ainet.backend.api.kernel.Fp32MatmulKernel
 import sk.ainet.backend.api.kernel.Fp32MatmulWtKernel
 import sk.ainet.backend.api.kernel.Fp32NormKernel
@@ -35,8 +36,8 @@ import sk.ainet.kernels.cinterop.skainet_q8_0_matmul
  * **Registration is manual on K/N** (no `ServiceLoader`): a consumer calls
  * [installNativeKernels] once at startup. [Q5KMatmulKernel] (the FunctionGemma
  * Q5_K_M hot path) plus Q4_K / Q6_K / Q8_0 / Q4_0 / Q5_0 / Q5_1, dense FP32
- * SGEMM (#722), dense `x · Wᵀ` and the fused softmax, normalization and attention
- * kernels (#910) are wired; the rest cascade to the scalar provider.
+ * SGEMM (#722), dense `x · Wᵀ`, the fused softmax, normalization and attention
+ * kernels and convolution (#910) are wired; the rest cascade to the scalar provider.
  */
 @OptIn(ExperimentalForeignApi::class)
 public object NativeKnKernelProvider : KernelProvider {
@@ -67,6 +68,7 @@ public object NativeKnKernelProvider : KernelProvider {
     override fun softmaxFp32(): Fp32SoftmaxKernel = NativeKnFp32SoftmaxKernel
     override fun normFp32(): Fp32NormKernel = NativeKnFp32NormKernel
     override fun attentionFp32(): Fp32AttentionKernel = NativeKnFp32AttentionKernel
+    override fun convFp32(): Fp32ConvKernel = NativeKnFp32ConvKernel
 }
 
 /**

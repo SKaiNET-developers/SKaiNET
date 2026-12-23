@@ -61,7 +61,8 @@ class NativeKnFusedKernelsTest {
         assertSame(NativeKnFp32NormKernel, NativeKnKernelProvider.normFp32())
         assertSame(NativeKnFp32AttentionKernel, NativeKnKernelProvider.attentionFp32())
         assertSame(NativeKnFp32MatmulWtKernel, NativeKnKernelProvider.matmulFp32Wt())
-        for (op in listOf("softmax", "layer_norm", "rms_norm", "sdpa")) {
+        assertSame(NativeKnFp32ConvKernel, NativeKnKernelProvider.convFp32())
+        for (op in listOf("softmax", "layer_norm", "rms_norm", "sdpa", "conv")) {
             assertTrue(NativeKnKernelProvider.supports(op, listOf("Float32")), op)
         }
         assertTrue(NativeKnKernelProvider.supports("matmul_wt", listOf("Float32", "Float32")))
