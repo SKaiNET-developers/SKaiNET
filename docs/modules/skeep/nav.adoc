@@ -14,3 +14,4 @@
 ** xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010: The training run as a sequence of reports]
 ** xref:skeep:011-training-checkpoints.adoc[SKEEP-011: Training checkpoints]
 ** xref:skeep:012-layer-selection.adoc[SKEEP-012: Selecting layers by role and name]
+** xref:skeep:013-execution-context-naming.adoc[SKEEP-013: Execution context naming]

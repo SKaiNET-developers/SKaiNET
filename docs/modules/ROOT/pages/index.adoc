@@ -57,6 +57,26 @@ include::example$kotlin/sk/ainet/docs/samples/Quickstart.kt[tag=infer]
 Both blocks are compiled and run in the build of this repository.
 xref:tutorials/kotlin-getting-started.adoc[Kotlin getting started] goes on from here and trains the network.
 
+== Core concept: the execution context
+
+A model is written once.
+The execution context it is given decides how it runs: where it calculates, whether it is recorded, in which phase, with which random numbers, on how many cores and in which memory.
+
+image::execution-context-decides-light.svg["One model definition on the left. The execution context on the right decides eight things about how the model runs.",role=only-light]
+image::execution-context-decides-dark.svg["One model definition on the left. The execution context on the right decides eight things about how the model runs.",role=only-dark]
+
+The same model trains on one context and runs on another:
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext()     // calculates
+val ctx = cpu.forTraining()         // on top of it: training phase and gradients
+----
+
+Build and train the model on `ctx`, then run it on `cpu`.
+xref:explanation/execution-contexts.adoc[Execution contexts] explains the concept and the context types.
+xref:how-to/choose-execution-context.adoc[Choose an execution context] has the one call for each task, in Kotlin and in Java.
+
 == What this library contains
 
 This repository is the general core.

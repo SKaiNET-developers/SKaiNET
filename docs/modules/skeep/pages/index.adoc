@@ -158,4 +158,8 @@ Every proposal should include:
 | xref:skeep:012-layer-selection.adoc[SKEEP-012]
 | Implemented
 | Selecting layers by role and name — a layer has a unique name and may have roles, and a short selector finds layers by both; core holds the mechanism, model libraries give the roles
+
+| xref:skeep:013-execution-context-naming.adoc[SKEEP-013]
+| Accepted
+| Execution context naming: every context is named by its role (backend, recording, wrapper, no calculation), and `forTraining`, `forExport` and `recording` create a recording context from the context that calculates
 |===

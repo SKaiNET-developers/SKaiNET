@@ -1,0 +1,319 @@
+= Execution contexts
+:description: The execution context is one of the core concepts of SKaiNET. A model is written once, and the context it is given decides where it calculates, whether it is recorded, in which phase, with which random numbers, on how many cores and in which memory. This page shows the context types, their responsibilities and the rule behind their names.
+
+A model in SKaiNET is written once.
+Everything about how it runs comes from the execution context it is given.
+The context is what you choose on every call of `forward`, so it is one of the core concepts of the library.
+
+This page explains the concept.
+To pick a context for a task, see xref:how-to/choose-execution-context.adoc[Choose an execution context].
+To move code from the names before 0.70.0, see xref:how-to/migrate-execution-contexts.adoc[Migrate to the new execution context names].
+
+== One model, the context decides
+
+image::execution-context-decides-light.svg["One model definition on the left. The execution context on the right decides eight things about how the model runs.",role=only-light]
+image::execution-context-decides-dark.svg["One model definition on the left. The execution context on the right decides eight things about how the model runs.",role=only-dark]
+
+The interface `ExecutionContext` answers eight questions.
+Each answer is a member of the interface.
+
+[cols="2,2,3",options="header"]
+|===
+| Question | Member | Answer
+
+| Where does it calculate?
+| `ops`
+| The operations of a backend: plain loops, SIMD, native kernels. See xref:explanation/eager-execution.adoc[Eager execution: backends and kernels].
+
+| Is it recorded?
+| `isRecording`
+| A recording context writes every operation to a tape or a graph. `isRecording` is `true` while a tape is open.
+
+| How do layers behave?
+| `phase`
+| `Phase.TRAIN` or `Phase.EVAL`. Dropout and batch normalization ask the phase.
+
+| Which random numbers?
+| `random`, `seed`
+| The source of the initial weights of a model built on the context.
+
+| On how many cores?
+| `schedule`
+| How the work inside one operation is spread over cores. A schedule never changes a result. See xref:explanation/schedules.adoc[Algorithm and schedule].
+
+| In which memory?
+| `memoryScope`, `scratch`
+| Where the tensors of one step live and when they are freed. See xref:explanation/memory-model.adoc[The memory model].
+
+| How are tensors stored?
+| `tensorDataFactory`
+| The factory that creates the data of every new tensor.
+
+| What is observed?
+| `hooks`, `traceSink`
+| Forward hooks and the stream of trace events.
+|===
+
+The model knows none of these answers.
+The same model trains on one context and runs on another:
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext()          // the backend: calculates
+val ctx = cpu.forTraining(seed = 42)     // on top of it: training phase and gradients
+
+val model = sequential<FP32, Float>(ctx) {
+    input(784)
+    dense(128) { activation = { it.relu() } }
+    dense(10)
+}
+
+// train the model on ctx
+
+model.forward(image, cpu)                // run the trained model: nothing is recorded
+----
+
+`CpuExecutionContext` is in `skainet-backend-cpu`, package `sk.ainet.context`.
+`forTraining` is in `skainet-compile-dag`, package `sk.ainet.lang.graph`.
+
+== The types and their responsibilities
+
+Two interfaces and eight classes are execution contexts.
+They live in three modules.
+
+image::execution-context-types-light.svg["Two interfaces and eight classes in three modules: one class calculates, one records, four wrappers add one answer each, and two classes do not calculate.",role=only-light]
+image::execution-context-types-dark.svg["Two interfaces and eight classes in three modules: one class calculates, one records, four wrappers add one answer each, and two classes do not calculate.",role=only-dark]
+
+Dotted boxes are interfaces.
+Arrows point to what a type implements.
+The wrappers and the two contexts without calculation implement `ExecutionContext` directly; the figure leaves these lines out.
+
+[cols="3,1,4,3",options="header"]
+|===
+| Type | Role | Responsibility | How you get one
+
+| `ExecutionContext`
+| interface
+| The eight questions of the first figure.
+| Every parameter named `ctx`.
+
+| `TrainingExecutionContext`
+| interface
+| The promise that gradients work: `startRecording`, `stopRecording`, `backward`, `endStep`. The training step checks for it and fails without it.
+| `cpu.forTraining()`
+
+| `CpuExecutionContext`
+| backend
+| Builds the CPU operations for the platform and runs each operation at once. It keeps nothing. It is always in the evaluation phase.
+| `CpuExecutionContext()`
+
+| `RecordingExecutionContext`
+| recording
+| Passes every operation to the operations of the context it was created from and writes down what happened: on a tape, in a graph, or both.
+| `cpu.forTraining()`, `cpu.forExport()`, `cpu.recording()`, `RecordingExecutionContext.symbolic()`
+
+| `SeededExecutionContext`
+| wrapper
+| Random numbers that follow from a seed.
+| `ctx.withSeed(42)`
+
+| `ScheduledExecutionContext`
+| wrapper
+| How the work inside one operation is spread over cores.
+| `ctx.withSchedule(schedule) { }`
+
+| `ScopedExecutionContext`
+| wrapper
+| Tensors from a slab of memory that is reused each step.
+| `ctx.forwardScope(slabFloats) { }`
+
+| `PhasedExecutionContext`
+| wrapper
+| The same context in another phase.
+| `ctx.withPhase(phase)`, `train(ctx) { }`, `eval(ctx) { }`
+
+| `DataOnlyExecutionContext`
+| no calculation
+| Creates tensors for the data DSL. Its operations are void.
+| It is the default of `data { }`.
+
+| `DefinitionContext`
+| no calculation
+| Lets the network DSL describe a model without a backend. Its operations are void.
+| It is the default of `sequential { }` without a context, and of `definition { }`.
+|===
+
+`withSeed` on a `CpuExecutionContext` returns a `CpuExecutionContext`, and on a `RecordingExecutionContext` a `RecordingExecutionContext`.
+These two classes can rebuild themselves with the new answer.
+`SeededExecutionContext` is what `withSeed` returns for a context that cannot rebuild itself.
+
+== Recording has three jobs
+
+The recording context sees every operation and then passes it on to the backend.
+What it writes down serves three jobs.
+Training is one of them.
+
+image::recording-three-jobs-light.svg["The recording context passes every operation to the backend context and writes to a gradient tape for training, an operation tape for inspection, or a compute graph for export.",role=only-light]
+image::recording-three-jobs-dark.svg["The recording context passes every operation to the backend context and writes to a gradient tape for training, an operation tape for inspection, or a compute graph for export.",role=only-dark]
+
+One class does all three jobs.
+The verb that creates the context says which job it is for.
+
+[cols="2,1,2,3",options="header"]
+|===
+| Call | Phase | Writes to | Use it to
+
+| `cpu.forTraining()`
+| TRAIN
+| a gradient tape
+| Train a model. `backward` reads the tape.
+
+| `cpu.recording()`
+| that of `cpu`
+| an operation tape, inside `ctx.record { }`
+| See which operations ran.
+
+| `cpu.forExport()`
+| EVAL
+| a compute graph
+| Export a model. The compilers, such as the one to StableHLO, read the graph.
+
+| `RecordingExecutionContext.symbolic()`
+| EVAL
+| an operation tape, and a graph when you pass one
+| Trace a model without calculating.
+|===
+
+The first three calculate with the operations of `cpu`.
+They also take over its tensor storage, its seed and its schedule.
+
+`symbolic()` has no backend.
+It records every operation with the shapes and types of its tensors and *calculates nothing*: the tensors it returns have no values.
+Use it to trace a model for export when no numbers are needed.
+No other call creates a recording context without a backend, so a context cannot calculate nothing by accident.
+
+== Phase and recording are two switches
+
+`Phase.TRAIN` tells layers how to behave: dropout drops, batch normalization uses the statistics of the batch.
+Recording makes gradients possible.
+The two are separate answers, so four combinations exist.
+
+[cols="1,3,3",options="header"]
+|===
+| | Not recording | Recording
+
+| *Phase.EVAL*
+| *Inference.* `CpuExecutionContext()`
+| *Export or inspection.* `cpu.forExport()`, `cpu.recording()`. No gradients.
+
+| *Phase.TRAIN*
+| *Dropout without training.* `cpu.withPhase(Phase.TRAIN)` or `train(cpu) { }`. Dropout is active. No gradients are recorded, and the training step refuses the context.
+| *Training.* `cpu.forTraining()`. Phase and gradient tape are set together.
+|===
+
+A `CpuExecutionContext` is always in the evaluation phase.
+It has no phase parameter.
+`withPhase(Phase.TRAIN)` and `train(cpu) { }` return a `PhasedExecutionContext` around it, which switches dropout on and records nothing.
+
+To train, call `forTraining()`.
+It sets both switches in one call, so you cannot set one and forget the other.
+
+== The naming rule
+
+Every name of a context follows five rules.
+
+. A class name says the role: backend, recording, wrapper, or "no calculation".
+. No `Default`, no `Direct`. A prefix must tell two things apart.
+. Interfaces name a capability (`ExecutionContext`, `TrainingExecutionContext`).
+. Layers are created by a verb on a context, never from `ops`: `with…` adds one answer, `for…` states a purpose and may set phase and recording together.
+. A context that cannot calculate says so in its name.
+
+The rule tells you what a type does before you open it.
+`CpuExecutionContext` is a backend.
+`RecordingExecutionContext` records.
+`SeededExecutionContext`, `ScheduledExecutionContext`, `ScopedExecutionContext` and `PhasedExecutionContext` are wrappers: a participle and `ExecutionContext`.
+`DataOnlyExecutionContext` and `DefinitionContext` do not calculate, and their names say so.
+
+The reasons for the rule and the alternatives are in xref:skeep:013-execution-context-naming.adoc[SKEEP-013].
+
+== The layers
+
+A context is built in layers around a backend.
+Each layer has one name pattern and one way to create it: a constructor for the backend, a verb on a context for everything else.
+
+image::execution-context-layers-light.svg["A backend context in the middle, a recording context around it, and wrappers around both. Each layer has one name pattern and its own verbs.",role=only-light]
+image::execution-context-layers-dark.svg["A backend context in the middle, a recording context around it, and wrappers around both. Each layer has one name pattern and its own verbs.",role=only-dark]
+
+A verb takes the whole context, so the answers of the inner layers come along.
+A training context created from a seeded CPU context has the same seed:
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext().withSeed(42)
+val ctx = cpu.forTraining()      // ctx.seed == 42
+----
+
+The order matters in one case.
+The training step asks for a `TrainingExecutionContext`.
+The wrapper classes implement `ExecutionContext` only, so the block forms `withSchedule(schedule) { }`, `forwardScope(slabFloats) { }` and `train(ctx) { }` hand a context to their block that the training step refuses.
+Set these answers on the backend context first, and call `forTraining()` last:
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext().withSchedule(Schedule.Sequential)
+val ctx = cpu.forTraining()      // ctx.schedule is Schedule.Sequential
+----
+
+`withSeed(seed)` and `withSchedule(schedule)` without a block keep the kind of a recording context.
+`cpu.forTraining().withSeed(42)` is a training context too.
+
+== One context, one run
+
+A recording context holds state: a stack of tapes, and a session with the tensors of the current step.
+A training step opens a tape, writes to it, reads it in `backward` and releases it in `endStep`.
+Two training runs on one context would write to the same tapes.
+
+So one recording context serves one training run at a time.
+For a second run, create a second context.
+Each call of `forTraining()` returns a new context with tapes of its own:
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext()
+val first = cpu.forTraining(seed = 1)
+val second = cpu.forTraining(seed = 2)   // its own tapes, its own random numbers
+----
+
+A run can move to another thread.
+The context then moves with the run.
+The rule stays the same: no other run uses that context until the run has ended.
+
+[NOTE]
+====
+A coroutine context is a different thing.
+`kotlin.coroutines.CoroutineContext` belongs to Kotlin coroutines and says where a coroutine runs.
+An execution context says how a model calculates.
+The two types have no relation.
+They meet in one place: `CoroutineSchedule`, the schedule of the JVM, uses coroutines to spread the work of one operation over cores.
+====
+
+== From Java
+
+Java has the same entry points as static methods on the classes, with the same words:
+
+[source,java]
+----
+ExecutionContext cpu = CpuExecutionContext.create();
+ExecutionContext ctx = RecordingExecutionContext.forTraining(cpu, 42L);
+----
+
+`SKaiNET.context()` is the short form of `CpuExecutionContext.create()`.
+xref:how-to/choose-execution-context.adoc[Choose an execution context] shows each call in Kotlin and in Java.
+
+== See also
+
+* xref:how-to/choose-execution-context.adoc[Choose an execution context]: the one call for each task.
+* xref:how-to/migrate-execution-contexts.adoc[Migrate to the new execution context names]: the names before 0.70.0 and their replacements.
+* xref:explanation/dsl-principles.adoc[The DSL is compute]: why a model definition holds no execution details.
+* xref:explanation/schedules.adoc[Algorithm and schedule] and xref:explanation/memory-model.adoc[The memory model]: two of the eight answers in depth.
+* xref:skeep:013-execution-context-naming.adoc[SKEEP-013: Execution context naming]: the decision record.

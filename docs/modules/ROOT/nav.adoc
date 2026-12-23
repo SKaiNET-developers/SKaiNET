@@ -19,6 +19,7 @@
 * How-to guides
 ** xref:how-to/build-tensors.adoc[Build tensors with the data DSL]
 ** xref:how-to/tensor-ops.adoc[Apply tensor operations]
+** xref:how-to/choose-execution-context.adoc[Choose an execution context]
 ** xref:how-to/normalization-layers.adoc[Choose a normalization layer]
 ** xref:how-to/choose-an-activation.adoc[Choose an activation]
 ** xref:how-to/pooling-layers.adoc[Choose a pooling layer]
@@ -36,6 +37,7 @@
 ** xref:how-to/vector-index.adoc[Search embeddings with a vector index]
 ** xref:how-to/vector-index-with-rust.adoc[Share an index file with Rust turbovec]
 ** xref:how-to/metrics-and-perf-testing.adoc[Metrics and performance testing]
+** xref:how-to/migrate-execution-contexts.adoc[Migrate to the new execution context names]
 ** xref:how-to/arduino-c-codegen.adoc[Arduino C generation (moved)]
 ** xref:how-to/minerva-export.adoc[Minerva export (moved to SKaiNET-labs)]
 * Reference
@@ -53,6 +55,7 @@
 ** xref:reference/vector-index.adoc[Vector index]
 ** xref:reference/api.adoc[API reference (Dokka)]
 * Explanation
+** xref:explanation/execution-contexts.adoc[Execution contexts]
 ** xref:explanation/skainet-for-ai.adoc[SKaiNET for AI/ML]
 ** xref:explanation/dsl-principles.adoc[The DSL is compute]
 ** xref:explanation/operator-design.adoc[Operator documentation system]

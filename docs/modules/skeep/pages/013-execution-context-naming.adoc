@@ -1,0 +1,311 @@
+= SKEEP-013: Execution context naming
+:description: SKaiNET proposal for naming the execution contexts by role: a backend context, a recording context, wrappers, and contexts without calculation. One rule of five points, the verbs forTraining, forExport and recording in place of seven ways to create a recording context, and no deprecation period.
+
+Status: Accepted +
+Audience: SKaiNET maintainers and contributors; authors of libraries on top of SKaiNET; every user who creates a context +
+Created: 2026-12-23 +
+Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1808[#1808] +
+Origin: "Why do we take `DefaultGraphExecutionContext` instead of the CPU context?"
+
+== Summary
+
+The execution context is what a user chooses on every call of `forward`.
+One model, and the context decides where it calculates, whether it is recorded, in which phase, with which random numbers, on how many cores and in which memory.
+Before this proposal the names of the context types hid that.
+
+This proposal names every context by its role and creates every layer with a verb:
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext()     // the backend: calculates
+val ctx = cpu.forTraining()         // on top of it: training phase and gradients
+----
+
+The user documentation is xref:ROOT:explanation/execution-contexts.adoc[Execution contexts].
+The steps for existing code are in xref:ROOT:how-to/migrate-execution-contexts.adoc[Migrate to the new execution context names].
+
+== Motivation
+
+=== The name of the training context said "graph"
+
+Training needs a context that records gradients.
+That context was `DefaultGraphExecutionContext`.
+No part of the name says "gradients" or "training".
+The class records, and recording serves three jobs: training, inspection and export.
+The name described one data structure of one of the jobs.
+
+=== The CPU context looked as if it could train
+
+`DirectCpuExecutionContext` had a constructor argument `phase = Phase.TRAIN`.
+A context built with it switched dropout on.
+It could not compute gradients, and the training step refused it.
+
+Phase and recording are two separate switches.
+"Train" was the label on both.
+
+=== Seven ways to create one class
+
+[cols="3,2,1,2",options="header"]
+|===
+| Call | Calculated with | Phase | Wrote to
+
+| `DefaultGraphExecutionContext()`
+| nothing (void operations)
+| EVAL
+| operation tape
+
+| `.eager(baseOps)`
+| given, default nothing
+| EVAL
+| operation tape when started
+
+| `.tape(baseOps)`
+| given, default nothing
+| EVAL
+| operation tape
+
+| `.graph(baseOps)`
+| given, default nothing
+| EVAL
+| compute graph
+
+| `.tapeAndGraph(baseOps)`
+| given, default nothing
+| EVAL
+| both
+
+| `.training(base, seed)`
+| the base context
+| TRAIN
+| gradient tape
+
+| `base.forkGraphExecutionContext(phase) { }`
+| the base context
+| given
+| gradient tape in TRAIN, else operation tape; graph if set
+|===
+
+* Five of the seven took `baseOps`. The caller wrote `cpu.ops` and lost the seed, the tensor storage and the schedule of the CPU context on the way.
+* The one name that said what it was for, `training`, was the least used.
+* A context built with no arguments calculated nothing, because its default operations were void. The class name did not warn about that.
+
+=== The prefixes carried no information
+
+* `Default` was on four classes with nothing in common. It meant "the implementation of the interface with the same name".
+* `Direct` meant "runs each operation at once". There was no other CPU context to tell it apart from.
+* `Graph` named a data structure. The context wrote a graph in two of its seven presets.
+
+== Goals
+
+* A name tells the role of a context.
+* One call for one intent. Training is one call that sets phase and gradients together.
+* A context that calculates nothing cannot be created by accident.
+* Java uses the same words as Kotlin.
+
+== Non-Goals
+
+* No change to what a context does. The members of `ExecutionContext` stay as they are.
+* No new backend.
+* No change to the training run or to the signatures that take `ctx: ExecutionContext`.
+
+== Proposed Design
+
+=== The rule
+
+. A class name says the role: backend, recording, wrapper, or "no calculation".
+. No `Default`, no `Direct`. A prefix must tell two things apart.
+. Interfaces name a capability (`ExecutionContext`, `TrainingExecutionContext`).
+. Layers are created by a verb on a context, never from `ops`: `with…` adds one answer, `for…` states a purpose and may set phase and recording together.
+. A context that cannot calculate says so in its name.
+
+image::ROOT:execution-context-layers-light.svg["A backend context in the middle, a recording context around it, and wrappers around both. Each layer has one name pattern and its own verbs.",role=only-light]
+image::ROOT:execution-context-layers-dark.svg["A backend context in the middle, a recording context around it, and wrappers around both. Each layer has one name pattern and its own verbs.",role=only-dark]
+
+=== The decided API
+
+[cols="2,3",options="header"]
+|===
+| Before | Decided
+
+| `DirectCpuExecutionContext`
+| `CpuExecutionContext`. No `phase` parameter: it is always in the evaluation phase.
+
+| `DefaultGraphExecutionContext`
+| `RecordingExecutionContext`. The constructor is internal. A context created by a verb always has a base context.
+
+| `GraphExecutionContext` (interface)
+| Removed. Its members move to the class. Code that needs gradients asks for `TrainingExecutionContext`.
+
+| `GraphExecutionContextSettings`
+| `RecordingSettings`
+
+| `forkGraphExecutionContext(Phase.TRAIN)`, `.training(base, seed)`
+| `base.forTraining(seed: Long? = null) { settings }`
+
+| `.graph(ops)`, `.tapeAndGraph(ops)`
+| `base.forExport(graph = DefaultComputeGraph()) { settings }`
+
+| `.tape(ops)`, `.eager(ops)`, the constructor, `forkGraphExecutionContext(Phase.EVAL)`
+| `base.recording { settings }`
+
+| `DefaultGraphExecutionContext()` and `.tape()` with void operations
+| `RecordingExecutionContext.symbolic(graph = null)`. It records shapes and types and calculates nothing.
+
+| `DefaultDataExecutionContext`
+| `DataOnlyExecutionContext`
+
+| `NeuralNetworkExecutionContext`, `DefaultNeuralNetworkExecutionContext`
+| `DefinitionContext`. One class; the interface is folded in.
+
+| `PhaseOverridingExecutionContext`
+| `PhasedExecutionContext`. New: `ctx.withPhase(phase)` beside `train { }` and `eval { }`.
+
+| `SeededExecutionContext`, `ScheduledExecutionContext`, `ScopedExecutionContext`, `TrainingExecutionContext`, `ExecutionContext`
+| Unchanged. They follow the rule already.
+|===
+
+What each verb sets:
+
+[cols="2,1,2",options="header"]
+|===
+| Verb | Phase | Records
+
+| `base.forTraining()`
+| TRAIN
+| gradients, on a gradient tape
+
+| `base.forExport()`
+| EVAL
+| a compute graph
+
+| `base.recording()`
+| that of `base`
+| operations, on a tape, inside `record { }`
+
+| `RecordingExecutionContext.symbolic()`
+| EVAL
+| operations with shapes and types; no values
+|===
+
+=== Java
+
+Java gets the same words as static methods on the classes:
+
+[source,java]
+----
+CpuExecutionContext.create();
+CpuExecutionContext.create(seed);
+
+RecordingExecutionContext.forTraining(base);
+RecordingExecutionContext.forTraining(base, seed);
+RecordingExecutionContext.forExport(base);
+RecordingExecutionContext.recording(base);
+RecordingExecutionContext.symbolic();
+----
+
+`SKaiNET.context()` and `SKaiNET.context(seed)` stay as the short form.
+`sk.ainet.java.Training`, which had only `context(...)`, is removed.
+
+=== Smaller decisions
+
+* Packages do not move: `sk.ainet.context` and `sk.ainet.lang.graph`. Files are renamed to match their classes.
+* The verbs are extension functions in `skainet-compile-dag`, package `sk.ainet.lang.graph`.
+* Docs and samples name the backend context `cpu`, and the context a block works with `ctx`.
+* The error of the training step names the fix: `cpu.forTraining()`, and for Java `RecordingExecutionContext.forTraining(cpu)`.
+
+=== Why these words
+
+`forTraining`, where `withGradients` was the other candidate::
+`forTraining` states the purpose and sets the phase too.
+`withGradients` would match `withSeed` and `withSchedule` and would leave the phase as a second step.
+One call for one intent is what removes the confusion.
+
+`RecordingExecutionContext`, where `TapeExecutionContext` was the other candidate::
+"Recording" covers the tape and the graph, and it matches the property `isRecording`.
+"Tape" would name one data structure again.
+
+`DefinitionContext` without "Execution"::
+The context describes a model and never executes one.
+
+No phase on the CPU context::
+A CPU context in the training phase looked like a training context and was none.
+Dropout without gradients is rare, and `withPhase(Phase.TRAIN)` covers it with a name that says what happens.
+
+`symbolic()` as an explicit name::
+Void operations as a default made a context that calculated nothing without saying so.
+Symbolic tracing is useful for export, so it stays, under a name of its own.
+
+=== Alternatives considered
+
+Explain and rename nothing::
+One docs page with the figures, and the words "backend context" and "recording context" used the same way everywhere.
+It costs one page and changes no API.
+The names would keep misleading everyone who has not read the page.
+Rejected.
+
+Add the new names and deprecate the old ones::
+Every old name stays as a deprecated alias until 1.0.
+The other repositories keep building while they move.
+It would keep both vocabularies in the API, in the completion list of the IDE and in search results for several releases, for the type a new user meets first.
+Rejected: the library is before 1.0, the dependent repositories are known, and the plain renames are mechanical.
+
+== Compatibility and Migration
+
+This is a breaking change without a deprecation period.
+Code that uses an old name does not compile against 0.70.0.
+
+* The six class renames are plain renames. A script on the xref:ROOT:how-to/migrate-execution-contexts.adoc[migration page] applies them.
+* Every call that created a recording context becomes one of the verbs. The migration page has the table.
+* Code that built a CPU context in the training phase chooses between `forTraining()` and `withPhase(Phase.TRAIN)`.
+* Code that created a recording context without arguments moves to `symbolic()`.
+
+The signatures that take `ctx: ExecutionContext` do not change.
+That includes the training run of xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010].
+
+== Rollout Plan
+
+. Rename the classes over the whole repository, and add the new entry points beside the old ones.
+. Move every call site, every sample and every docs page to the verbs.
+. Remove the old entry points and the interface `GraphExecutionContext`.
+. Release core 0.70.0.
+. Apply the migration page to the dependent repositories.
+
+== Acceptance Criteria
+
+* No public type has `Default` or `Direct` in a context name.
+* A recording context is created by `forTraining`, `forExport`, `recording` or `symbolic` only.
+* `CpuExecutionContext` has no phase parameter.
+* The explanation page names every public context type. A test in `skainet-docs-samples` checks it.
+* The old names appear in the migration page, in this proposal and in the changelog only.
+
+== Risks
+
+* *Tests that relied on void operations without saying so.* They break when the default is removed. Every construction without arguments is moved to `symbolic()` before that step.
+* *Tests that built a CPU context in the training phase* for dropout or batch normalization. They move to `train(cpu) { }` or `withPhase`.
+* *The size of the change.* About 350 files name a context. The renames are scripted, and the build stays green after each step.
+
+== Decisions
+
+. Go fully to the new API in one release. No deprecated aliases.
+. `cpu.forTraining()` is the verb for training.
+. The two main classes are `CpuExecutionContext` and `RecordingExecutionContext`.
+. A recording context without a backend has the explicit name `symbolic()`.
+. The interface `GraphExecutionContext` is removed, and the class stays.
+. Java gets statics on the classes.
+. The two contexts without calculation are `DataOnlyExecutionContext` and `DefinitionContext`.
+. The CPU context has no phase parameter.
+
+== Follow-ups
+
+These are out of scope here.
+
+* *The names `GraphExecContextDsl` and `skainet(ctx) { }`.* Both still carry the old vocabulary. Only their parameter types change in this proposal.
+* *Merging the two contexts without calculation.* `DataOnlyExecutionContext` and `DefinitionContext` both create tensors and have void operations. One class may be enough.
+
+== References
+
+* xref:ROOT:explanation/execution-contexts.adoc[Execution contexts], the explanation page.
+* xref:ROOT:how-to/choose-execution-context.adoc[Choose an execution context].
+* xref:ROOT:how-to/migrate-execution-contexts.adoc[Migrate to the new execution context names].
+* xref:skeep:005-schedules-structured-concurrency.adoc[SKEEP-005], the schedule of a context.
+* xref:skeep:010-training-run-as-sequence.adoc[SKEEP-010], the training run.

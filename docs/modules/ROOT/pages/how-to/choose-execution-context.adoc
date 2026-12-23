@@ -1,0 +1,325 @@
+= Choose an execution context
+:description: The one call for each task: run a model, train it, export it, inspect which operations ran, trace without calculating, fix the seed, use more cores, reuse memory per step, and switch dropout on without training. Each call in Kotlin and in Java.
+
+The execution context decides how a model runs.
+This page gives the one call for each task.
+xref:explanation/execution-contexts.adoc[Execution contexts] explains the concept behind the calls.
+
+On this page `cpu` is the backend context, and `ctx` is the context a block works with.
+
+== The calls at a glance
+
+[cols="2,3,3",options="header"]
+|===
+| I want to | Kotlin | Java
+
+| <<run,Run a model>>
+| `CpuExecutionContext()`
+| `CpuExecutionContext.create()`
+
+| <<train,Train a model>>
+| `cpu.forTraining()`
+| `RecordingExecutionContext.forTraining(cpu)`
+
+| <<export,Export a model>>
+| `cpu.forExport()`
+| `RecordingExecutionContext.forExport(cpu)`
+
+| <<inspect,Inspect which operations ran>>
+| `cpu.recording()`
+| `RecordingExecutionContext.recording(cpu)`
+
+| <<symbolic,Trace without calculating>>
+| `RecordingExecutionContext.symbolic()`
+| `RecordingExecutionContext.symbolic()`
+
+| <<seed,Fix the seed>>
+| `cpu.withSeed(42)`, `cpu.forTraining(seed = 42)`
+| `CpuExecutionContext.create(42L)`, `RecordingExecutionContext.forTraining(cpu, 42L)`
+
+| <<cores,Use more cores>>
+| `cpu.withSchedule(schedule)`
+| `cpu.withSchedule(schedule)`
+
+| <<memory,Reuse memory per step>>
+| `ctx.forwardScope(slabFloats) { }`
+| Kotlin only
+
+| <<dropout,Switch dropout on without training>>
+| `cpu.withPhase(Phase.TRAIN)`, `train(cpu) { }`
+| `new PhasedExecutionContext(cpu, Phase.TRAIN)`
+|===
+
+== The modules
+
+[cols="2,2,3",options="header"]
+|===
+| Module | Package | What it holds
+
+| `skainet-backend-cpu`
+| `sk.ainet.context`
+| `CpuExecutionContext`
+
+| `skainet-compile-dag`
+| `sk.ainet.lang.graph`
+| `RecordingExecutionContext`, `forTraining`, `forExport`, `recording`
+
+| `skainet-lang-core`
+| `sk.ainet.context`
+| `ExecutionContext`, `Phase`, `withPhase`, `train`, `eval`, `withSchedule`, `forwardScope`
+|===
+
+Java needs the `-jvm` artifacts, for example `skainet-compile-dag-jvm`.
+
+[#run]
+== Run a model
+
+Create a CPU context and pass it to `forward`.
+The context calculates each operation at once and records nothing.
+It is always in the evaluation phase.
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext()
+val scores = model.forward(input, cpu)
+----
+
+[source,java]
+----
+CpuExecutionContext cpu = CpuExecutionContext.create();
+----
+
+In Java, `SKaiNET.context()` is the short form.
+It returns the same context as an `ExecutionContext`.
+
+[#train]
+== Train a model
+
+Create the training context from the CPU context.
+It is in the training phase and records what gradients need.
+Build and train the model on it.
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext()
+val ctx = cpu.forTraining()
+
+val model = sequential<FP32, Float>(ctx) {
+    input(784)
+    dense(128) { activation = { it.relu() } }
+    dense(10)
+}
+
+// train the model on ctx, then run it on cpu
+val scores = model.forward(input, cpu)
+----
+
+[source,java]
+----
+ExecutionContext cpu = CpuExecutionContext.create();
+ExecutionContext ctx = RecordingExecutionContext.forTraining(cpu);
+----
+
+Run the trained model on `cpu`: nothing is recorded there.
+A training step that gets a context without gradients fails with a message that names `TrainingExecutionContext`.
+
+xref:how-to/train-and-stop.adoc[Train a model and decide when to stop] shows the training run itself.
+xref:how-to/java-model-training.adoc[Train a model from Java] shows it in Java.
+
+[#export]
+== Export a model
+
+Create the export context from the CPU context and run the model once with an example input.
+The context is in the evaluation phase.
+It calculates, and it builds a compute graph from every operation that runs.
+
+[source,kotlin]
+----
+val ctx = cpu.forExport()
+model.forward(example, ctx)
+val graph = ctx.computeGraph
+----
+
+[source,java]
+----
+RecordingExecutionContext ctx = RecordingExecutionContext.forExport(cpu);
+// run the model once on ctx
+ComputeGraph graph = ctx.getComputeGraph();
+----
+
+To build into a graph you already have, pass it: `cpu.forExport(graph)`, in Java `RecordingExecutionContext.forExport(cpu, graph)`.
+The compilers, such as the one to StableHLO, read the graph.
+See xref:tutorials/hlo-getting-started.adoc[StableHLO getting started].
+
+[#inspect]
+== Inspect which operations ran
+
+Create a recording context and run the model inside `record { }`.
+The block returns a tape and its own result.
+The tape lists the operations in the order they ran.
+
+[source,kotlin]
+----
+val ctx = cpu.recording()
+val (tape, scores) = ctx.record { model.forward(input, this) }
+
+tape?.operations?.forEach { println(it.operation.name) }
+----
+
+[source,java]
+----
+RecordingExecutionContext ctx = RecordingExecutionContext.recording(cpu);
+ctx.startRecording();
+// run the model on ctx
+ExecutionTape tape = ctx.stopRecording();
+----
+
+`recording()` keeps the phase of the context it is called on.
+It is the general form.
+Prefer `forTraining()` and `forExport()` where they fit: they say what the recording is for.
+
+[#symbolic]
+== Trace without calculating
+
+`RecordingExecutionContext.symbolic()` creates a recording context without a backend.
+It records every operation with the shapes and types of its tensors.
+It calculates nothing: the tensors it returns have no values.
+
+[source,kotlin]
+----
+val ctx = RecordingExecutionContext.symbolic()
+val (tape, output) = ctx.record { model.forward(example, this) }
+// output.shape is known; output has no values
+----
+
+[source,java]
+----
+RecordingExecutionContext ctx = RecordingExecutionContext.symbolic();
+----
+
+Pass a graph to build it while recording: `RecordingExecutionContext.symbolic(graph)`.
+Use this to trace a large model for export when no numbers are needed.
+
+[#seed]
+== Fix the seed
+
+A context with a seed gives the same random numbers on every run.
+A model built on it gets the same initial weights on every run.
+
+[source,kotlin]
+----
+val cpu = CpuExecutionContext().withSeed(42)   // still a CpuExecutionContext
+val ctx = cpu.forTraining()                    // shares the seed of cpu
+
+val other = CpuExecutionContext().forTraining(seed = 7)   // a seed for the training context only
+----
+
+[source,java]
+----
+CpuExecutionContext cpu = CpuExecutionContext.create(42L);
+ExecutionContext ctx = RecordingExecutionContext.forTraining(cpu);        // shares the seed of cpu
+
+ExecutionContext other = RecordingExecutionContext.forTraining(CpuExecutionContext.create(), 7L);
+----
+
+`SKaiNET.context(42L)` is the short form of `CpuExecutionContext.create(42L)`.
+`ctx.seed` returns the seed, or `null` for a context without one.
+Log it to be able to repeat a run.
+xref:how-to/choose-initial-weights.adoc[Choose the initial weights] has more on seeds and weights.
+
+[#cores]
+== Use more cores
+
+A schedule says how the work inside one operation is spread over cores.
+It never changes a result.
+On the JVM, `CpuExecutionContext()` already runs `CoroutineSchedule.hardware()`, which uses every core.
+On the other targets the default is `Schedule.Sequential`.
+
+Call `withSchedule` to choose another one:
+
+[source,kotlin]
+----
+val oneThread = cpu.withSchedule(Schedule.Sequential)
+val allCores = cpu.withSchedule(CoroutineSchedule.hardware())   // JVM
+----
+
+[source,java]
+----
+ExecutionContext oneThread = cpu.withSchedule(Schedule.Sequential.INSTANCE);
+ExecutionContext fourThreads = cpu.withSchedule(CoroutineSchedule.dedicated(4));
+----
+
+Kotlin also has a block form, which hands the scheduled context to the block:
+
+[source,kotlin]
+----
+cpu.withSchedule(Schedule.Sequential) { ctx ->
+    model.forward(input, ctx)
+}
+----
+
+The block form hands out a `ScheduledExecutionContext`.
+It cannot train.
+For training, set the schedule on `cpu` first and call `forTraining()` on the result.
+
+`CoroutineSchedule` is in `skainet-backend-cpu`, package `sk.ainet.exec.schedule`, on the JVM only.
+A schedule from `CoroutineSchedule.dedicated(...)` has threads of its own: close it when you are done.
+xref:tutorials/schedule-getting-started.adoc[Schedules: parallel ops, same results] walks through a full example.
+
+[#memory]
+== Reuse memory per step
+
+`forwardScope` hands a context to its block whose new tensors come from one slab of memory.
+Call `scope.reset()` between steps: the next step uses the same slab again.
+The scope is closed when the block ends.
+
+[source,kotlin]
+----
+cpu.forwardScope(slabFloats = 1 shl 20) { ctx, scope ->
+    repeat(steps) {
+        step(ctx)
+        scope.reset()
+    }
+}
+----
+
+`slabFloats` is the size of the slab in floats.
+The context in the block is a `ScopedExecutionContext`.
+This call is Kotlin only.
+xref:explanation/memory-model.adoc[The memory model] explains scopes.
+
+[#dropout]
+== Switch dropout on without training
+
+Dropout and batch normalization ask the phase of the context how to behave.
+`withPhase(Phase.TRAIN)` returns the same context in the training phase.
+It records nothing, so it has no gradients and cannot train.
+
+[source,kotlin]
+----
+val withDropout = cpu.withPhase(Phase.TRAIN)
+val noisy = model.forward(input, withDropout)
+
+train(cpu) { ctx ->                  // the same, for one block
+    model.forward(input, ctx)
+}
+----
+
+[source,java]
+----
+ExecutionContext withDropout = new PhasedExecutionContext(cpu, Phase.TRAIN);
+----
+
+`eval(ctx) { }` is the opposite: it hands the context to its block in the evaluation phase.
+Use it to measure a model on a training context:
+
+[source,kotlin]
+----
+val ctx = cpu.forTraining()
+eval(ctx) { evalCtx ->
+    model.forward(input, evalCtx)    // dropout is off
+}
+----
+
+To train, use `cpu.forTraining()`.
+A phase alone is not enough for training.
