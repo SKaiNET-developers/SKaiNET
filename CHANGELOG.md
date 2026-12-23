@@ -15,6 +15,13 @@
   A class that implements `NeuralNetworkDsl` or `ForwardHooksBuilder` outside this repository has to add the new
   members.
 
+- **Whole exported networks are imported and run in the build** (`skainet-io-onnx`, #1772): the new ground truth
+  suite TS-026 holds narrow versions of the fixed-shape part of two detectors (a MobileNetV3-style and a
+  ResNet-style backbone, each with a feature pyramid and heads) as `torch.onnx.export` wrote them at opsets 13
+  and 17, with the result of ONNX Runtime. `OnnxExportedModelsGroundTruthTest` imports each from its bytes and
+  runs it in the graph executor; the four agree with ONNX Runtime to about one part in a million. The fixture
+  exporter writes a string beyond 8000 characters in pieces, since a class file holds no longer constant than
+  65535 bytes.
 - **Reference streams for the inflate, gzip and tar readers** (tests, #1770): `ArchiveReferenceStreamsTest` in
   `skainet-data-simple` decodes, on every target, 44 DEFLATE streams (all ten zlib levels, four strategies, a small
   window, flushes, and six streams assembled bit by bit), 8 gzip files (among them the system `gzip`) and 6 tar
