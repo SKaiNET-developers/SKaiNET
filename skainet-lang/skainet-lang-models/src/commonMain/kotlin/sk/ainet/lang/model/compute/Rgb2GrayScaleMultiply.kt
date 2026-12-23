@@ -30,7 +30,7 @@ import sk.ainet.lang.types.FP16
 public class Rgb2GrayScaleMatMul(constCtx: ExecutionContext) : Model<FP16, Float, Tensor<FP16, Float>, Tensor<FP16, Float>> {
 
     // Use a local execution context only to build constant tensors (weights).
-    // Runtime compute ops will come from the input tensor's ops during forward.
+    // At run time the operations come from the context given to forward.
     private val weights: Tensor<FP16, Float>
 
     init {

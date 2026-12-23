@@ -77,6 +77,10 @@ Build and train the model on `ctx`, then run it on `cpu`.
 xref:explanation/execution-contexts.adoc[Execution contexts] explains the concept and the context types.
 xref:how-to/choose-execution-context.adoc[Choose an execution context] has the one call for each task, in Kotlin and in Java.
 
+A tensor is data and does not compute.
+`a + b` runs on the execution context in scope, so the same expression gives a result, a gradient or an exported graph.
+xref:explanation/data-operations-context.adoc[Data, operations and the execution context] states the rule.
+
 == What this library contains
 
 This repository is the general core.

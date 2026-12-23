@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 385" width="960" height="385" role="img" aria-label="The expression a + b with the same tensors gives a number on a CPU context, a number and a tape entry on a training context, a number and a graph node on an export context, and only a record without values on a symbolic context.">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1E293B"/></marker><marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFFFFF" stroke="#1E293B"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="384" rx="14" fill="#FFFFFF" stroke="#DDE2EA"/>
+<text x="28" y="38" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" fill="#0F172A" font-weight="700">One expression, four contexts</text>
+<rect x="28" y="48" width="56" height="3" fill="#C81E1E"/>
+<g transform="translate(20,62)">
+<rect x="10" y="92" width="210" height="104" rx="6" fill="none" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="2 3"/>
+<text x="115" y="118" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="middle" font-weight="400">the same tensors,</text>
+<text x="115" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="middle" font-weight="400">the same expression</text>
+<text x="115" y="166" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="middle" font-weight="400">a + b</text>
+<rect x="290" y="10" width="300" height="56" rx="6" fill="#FFFFFF"/>
+<rect x="290" y="10" width="300" height="56" rx="6" fill="#0B6E8F" fill-opacity="0.10" stroke="#0B6E8F" stroke-width="2"/>
+<text x="304" y="34" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">CpuExecutionContext()</text>
+<text x="304" y="53" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">backend</text>
+<line x1="220" y1="144" x2="288" y2="38" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="590" y1="38" x2="640" y2="38" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="652" y="34" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">A number</text>
+<text x="652" y="52" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">the result, computed at once</text>
+<rect x="290" y="80" width="300" height="56" rx="6" fill="#FFFFFF"/>
+<rect x="290" y="80" width="300" height="56" rx="6" fill="#B4560A" fill-opacity="0.10" stroke="#B4560A" stroke-width="2"/>
+<text x="304" y="104" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">cpu.forTraining()</text>
+<text x="304" y="123" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">records on a gradient tape</text>
+<line x1="220" y1="144" x2="288" y2="108" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="590" y1="108" x2="640" y2="108" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="652" y="104" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">A number and an entry on the tape</text>
+<text x="652" y="122" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">backward() gives the gradient</text>
+<rect x="290" y="150" width="300" height="56" rx="6" fill="#FFFFFF"/>
+<rect x="290" y="150" width="300" height="56" rx="6" fill="#B4560A" fill-opacity="0.10" stroke="#B4560A" stroke-width="2"/>
+<text x="304" y="174" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">cpu.forExport()</text>
+<text x="304" y="193" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">records into a compute graph</text>
+<line x1="220" y1="144" x2="288" y2="178" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="590" y1="178" x2="640" y2="178" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="652" y="174" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">A number and a node of the graph</text>
+<text x="652" y="192" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">the graph is exported, for example to StableHLO</text>
+<rect x="290" y="220" width="300" height="56" rx="6" fill="none" stroke="#7A8591" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="304" y="244" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">RecordingExecutionContext.symbolic()</text>
+<text x="304" y="263" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">records, calculates nothing</text>
+<line x1="220" y1="144" x2="288" y2="248" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="590" y1="248" x2="640" y2="248" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="652" y="244" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">A record only</text>
+<text x="652" y="262" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">shapes and types, no values</text>
+<text x="440" y="302" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="middle" font-weight="400">the context in scope</text>
+</g>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 370" width="960" height="370" role="img" aria-label="A tensor on the left holds data only: values, element type, shape, id and gradient state. An expression in the middle takes tensors as operands and runs on the operations of the execution context in scope, on the right. The context also holds everything else about a run.">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1E293B"/></marker><marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFFFFF" stroke="#1E293B"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="369" rx="14" fill="#FFFFFF" stroke="#DDE2EA"/>
+<text x="28" y="38" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" fill="#0F172A" font-weight="700">Data, operations and the execution context</text>
+<rect x="28" y="48" width="56" height="3" fill="#C81E1E"/>
+<g transform="translate(20,62)">
+<rect x="10" y="30" width="225" height="236" rx="6" fill="none" stroke="#1E293B" stroke-width="1.2"/>
+<text x="26" y="56" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">Tensor</text>
+<text x="26" y="74" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">data: nothing in it computes</text>
+<text x="26" y="104" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">data</text>
+<text x="219" y="104" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">values</text>
+<text x="26" y="134" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">dtype</text>
+<text x="219" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">element type</text>
+<text x="26" y="164" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">shape</text>
+<text x="219" y="164" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">dimensions</text>
+<text x="26" y="194" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">id</text>
+<text x="219" y="194" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">name in a model</text>
+<text x="26" y="224" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">gradState</text>
+<text x="219" y="224" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="end" font-weight="400">gradient, requiresGrad</text>
+<rect x="300" y="96" width="200" height="104" rx="6" fill="none" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="2 3"/>
+<text x="400" y="120" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="middle" font-weight="400">an expression</text>
+<text x="400" y="146" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="middle" font-weight="400">context(ctx) {</text>
+<text x="400" y="164" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="middle" font-weight="400">a + b</text>
+<text x="400" y="182" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="middle" font-weight="400">}</text>
+<line x1="235" y1="148" x2="298" y2="148" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="267" y="138" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="middle" font-weight="400">operands</text>
+<line x1="500" y1="130" x2="573" y2="104" stroke="#1E293B" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="528" y="104" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="middle" font-weight="400">runs on</text>
+<rect x="555" y="10" width="355" height="276" rx="8" fill="none" stroke="#B8C0CC" stroke-width="1.2"/>
+<text x="573" y="36" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">ExecutionContext in scope</text>
+<rect x="575" y="52" width="315" height="112" rx="6" fill="#FFFFFF"/>
+<rect x="575" y="52" width="315" height="112" rx="6" fill="#0B6E8F" fill-opacity="0.10" stroke="#0B6E8F" stroke-width="2"/>
+<text x="591" y="76" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0B6E8F" text-anchor="start" font-weight="600">ops: TensorOps</text>
+<text x="591" y="95" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">what can be done with tensors</text>
+<text x="591" y="119" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">plain loops · SIMD · native kernels</text>
+<text x="591" y="146" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">a recording context wraps them</text>
+<rect x="575" y="180" width="315" height="90" rx="6" fill="none" stroke="#1E293B" stroke-width="1.2"/>
+<text x="591" y="204" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">Everything else about a run</text>
+<text x="591" y="228" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">phase · seed · schedule</text>
+<text x="591" y="248" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">memoryScope · tensorDataFactory · hooks</text>
+</g>
+</svg>

@@ -17,6 +17,9 @@ SKaiNET keeps three things apart.
 | `ExecutionContext`: the thing a program runs with. It holds the operations and everything else about a run. See xref:explanation/execution-contexts.adoc[Execution contexts].
 |===
 
+image::data-operations-context-light.svg["A tensor holds data only. An expression takes tensors as operands and runs on the operations of the execution context in scope, which also holds everything else about a run.",role=only-light]
+image::data-operations-context-dark.svg["A tensor holds data only. An expression takes tensors as operands and runs on the operations of the execution context in scope, which also holds everything else about a run.",role=only-dark]
+
 == The rule
 
 *A tensor does not compute. The execution context in scope decides which operations run.*
@@ -24,6 +27,11 @@ SKaiNET keeps three things apart.
 `a + b` gives a number on a CPU context, an entry on a tape on a recording context, and a node of a graph on a context that exports.
 The tensors are the same in all three cases.
 Only the context differs.
+
+image::same-expression-four-contexts-light.svg["The same expression with the same tensors gives a number on a CPU context, a number and a tape entry on a training context, a number and a graph node on an export context, and a record without values on a symbolic context.",role=only-light]
+image::same-expression-four-contexts-dark.svg["The same expression with the same tensors gives a number on a CPU context, a number and a tape entry on a training context, a number and a graph node on an export context, and a record without values on a symbolic context.",role=only-dark]
+
+The fourth context in the figure, `RecordingExecutionContext.symbolic()`, has no backend: it records shapes and types and calculates no values.
 
 This is why the same model gives a result, a gradient or an exported graph: the model is written once, and `forward(input, ctx)` gives it the context.
 

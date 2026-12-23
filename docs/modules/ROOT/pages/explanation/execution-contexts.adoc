@@ -313,6 +313,7 @@ xref:how-to/choose-execution-context.adoc[Choose an execution context] shows eac
 
 == See also
 
+* xref:explanation/data-operations-context.adoc[Data, operations and the execution context]: a tensor is data, and the context in scope decides which operations run.
 * xref:how-to/choose-execution-context.adoc[Choose an execution context]: the one call for each task.
 * xref:how-to/migrate-execution-contexts.adoc[Migrate to the new execution context names]: the names before 0.70.0 and their replacements.
 * xref:explanation/dsl-principles.adoc[The DSL is compute]: why a model definition holds no execution details.
