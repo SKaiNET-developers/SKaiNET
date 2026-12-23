@@ -25,6 +25,7 @@
 ** xref:how-to/pad-and-crop.adoc[Pad and crop a feature map]
 ** xref:how-to/choose-an-optimizer.adoc[Choose an optimizer]
 ** xref:how-to/name-layers.adoc[Name the layers of a model]
+** xref:how-to/find-layers.adoc[Find layers in a model]
 ** xref:how-to/choose-initial-weights.adoc[Choose the initial weights]
 ** xref:how-to/train-and-stop.adoc[Train a model and decide when to stop]
 ** xref:how-to/save-and-resume-training.adoc[Save and resume a training run]

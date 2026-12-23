@@ -5,6 +5,7 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.MLP
 import sk.ainet.lang.nn.topology.bindPaths
+import sk.ainet.lang.nn.topology.select
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP16
@@ -111,5 +112,30 @@ class ForwardHooksDslTest {
         val model = MLP<FP32, Float>(Add("a", 1f), Add("b", 10f), name = "net")
         val ctx = DefaultDataExecutionContext(_hooks = forwardHooks<FP32, Float> { replace("a") { vector(0f) } })
         assertContentEquals(floatArrayOf(10f), model.forward(vector(1f), ctx).data.copyToFloatArray())
+    }
+
+    /** The same net as [net], without bound paths. */
+    private fun unbound(): Module<FP32, Float> =
+        MLP<FP32, Float>(MLP(Add("a", 1f), Add("b", 10f), name = "first"), MLP(Add("a", 100f), name = "second"), name = "net")
+
+    @Test
+    fun a_selection_is_observed_and_replaced_without_bound_paths() {
+        val model = unbound()
+        val seen = ArrayList<Float>()
+        val hooks = forwardHooks<FP32, Float> {
+            replace(model.select("first/a")) { vector(0f) }       // "a" exists twice; only the selected one is hit
+            observe(model.select("first/a") + model.select("second")) { call -> seen += call.output.data.copyToFloatArray()[0] }
+        }
+        val out = model.forward(vector(1f), DefaultDataExecutionContext(_hooks = hooks)).data.copyToFloatArray()
+
+        assertContentEquals(floatArrayOf(110f), out)
+        assertEquals(listOf(0f, 110f), seen)
+    }
+
+    @Test
+    fun a_selection_of_one_model_matches_no_layer_of_another() {
+        val hooks = forwardHooks<FP32, Float> { replace(unbound().select("first/a")) { vector(0f) } }
+        val out = unbound().forward(vector(1f), DefaultDataExecutionContext(_hooks = hooks)).data.copyToFloatArray()
+        assertContentEquals(floatArrayOf(112f), out)
     }
 }

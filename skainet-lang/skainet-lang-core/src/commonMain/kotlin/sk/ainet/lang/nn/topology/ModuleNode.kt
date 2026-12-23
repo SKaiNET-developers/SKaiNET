@@ -22,7 +22,19 @@ public interface ModuleNode {
 
     /** Parameters owned by this node (weights, biases, etc.). */
     public val params: List<ModuleParameter<*, *>>
+
+    /**
+     * What this layer is, such as `norm`, for [select]. Empty if nobody said.
+     *
+     * A layer class gives the roles it always has; a model definition gives the others, with `stage(id, roles)`.
+     * A role is written in ASCII letters, digits and `_`, and doesn't start with a digit. Roles are not used for
+     * loading weights.
+     */
+    public val roles: Set<String> get() = emptySet()
 }
+
+/** The role of every normalization layer of this library. */
+public const val ROLE_NORM: String = "norm"
 
 /**
  * Default ModuleNode implementation adapter for legacy Module<T,V> types.
