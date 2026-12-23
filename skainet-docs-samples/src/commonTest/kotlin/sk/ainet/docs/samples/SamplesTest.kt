@@ -210,4 +210,32 @@ class SamplesTest {
         assertTrue("tensor<4xi1>" in module, module)
         assertTrue("stablehlo.select" in module, module)
     }
+
+    @Test
+    fun integers_are_exact_wrap_and_divide_as_documented() {
+        val ctx = DirectCpuExecutionContext.create()
+
+        val (floats, integers) = IntegerTensors.floatsAndIntegers(ctx)
+        assertContentEquals(floatArrayOf(16_777_216f, 16_777_216f, 20_000_000f), floats)
+        assertContentEquals(longArrayOf(16_777_216L, 16_777_217L, 20_000_001L), integers)
+
+        assertEquals(Long.MIN_VALUE to Int.MIN_VALUE, IntegerTensors.pastTheEnd(ctx))
+        assertContentEquals(longArrayOf(3L, -3L, -3L, 0L), IntegerTensors.quotients(ctx))
+
+        val (longs, ints) = IntegerTensors.conversions(ctx)
+        assertContentEquals(longArrayOf(2L, -2L, Long.MAX_VALUE, 0L, Long.MIN_VALUE), longs)
+        assertEquals(listOf(7, Int.MIN_VALUE, 1), ints)
+    }
+
+    @Test
+    fun an_index_computation_is_the_same_eagerly_and_in_stablehlo() {
+        val positions = IntegerTensors.flatIndexEagerly(DirectCpuExecutionContext.create())
+        assertContentEquals(longArrayOf(7L, 20_000_001L, 5_000_000_000_003L), positions)
+
+        val module = IntegerTensors.flatIndexAsStableHlo()
+        assertTrue("stablehlo.multiply" in module, module)
+        assertTrue("stablehlo.add" in module, module)
+        assertTrue("tensor<3xi64>" in module, module)
+        assertTrue("f32" !in module, module)
+    }
 }

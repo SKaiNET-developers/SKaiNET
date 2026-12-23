@@ -61,4 +61,13 @@ class OnnxImportSampleTest {
         assertEquals(emptyList(), OnnxImportSample.problemsOf(OnnxImportSample.classifierHead()))
         assertTrue("norm: LRN" in OnnxImportSample.inspect(model))
     }
+
+    @Test
+    fun the_index_of_the_integer_tensors_page_runs_from_onnx() {
+        val positions = OnnxImportSample.runFlatIndex(longArrayOf(0L, 4_000L, 1_000_000_000L), longArrayOf(7L, 1L, 3L))
+        assertEquals(listOf(7L, 20_000_001L, 5_000_000_000_003L), positions.toList())
+        assertEquals(
+            IntegerTensors.flatIndexEagerly(sk.ainet.context.DirectCpuExecutionContext.create()).toList(), positions.toList(),
+        )
+    }
 }

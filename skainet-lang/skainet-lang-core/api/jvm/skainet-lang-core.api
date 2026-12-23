@@ -6020,6 +6020,23 @@ public final class sk/ainet/lang/tensor/data/LazyZeroIntArrayTensorData : sk/ain
 	public synthetic fun set ([ILjava/lang/Object;)V
 }
 
+public final class sk/ainet/lang/tensor/data/LazyZeroLongArrayTensorData : sk/ainet/lang/tensor/data/LongArrayTensorData {
+	public fun <init> (Lsk/ainet/lang/tensor/Shape;)V
+	public fun copyToFloatArray ()[F
+	public fun copyToLongArray ()[J
+	public fun get ([I)Ljava/lang/Long;
+	public synthetic fun get ([I)Ljava/lang/Object;
+	public fun getBuffer ()[J
+	public fun getEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public fun getHeapFloats ()[F
+	public fun getHeapFloatsOffset ()I
+	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getTransposeOf ()Lsk/ainet/lang/tensor/data/TensorData;
+	public fun getView ()Lsk/ainet/lang/memory/TensorView;
+	public fun set ([IJ)V
+	public synthetic fun set ([ILjava/lang/Object;)V
+}
+
 public abstract interface class sk/ainet/lang/tensor/data/LongArrayTensorData : sk/ainet/lang/tensor/data/TensorData {
 	public fun copyToFloatArray ()[F
 	public fun copyToLongArray ()[J
