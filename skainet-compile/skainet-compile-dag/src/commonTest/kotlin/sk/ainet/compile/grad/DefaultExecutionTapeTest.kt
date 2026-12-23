@@ -4,11 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.context.Phase
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.tensor.withRequiresGrad
 import sk.ainet.lang.tensor.*
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
@@ -16,6 +14,8 @@ import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.tensor.ops.AddOperation
 import sk.ainet.lang.trace.OpTrace
 import kotlin.test.assertEquals
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 class DefaultExecutionTapeTest {
 
@@ -31,13 +31,7 @@ class DefaultExecutionTapeTest {
 
     private fun createTrainCtx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
-        val cpuOps = DefaultCpuOps(dataFactory)
-        return RecordingExecutionContext(
-            baseOps = cpuOps,
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) }
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining()
     }
 
     @Test

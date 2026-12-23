@@ -6,8 +6,6 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.RecordingExecutionContext
@@ -21,12 +19,13 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.withRequiresGrad
-import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * SKEEP-008 phase A3 (#1433): `convert` is differentiable between floating-point dtypes, so
@@ -37,14 +36,7 @@ class MixedPrecisionBackwardTest {
     private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val graph = DefaultComputeGraph()
-        return RecordingExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = GraphSink(graph),
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
     }
 
     private fun RecordingExecutionContext.floats(shape: Shape, values: FloatArray): Tensor<FP32, Float> =

@@ -2,6 +2,7 @@ package sk.ainet.lang.graph
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.Phase
+import kotlin.random.Random
 
 /**
  * A context for training on top of this one: it calculates with the operations of this context, is
@@ -23,7 +24,7 @@ import sk.ainet.context.Phase
 public fun ExecutionContext.forTraining(
     seed: Long? = null,
     settings: RecordingSettings.() -> Unit = {},
-): RecordingExecutionContext = forkGraphExecutionContext(Phase.TRAIN) {
+): RecordingExecutionContext = recordingContext(Phase.TRAIN) {
     this.seed = seed
     settings()
 }
@@ -47,7 +48,7 @@ public fun ExecutionContext.forTraining(
 public fun ExecutionContext.forExport(
     graph: ComputeGraph = DefaultComputeGraph(),
     settings: RecordingSettings.() -> Unit = {},
-): RecordingExecutionContext = forkGraphExecutionContext(Phase.EVAL) {
+): RecordingExecutionContext = recordingContext(Phase.EVAL) {
     computeGraph = graph
     settings()
 }
@@ -61,4 +62,25 @@ public fun ExecutionContext.forExport(
  */
 public fun ExecutionContext.recording(
     settings: RecordingSettings.() -> Unit = {},
-): RecordingExecutionContext = forkGraphExecutionContext(phase, settings)
+): RecordingExecutionContext = recordingContext(phase, settings)
+
+/** The recording context on top of this one that the three verbs share: operations, tensor storage and, unless set, the random numbers of this context. */
+private fun ExecutionContext.recordingContext(
+    phase: Phase,
+    settings: RecordingSettings.() -> Unit,
+): RecordingExecutionContext {
+    val chosen = RecordingSettings(phase).apply(settings)
+    val graph = chosen.computeGraph
+    return RecordingExecutionContext(
+        baseOps = ops,
+        phase = phase,
+        tensorDataFactory = tensorDataFactory,
+        hooks = chosen.hooks,
+        createTapeFactory = chosen.createTapeFactory,
+        computeGraph = graph,
+        baseSink = if (graph != null) sk.ainet.lang.trace.GraphSink(graph) else sk.ainet.lang.trace.NoOpSink,
+    ).also {
+        it.random = chosen.seed?.let { seed -> Random(seed) } ?: random
+        it.seed = chosen.seed ?: seed
+    }
+}

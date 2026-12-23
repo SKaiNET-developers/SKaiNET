@@ -40,6 +40,10 @@ include::example$kotlin/sk/ainet/docs/samples/SineTraining.kt[tag=data]
 `column` puts the numbers into a _tensor_, an array with a shape. The shape `(64, 1)` means 64 examples
 with one number each.
 
+`CpuExecutionContext()` creates an _execution context_. You write the network once. The context decides
+how it runs: where it calculates, and whether it records what training needs.
+xref:explanation/execution-contexts.adoc[Execution contexts] explains the concept.
+
 Leave the class open. The next blocks belong inside it.
 
 == Step 2: Build the network
@@ -66,7 +70,8 @@ Count the numbers the network can change:
 These 25 numbers are the _parameters_. Training means finding good values for them. The weights start
 at random values. `Random(42)` makes them the same each time, so your results match this page.
 
-The training context remembers every calculation. Step 4 needs that.
+`context.forTraining()` creates a second context, for training. It calculates on the first one and
+remembers every calculation. Step 4 needs that.
 
 == Step 3: Ask before training
 

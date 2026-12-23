@@ -30,7 +30,7 @@ import kotlin.math.max
  * Example usage:
  * ```kotlin
  * val model = ModelProto.decodeFromByteArray(bytes)
- * val ctx = CpuExecutionContext(phase = Phase.INFERENCE)
+ * val ctx = CpuExecutionContext()
  * val loadResult = OnnxWeightLoader.loadInitializers(model, ctx)
  * val mapping = OnnxWeightLoader.applyWeights(module, loadResult.tensors)
  * ```

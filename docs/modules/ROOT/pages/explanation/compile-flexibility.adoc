@@ -6,6 +6,9 @@ path traces the model once and hands it through four stages, from Kotlin down to
 binary. Each of those stages has its own knobs, and a target plugin can turn some of them
 without the core ever naming a piece of hardware.
 
+The execution context that the model runs on decides which path it takes: see
+xref:explanation/execution-contexts.adoc[Execution contexts].
+
 This page maps those knobs and then follows a single op through all of them:
 `gelu(x, approximate = false)`, the exact, erf-based GELU added in 0.59.0 (#1342). It is a
 good example because the difference between its forms is small, measurable, and matters to

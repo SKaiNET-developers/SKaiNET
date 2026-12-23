@@ -1,8 +1,5 @@
 package sk.ainet.exec.autograd
 
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
-import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.dsl.skainet
 import sk.ainet.lang.tensor.dsl.tensor
@@ -15,31 +12,21 @@ import sk.ainet.lang.types.Int32
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import sk.ainet.lang.graph.recording
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 class SkainetScopeTest {
 
     private fun createTrainCtx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
-        val cpuOps = DefaultCpuOps(dataFactory)
         val graph = sk.ainet.lang.graph.DefaultComputeGraph()
-        return RecordingExecutionContext(
-            baseOps = cpuOps,
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = sk.ainet.lang.trace.GraphSink(graph)
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
     }
 
     private fun createEvalCtx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
-        val cpuOps = DefaultCpuOps(dataFactory)
-        return RecordingExecutionContext(
-            baseOps = cpuOps,
-            phase = Phase.EVAL,
-            tensorDataFactory = dataFactory
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).recording()
     }
 
     @Test

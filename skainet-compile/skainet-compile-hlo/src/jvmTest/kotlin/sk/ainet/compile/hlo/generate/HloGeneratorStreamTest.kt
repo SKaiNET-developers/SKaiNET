@@ -6,7 +6,6 @@ import sk.ainet.compile.hlo.asReader
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.compute.Rgb2GrayScale
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import java.io.BufferedReader
 import kotlin.test.Test
@@ -16,7 +15,7 @@ class HloGeneratorStreamTest {
 
     private fun generateModule() = HloGenerator.generateBlocking(
         model = Rgb2GrayScale(),
-        sampleInput = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        sampleInput = RecordingExecutionContext.symbolic()
             .fromFloatArray<FP32, Float>(
                 shape = Shape(1, 3, 4, 4),
                 dtype = FP32::class,

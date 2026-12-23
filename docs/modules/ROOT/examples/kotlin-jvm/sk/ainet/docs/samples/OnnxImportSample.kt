@@ -10,7 +10,6 @@ import onnx.TensorShapeProto
 import onnx.TypeProto
 import onnx.ValueInfoProto
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.io.onnx.OnnxImportException
 import sk.ainet.io.onnx.OnnxImportOptions
@@ -85,7 +84,7 @@ object OnnxImportSample {
 
     // tag::run[]
     fun run(model: ModelProto, features: FloatArray): FloatArray {
-        val ctx = CpuExecutionContext(phase = Phase.EVAL)
+        val ctx = CpuExecutionContext()
         val graph = import(model)
 
         val weights: Map<String, Tensor<FP32, Float>> = // <1>
@@ -120,7 +119,7 @@ object OnnxImportSample {
 
     // tag::mask-run[]
     fun runMaskScores(scores: FloatArray): FloatArray {
-        val ctx = CpuExecutionContext(phase = Phase.EVAL)
+        val ctx = CpuExecutionContext()
         val graph = import(maskScores())
 
         val constants: Map<String, Tensor<*, *>> = OnnxWeightLoader.loadConstants(graph, ctx) // <1>
@@ -170,7 +169,7 @@ object OnnxImportSample {
 
     // tag::index-run[]
     fun runFlatIndex(rows: LongArray, columns: LongArray): LongArray {
-        val ctx = CpuExecutionContext(phase = Phase.EVAL)
+        val ctx = CpuExecutionContext()
         val graph = import(flatIndex())
 
         val constants: Map<String, Tensor<*, *>> = OnnxWeightLoader.loadConstants(graph, ctx) // <1>

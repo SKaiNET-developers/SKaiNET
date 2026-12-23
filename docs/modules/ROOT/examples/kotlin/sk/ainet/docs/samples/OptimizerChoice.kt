@@ -1,9 +1,7 @@
 package sk.ainet.docs.samples
 
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -53,22 +51,18 @@ object OptimizerChoice {
 
     fun run(name: String, steps: Int = 150): Result {
         val n = labelsFlat.size
-        val baseCtx = CpuExecutionContext()
-        val trainCtx = RecordingExecutionContext(
-            baseOps = baseCtx.ops,
-            phase = Phase.TRAIN,
-            createTapeFactory = { _ -> DefaultGradientTape() },
-        )
+        val cpu = CpuExecutionContext()
+        val ctx = cpu.forTraining()
         val rng = Random(42)
-        val model = sequential<FP32, Float>(trainCtx) {
+        val model = sequential<FP32, Float>(ctx) {
             input(2)
             dense(8) { weights { randn(std = 0.5f, random = rng) } }
             activation { it.tanh() }
             dense(1) { weights { randn(std = 0.5f, random = rng) } }
             activation { it.tanh() }
         }
-        val x = baseCtx.fromFloatArray<FP32, Float>(Shape(n, 2), FP32::class, featuresFlat)
-        val y = baseCtx.fromFloatArray<FP32, Float>(Shape(n, 1), FP32::class, labelsFlat)
+        val x = cpu.fromFloatArray<FP32, Float>(Shape(n, 2), FP32::class, featuresFlat)
+        val y = cpu.fromFloatArray<FP32, Float>(Shape(n, 1), FP32::class, labelsFlat)
 
         // tag::train[]
         val newOptimizer = optimizers.getValue(name)
@@ -84,7 +78,7 @@ object OptimizerChoice {
         var firstLoss = 0f
         var lastLoss = 0f
         repeat(steps) { step ->
-            val loss = runner.step(trainCtx, x, y).data.get()
+            val loss = runner.step(ctx, x, y).data.get()
             if (step == 0) firstLoss = loss
             lastLoss = loss
         }

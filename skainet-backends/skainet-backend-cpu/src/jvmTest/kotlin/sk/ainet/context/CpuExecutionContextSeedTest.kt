@@ -10,7 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 /** A CPU context created with a seed builds the same weights on every run, and keeps the seed. */
-class DirectCpuExecutionContextSeedTest {
+class CpuExecutionContextSeedTest {
 
     private fun weights(ctx: ExecutionContext): FloatArray =
         sequential<FP32, Float>(ctx) { input(3); dense(4) }.assignTensorIds("model").tensors.entries
@@ -25,10 +25,18 @@ class DirectCpuExecutionContextSeedTest {
     }
 
     @Test
-    fun withSeed_gives_a_cpu_context_with_the_same_phase() {
-        val seeded = CpuExecutionContext.create(Phase.TRAIN).withSeed(42)
+    fun withSeed_gives_a_cpu_context() {
+        val seeded = CpuExecutionContext.create().withSeed(42)
         assertIs<CpuExecutionContext>(seeded)
+        assertEquals(Phase.EVAL, seeded.phase)
+        assertContentEquals(weights(CpuExecutionContext.create(seed = 42)), weights(seeded))
+    }
+
+    @Test
+    fun the_seed_survives_a_change_of_phase() {
+        val seeded = CpuExecutionContext.create(seed = 42).withPhase(Phase.TRAIN)
         assertEquals(Phase.TRAIN, seeded.phase)
+        assertEquals(42L, seeded.seed)
         assertContentEquals(weights(CpuExecutionContext.create(seed = 42)), weights(seeded))
     }
 

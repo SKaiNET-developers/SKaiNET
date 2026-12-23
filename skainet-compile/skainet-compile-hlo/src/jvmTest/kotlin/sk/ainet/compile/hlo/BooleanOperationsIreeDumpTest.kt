@@ -9,6 +9,7 @@ import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.FP32
 import java.io.File
 import kotlin.test.Test
+import sk.ainet.lang.graph.recording
 
 /**
  * Writes one StableHLO module per comparison, logic operation and `where` (#1705) to
@@ -68,7 +69,7 @@ class BooleanOperationsIreeDumpTest {
         second: FloatArray,
         body: (TensorOps, Tensor<FP32, Float>, Tensor<FP32, Float>) -> Tensor<*, *>,
     ): Case {
-        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
+        val ctx = CpuExecutionContext().recording()
         val secondShape = if (second.size == 1) Shape() else Shape(2, 4)
         val a = ctx.fromFloatArray<FP32, Float>(shape = Shape(2, 4), dtype = FP32::class, data = left)
         val b = ctx.fromFloatArray<FP32, Float>(shape = secondShape, dtype = FP32::class, data = second)

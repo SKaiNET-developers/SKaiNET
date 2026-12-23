@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import sk.ainet.context.CpuExecutionContext
+import sk.ainet.context.ExecutionContext
+import sk.ainet.context.withPhase
 import sk.ainet.context.Phase
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -12,7 +14,7 @@ import sk.ainet.lang.tensor.Tensor
 
 class BatchNormalizationTest {
 
-    private fun makeInput2x2(exec: CpuExecutionContext): Tensor<FP32, Float> =
+    private fun makeInput2x2(exec: ExecutionContext): Tensor<FP32, Float> =
         exec.fromFloatArray(
             Shape(2, 2),
             FP32::class,
@@ -39,8 +41,8 @@ class BatchNormalizationTest {
 
     @Test
     fun train_then_eval_works_and_preserves_shape() {
-        val trainExec = CpuExecutionContext(phase = Phase.TRAIN)
-        val evalExec = CpuExecutionContext(phase = Phase.EVAL)
+        val trainExec = CpuExecutionContext().withPhase(Phase.TRAIN)
+        val evalExec = CpuExecutionContext()
         val x = makeInput2x2(trainExec)
         val bn = BatchNormalization<FP32, Float>(
             numFeatures = 2,
@@ -62,7 +64,7 @@ class BatchNormalizationTest {
 
     @Test
     fun simple_2x2_batch_is_normalized_per_channel() {
-        val exec = CpuExecutionContext(phase = Phase.TRAIN)
+        val exec = CpuExecutionContext().withPhase(Phase.TRAIN)
         val x = makeInput2x2(exec)
         val bn = BatchNormalization<FP32, Float>(
             numFeatures = 2,
@@ -90,7 +92,7 @@ class BatchNormalizationTest {
 
     @Test
     fun broadcast_stats_over_spatial_dims() {
-        val exec = CpuExecutionContext(phase = sk.ainet.context.Phase.TRAIN)
+        val exec = CpuExecutionContext().withPhase(Phase.TRAIN)
         val input = exec.fromFloatArray<FP32, Float>(
             Shape(1, 2, 2, 2),
             FP32::class,

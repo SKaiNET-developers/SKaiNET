@@ -4,19 +4,19 @@ import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.context.schedule.ScheduledOps
 import sk.ainet.lang.graph.RecordingExecutionContext
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import sk.ainet.lang.graph.recording
 
 /**
  * SKEEP-005 phase 2: a graph/tape context answers `schedule` and `withSchedule` from the ops it
  * wraps. Scheduled base ops surface their schedule and can be rescheduled into a sibling
  * context; ops that know no schedule keep the visible-downgrade default.
  */
-class DefaultGraphExecutionContextScheduleTest {
+class RecordingExecutionContextScheduleTest {
 
     private class Probe : Schedule {
         override val parallelism: Int = 2
@@ -27,14 +27,14 @@ class DefaultGraphExecutionContextScheduleTest {
     @Test
     fun scheduleSurfacesFromScheduledBaseOps() {
         val probe = Probe()
-        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext(schedule = probe).ops)
+        val ctx = CpuExecutionContext(schedule = probe).recording()
         assertSame(probe, ctx.schedule)
     }
 
     @Test
     fun withScheduleYieldsASiblingOverRescheduledOps() {
         val probe = Probe()
-        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext(schedule = probe).ops)
+        val ctx = CpuExecutionContext(schedule = probe).recording()
         assertSame(ctx, ctx.withSchedule(probe))
         val sequential = ctx.withSchedule(Schedule.Sequential)
         assertNotSame(ctx, sequential)
@@ -46,7 +46,7 @@ class DefaultGraphExecutionContextScheduleTest {
 
     @Test
     fun unscheduledBaseOpsKeepTheDowngradeDefault() {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         assertEquals(Schedule.Sequential, ctx.schedule)
         assertSame(ctx, ctx.withSchedule(Probe()))
     }

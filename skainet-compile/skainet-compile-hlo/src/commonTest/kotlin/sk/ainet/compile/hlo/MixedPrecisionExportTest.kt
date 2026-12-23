@@ -30,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import sk.ainet.lang.graph.recording
 
 /**
  * SKEEP-008 phase A2 (#1433): a network with `dense(dtype = …)` / `stage(id, dtype = …)`
@@ -42,7 +43,7 @@ class MixedPrecisionExportTest {
     private fun trace(
         build: (RecordingExecutionContext) -> Module<FP32, Float>,
     ): ComputeGraph {
-        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
+        val ctx = CpuExecutionContext().recording()
         val model = build(ctx)
         val input = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(1, 4), dtype = FP32::class,

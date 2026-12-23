@@ -15,6 +15,8 @@ import sk.ainet.lang.tensor.ops.ScaledDotProductAttentionOperation
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
+import sk.ainet.lang.graph.recording
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * #1343 acceptance: the mask rules of an eager (DIRECT) SDPA call are recorded as node metadata
@@ -38,7 +40,7 @@ class SdpaKeyLengthsRecordingTest {
 
     @Test
     fun key_lengths_are_recorded_as_metadata_and_replay_bit_identical() {
-        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         val q = tensor(Shape(2, 4, 6, 8), 1)
         val k = tensor(Shape(2, 2, 6, 8), 2)
         val v = tensor(Shape(2, 2, 6, 8), 3)
@@ -91,7 +93,7 @@ class SdpaKeyLengthsRecordingTest {
 
     @Test
     fun dense_mask_and_lengths_keep_their_operand_slots() {
-        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         val q = tensor(Shape(1, 2, 3, 4), 1); val k = tensor(Shape(1, 2, 3, 4), 2); val v = tensor(Shape(1, 2, 3, 4), 3)
         val mask = tensor(Shape(1, 1, 3, 3), 9)
         ctx.startRecording()

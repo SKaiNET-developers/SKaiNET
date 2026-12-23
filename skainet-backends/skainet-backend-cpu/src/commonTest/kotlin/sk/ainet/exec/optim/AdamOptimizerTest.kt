@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import sk.ainet.context.CpuExecutionContext
+import sk.ainet.context.withPhase
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.optim.Optimizer
 import sk.ainet.lang.nn.optim.adam
@@ -20,7 +21,7 @@ import sk.ainet.lang.tensor.withRequiresGrad
 class AdamOptimizerTest {
 
     private fun param1x1(v: Float, train: Boolean = true): ModuleParameter.WeightParameter<FP32, Float> {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val t = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, v).withRequiresGrad(train)
         @Suppress("UNCHECKED_CAST")
         return ModuleParameter.WeightParameter("w", t as sk.ainet.lang.tensor.Tensor<FP32, Float>, train)
@@ -28,7 +29,7 @@ class AdamOptimizerTest {
 
     @Test
     fun basic_adam_step_updates_parameter() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(10f)
 
         // gradient = 2.0
@@ -65,7 +66,7 @@ class AdamOptimizerTest {
 
     @Test
     fun zeroGrad_clears_all_registered_grads() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w1 = param1x1(0f)
         val w2 = param1x1(1f)
 
@@ -86,7 +87,7 @@ class AdamOptimizerTest {
 
     @Test
     fun multiple_steps_accumulate_moments() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(5f)
 
         val lr = 0.1
@@ -118,7 +119,7 @@ class AdamOptimizerTest {
 
     @Test
     fun decoupled_weight_decay_adamw() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(10f)
 
         val lr = 0.1
@@ -142,7 +143,7 @@ class AdamOptimizerTest {
 
     @Test
     fun l2_regularization_mode() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(10f)
 
         val lr = 0.1
@@ -189,7 +190,7 @@ class AdamOptimizerTest {
 
     @Test
     fun amsgrad_variant() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(5f)
 
         val opt = AdamOptimizer(
@@ -220,7 +221,7 @@ class AdamOptimizerTest {
 
     @Test
     fun reset_clears_optimizer_state() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(10f)
 
         val opt = AdamOptimizer(lr = 0.1)
@@ -251,7 +252,7 @@ class AdamOptimizerTest {
 
     @Test
     fun skip_non_trainable_parameters() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val wTrain = param1x1(10f, train = true)
         val wFrozen = param1x1(5f, train = false)
 

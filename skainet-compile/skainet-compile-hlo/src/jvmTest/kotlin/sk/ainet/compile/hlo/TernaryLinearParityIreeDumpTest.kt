@@ -14,6 +14,7 @@ import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import sk.ainet.lang.graph.recording
 
 /**
  * Eager-versus-compiled parity for a ternary `Linear` (#1505, SKEEP-003 decision 5).
@@ -47,7 +48,7 @@ class TernaryLinearParityIreeDumpTest {
     private class Traced(val mlir: String, val result: FloatArray)
 
     private fun trace(name: String): Traced {
-        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
+        val ctx = CpuExecutionContext().recording()
         val layer = Linear<FP32, Float>(
             inFeatures = inF, outFeatures = out, name = "lin",
             initWeights = ctx.fromData(weight(), FP32::class), initBias = null,

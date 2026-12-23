@@ -53,6 +53,10 @@ Create a CPU execution context, build the model against it, wrap your input as a
 include::example$kotlin/sk/ainet/docs/samples/Quickstart.kt[tag=infer]
 ----
 
+You write the model once. The execution context decides how it runs: where it calculates, and
+whether it records what training needs. xref:explanation/execution-contexts.adoc[Execution contexts]
+explains the concept.
+
 The result is a `[1, 10]` tensor of class scores. For an untrained model the scores
 are meaningless — see xref:tutorials/kotlin-getting-started.adoc#train[training] below
 to make them learn.
@@ -66,6 +70,9 @@ separate two clusters and then measures accuracy — see
 xref:how-to/metrics-and-perf-testing.adoc[Metrics and performance testing] for the
 full walkthrough, and the runnable
 `TrainingDemo.kt` in `skainet-docs-samples`.
+
+Training needs a second context. `cpu.forTraining()` creates it: it calculates on `cpu` and
+records what the gradients need.
 
 [source,kotlin]
 ----

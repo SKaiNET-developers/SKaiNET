@@ -12,6 +12,8 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.graph.recording
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * #1342 acceptance: the GELU form chosen on the eager (DIRECT) path is recorded as the node
@@ -30,7 +32,8 @@ class GeluExactRecordingTest {
 
     @Test
     fun exact_gelu_is_recorded_with_its_flag_and_replays_bit_identical() {
-        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val cpu = CpuExecutionContext(tensorDataFactory = dataFactory)
+        val ctx = cpu.recording()
         val x = tensor(Shape(4, 32), 1)
         val w = tensor(Shape(32, 24), 2)
         val b = tensor(Shape(4, 24), 3)
@@ -58,7 +61,8 @@ class GeluExactRecordingTest {
             session.refOf(x).id to x, session.refOf(w).id to w,
             session.refOf(b).id to b, session.refOf(w2).id to w2,
         )
-        val outputs = ComputeGraphExecutor(graph, DefaultCpuOps(dataFactory)).execute(inputs)
+        // Replay with the operations that recorded: the platform's kernels differ from the portable ones in the last bits.
+        val outputs = ComputeGraphExecutor(graph, cpu.ops).execute(inputs)
         val lastMatmul = graph.nodes.filter { it.operation.name == "matmul" }.maxBy { it.id.substringAfter('n').substringBefore('_').toInt() }
         val replayed = floats(outputs.getValue(lastMatmul.id))
         val expected = floats(eager)
@@ -78,7 +82,8 @@ class GeluExactRecordingTest {
 
     @Test
     fun default_gelu_records_approximate_true() {
-        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val cpu = CpuExecutionContext(tensorDataFactory = dataFactory)
+        val ctx = cpu.recording()
         val x = tensor(Shape(2, 3), 5)
         ctx.startRecording()
         ctx.ops.gelu(x)

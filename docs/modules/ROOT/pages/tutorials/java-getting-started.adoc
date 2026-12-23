@@ -163,6 +163,11 @@ tasks.withType<JavaCompile> {
 
 Create `src/main/java/com/example/HelloTensor.java`:
 
+The program starts with an execution context. You write the tensor code or the model once, and the
+context decides how it runs: where it calculates and whether it records what training needs.
+`SKaiNET.context()` is the short form of `CpuExecutionContext.create()`: it calculates on the CPU and
+records nothing. See xref:explanation/execution-contexts.adoc[Execution contexts].
+
 [source,java]
 ----
 package com.example;
@@ -174,7 +179,7 @@ import sk.ainet.lang.types.DType;
 public class HelloTensor {
 
     public static void main(String[] args) {
-        // 1. Create an execution context (CPU, eval mode)
+        // 1. Create an execution context: it calculates on the CPU
         var ctx = SKaiNET.context();
 
         // 2. Create two 2x3 matrices
@@ -236,7 +241,7 @@ All Java-facing classes live in the `sk.ainet.java` package:
 [cols=",",options="header",]
 |===
 |Class |Purpose
-|`SKaiNET` |Static factory -- `context()`, `tensor()`, `zeros()`, `ones()`, `randn()`, `full()`
+|`SKaiNET` |Static factory -- `context()`, `context(seed)`, `tensor()`, `zeros()`, `ones()`, `randn()`, `full()`
 |`TensorJavaOps` |Static tensor ops -- `matmul()`, `relu()`, `softmax()`, `add()`, `reshape()`, ...
 |`Losses` |Loss function factory -- `crossEntropy()`, `mse()`, `binaryCrossEntropy()`, ...
 |`Optimizers` |Optimizer factory -- `adam()`, `adamw()`, `sgd()`
@@ -262,6 +267,11 @@ DType i32  = DType.int32();   // 32-bit integer
 DType i64  = DType.int64();   // 64-bit integer
 DType u8   = DType.uint8();   // unsigned 8-bit
 ----
+
+The execution contexts keep their own packages. `sk.ainet.context.CpuExecutionContext` has `create()` and
+`create(seed)`; `SKaiNET.context()` and `SKaiNET.context(seed)` are the short forms. For training,
+`sk.ainet.lang.graph.RecordingExecutionContext.forTraining(ctx)` of `skainet-compile-dag-jvm` makes a
+context that records; the xref:how-to/java-model-training.adoc[Model Training Guide] uses it.
 
 You can also use the constant fields if you prefer: `DType.FP32++_++TYPE`, `DType.INT32++_++TYPE`, etc.
 

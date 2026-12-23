@@ -116,6 +116,9 @@ unsqueezing and striding are all layout arithmetic over the same `Storage`. Noth
 A decode step allocates activations in the forward scope and resets it at the end, which is why
 memory over a thousand steps is a flat line rather than a staircase.
 
+The execution context carries the scope and the storage factory that new tensors use: see
+xref:explanation/execution-contexts.adoc[Execution contexts].
+
 == What a decode step actually does
 
 [mermaid]

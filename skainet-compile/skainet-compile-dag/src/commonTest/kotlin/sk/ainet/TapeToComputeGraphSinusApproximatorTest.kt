@@ -23,7 +23,7 @@ class TapeToComputeGraphSinusApproximatorTest {
     fun testTapeToComputeGraphWithSinusApproximator() {
         println("[DEBUG_LOG] Starting tape->graph test (SinusApproximator)")
 
-        val ctx = RecordingExecutionContext()
+        val ctx = RecordingExecutionContext.symbolic()
         val model = SinusApproximator().model(ctx)
         // Ensure model reflection still works (sanity)
         println(model.describe(Shape(1, 1), ctx, FP32::class))

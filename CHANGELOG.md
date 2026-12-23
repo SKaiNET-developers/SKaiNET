@@ -2,8 +2,49 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: the execution contexts are named by role, and verbs create a recording context** (`skainet-lang-core`,
+  `skainet-backend-cpu`, `skainet-compile-dag`, SKEEP-013, #1808): a class name now says whether a context
+  calculates, records, wraps another context or does not calculate. There are no deprecated aliases: code that uses
+  an old name does not compile. Old name, then new name:
+  - `DirectCpuExecutionContext` is `CpuExecutionContext`. It has **no `phase` parameter** and is always in the
+    evaluation phase; `create(phase)` is gone. To train, use `cpu.forTraining()`. For dropout without gradients, use
+    `cpu.withPhase(Phase.TRAIN)` or `train(cpu) { }`.
+  - `DefaultGraphExecutionContext` is `RecordingExecutionContext`. Its constructor is internal.
+  - `GraphExecutionContextSettings` is `RecordingSettings`.
+  - `cpu.forkGraphExecutionContext(Phase.TRAIN)` and `DefaultGraphExecutionContext.training(cpu, seed)` are
+    `cpu.forTraining(seed)`: training phase and gradient tape in one call.
+  - `DefaultGraphExecutionContext.graph(cpu.ops)` and `.tapeAndGraph(cpu.ops)` are `cpu.forExport()` or
+    `cpu.forExport(graph)`.
+  - `DefaultGraphExecutionContext.tape(cpu.ops)`, `.eager(cpu.ops)`, the constructor and
+    `cpu.forkGraphExecutionContext(Phase.EVAL)` are `cpu.recording()`.
+  - `DefaultGraphExecutionContext()` and the companion functions without operations are
+    `RecordingExecutionContext.symbolic()`. Such a context records shapes and types and calculates nothing; the
+    name now says so, and no other call creates one.
+  - The interface `GraphExecutionContext` is removed. Its members are on `RecordingExecutionContext`; code that
+    needs gradients asks for `TrainingExecutionContext`.
+  - `DefaultDataExecutionContext` is `DataOnlyExecutionContext`.
+  - `NeuralNetworkExecutionContext` and `DefaultNeuralNetworkExecutionContext` are one class, `DefinitionContext`.
+  - `PhaseOverridingExecutionContext` is `PhasedExecutionContext`. New beside `train { }` and `eval { }`:
+    `ctx.withPhase(phase)`.
+  - Java: `Training.context(cpu)` and `Training.context(cpu, seed)` are `RecordingExecutionContext.forTraining(cpu)`
+    and `forTraining(cpu, seed)`; the class `sk.ainet.java.Training` is removed. New statics:
+    `RecordingExecutionContext.forExport(cpu)`, `recording(cpu)` and `symbolic()`. `SKaiNET.context()` is unchanged.
+
+  The verbs take the whole context where the old calls took `cpu.ops`, so the seed, the tensor storage and the
+  schedule of the CPU context come along. To migrate: the page "Migrate to the new execution context names" has
+  the full table and a script for the plain renames.
+
 ### Added
 
+- **The execution context as a core concept in the docs** (docs, #1808): the explanation page "Execution contexts"
+  (the eight things a context decides, the context types and their responsibilities, the three jobs of recording,
+  phase and recording as two switches, the naming rule, the layers, one context for one run) with four figures;
+  the how-to pages "Choose an execution context" (the one call for each task, in Kotlin and in Java) and "Migrate
+  to the new execution context names"; SKEEP-013; and an entry on the docs homepage, in the README and in the
+  concepts section of the architecture page. `ExecutionContextPageTest` fails when the explanation page does not
+  name a public context type.
 - **Fused FP32 kernels on Android** (`skainet-backend-jni-cpu`, #1276): the JNI provider now carries the kernels of
   `f32_fused.c`, `f32_conv.c` and `f32_ops.c` that the JVM binds through FFM and Kotlin/Native through cinterop:
   softmax and log-softmax over the last dimension, layer norm and RMS norm, scaled dot-product attention with its

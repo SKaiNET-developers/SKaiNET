@@ -5,7 +5,6 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultExecutionTape
@@ -17,10 +16,12 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.toLongArray
 import sk.ainet.lang.tensor.withRequiresGrad
-import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int64
+import sk.ainet.lang.graph.recording
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * Int64 tensors in a recorded graph (#1719): the nodes carry the element type, the graph
@@ -33,7 +34,7 @@ class Int64GraphTest {
 
     @Test
     fun recorded_int64_operations_replay_to_the_eager_integers() {
-        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         val a = ctx.fromLongArray(Shape(2, 2), longArrayOf(BIG, -BIG, 3L, -4L))
         val b = ctx.fromLongArray(Shape(2), longArrayOf(1L, BIG))
 
@@ -70,14 +71,7 @@ class Int64GraphTest {
     @Test
     fun an_int64_tensor_gets_no_gradient_and_the_float_beside_it_does() {
         val graph = DefaultComputeGraph()
-        val c = RecordingExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = GraphSink(graph),
-        )
+        val c = CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
         val x = c.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(1f, 2f, 3f, 4f)).withRequiresGrad()
         val steps = c.fromLongArray(Shape(4), longArrayOf(1L, 5L, 2L, 7L))
         val limit = c.fromLongArray(Shape(), longArrayOf(3L))

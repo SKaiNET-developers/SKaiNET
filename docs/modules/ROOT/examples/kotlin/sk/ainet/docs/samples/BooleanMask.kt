@@ -117,7 +117,7 @@ object BooleanMask {
     /** [maskScores] recorded on a tape and compiled to a StableHLO module. */
     // tag::stablehlo[]
     fun maskScoresAsStableHlo(): String {
-        val ctx = RecordingExecutionContext.tape() // records shapes and types, computes nothing
+        val ctx = RecordingExecutionContext.symbolic() // records shapes and types, computes nothing
         val scores = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, FloatArray(4))
         val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, FloatArray(1))
         val minusInfinity = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, FloatArray(1))

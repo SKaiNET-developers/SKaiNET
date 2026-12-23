@@ -6,7 +6,6 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.Model
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.DType
 
 /**
@@ -28,7 +27,7 @@ internal suspend fun HloGenerator.generate(
     width: Int,
     batch: Int
 ): StableHloModule {
-    val ctx: ExecutionContext = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+    val ctx: ExecutionContext = RecordingExecutionContext.symbolic()
     val (model, sampleInput) = descriptor.createModelAndInput(ctx, height, width, batch)
 
     @Suppress("UNCHECKED_CAST")

@@ -8,7 +8,6 @@ import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.GraphEdge
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.graph.RecordingExecutionContext
-import sk.ainet.lang.graph.exec.GraphExecutionContext
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.TensorSpec
 import sk.ainet.lang.types.FP16
@@ -17,8 +16,6 @@ import sk.ainet.lang.types.Int32
 import sk.ainet.lang.types.Int8
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.ModuleParameters
-import sk.ainet.lang.tensor.ops.TensorOps
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tensor.ops.ValidationResult
 import sk.ainet.tape.ExecutionTape
 
@@ -134,17 +131,16 @@ public fun exportTapeToGguf(
 
 /**
  * Convenience: record a forward pass under a graph/tape context, collect weights, and prepare a GGUF request.
- * The forwardPass lambda receives a GraphExecutionContext whose ops are tracing-enabled (VoidTensorOps base).
+ * The forwardPass lambda receives a RecordingExecutionContext whose ops are tracing-enabled (VoidTensorOps base).
  */
 public fun exportModelToGguf(
     model: Module<*, *>,
-    forwardPass: (GraphExecutionContext) -> Unit,
+    forwardPass: (RecordingExecutionContext) -> Unit,
     label: String = model.name,
     options: GgufExportOptions = GgufExportOptions(),
-    baseOps: TensorOps = VoidTensorOps()
 ): GgufWriteRequest {
     val graph = DefaultComputeGraph()
-    val ctx = RecordingExecutionContext.tapeAndGraph(baseOps = baseOps, graph = graph)
+    val ctx = RecordingExecutionContext.symbolic(graph)
     ctx.startRecording()
     forwardPass(ctx)
     val tape = ctx.stopRecording() as? DefaultExecutionTape
@@ -188,12 +184,11 @@ public fun writeGraphToGgufBytes(
 /** Convenience: prepare and write GGUF bytes directly for a model + forward pass. */
 public fun writeModelToGgufBytes(
     model: Module<*, *>,
-    forwardPass: (GraphExecutionContext) -> Unit,
+    forwardPass: (RecordingExecutionContext) -> Unit,
     label: String = model.name,
     options: GgufExportOptions = GgufExportOptions(),
-    baseOps: TensorOps = VoidTensorOps()
 ): Pair<GGUFWriteReport, ByteArray> {
-    val request = exportModelToGguf(model, forwardPass, label, options, baseOps)
+    val request = exportModelToGguf(model, forwardPass, label, options)
     return GGUFWriter.writeToByteArray(request)
 }
 

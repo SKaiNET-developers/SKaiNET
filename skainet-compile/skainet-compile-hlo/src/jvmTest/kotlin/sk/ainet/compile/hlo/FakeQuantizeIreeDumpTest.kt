@@ -13,6 +13,7 @@ import sk.ainet.lang.types.FP32
 import java.io.File
 import kotlin.reflect.KClass
 import kotlin.test.Test
+import sk.ainet.lang.graph.recording
 
 /**
  * Writes one StableHLO module per `fakeQuantize` case (#1505) to `HLO_IREE_DUMP_DIR`, plus
@@ -65,7 +66,7 @@ class FakeQuantizeIreeDumpTest {
     private fun <T : DType> case(
         dtype: KClass<T>, name: String, element: String, tolerance: Float, shape: Shape, values: FloatArray,
     ): Case {
-        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
+        val ctx = CpuExecutionContext().recording()
         val x = ctx.fromFloatArray<T, Float>(shape = shape, dtype = dtype, data = values)
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
         val (tape, result) = ctx.record { ctx.ops.fakeQuantize(x, FakeQuantMode.I8_ABSMAX) }

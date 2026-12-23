@@ -6,6 +6,9 @@ distinct from the StableHLO/IREE export path. This page is the hand-authored ove
 companion xref:reference/kernel-support-matrix.adoc[kernel × platform matrix] is generated from
 the registered providers and gated against drift.
 
+`CpuExecutionContext` is the context that calculates; xref:explanation/execution-contexts.adoc[Execution contexts]
+explains what a context decides and which one to take.
+
 This page covers the provider tier — who can compute what, on which platform. The generic path
 selects differently, on a declared descriptor of the operands rather than on dtype and priority:
 see xref:explanation/kernel-selection.adoc[Kernel SPI and the selection algorithm] for

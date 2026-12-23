@@ -11,7 +11,7 @@ import sk.ainet.tape.ExecutionTape
 import kotlin.reflect.KClass
 
 /**
- * DSL Scope for Skainet that wraps a GraphExecutionContext and provides
+ * DSL Scope for Skainet that wraps a [RecordingExecutionContext] and provides
  * a more idiomatic way to interact with tensors and training loops.
  */
 public class SkainetScope(

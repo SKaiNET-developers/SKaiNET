@@ -8,7 +8,6 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q4_0Quantizer
 import sk.ainet.lang.tensor.data.Q8_0Quantizer
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tensor.storage.PackedBlockStorage
 import sk.ainet.lang.trace.PackedConstantHandling
 import sk.ainet.lang.types.FP32
@@ -70,7 +69,7 @@ class TorqBlockQuantGoldenTest {
     }
 
     private fun export(weight: PackedBlockStorage): String {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val x = ctx.fromFloatArray<FP32, Float>(Shape(1, K), FP32::class, FloatArray(K))
         @Suppress("UNCHECKED_CAST")
         val w = ctx.fromData(weight as TensorData<FP32, Float>, FP32::class)

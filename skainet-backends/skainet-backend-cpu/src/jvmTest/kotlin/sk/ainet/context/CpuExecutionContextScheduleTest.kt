@@ -12,7 +12,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** SKEEP-005: the JVM context defaults to the hardware schedule and rebuilds its ops under another one. */
-class DirectCpuExecutionContextScheduleTest {
+class CpuExecutionContextScheduleTest {
 
     @Test
     fun jvmContextDefaultsToTheHardwareCoroutineSchedule() {

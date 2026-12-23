@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" role="img" aria-label="A context is built in layers: a backend context in the middle, a recording context around it, and wrappers around both. Each layer has one name pattern and its own verbs.">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1E293B"/></marker><marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFFFFF" stroke="#1E293B"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="319" rx="14" fill="#FFFFFF" stroke="#DDE2EA"/>
+<text x="28" y="38" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="18" fill="#0F172A" font-weight="700">A context is layers around a backend</text>
+<rect x="28" y="48" width="56" height="3" fill="#C81E1E"/>
+<g transform="translate(20,62)">
+<rect x="20" y="20" width="560" height="210" rx="10" fill="#FFFFFF"/>
+<rect x="20" y="20" width="560" height="210" rx="10" fill="#5B4BB0" fill-opacity="0.10" stroke="#5B4BB0" stroke-width="2"/>
+<text x="36" y="44" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#5B4BB0" text-anchor="start" font-weight="600">Wrappers: one more answer</text>
+<text x="36" y="62" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">.withSeed()  .withSchedule()  .forwardScope()  .withPhase()</text>
+<rect x="50" y="78" width="500" height="136" rx="8" fill="#FFFFFF"/>
+<rect x="50" y="78" width="500" height="136" rx="8" fill="#B4560A" fill-opacity="0.10" stroke="#B4560A" stroke-width="2"/>
+<text x="66" y="101" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#B4560A" text-anchor="start" font-weight="600">Recording: writes down what happens</text>
+<text x="66" y="119" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">.forTraining()  .forExport()  .recording { }</text>
+<rect x="80" y="134" width="440" height="64" rx="6" fill="#FFFFFF"/>
+<rect x="80" y="134" width="440" height="64" rx="6" fill="#0B6E8F" fill-opacity="0.10" stroke="#0B6E8F" stroke-width="2"/>
+<text x="96" y="157" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0B6E8F" text-anchor="start" font-weight="600">Backend: does the arithmetic</text>
+<text x="96" y="177" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1E293B" text-anchor="start" font-weight="400">CpuExecutionContext()</text>
+<text x="620" y="44" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0F172A" text-anchor="start" font-weight="600">Name pattern</text>
+<text x="620" y="74" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#5B4BB0" text-anchor="start" font-weight="600">Participle + ExecutionContext</text>
+<text x="620" y="91" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">Seeded…, Scheduled…, Scoped…, Phased…</text>
+<text x="620" y="126" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#B4560A" text-anchor="start" font-weight="600">Recording + ExecutionContext</text>
+<text x="620" y="143" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">one class; the verb says for what</text>
+<text x="620" y="178" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" fill="#0B6E8F" text-anchor="start" font-weight="600">Backend + ExecutionContext</text>
+<text x="620" y="195" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#5B6676" text-anchor="start" font-weight="400">CpuExecutionContext</text>
+</g>
+</svg>

@@ -11,7 +11,6 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.Operation
 import sk.ainet.lang.tensor.ops.TensorSpec
 import sk.ainet.lang.tensor.ops.ValidationResult
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -88,7 +87,7 @@ class Conv3dConvTranspose1dConverterTest {
 
     @Test
     fun traced_conv3d_with_bias_exports() {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val input = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 4, 4, 4), FP32::class, FloatArray(2 * 64))
         val weight = ctx.fromFloatArray<FP32, Float>(Shape(3, 2, 2, 2, 2), FP32::class, FloatArray(3 * 2 * 8))
         val bias = ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, FloatArray(3))
@@ -161,7 +160,7 @@ class Conv3dConvTranspose1dConverterTest {
 
     @Test
     fun traced_convTranspose1d_with_bias_exports() {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val input = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 5), FP32::class, FloatArray(10))
         val weight = ctx.fromFloatArray<FP32, Float>(Shape(2, 3, 3), FP32::class, FloatArray(18))
         val bias = ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, FloatArray(3))

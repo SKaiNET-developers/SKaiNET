@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import sk.ainet.context.CpuExecutionContext
+import sk.ainet.context.withPhase
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.optim.Optimizer
 import sk.ainet.lang.nn.optim.sgd
@@ -15,7 +16,7 @@ import sk.ainet.lang.tensor.withRequiresGrad
 class SgdOptimizerTest {
 
     private fun param1x1(v: Float, train: Boolean = true): ModuleParameter.WeightParameter<FP32, Float> {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val t = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, v).withRequiresGrad(train)
         @Suppress("UNCHECKED_CAST")
         return ModuleParameter.WeightParameter("w", t as sk.ainet.lang.tensor.Tensor<FP32, Float>, train)
@@ -23,7 +24,7 @@ class SgdOptimizerTest {
 
     @Test
     fun basic_sgd_step_updates_parameter() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(10f)
 
         // gradient = 2.0
@@ -41,7 +42,7 @@ class SgdOptimizerTest {
 
     @Test
     fun zeroGrad_clears_all_registered_grads() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w1 = param1x1(0f)
         val w2 = param1x1(1f)
 
@@ -62,7 +63,7 @@ class SgdOptimizerTest {
 
     @Test
     fun momentum_and_weight_decay_behaviour() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(5f)
 
         val opt: Optimizer = sgd(lr = 0.1, momentum = 0.9, weightDecay = 0.5)
@@ -89,7 +90,7 @@ class SgdOptimizerTest {
 
     @Test
     fun lr_can_be_rescheduled_between_steps() {
-        val ctx = CpuExecutionContext(phase = Phase.TRAIN)
+        val ctx = CpuExecutionContext().withPhase(Phase.TRAIN)
         val w = param1x1(10f)
 
         val opt = sk.ainet.lang.nn.optim.SgdOptimizer(lr = 0.1)

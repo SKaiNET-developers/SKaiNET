@@ -1,8 +1,5 @@
 package sk.ainet.exec.nn
 
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
-import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.AvgPool3d
 import sk.ainet.lang.nn.GlobalAvgPool3d
@@ -28,6 +25,8 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * 3D pooling, the 3D transposed convolution and RepeatVector on the CPU backend. Each is composed
@@ -38,12 +37,7 @@ class VolumeLayersTest {
 
     private val ctx = run {
         val dataFactory = DenseTensorDataFactory()
-        RecordingExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-        )
+        CpuExecutionContext(tensorDataFactory = dataFactory).forTraining()
     }
 
     // For sums of a few dozen FP32 products of values below 1.
