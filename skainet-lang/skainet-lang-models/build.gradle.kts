@@ -78,6 +78,7 @@ kotlin {
             implementation(project(":skainet-backends:skainet-backend-cpu"))
             implementation(project(":skainet-compile:skainet-compile-dag"))
             implementation(project(":skainet-compile:skainet-compile-json"))
+            implementation(libs.kotlinx.coroutines.test)
 
         }
     }

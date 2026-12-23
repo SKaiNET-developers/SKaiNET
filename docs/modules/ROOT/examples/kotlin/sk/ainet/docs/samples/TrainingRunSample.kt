@@ -1,5 +1,8 @@
 package sk.ainet.docs.samples
 
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.forTraining
@@ -10,6 +13,7 @@ import sk.ainet.lang.nn.optim.adam
 import sk.ainet.lang.nn.optim.clipGradNorm
 import sk.ainet.lang.nn.training.EpochReport
 import sk.ainet.lang.nn.training.StepReport
+import sk.ainet.lang.nn.training.epochFlow
 import sk.ainet.lang.nn.training.epochs
 import sk.ainet.lang.nn.training.evaluate
 import sk.ainet.lang.nn.training.steps
@@ -82,6 +86,23 @@ object TrainingRunSample {
         val last = history.last()
         println("ended after ${last.epoch} epochs: ${last.stoppedBy ?: "the epoch limit"}")
         // end::epochs[]
+        return history
+    }
+
+    /** Epoch by epoch as a flow, for a program that shows the run while it trains. */
+    suspend fun fitBesideAUserInterface(show: (EpochReport) -> Unit): List<EpochReport> {
+        val ctx = trainingContext()
+        val run = newRun(ctx)
+        val train = listOf(batch(trainFeatures, trainLabels))
+        val validation = listOf(batch(validationFeatures, validationLabels))
+        // tag::flow[]
+        val history: List<EpochReport> = run
+            .epochFlow(ctx, train, validation)               // gives way after every step
+            .onEach { report -> show(report) }               // a point in a chart, a progress bar
+            .untilNoImprovement(patience = 5) { it.validation!!.loss!! }
+            .take(300)
+            .toList()                                        // suspends until the run has ended
+        // end::flow[]
         return history
     }
 

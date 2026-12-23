@@ -72,24 +72,41 @@ private fun <T : DType, V> TrainingRunner<T, V>.stepsFrom(
  * for is carried to the epoch's report.
  */
 public fun Sequence<StepReport>.epochs(validate: (() -> Evaluation)? = null): Sequence<EpochReport> = sequence {
-    var epoch = 0
-    var steps = 0
-    var lossSum = 0.0
-    var reason: String? = null
+    val tally = EpochTally()
     for (report in this@epochs) {
+        tally.add(report)
+        if (report.endsEpoch) yield(tally.report(validate?.invoke(), complete = true))
+        if (tally.reason != null) break
+    }
+    if (tally.pending) yield(tally.report(validation = null, complete = false))
+}
+
+/** The steps of the epoch that is running: what [epochs] keeps, for a sequence and for a flow. */
+internal class EpochTally {
+    private var epoch = 0
+    private var steps = 0
+    private var lossSum = 0.0
+
+    /** The reason the last step added was ended for. */
+    var reason: String? = null
+        private set
+
+    /** Whether steps were added since the last report. */
+    val pending: Boolean get() = steps > 0
+
+    fun add(report: StepReport) {
         epoch = report.epoch
         steps++
         lossSum += report.loss
         reason = report.stoppedBy
-        if (report.endsEpoch) {
-            yield(EpochReport(epoch, steps, lossSum / steps, validate?.invoke(), complete = true, stoppedBy = reason))
-            steps = 0
-            lossSum = 0.0
-        }
-        if (reason != null) break
     }
-    if (steps > 0) {
-        yield(EpochReport(epoch, steps, lossSum / steps, validation = null, complete = false, stoppedBy = reason))
+
+    /** The report of the steps added so far; the next step starts a new epoch. */
+    fun report(validation: Evaluation?, complete: Boolean): EpochReport {
+        val report = EpochReport(epoch, steps, lossSum / steps, validation, complete, stoppedBy = reason)
+        steps = 0
+        lossSum = 0.0
+        return report
     }
 }
 
@@ -165,19 +182,31 @@ public fun <R : TrainingReport<R>> Sequence<R>.untilNoImprovement(
     minDelta: Double = 0.0,
     value: (R) -> Double,
 ): Sequence<R> {
-    require(patience >= 1) { "patience must be at least 1, found $patience" }
-    require(minDelta >= 0.0) { "minDelta must not be negative, found $minDelta" }
-    var best = Double.POSITIVE_INFINITY
-    var waited = 0
-    return stopWhen("no improvement in $patience report(s)") { report ->
-        val current = value(report)
+    val watch = NoImprovement(patience, minDelta)
+    return stopWhen(watch.reason) { report -> watch.usedUp(value(report)) }
+}
+
+/** The patience of [untilNoImprovement], for a sequence and for a flow. */
+internal class NoImprovement(private val patience: Int, private val minDelta: Double) {
+    init {
+        require(patience >= 1) { "patience must be at least 1, found $patience" }
+        require(minDelta >= 0.0) { "minDelta must not be negative, found $minDelta" }
+    }
+
+    private var best = Double.POSITIVE_INFINITY
+    private var waited = 0
+
+    val reason: String get() = "no improvement in $patience report(s)"
+
+    /** Takes the value of the next report and says whether the patience is used up with it. */
+    fun usedUp(current: Double): Boolean {
         if (current < best - minDelta) {
             best = current
             waited = 0
         } else {
             waited++
         }
-        waited >= patience
+        return waited >= patience
     }
 }
 
@@ -194,6 +223,16 @@ public fun <T : DType, V> evaluate(
     data: Iterable<Batch<T, V>>,
     loss: Loss? = null,
     metrics: List<Metric> = emptyList(),
+): Evaluation = evaluateBatches(model, ctx, data, loss, metrics) {}
+
+/** [evaluate], with [afterBatch] called after every batch. Inline, so that [afterBatch] may suspend. */
+internal inline fun <T : DType, V> evaluateBatches(
+    model: Module<T, V>,
+    ctx: ExecutionContext,
+    data: Iterable<Batch<T, V>>,
+    loss: Loss?,
+    metrics: List<Metric>,
+    afterBatch: () -> Unit,
 ): Evaluation = eval(ctx) { evalCtx ->
     metrics.forEach { it.reset() }
     var batches = 0
@@ -203,6 +242,7 @@ public fun <T : DType, V> evaluate(
         if (loss != null) lossSum += scalarOf(loss.forward(predictions, y, evalCtx))
         metrics.forEach { it.update(predictions, y, evalCtx) }
         batches++
+        afterBatch()
     }
     require(batches > 0) { "The evaluation data has no batch" }
     Evaluation(
@@ -219,5 +259,5 @@ public fun <T : DType, V> TrainingRunner<T, V>.evaluate(
     metrics: List<Metric> = emptyList(),
 ): Evaluation = evaluate(model, ctx, data, loss, metrics)
 
-private fun scalarOf(tensor: Tensor<*, *>): Double =
+internal fun scalarOf(tensor: Tensor<*, *>): Double =
     (tensor.data.get(*IntArray(tensor.shape.rank)) as Number).toDouble()

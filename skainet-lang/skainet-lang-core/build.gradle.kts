@@ -55,6 +55,8 @@ kotlin {
             kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
             dependencies {
                 api(project(":skainet-lang:skainet-lang-ksp-annotations"))
+                // Flow is part of the training API (stepFlow, epochFlow), so it is an api dependency.
+                api(libs.kotlinx.coroutines)
             }
         }
 
