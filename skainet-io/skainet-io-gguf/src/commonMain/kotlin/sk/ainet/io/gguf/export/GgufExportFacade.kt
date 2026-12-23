@@ -8,7 +8,6 @@ import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.GraphEdge
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.graph.RecordingExecutionContext
-import sk.ainet.lang.graph.exec.GraphExecutionContext
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.TensorSpec
 import sk.ainet.lang.types.FP16
@@ -134,11 +133,11 @@ public fun exportTapeToGguf(
 
 /**
  * Convenience: record a forward pass under a graph/tape context, collect weights, and prepare a GGUF request.
- * The forwardPass lambda receives a GraphExecutionContext whose ops are tracing-enabled (VoidTensorOps base).
+ * The forwardPass lambda receives a RecordingExecutionContext whose ops are tracing-enabled (VoidTensorOps base).
  */
 public fun exportModelToGguf(
     model: Module<*, *>,
-    forwardPass: (GraphExecutionContext) -> Unit,
+    forwardPass: (RecordingExecutionContext) -> Unit,
     label: String = model.name,
     options: GgufExportOptions = GgufExportOptions(),
     baseOps: TensorOps = VoidTensorOps()
@@ -188,7 +187,7 @@ public fun writeGraphToGgufBytes(
 /** Convenience: prepare and write GGUF bytes directly for a model + forward pass. */
 public fun writeModelToGgufBytes(
     model: Module<*, *>,
-    forwardPass: (GraphExecutionContext) -> Unit,
+    forwardPass: (RecordingExecutionContext) -> Unit,
     label: String = model.name,
     options: GgufExportOptions = GgufExportOptions(),
     baseOps: TensorOps = VoidTensorOps()

@@ -3,7 +3,7 @@ package sk.ainet.io.gguf.export
 import sk.ainet.lang.graph.ComputeGraph
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.graph.exec.GraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import java.io.File
 
 /** Write GGUF bytes for a graph + weights directly to a file on JVM. */
@@ -23,7 +23,7 @@ public fun writeGraphToGgufFile(
 public fun writeModelToGgufFile(
     file: File,
     model: Module<*, *>,
-    forwardPass: (GraphExecutionContext) -> Unit,
+    forwardPass: (RecordingExecutionContext) -> Unit,
     label: String = file.nameWithoutExtension,
     options: GgufExportOptions = GgufExportOptions()
 ): GGUFWriteReport {
