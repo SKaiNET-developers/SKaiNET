@@ -4,6 +4,7 @@
 * xref:using/index.adoc[About this section]
 * Tutorials
 ** xref:tutorials/kotlin-getting-started.adoc[Kotlin getting started]
+** xref:tutorials/mnist-five-minutes.adoc[Train MNIST in five minutes]
 ** xref:tutorials/training-getting-started.adoc[Train your first network: the sine curve]
 ** xref:tutorials/java-getting-started.adoc[Java getting started]
 ** xref:tutorials/data-sources-getting-started.adoc[Data sources and Hugging Face]
