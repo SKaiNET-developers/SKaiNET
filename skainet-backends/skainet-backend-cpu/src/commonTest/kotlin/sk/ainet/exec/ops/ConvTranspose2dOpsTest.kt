@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
 import sk.ainet.lang.nn.TransposedConv2d
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -14,7 +13,7 @@ import sk.ainet.lang.types.FP32
 
 class ConvTranspose2dOpsTest {
 
-    private val ctx = CpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext()
 
     private fun tensor(shape: Shape, data: FloatArray): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, data)

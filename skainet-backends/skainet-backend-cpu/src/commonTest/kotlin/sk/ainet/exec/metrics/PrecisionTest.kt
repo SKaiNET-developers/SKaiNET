@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
 import sk.ainet.lang.nn.metrics.Averaging
 import sk.ainet.lang.nn.metrics.Precision
 import sk.ainet.lang.nn.metrics.accuracy
@@ -18,7 +17,7 @@ import sk.ainet.lang.types.Int32
 
 class PrecisionTest {
 
-    private val ctx = CpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext()
 
     private fun tensor(shape: Shape, data: FloatArray): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, data)

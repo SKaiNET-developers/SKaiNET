@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.FP16
@@ -22,7 +21,7 @@ import sk.ainet.lang.types.Int8
  */
 class ConvTranspose1dOpsTest {
 
-    private val ctx = CpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext()
 
     // x [2,4,3], w [4,3,3], bias [6]; stride 2, padding 1, outputPadding 1, dilation 2, groups 2 -> [2,6,8]
     private val x = floatArrayOf(0.25f, -0.75f, 0.0f, 0.25f, 1.5f, 1.0f, -1.75f, 0.25f, -0.25f, -1.5f, -1.0f, -1.25f, 0.25f, 1.75f, -0.5f, 1.5f, 1.75f, 1.5f, -0.5f, 2.0f, 1.0f, -1.25f, 0.25f, 0.25f)
