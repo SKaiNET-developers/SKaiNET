@@ -950,6 +950,8 @@ public final class sk/ainet/java/TrainingLoop {
 	public final fun fit (Ljava/util/function/Supplier;I)Ljava/util/List;
 	public final fun fit (Ljava/util/function/Supplier;Ljava/util/function/Supplier;II)Ljava/util/List;
 	public final fun fit (Ljava/util/function/Supplier;Ljava/util/function/Supplier;IIILjava/util/function/Consumer;)Ljava/util/List;
+	public final fun fitAsync (Ljava/util/function/Supplier;ILjava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;
+	public final fun fitAsync (Ljava/util/function/Supplier;Ljava/util/function/Supplier;IIILjava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;
 	public final fun model ()Lsk/ainet/lang/nn/Module;
 	public final fun restore (Lsk/ainet/lang/nn/training/TrainingCheckpoint;)Lsk/ainet/lang/nn/training/RestoreReport;
 	public final fun step (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)F
@@ -5153,6 +5155,20 @@ public final class sk/ainet/lang/nn/training/TrainingCheckpointKt {
 	public static synthetic fun checkpoint$default (Lsk/ainet/lang/nn/dsl/TrainingRunner;ILsk/ainet/lang/nn/training/CheckpointContent;Ljava/util/Map;ILjava/lang/Object;)Lsk/ainet/lang/nn/training/TrainingCheckpoint;
 	public static final fun restore (Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/nn/training/TrainingCheckpoint;)V
 	public static final fun restore (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/lang/nn/training/TrainingCheckpoint;)Lsk/ainet/lang/nn/training/RestoreReport;
+}
+
+public final class sk/ainet/lang/nn/training/TrainingFlowKt {
+	public static final fun epochFlow (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Ljava/lang/Iterable;Ljava/util/List;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun epochFlow$default (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Ljava/lang/Iterable;Ljava/util/List;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun epochs (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun epochs$default (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun evaluateYielding (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun evaluateYielding$default (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun stepFlow (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun stepFlow$default (Lsk/ainet/lang/nn/dsl/TrainingRunner;Lsk/ainet/context/ExecutionContext;Ljava/lang/Iterable;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun stopWhen (Lkotlinx/coroutines/flow/Flow;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun untilNoImprovement (Lkotlinx/coroutines/flow/Flow;IDLkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun untilNoImprovement$default (Lkotlinx/coroutines/flow/Flow;IDLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 }
 
 public abstract interface class sk/ainet/lang/nn/training/TrainingReport {

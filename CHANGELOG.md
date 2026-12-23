@@ -4,6 +4,17 @@
 
 ### Added
 
+- **The training run as a flow, for apps with a user interface** (`skainet-lang-core`, #1682):
+  `run.epochFlow(ctx, train, validation)` gives the reports of `run.epochs(...)` as a `Flow` and gives way after
+  every training step and every validation batch, so a chart, a progress bar and a cancel button keep working while
+  a model trains; in a browser, where training shares one thread with the page, the page stays responsive.
+  Cancelling the collecting coroutine ends the run after the step that is running. With it come
+  `run.stepFlow(...)`, `Flow<StepReport>.epochs { }` with a block that may suspend, `stopWhen` and
+  `untilNoImprovement` for a flow, and `run.evaluateYielding(...)`. From Java,
+  `TrainingLoop.fitAsync(...)` returns a `CompletableFuture<List<EpochReport>>`, reports every epoch to a
+  `Consumer`, and ends the run when the future is cancelled. `skainet-lang-core` now depends on
+  `kotlinx-coroutines-core` (API); SKEEP-010 has an amendment that says why. The how-to page "Train a model and
+  decide when to stop" has the section "Training beside a user interface".
 - **Fused FP32 kernels on Android** (`skainet-backend-jni-cpu`, #1276): the JNI provider now carries the kernels of
   `f32_fused.c`, `f32_conv.c` and `f32_ops.c` that the JVM binds through FFM and Kotlin/Native through cinterop:
   softmax and log-softmax over the last dimension, layer norm and RMS norm, scaled dot-product attention with its
