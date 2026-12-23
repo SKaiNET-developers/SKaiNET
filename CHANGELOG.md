@@ -495,6 +495,12 @@
 
 ### Fixed
 
+- **StableHLO: a module that ends in `topK` returns both results** (`skainet-compile-hlo`). An
+  output node with more than one result gave the module only its first: a `dag { }` whose
+  outputs are the values and the positions of `topK` exported a function that returned the
+  values, with the positions computed and dropped. Every output of an output node that has a
+  value is a result of the module now, in the order of the outputs. Found by the row for
+  `topK` of the IREE conformance suite (SKaiNET-developers/skainet-iree-conformance#31).
 - **gzip and tar readers: three findings of the review** (`skainet-data-simple`, #1771): a gzip file of very many
   small members was joined by copying the whole result once per member, and the length field at the end of the file
   was used as the size of the first array of every member; the members are now appended to one array that doubles,
