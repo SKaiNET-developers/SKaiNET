@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Whole exported networks are imported and run in the build** (`skainet-io-onnx`, #1772): the new ground truth
+  suite TS-026 holds narrow versions of the fixed-shape part of two detectors (a MobileNetV3-style and a
+  ResNet-style backbone, each with a feature pyramid and heads) as `torch.onnx.export` wrote them at opsets 13
+  and 17, with the result of ONNX Runtime. `OnnxExportedModelsGroundTruthTest` imports each from its bytes and
+  runs it in the graph executor; the four agree with ONNX Runtime to about one part in a million. The fixture
+  exporter writes a string beyond 8000 characters in pieces, since a class file holds no longer constant than
+  65535 bytes.
 - **Reference streams for the inflate, gzip and tar readers** (tests, #1770): `ArchiveReferenceStreamsTest` in
   `skainet-data-simple` decodes, on every target, 44 DEFLATE streams (all ten zlib levels, four strategies, a small
   window, flushes, and six streams assembled bit by bit), 8 gzip files (among them the system `gzip`) and 6 tar
@@ -381,6 +388,10 @@
   the library entries `jackson-databind` and `com.networknt:json-schema-validator`, which no build script used. The
   version `jacksonDatabind` stays: it pins the Jackson that Dokka and other build plugins bring to the build classpath.
 
+- **SKEEP-012 is reduced to the mechanism** (docs, #1688): the proposal for selecting layers by role and name now
+  covers `roles`, `select` and the selector syntax in core and names no model family. The roles of transformer
+  layers, the structure of the transformer models and attention heads moved to SKaiNET-transformers #588. Status
+  stays Draft.
 - **Breaking: `TensorOps.argMax` returns `Tensor<Int64, Long>` for every input type** (`skainet-lang-core`,
   `skainet-backend-cpu`, `skainet-compile-*`, #1766): for a float tensor the positions came back as whole-numbered
   floats in the type of the input, for an `Int64` tensor as `Int64`, and from the ONNX importer as `Int64`. Now
