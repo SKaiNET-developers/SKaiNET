@@ -2,15 +2,6 @@
 
 [NOTE]
 ====
-This tutorial is one of the canonical SKaiNET *five-minute start paths*.
-If you are choosing between the Tensor, Transformers, and Java entry points,
-start from the repository
-https://github.com/SKaiNET-developers/SKaiNET#start-in-5-minutes[README "Start in 5 minutes"]
-section. The version shown there is the source of truth for first-run snippets.
-====
-
-[NOTE]
-====
 **Audience: Java consumers.** This page uses Java syntax and the
 `SKaiNET.context()` builder surface. Kotlin users — see
 xref:tutorials/graph-dsl.adoc[Graph DSL] for the equivalent walkthrough

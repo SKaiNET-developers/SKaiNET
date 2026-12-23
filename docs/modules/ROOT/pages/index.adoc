@@ -1,38 +1,100 @@
 = SKaiNET
-:description: Kotlin Multiplatform tensor engine with a graph IR, pluggable backends, and StableHLO export.
+:description: Build, train and run neural networks in Kotlin and Java, on the JVM, Android, iOS, native targets and in the browser.
 
-SKaiNET is a Kotlin Multiplatform tensor / compile / graph engine.
-It provides a tensor DSL, execution contexts, a graph IR, model
-loaders (GGUF, SafeTensors, ONNX), quantization primitives
-(Q4_K, Q8_0, ternary, TurboQuant), a StableHLO emitter for cross-
-platform compile targets, and a pluggable backend API that CPU, GPU, and NPU
-backends can implement independently.
+Build, train and run neural networks in Kotlin and Java.
 
-This site is split by what you're here to do:
+SKaiNET is a Kotlin Multiplatform library.
+You describe a network in Kotlin code, train it, load weights from a file and run it, without leaving the Kotlin toolchain.
+The same code runs on the JVM, on Android, on iOS and macOS, on Linux, in the browser and on WASI.
+
+== Start in 5 minutes
+
+Choose the line that says what you want to do first.
+
+// The README has the same table. `StartPathsTest` in `skainet-docs-samples` fails when the goals differ.
+// tag::start[]
+[cols="2,3",options="header"]
+|===
+| I want to | Start here
+| Use SKaiNET from Kotlin | xref:tutorials/kotlin-getting-started.adoc[Kotlin getting started]
+| Use SKaiNET from Java | xref:tutorials/java-getting-started.adoc[Java getting started]
+| Calculate with tensors | xref:how-to/tensor-ops.adoc[Apply tensor operations]
+| Train a neural network | xref:tutorials/training-getting-started.adoc[Train your first network]
+| Run a language model from a GGUF file | https://github.com/SKaiNET-developers/SKaiNET-transformers#start-in-5-minutes[SKaiNET-transformers]
+| Read weights of 4 bits and less | xref:tutorials/low-bit-weights-getting-started.adoc[Weights at 1.7 bits]
+| Run on a board or a microcontroller | xref:reference/ecosystem.adoc#_embedded_targets[Embedded targets]
+|===
+// end::start[]
+
+=== The first network
+
+Add two modules to a Gradle build:
+
+[source,kotlin,subs="attributes+"]
+----
+dependencies {
+    implementation(platform("sk.ainet:skainet-bom:{skainet_version}"))
+
+    implementation("sk.ainet.core:skainet-lang-core")     // tensors and networks
+    implementation("sk.ainet.core:skainet-backend-cpu")   // the calculations
+}
+----
+
+A network is a block of Kotlin code:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Quickstart.kt[tag=model]
+----
+
+One call runs it:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Quickstart.kt[tag=infer]
+----
+
+Both blocks are compiled and run in the build of this repository.
+xref:tutorials/kotlin-getting-started.adoc[Kotlin getting started] goes on from here and trains the network.
+
+== What this library contains
+
+This repository is the general core.
+It knows tensors and networks, and nothing about a particular kind of model or data.
+
+* *Tensors and operations.* xref:how-to/build-tensors.adoc[Build tensors], xref:how-to/tensor-ops.adoc[calculate with them], and look an operation up in the xref:reference/operators/generated/index.adoc[operator reference].
+* *Networks and training.* Layers, losses and optimizers as Kotlin code: xref:tutorials/training-getting-started.adoc[train a network], xref:how-to/train-and-stop.adoc[decide when to stop], xref:how-to/save-and-resume-training.adoc[save and resume].
+* *Model files.* xref:how-to/io-readers.adoc[Read GGUF, SafeTensors and ONNX]; see xref:explanation/gguf-handling.adoc[how GGUF is handled] and xref:explanation/onnx-import.adoc[how ONNX is imported].
+* *Small weights.* 8-bit, 4-bit and ternary weights stay packed in memory: xref:explanation/quantization-process.adoc[the quantization process].
+* *Export.* A network is exported as StableHLO for compilers such as IREE: xref:tutorials/hlo-getting-started.adoc[StableHLO getting started].
+* *Backends.* The CPU backend has kernels for the JVM, for native targets and for Android: xref:explanation/eager-execution.adoc[backends and kernels].
+
+The xref:reference/architecture.adoc[architecture] page shows how these parts fit together.
+
+== What lives in other libraries
+
+Work for one kind of model or data is built on this core and has its own repository.
+
+[cols="1,3",options="header"]
+|===
+| Library | Use it for
+| https://github.com/SKaiNET-developers/SKaiNET-transformers[SKaiNET-transformers] | Language models: Llama, Qwen, Gemma, BERT embeddings, chat with a GGUF file
+| https://github.com/SKaiNET-developers/SKaiNET-vision[SKaiNET-vision] | Images: reading, resize, crop, letterbox, bounding boxes
+| https://github.com/SKaiNET-developers/SKaiNET-audio[SKaiNET-audio] | Audio: WAV, resampling, mel spectrograms, voice activity detection
+| https://github.com/SKaiNET-developers/SKaiNET-labs[SKaiNET-labs] | Experimental exporters, for example Minerva for microcontrollers
+| https://github.com/SKaiNET-developers/SKaiNET-examples[SKaiNET-examples] | Sample projects
+|===
+
+The xref:reference/ecosystem.adoc[ecosystem] page shows how a model gets from these libraries to a device.
+
+== How this site is organized
 
 [.card-grid]
 * xref:using/index.adoc[*Using SKaiNET*]
 +
-You're building an app with SKaiNET — pulling artifacts from a BOM,
-constructing tensors, running a forward pass, loading a GGUF model,
-training a small network. Inside, content follows the
-https://diataxis.fr/[Diátaxis] framework: Tutorials (learning-oriented),
-How-to guides (task-oriented), Reference (lookup), Explanation
-(background). Java consumers — see the "From Java" callout on that page.
+For building an application with the library.
+The pages are sorted as tutorials (learn), how-to guides (do one task), reference (look up) and explanation (understand).
 * xref:contributing/index.adoc[*Contributing to SKaiNET*]
 +
-You're modifying SKaiNET itself — building from source, adding
-kernels, running the benchmark suite, maintaining CI, operating the
-self-hosted runner. New here? Read
-xref:contributing/getting-started.adoc[Getting started as a contributor]
-first: it explains the two workflows (DARC for features, SKEEP for
-design decisions) and how to find a first task. Audience admonition at
-the top of each page.
-
-[NOTE]
-====
-LLM-specific runtimes (Llama, Gemma, Qwen, BERT) live in the
-sibling https://github.com/SKaiNET-developers/SKaiNET-transformers[SKaiNET-transformers]
-repository and its own documentation site. Mainline SKaiNET
-covers the engine layer only.
-====
+For changing SKaiNET itself: build from source, add a kernel, run the benchmarks.
+Start with xref:contributing/getting-started.adoc[Getting started as a contributor].

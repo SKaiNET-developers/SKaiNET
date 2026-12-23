@@ -437,6 +437,15 @@
 
 ### Changed
 
+- **The docs homepage starts with what the library is for** (docs, #978): it says in two sentences what SKaiNET
+  does, then offers the table "Start in 5 minutes" with seven goals, the dependency and the first network, and only
+  then lists what the core contains and which libraries are built on it (transformers, vision, audio, labs). The
+  README has the same opening and the same table and links to the same pages. "Kotlin getting started" now begins
+  with the dependency and the imports. `StartPathsTest` in `skainet-docs-samples` fails when the two tables differ
+  in a goal or a destination, when a linked page is missing, or when the README names another version than
+  `docs/antora.yml`. The pages of the docs and the README are now inputs of `:skainet-docs-samples:jvmTest`, so a
+  change to a page runs the page tests again.
+
 - **A JSON Schema for the JSON export is generated from the model; the unused Jackson entries are gone** (#578):
   a JVM test of `skainet-compile-json` generates a schema from the `@Serializable` `SkJsonExport` with kotlinx-schema
   0.6.0, and checks with the Kotlin validator the build already uses that the golden export is valid and that six
