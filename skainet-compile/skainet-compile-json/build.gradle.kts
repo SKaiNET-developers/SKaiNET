@@ -68,6 +68,10 @@ kotlin {
             // Use DSL example models and a simple CPU execution context for integration tests
             implementation(project(":skainet-lang:skainet-lang-models"))
             implementation(project(":skainet-backends:skainet-backend-cpu"))
+            // #578: a JSON Schema generated from the @Serializable export model, checked against the golden file.
+            // Test only, and JVM only: kotlinx-schema is experimental and has no wasmWasi or Android-native build.
+            implementation(libs.kotlinx.schema.generator.json)
+            implementation(libs.optimumcode.json.schema.validator)
         }
     }
 }

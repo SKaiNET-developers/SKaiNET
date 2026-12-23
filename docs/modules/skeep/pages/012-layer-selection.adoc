@@ -1,7 +1,7 @@
 = SKEEP-012: Selecting layers by role and name
 :description: SKaiNET proposal for finding layers in a model the way jQuery finds elements in a page: a layer has a unique name and may have roles, and a short selector finds layers by both. Core holds the mechanism; which roles the layers of a model family have is decided where the models are.
 
-Status: Draft +
+Status: Implemented +
 Audience: SKaiNET maintainers and contributors; authors of model libraries on top of SKaiNET; users who inspect, change or fine-tune models +
 Created: 2026-12-17 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1688[#1688] +
@@ -34,8 +34,8 @@ model.select(".head fc")          // the layer named fc directly inside the head
 
 The result is an ordinary Kotlin list. `filter`, `map` and `forEach` do the rest.
 
-The code on this page is a sketch. None of it exists yet. `block` and `head` are roles this example gives its
-own stages; core doesn't know them.
+`block` and `head` are roles this example gives its own stages; core doesn't know them. The how-to page
+xref:ROOT:how-to/find-layers.adoc[Find layers in a model] has the tested version of this code.
 
 == Scope
 
@@ -147,11 +147,11 @@ quoting in a selector.
 The rules:
 
 . Steps are separated by a space. Each step searches inside the results of the one before. The first step
-  searches inside the model.
+  searches inside the model. A step never finds the layer it searches in.
 . A step that starts with a dot is a role, and it is found at any depth. Any other step is a path. It starts directly
   below the result of the step before, or below the outermost block. So nobody writes the name of the model itself.
 . An index counts from 0 *within each result of the step before*. `.block .norm[0]` is the first norm of every
-  block, not the first norm of the model.
+  block, not the first norm of the model. An index past the end finds nothing.
 . Results come in the order of the model, and each layer once.
 
 jQuery would write `:first` and `:eq(3)`. Square brackets are shorter, and the ids of `NameMap` already use
@@ -217,20 +217,19 @@ own. Each library can publish constants for the roles it defines.
 * A model without roles can be searched by path from the start.
 * The selector rules are a promise once this is released. So is the role `norm` on the three normalization
   layers of core.
-* `roles` is a new member with a default on a public interface. Before this is accepted, check that an
-  implementation of `ModuleNode` compiled against an older version still works, on the JVM and on one native
-  target.
-* `stage` is a member of the public interface `NeuralNetworkDsl`. The roles come as a new overload with a default
-  body, not as a new parameter of the existing function, so that an implementation outside this repository keeps
-  compiling.
+* `roles` is a new member with a default on the public interface `ModuleNode`. On the JVM it is compiled as a
+  default method, so a class compiled against an older version keeps working. This was read from the class file.
+  It was not run with an older class, and not checked on a native target.
+* `stage` with roles is a new overload, next to the existing function, so code that calls `stage` is not touched.
+  The overloads are abstract, as every member of `NeuralNetworkDsl` is: a class outside this repository that
+  implements that interface has to add them. The same holds for the two new members of `ForwardHooksBuilder`.
 
 == Rollout Plan
 
 . *Names*, #1673. Done.
-. *The compatibility check* of the two points above.
 . *Core*: `roles`, `select`, `selectOrEmpty`, the role `norm` on the normalization layers, `stage` with roles, and
-  the overloads for hooks.
-. *Docs*: a how-to page, "Find layers in a model", with a tested sample.
+  the overloads for hooks. Done.
+. *Docs*: the how-to page xref:ROOT:how-to/find-layers.adoc[Find layers in a model], with a tested sample. Done.
 
 Model libraries follow in their own time. For transformer models that is
 https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/588[SKaiNET-transformers #588].
@@ -263,6 +262,10 @@ All of them hold for models that the tests of this repository build themselves.
   https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/588[SKaiNET-transformers #588], with the two
   decisions taken on 2026-12-17 (the roles are GGUF words; a block in BERT is one layer). A core proposal can now
   be accepted and tested without the other repository.
+. *It is part of 1.0* (2026-12-23), so that the selector rules and the role `norm` are fixed with the first major
+  release and not added to it later.
+. *`dense` and the convolutions have no role* (2026-12-23). Their type already says what they are, and
+  `filter { it.module is ... }` finds them.
 . *Core sets the role `norm` and no other.* This was in the first draft ("only `norm` is set in core") and stays.
 
 == Open Questions
@@ -270,8 +273,9 @@ All of them hold for models that the tests of this repository build themselves.
 . *Should a name from a file work as a query?* `NameMap` turns a tensor name of a file into the id of a parameter.
   A selector could accept such a name and find the layer that owns the parameter. Proposal: not in the first version;
   it would tie selection to loading, which this proposal keeps apart.
-. *Should `dense` and the convolutions have a role?* Proposal: no. Their type already says what they are, and
-  `filter { it.module is ... }` finds them.
+. *How does a model definition give a single layer a role?* `stage` gives roles to a block. A second role for one
+  normalization layer, next to `norm`, needs a stage around it today, which changes its path. Proposal: a `roles`
+  parameter on the layer functions of the DSL, as an addition.
 . *Should roles be visible in the printed summary of a model?* It would make the error message less often needed.
   Proposal: yes, as a column, but as a separate change.
 

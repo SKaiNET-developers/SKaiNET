@@ -1,6 +1,7 @@
 package sk.ainet.lang.nn.hooks
 
 import sk.ainet.lang.nn.topology.ModuleNode
+import sk.ainet.lang.nn.topology.SelectedLayer
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -41,6 +42,15 @@ public interface ForwardHooksBuilder<T : DType, V> {
 
     /** Passes on what [with] returns in place of the output of every module matching [paths]. */
     public fun replace(paths: Regex, with: (ForwardCall<T, V>) -> Tensor<T, V>)
+
+    /**
+     * Calls [action] with what each of [layers] passes on, after every [replace] rule. The layers are those a
+     * [sk.ainet.lang.nn.topology.select] found; they are recognized as objects, so the model needs no bound paths.
+     */
+    public fun observe(layers: List<SelectedLayer>, action: (ForwardCall<T, V>) -> Unit)
+
+    /** Passes on what [with] returns in place of the output of each of [layers]. */
+    public fun replace(layers: List<SelectedLayer>, with: (ForwardCall<T, V>) -> Tensor<T, V>)
 }
 
 /**
@@ -73,25 +83,38 @@ internal fun <T : DType, V> buildForwardHooks(
 private class TypedForwardHooks<T : DType, V>(private val dtype: KClass<T>) :
     ForwardHooksBuilder<T, V>, InterveningForwardHooks {
 
-    private class Rule<F>(val matches: (String) -> Boolean, val body: F)
+    private class Rule<F>(val matches: (ModuleNode, String) -> Boolean, val body: F)
+
+    private fun among(layers: List<SelectedLayer>): (ModuleNode, String) -> Boolean {
+        val modules = layers.map { it.module }.toTypedArray()
+        return { module, _ -> modules.any { it === module } }
+    }
+
+    override fun observe(layers: List<SelectedLayer>, action: (ForwardCall<T, V>) -> Unit) {
+        observers += Rule(among(layers), action)
+    }
+
+    override fun replace(layers: List<SelectedLayer>, with: (ForwardCall<T, V>) -> Tensor<T, V>) {
+        replacers += Rule(among(layers), with)
+    }
 
     private val observers = ArrayList<Rule<(ForwardCall<T, V>) -> Unit>>()
     private val replacers = ArrayList<Rule<(ForwardCall<T, V>) -> Tensor<T, V>>>()
 
     override fun observe(path: String, action: (ForwardCall<T, V>) -> Unit) {
-        observers += Rule({ it == path }, action)
+        observers += Rule({ _, p -> p == path }, action)
     }
 
     override fun observe(paths: Regex, action: (ForwardCall<T, V>) -> Unit) {
-        observers += Rule({ paths.matches(it) }, action)
+        observers += Rule({ _, p -> paths.matches(p) }, action)
     }
 
     override fun replace(path: String, with: (ForwardCall<T, V>) -> Tensor<T, V>) {
-        replacers += Rule({ it == path }, with)
+        replacers += Rule({ _, p -> p == path }, with)
     }
 
     override fun replace(paths: Regex, with: (ForwardCall<T, V>) -> Tensor<T, V>) {
-        replacers += Rule({ paths.matches(it) }, with)
+        replacers += Rule({ _, p -> paths.matches(p) }, with)
     }
 
     /** [output] as a tensor of this DSL's dtype, or null if it is something else. */
@@ -106,7 +129,7 @@ private class TypedForwardHooks<T : DType, V>(private val dtype: KClass<T>) :
         var current = typed(output) ?: return output
         val path = module.path ?: module.name
         for (rule in replacers) {
-            if (rule.matches(path)) current = rule.body(ForwardCall(module, input, current))
+            if (rule.matches(module, path)) current = rule.body(ForwardCall(module, input, current))
         }
         return current
     }
@@ -116,7 +139,7 @@ private class TypedForwardHooks<T : DType, V>(private val dtype: KClass<T>) :
         val tensor = typed(output) ?: return
         val path = module.path ?: module.name
         for (rule in observers) {
-            if (rule.matches(path)) rule.body(ForwardCall(module, input, tensor))
+            if (rule.matches(module, path)) rule.body(ForwardCall(module, input, tensor))
         }
     }
 }

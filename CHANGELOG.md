@@ -4,6 +4,16 @@
 
 ### Added
 
+- **Layers are found by role and name** (`skainet-lang-core`, SKEEP-012, #1688): `model.select(".block[0] .norm")`
+  gives the normalization layers of the first block as a list of `SelectedLayer` (path and module). A step that starts
+  with a dot is a role and is found at any depth; any other step is a path, with `/` between levels; `[0]` and `[0..3]`
+  count within each result of the step before. Nothing found is an `IllegalArgumentException` that names the failing
+  step and, for a role no layer has, lists the roles of the model; `selectOrEmpty` returns an empty list. `ModuleNode`
+  has `roles`, empty unless said: the three normalization layers have `norm`, and `stage(id, roles = setOf(...))` gives
+  roles to a block (also `stage(id, dtype, roles)`). `forwardHooks` takes a selection in `observe` and `replace` and
+  recognizes the layers themselves, so `bindPaths` is not needed for it. New how-to page "Find layers in a model".
+  A class that implements `NeuralNetworkDsl` or `ForwardHooksBuilder` outside this repository has to add the new
+  members.
 - **What ONNX support means, in the docs**: the page "How SKaiNET imports ONNX" has a section "How far the
   coverage goes". It states what the importer holds to (opsets 13 to 20, the operators of the reference list
   within their limits, a refusal that names operator and node for everything else), that the list grows when a
@@ -427,10 +437,17 @@
 
 ### Changed
 
+- **A JSON Schema for the JSON export is generated from the model; the unused Jackson entries are gone** (#578):
+  a JVM test of `skainet-compile-json` generates a schema from the `@Serializable` `SkJsonExport` with kotlinx-schema
+  0.6.0, and checks with the Kotlin validator the build already uses that the golden export is valid and that six
+  kinds of wrong document are refused. Both libraries are test dependencies of the JVM target only: kotlinx-schema is
+  experimental and has no wasmWasi and no Android-native build, which the module targets. The version catalog loses
+  the library entries `jackson-databind` and `com.networknt:json-schema-validator`, which no build script used. The
+  version `jacksonDatabind` stays: it pins the Jackson that Dokka and other build plugins bring to the build classpath.
+
 - **SKEEP-012 is reduced to the mechanism** (docs, #1688): the proposal for selecting layers by role and name now
   covers `roles`, `select` and the selector syntax in core and names no model family. The roles of transformer
-  layers, the structure of the transformer models and attention heads moved to SKaiNET-transformers #588. Status
-  stays Draft.
+  layers, the structure of the transformer models and attention heads moved to SKaiNET-transformers #588.
 - **Breaking: `TensorOps.argMax` returns `Tensor<Int64, Long>` for every input type** (`skainet-lang-core`,
   `skainet-backend-cpu`, `skainet-compile-*`, #1766): for a float tensor the positions came back as whole-numbered
   floats in the type of the input, for an `Int64` tensor as `Int64`, and from the ONNX importer as `Int64`. Now

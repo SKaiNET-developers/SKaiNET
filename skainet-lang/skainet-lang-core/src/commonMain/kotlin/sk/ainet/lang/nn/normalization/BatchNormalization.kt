@@ -60,6 +60,8 @@ public class BatchNormalization<T : DType, V>(
         RunningStatistic("running_var", { runningVar }, { runningVar = it }),
     )
 
+    override val roles: Set<String> get() = NORM_ROLES
+
     override val modules: List<Module<T, V>>
         get() = emptyList()
 

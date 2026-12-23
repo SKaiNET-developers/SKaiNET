@@ -2935,6 +2935,7 @@ public abstract class sk/ainet/lang/nn/DualModule : sk/ainet/lang/nn/topology/Mo
 	public abstract fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/List;
 	public fun getPath ()Ljava/lang/String;
+	public fun getRoles ()Ljava/util/Set;
 	public fun setPath (Ljava/lang/String;)V
 }
 
@@ -3182,6 +3183,7 @@ public abstract class sk/ainet/lang/nn/Module : sk/ainet/lang/nn/topology/Module
 	public abstract fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/List;
 	public fun getPath ()Ljava/lang/String;
+	public fun getRoles ()Ljava/util/Set;
 	protected fun onForward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
 	public fun setPath (Ljava/lang/String;)V
 	public fun trainableParameters ()Ljava/util/List;
@@ -3237,6 +3239,7 @@ public final class sk/ainet/lang/nn/PrecisionBoundary : sk/ainet/lang/nn/Module 
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public final fun getOuterType ()Lsk/ainet/lang/types/DType;
+	public fun getRoles ()Ljava/util/Set;
 }
 
 public final class sk/ainet/lang/nn/TrainingRunnerKt {
@@ -3930,7 +3933,9 @@ public abstract interface class sk/ainet/lang/nn/dsl/NeuralNetworkDsl : sk/ainet
 	public abstract fun sequential (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun softmax (ILjava/lang/String;)V
 	public static synthetic fun softmax$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;ILjava/lang/String;ILjava/lang/Object;)V
+	public abstract fun stage (Ljava/lang/String;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun stage (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun stage (Ljava/lang/String;Lsk/ainet/lang/types/DType;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun stage (Ljava/lang/String;Lsk/ainet/lang/types/DType;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun upsample2d (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun upsample2d (Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;ZLjava/lang/String;)V
@@ -4026,7 +4031,9 @@ public final class sk/ainet/lang/nn/dsl/NeuralNetworkDslImpl : sk/ainet/lang/nn/
 	public final fun setCurrentShape ([I)V
 	public final fun setLastDimension (I)V
 	public fun softmax (ILjava/lang/String;)V
+	public fun stage (Ljava/lang/String;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
 	public fun stage (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun stage (Ljava/lang/String;Lsk/ainet/lang/types/DType;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
 	public fun stage (Ljava/lang/String;Lsk/ainet/lang/types/DType;Lkotlin/jvm/functions/Function1;)V
 	public fun upsample2d (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun upsample2d (Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;ZLjava/lang/String;)V
@@ -4082,7 +4089,9 @@ public final class sk/ainet/lang/nn/dsl/StageImpl : sk/ainet/lang/nn/dsl/NeuralN
 	public final fun setInputDimension (I)V
 	public final fun setLastDimension (I)V
 	public fun softmax (ILjava/lang/String;)V
+	public fun stage (Ljava/lang/String;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
 	public fun stage (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun stage (Ljava/lang/String;Lsk/ainet/lang/types/DType;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)V
 	public fun stage (Ljava/lang/String;Lsk/ainet/lang/types/DType;Lkotlin/jvm/functions/Function1;)V
 	public fun upsample2d (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun upsample2d (Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;ZLjava/lang/String;)V
@@ -4244,8 +4253,10 @@ public abstract interface class sk/ainet/lang/nn/hooks/ForwardHooks {
 
 public abstract interface class sk/ainet/lang/nn/hooks/ForwardHooksBuilder {
 	public abstract fun observe (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun observe (Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun observe (Lkotlin/text/Regex;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun replace (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun replace (Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun replace (Lkotlin/text/Regex;Lkotlin/jvm/functions/Function1;)V
 }
 
@@ -4561,6 +4572,7 @@ public final class sk/ainet/lang/nn/normalization/BatchNormalization : sk/ainet/
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/List;
+	public fun getRoles ()Ljava/util/Set;
 	public final fun train ()V
 }
 
@@ -4571,6 +4583,7 @@ public final class sk/ainet/lang/nn/normalization/GroupNormalization : sk/ainet/
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/List;
+	public fun getRoles ()Ljava/util/Set;
 }
 
 public final class sk/ainet/lang/nn/normalization/LayerNormalization : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
@@ -4580,6 +4593,7 @@ public final class sk/ainet/lang/nn/normalization/LayerNormalization : sk/ainet/
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/List;
+	public fun getRoles ()Ljava/util/Set;
 }
 
 public final class sk/ainet/lang/nn/optim/AdaDeltaKt {
@@ -4886,6 +4900,7 @@ public final class sk/ainet/lang/nn/topology/MLP : sk/ainet/lang/nn/Module, sk/a
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/List;
+	public fun getRoles ()Ljava/util/Set;
 }
 
 public abstract interface class sk/ainet/lang/nn/topology/ModuleBuffer {
@@ -4905,13 +4920,23 @@ public abstract interface class sk/ainet/lang/nn/topology/ModuleNode {
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun getParams ()Ljava/util/List;
 	public abstract fun getPath ()Ljava/lang/String;
+	public fun getRoles ()Ljava/util/Set;
 	public abstract fun setPath (Ljava/lang/String;)V
+}
+
+public final class sk/ainet/lang/nn/topology/ModuleNode$DefaultImpls {
+	public static fun getRoles (Lsk/ainet/lang/nn/topology/ModuleNode;)Ljava/util/Set;
 }
 
 public abstract class sk/ainet/lang/nn/topology/ModuleNodeAdapter : sk/ainet/lang/nn/topology/ModuleNode {
 	public fun <init> ()V
 	public fun getPath ()Ljava/lang/String;
+	public fun getRoles ()Ljava/util/Set;
 	public fun setPath (Ljava/lang/String;)V
+}
+
+public final class sk/ainet/lang/nn/topology/ModuleNodeKt {
+	public static final field ROLE_NORM Ljava/lang/String;
 }
 
 public abstract class sk/ainet/lang/nn/topology/ModuleParameter {
@@ -4982,6 +5007,18 @@ public final class sk/ainet/lang/nn/topology/Parameter {
 	public final fun getValue ()Lsk/ainet/lang/tensor/Tensor;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/topology/SelectedLayer {
+	public fun <init> (Ljava/lang/String;Lsk/ainet/lang/nn/topology/ModuleNode;)V
+	public final fun getModule ()Lsk/ainet/lang/nn/topology/ModuleNode;
+	public final fun getPath ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/topology/SelectionKt {
+	public static final fun select (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;)Ljava/util/List;
+	public static final fun selectOrEmpty (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;)Ljava/util/List;
 }
 
 public final class sk/ainet/lang/nn/topology/TensorIdAssignment {
