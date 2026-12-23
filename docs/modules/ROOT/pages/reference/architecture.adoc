@@ -59,7 +59,7 @@ not belong in core, which stays target-neutral.
 * *Compile layer* — `RecordingExecution` records ops to a tape, then
 lowers to StableHLO / IREE bytecode in `skainet-compile-*` modules.
 * *Backend layer* — `BackendProvider` dispatches `TensorOps` calls
-to a concrete implementation (CPU, XNNPACK, future GPU). Inside a
+to a concrete implementation (the CPU backend today). Inside a
 backend, the *kernel SPI* picks the SIMD recipe for the host
 hardware.
 
