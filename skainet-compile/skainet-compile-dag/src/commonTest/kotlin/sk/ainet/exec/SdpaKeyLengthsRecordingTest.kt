@@ -9,7 +9,7 @@ import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.ops.ScaledDotProductAttentionOperation
 import sk.ainet.lang.types.DType
@@ -27,14 +27,14 @@ class SdpaKeyLengthsRecordingTest {
 
     private val dataFactory = DenseTensorDataFactory()
 
-    private fun tensor(shape: Shape, seed: Int): VoidOpsTensor<FP32, Float> {
+    private fun tensor(shape: Shape, seed: Int): DataTensor<FP32, Float> {
         val values = FloatArray(shape.volume) { i -> (((i * 37 + seed * 11) % 29) - 14) / 7f }
-        return VoidOpsTensor(dataFactory.fromFloatArray(shape, FP32::class, values), FP32::class)
+        return DataTensor(dataFactory.fromFloatArray(shape, FP32::class, values), FP32::class)
     }
 
     @Suppress("UNCHECKED_CAST")
     private fun lengths(vararg values: Int): Tensor<DType, *> =
-        VoidOpsTensor(dataFactory.fromIntArray<Int32, Int>(Shape(values.size), Int32::class, values), Int32::class) as Tensor<DType, *>
+        DataTensor(dataFactory.fromIntArray<Int32, Int>(Shape(values.size), Int32::class, values), Int32::class) as Tensor<DType, *>
 
     private fun floats(t: Tensor<*, *>): FloatArray = t.data.copyToFloatArray()
 

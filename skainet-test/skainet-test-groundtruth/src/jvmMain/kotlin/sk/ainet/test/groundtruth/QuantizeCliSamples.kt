@@ -9,7 +9,7 @@ import sk.ainet.io.gguf.export.GgufTensorEntry
 import sk.ainet.io.gguf.export.GgufWriteRequest
 import sk.ainet.io.safetensors.SafeTensorsWriter
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import java.io.File
@@ -63,7 +63,7 @@ public object QuantizeCliSamples {
         val factory = DenseTensorDataFactory()
         val entries = sources.map { source ->
             val shape = Shape(*source.shape)
-            GgufTensorEntry(source.name, VoidOpsTensor(factory.fromFloatArray(shape, source.values, FP32), FP32::class), GGMLQuantizationType.F32, source.shape.toList())
+            GgufTensorEntry(source.name, DataTensor(factory.fromFloatArray(shape, source.values, FP32), FP32::class), GGMLQuantizationType.F32, source.shape.toList())
         }
         val request = GgufWriteRequest(metadata = mapOf("general.name" to "source"), tensors = entries, tensorMap = emptyMap())
         out.resolve(SOURCE_GGUF).writeBytes(GGUFWriter.writeToByteArray(request).second)

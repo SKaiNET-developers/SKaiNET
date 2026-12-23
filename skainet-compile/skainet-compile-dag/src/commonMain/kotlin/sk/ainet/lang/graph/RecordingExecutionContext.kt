@@ -131,8 +131,9 @@ public class RecordingExecutionContext internal constructor(
         val tape = createTapeFactory(this)
         if (tape is DefaultExecutionTape) {
             tape.session = this.session
-        } else if (tape is DefaultGradientTape) {
-            tape.session = this.session
+            // The tape replays and differentiates on the operations of this context, whatever
+            // operations the tensors it meets were created with.
+            tape.tapeOps = this.ops
         }
         tape.startRecording()
         _tapes.pushTape(tape)
@@ -216,6 +217,8 @@ public class RecordingExecutionContext internal constructor(
      * around it is the current one again and goes on recording. The stack of tapes is as deep on
      * the way out as it was on the way in, also when [block] throws. The tape is `null` when
      * [block] ended its recording itself with [stopRecording].
+     *
+     * This context is the receiver of [block] and so the context in scope: `record { a + b }` records the sum.
      */
     public inline fun <R> record(block: RecordingExecutionContext.() -> R): Pair<ExecutionTape?, R> {
         // The depth is what tells this block's tape from the one around it. `isRecording` cannot:

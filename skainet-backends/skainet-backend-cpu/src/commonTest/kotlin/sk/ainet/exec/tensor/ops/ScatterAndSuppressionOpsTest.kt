@@ -32,14 +32,16 @@ class ScatterAndSuppressionOpsTest {
 
     @Test
     fun scatter_nd_writes_elements_rows_and_leaves_its_input_alone() {
-        val x = floats(Shape(2, 3), 1f, 2f, 3f, 4f, 5f, 6f)
-        val elements = x.scatterNd(longs(Shape(2, 2), 0, 2, 1, 0), floats(Shape(2), 30f, 40f))
-        assertContentEquals(floatArrayOf(1f, 2f, 30f, 40f, 5f, 6f), elements.data.copyToFloatArray())
-        assertEquals(Shape(2, 3), elements.shape)
-        // A row of one position names a whole row of the matrix.
-        val rows = x.scatterNd(longs(Shape(1, 1), 1), floats(Shape(1, 3), 7f, 8f, 9f))
-        assertContentEquals(floatArrayOf(1f, 2f, 3f, 7f, 8f, 9f), rows.data.copyToFloatArray())
-        assertContentEquals(floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f), x.data.copyToFloatArray())
+        context(ctx) {
+            val x = floats(Shape(2, 3), 1f, 2f, 3f, 4f, 5f, 6f)
+            val elements = x.scatterNd(longs(Shape(2, 2), 0, 2, 1, 0), floats(Shape(2), 30f, 40f))
+            assertContentEquals(floatArrayOf(1f, 2f, 30f, 40f, 5f, 6f), elements.data.copyToFloatArray())
+            assertEquals(Shape(2, 3), elements.shape)
+            // A row of one position names a whole row of the matrix.
+            val rows = x.scatterNd(longs(Shape(1, 1), 1), floats(Shape(1, 3), 7f, 8f, 9f))
+            assertContentEquals(floatArrayOf(1f, 2f, 3f, 7f, 8f, 9f), rows.data.copyToFloatArray())
+            assertContentEquals(floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f), x.data.copyToFloatArray())
+        }
     }
 
     @Test
@@ -47,7 +49,7 @@ class ScatterAndSuppressionOpsTest {
         val x = floats(Shape(4), 1f, 2f, 3f, 4f)
         val twice = longs(Shape(3, 1), 1, 1, 3)
         val updates = floats(Shape(3), 10f, 5f, -1f)
-        fun with(reduction: ScatterReduction) = x.scatterNd(twice, updates, reduction).data.copyToFloatArray()
+        fun with(reduction: ScatterReduction) = context(ctx) { x.scatterNd(twice, updates, reduction).data.copyToFloatArray() }
         assertContentEquals(floatArrayOf(1f, 17f, 3f, 3f), with(ScatterReduction.ADD))
         assertContentEquals(floatArrayOf(1f, 100f, 3f, -4f), with(ScatterReduction.MULTIPLY))
         assertContentEquals(floatArrayOf(1f, 10f, 3f, 4f), with(ScatterReduction.MAX))
@@ -58,50 +60,56 @@ class ScatterAndSuppressionOpsTest {
 
     @Test
     fun scatter_nd_keeps_every_bit_of_an_integer() {
-        val big = (1L shl 53) + 1
-        val x = longs(Shape(2, 2), big, big + 1, big + 2, big + 3)
-        val written = x.scatterNd(longs(Shape(1, 2), 1, 0), longs(Shape(1), -big))
-        assertContentEquals(longArrayOf(big, big + 1, -big, big + 3), written.toLongArray())
-        val added = x.scatterNd(longs(Shape(2, 2), 0, 0, 0, 0), longs(Shape(2), 1, 1), ScatterReduction.ADD)
-        assertContentEquals(longArrayOf(big + 2, big + 1, big + 2, big + 3), added.toLongArray())
+        context(ctx) {
+            val big = (1L shl 53) + 1
+            val x = longs(Shape(2, 2), big, big + 1, big + 2, big + 3)
+            val written = x.scatterNd(longs(Shape(1, 2), 1, 0), longs(Shape(1), -big))
+            assertContentEquals(longArrayOf(big, big + 1, -big, big + 3), written.toLongArray())
+            val added = x.scatterNd(longs(Shape(2, 2), 0, 0, 0, 0), longs(Shape(2), 1, 1), ScatterReduction.ADD)
+            assertContentEquals(longArrayOf(big + 2, big + 1, big + 2, big + 3), added.toLongArray())
 
-        val ints = ctx.fromIntArray<Int32, Int>(Shape(3), Int32::class, intArrayOf(1, 2, 3))
-        val updates = ctx.fromIntArray<Int32, Int>(Shape(2), Int32::class, intArrayOf(9, -9))
-        val result = ints.scatterNd(longs(Shape(2, 1), 2, 0), updates, ScatterReduction.MAX)
-        assertEquals(Int32::class, result.dtype)
-        assertContentEquals(floatArrayOf(1f, 2f, 9f), result.data.copyToFloatArray())
+            val ints = ctx.fromIntArray<Int32, Int>(Shape(3), Int32::class, intArrayOf(1, 2, 3))
+            val updates = ctx.fromIntArray<Int32, Int>(Shape(2), Int32::class, intArrayOf(9, -9))
+            val result = ints.scatterNd(longs(Shape(2, 1), 2, 0), updates, ScatterReduction.MAX)
+            assertEquals(Int32::class, result.dtype)
+            assertContentEquals(floatArrayOf(1f, 2f, 9f), result.data.copyToFloatArray())
+        }
     }
 
     @Test
     fun scatter_nd_is_the_other_direction_of_gather_nd() {
-        val random = Random(7)
-        val shape = Shape(5, 6, 7)
-        val x = ctx.fromFloatArray<FP32, Float>(shape, FP32::class, FloatArray(shape.volume) { random.nextFloat() })
-        // 12 different rows of the first two axes, so no slice is written twice.
-        val picked = (0 until 30).shuffled(random).take(12)
-        val rows = ctx.fromLongArray(Shape(3, 4, 2), LongArray(24) { if (it % 2 == 0) picked[it / 2] / 6L else picked[it / 2] % 6L })
-        val updates = ctx.fromFloatArray<FP32, Float>(Shape(3, 4, 7), FP32::class, FloatArray(84) { random.nextFloat() + 5f })
-        val written = x.scatterNd(rows, updates)
-        assertContentEquals(updates.data.copyToFloatArray(), written.gatherNd(rows).data.copyToFloatArray())
-        // Every other element is the one of the input.
-        val before = x.data.copyToFloatArray()
-        val after = written.data.copyToFloatArray()
-        val touched = picked.flatMap { p -> (0 until 7).map { p * 7 + it } }.toSet()
-        for (i in before.indices) if (i !in touched) assertEquals(before[i], after[i], "element $i")
+        context(ctx) {
+            val random = Random(7)
+            val shape = Shape(5, 6, 7)
+            val x = ctx.fromFloatArray<FP32, Float>(shape, FP32::class, FloatArray(shape.volume) { random.nextFloat() })
+            // 12 different rows of the first two axes, so no slice is written twice.
+            val picked = (0 until 30).shuffled(random).take(12)
+            val rows = ctx.fromLongArray(Shape(3, 4, 2), LongArray(24) { if (it % 2 == 0) picked[it / 2] / 6L else picked[it / 2] % 6L })
+            val updates = ctx.fromFloatArray<FP32, Float>(Shape(3, 4, 7), FP32::class, FloatArray(84) { random.nextFloat() + 5f })
+            val written = x.scatterNd(rows, updates)
+            assertContentEquals(updates.data.copyToFloatArray(), written.gatherNd(rows).data.copyToFloatArray())
+            // Every other element is the one of the input.
+            val before = x.data.copyToFloatArray()
+            val after = written.data.copyToFloatArray()
+            val touched = picked.flatMap { p -> (0 until 7).map { p * 7 + it } }.toSet()
+            for (i in before.indices) if (i !in touched) assertEquals(before[i], after[i], "element $i")
+        }
     }
 
     @Test
     fun scatter_nd_refuses_what_does_not_fit() {
-        val x = floats(Shape(2, 3), 1f, 2f, 3f, 4f, 5f, 6f)
-        assertFailsWith<IndexOutOfBoundsException> { x.scatterNd(longs(Shape(1, 2), 0, 3), floats(Shape(1), 0f)) }
-        assertFailsWith<IndexOutOfBoundsException> { x.scatterNd(longs(Shape(1, 2), -1, 0), floats(Shape(1), 0f)) }
-        val shape = assertFailsWith<IllegalArgumentException> { x.scatterNd(longs(Shape(1, 1), 0), floats(Shape(1), 0f)) }
-        assertTrue("[1, 3]" in shape.message!!, shape.message)
-        assertFailsWith<IllegalArgumentException> { x.scatterNd(longs(Shape(1, 3), 0, 0, 0), floats(Shape(1), 0f)) }
-        val floatIndices = assertFailsWith<IllegalArgumentException> {
-            x.scatterNd(floats(Shape(1, 2), 0f, 0f), floats(Shape(1), 0f))
+        context(ctx) {
+            val x = floats(Shape(2, 3), 1f, 2f, 3f, 4f, 5f, 6f)
+            assertFailsWith<IndexOutOfBoundsException> { x.scatterNd(longs(Shape(1, 2), 0, 3), floats(Shape(1), 0f)) }
+            assertFailsWith<IndexOutOfBoundsException> { x.scatterNd(longs(Shape(1, 2), -1, 0), floats(Shape(1), 0f)) }
+            val shape = assertFailsWith<IllegalArgumentException> { x.scatterNd(longs(Shape(1, 1), 0), floats(Shape(1), 0f)) }
+            assertTrue("[1, 3]" in shape.message!!, shape.message)
+            assertFailsWith<IllegalArgumentException> { x.scatterNd(longs(Shape(1, 3), 0, 0, 0), floats(Shape(1), 0f)) }
+            val floatIndices = assertFailsWith<IllegalArgumentException> {
+                x.scatterNd(floats(Shape(1, 2), 0f, 0f), floats(Shape(1), 0f))
+            }
+            assertTrue("Int64 or Int32" in floatIndices.message!!, floatIndices.message)
         }
-        assertTrue("Int64 or Int32" in floatIndices.message!!, floatIndices.message)
     }
 
     // ---- nonMaxSuppression ----

@@ -138,7 +138,7 @@ class NormalizationDefaultParametersTest {
         val layer = LayerNormalization<FP32, Float>(normalizedShape = intArrayOf(3))
         for (optimizer in listOf(sgd(lr = 0.1), adam(lr = 0.1))) {
             layer.params.forEach { optimizer.addParameter(it) }
-            val error = assertFailsWith<IllegalStateException> { optimizer.step() }
+            val error = assertFailsWith<IllegalStateException> { optimizer.step(trainCtx()) }
             assertTrue("LayerNormalization.weight" in error.message!!, error.message)
         }
     }

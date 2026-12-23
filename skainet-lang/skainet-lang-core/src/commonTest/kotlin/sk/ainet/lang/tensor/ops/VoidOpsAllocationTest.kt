@@ -1,7 +1,7 @@
 package sk.ainet.lang.tensor.ops
 
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.storage.ActiveMemoryTracker
 import sk.ainet.lang.tensor.storage.MemoryTracker
@@ -32,8 +32,8 @@ class VoidOpsAllocationTest {
         ActiveMemoryTracker.current = null
     }
 
-    private fun voidTensor(vararg dims: Int): VoidOpsTensor<FP32, Float> =
-        VoidOpsTensor(dense.placeholder(Shape(dims), FP32::class), FP32::class)
+    private fun voidTensor(vararg dims: Int): DataTensor<FP32, Float> =
+        DataTensor(dense.placeholder(Shape(dims), FP32::class), FP32::class)
 
     @Test
     fun weight_scale_void_op_stack_allocates_nothing() {
@@ -93,7 +93,7 @@ class VoidOpsAllocationTest {
         ActiveMemoryTracker.current = tracker
 
         val positions = ops.argMax(scores, 2)
-        val ids = VoidOpsTensor<sk.ainet.lang.types.Int64, Long>(
+        val ids = DataTensor<sk.ainet.lang.types.Int64, Long>(
             dense.placeholder(Shape(4096, 4096), sk.ainet.lang.types.Int64::class), sk.ainet.lang.types.Int64::class,
         )
         val sum = ops.add(ids, ids)
@@ -106,7 +106,7 @@ class VoidOpsAllocationTest {
         assertEquals(0L, tracker.report().copyBytes, "nothing is allocated before a read")
 
         // A read sees the zero and allocates the array once, which the tracker counts.
-        val small = VoidOpsTensor<sk.ainet.lang.types.Int64, Long>(
+        val small = DataTensor<sk.ainet.lang.types.Int64, Long>(
             dense.placeholder(Shape(2, 3), sk.ainet.lang.types.Int64::class), sk.ainet.lang.types.Int64::class,
         )
         assertEquals(0L, small.data.get(1, 2))

@@ -69,35 +69,37 @@ class PackedMatmulEmptyRegistryTest {
 
     @Test
     fun `packed matmul agrees with the weight's own decoder when no kernel is registered`() {
-        val cases: List<Triple<String, Int, (Shape, ByteArray) -> TensorData<FP32, Float>>> = listOf(
-            Triple("Q8_0", 34) { s, b -> Q8_0BlockTensorData(s, b) as TensorData<FP32, Float> },
-            Triple("Q4_0", 18) { s, b -> Q4_0BlockTensorData(s, b) as TensorData<FP32, Float> },
-            Triple("Q5_0", 22) { s, b -> Q5_0BlockTensorData(s, b) as TensorData<FP32, Float> },
-            Triple("Q5_1", 24) { s, b -> Q5_1BlockTensorData(s, b) as TensorData<FP32, Float> },
-        )
-        // Three blocks per row, so canonical and kernel-feed order differ (#968), and an output
-        // dimension that is a whole number of blocks so the relayout is row-block-aligned.
-        for ((name, bytesPerBlock, build) in cases) {
-            for ((rows, cols) in listOf(32 to 96, 64 to 96, 32 to 128)) {
-                val w: Tensor<FP32, Float> = ctx.fromData(
-                    build(Shape(rows, cols), bytes(name, rows * (cols / 32), bytesPerBlock)), FP32::class,
-                )
-                val xs = FloatArray(cols) { (it % 13) * 0.0625f }
-                val x = ctx.fromFloatArray<FP32, Float>(Shape(1, cols), FP32::class, xs)
-
-                val decoded = (w.data as PackedBlockStorage).toFloatArray()
-                val expected = FloatArray(rows) { o ->
-                    var acc = 0.0
-                    for (i in 0 until cols) acc += xs[i].toDouble() * decoded[o * cols + i]
-                    acc.toFloat()
-                }
-                val actual = x.matmulWeightTransposed(w).data.copyToFloatArray()
-
-                for (o in 0 until rows) {
-                    assertTrue(
-                        abs(expected[o] - actual[o]) <= 1e-3f * maxOf(1.0f, abs(expected[o])),
-                        "$name [$rows x $cols] output[$o]: expected ${expected[o]}, got ${actual[o]}",
+        context(ctx) {
+            val cases: List<Triple<String, Int, (Shape, ByteArray) -> TensorData<FP32, Float>>> = listOf(
+                Triple("Q8_0", 34) { s, b -> Q8_0BlockTensorData(s, b) as TensorData<FP32, Float> },
+                Triple("Q4_0", 18) { s, b -> Q4_0BlockTensorData(s, b) as TensorData<FP32, Float> },
+                Triple("Q5_0", 22) { s, b -> Q5_0BlockTensorData(s, b) as TensorData<FP32, Float> },
+                Triple("Q5_1", 24) { s, b -> Q5_1BlockTensorData(s, b) as TensorData<FP32, Float> },
+            )
+            // Three blocks per row, so canonical and kernel-feed order differ (#968), and an output
+            // dimension that is a whole number of blocks so the relayout is row-block-aligned.
+            for ((name, bytesPerBlock, build) in cases) {
+                for ((rows, cols) in listOf(32 to 96, 64 to 96, 32 to 128)) {
+                    val w: Tensor<FP32, Float> = ctx.fromData(
+                        build(Shape(rows, cols), bytes(name, rows * (cols / 32), bytesPerBlock)), FP32::class,
                     )
+                    val xs = FloatArray(cols) { (it % 13) * 0.0625f }
+                    val x = ctx.fromFloatArray<FP32, Float>(Shape(1, cols), FP32::class, xs)
+
+                    val decoded = (w.data as PackedBlockStorage).toFloatArray()
+                    val expected = FloatArray(rows) { o ->
+                        var acc = 0.0
+                        for (i in 0 until cols) acc += xs[i].toDouble() * decoded[o * cols + i]
+                        acc.toFloat()
+                    }
+                    val actual = x.matmulWeightTransposed(w).data.copyToFloatArray()
+
+                    for (o in 0 until rows) {
+                        assertTrue(
+                            abs(expected[o] - actual[o]) <= 1e-3f * maxOf(1.0f, abs(expected[o])),
+                            "$name [$rows x $cols] output[$o]: expected ${expected[o]}, got ${actual[o]}",
+                        )
+                    }
                 }
             }
         }

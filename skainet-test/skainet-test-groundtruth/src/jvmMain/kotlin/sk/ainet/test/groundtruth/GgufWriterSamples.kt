@@ -5,7 +5,7 @@ import sk.ainet.io.gguf.export.GGUFWriter
 import sk.ainet.io.gguf.export.GgufTensorEntry
 import sk.ainet.io.gguf.export.GgufWriteRequest
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import java.io.File
@@ -50,7 +50,7 @@ public object GgufWriterSamples {
         val entries = shapes.map { (name, dims) ->
             val shape = Shape(*dims.toIntArray())
             val values = FloatArray(shape.volume) { it.toFloat() }
-            GgufTensorEntry(name, VoidOpsTensor(factory.fromFloatArray(shape, values, FP32), FP32::class), GGMLQuantizationType.F32, dims)
+            GgufTensorEntry(name, DataTensor(factory.fromFloatArray(shape, values, FP32), FP32::class), GGMLQuantizationType.F32, dims)
         }
         val request = GgufWriteRequest(
             metadata = mapOf("general.architecture" to "skainet-writer-sample", "general.name" to file.nameWithoutExtension),

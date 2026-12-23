@@ -29,12 +29,12 @@ class SgdOptimizerTest {
 
         // gradient = 2.0
         val g = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 2.0)
-        w.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        w.value.accumulateGrad(g as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
 
         val opt: Optimizer = sgd(lr = 0.1)
         opt.addParameter(w)
 
-        opt.step()
+        opt.step(ctx)
 
         // expected: w = 10 - 0.1 * 2 = 9.8
         assertEquals(9.8f, w.value.data[0, 0], 1e-6f)
@@ -48,8 +48,8 @@ class SgdOptimizerTest {
 
         val g1 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 3.0)
         val g2 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 4.0)
-        w1.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        w2.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        w1.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        w2.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
 
         val opt: Optimizer = sgd(lr = 0.01)
         opt.addParameter(w1)
@@ -71,20 +71,20 @@ class SgdOptimizerTest {
 
         // Step 1: grad = 1.0
         val g1 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 1.0)
-        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
         // weight decay adds 0.5 * w (=2.5) to grad => effective g = 3.5
         // momentum buffer becomes v = 3.5
         // update = 0.1 * 3.5 = 0.35, new w = 5 - 0.35 = 4.65
-        opt.step()
+        opt.step(ctx)
         assertEquals(4.65f, w.value.data[0, 0], 1e-4f)
 
         // Step 2: grad = 2.0
         val g2 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 2.0)
-        w.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
+        w.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
         // weight decay term now 0.5 * 4.65 = 2.325; effective g = 4.325
         // momentum: v = 0.9 * 3.5 + 4.325 = 7.475
         // update = 0.1 * 7.475 = 0.7475; new w = 4.65 - 0.7475 = 3.9025
-        opt.step()
+        opt.step(ctx)
         assertEquals(3.9025f, w.value.data[0, 0], 1e-3f)
     }
 
@@ -98,8 +98,8 @@ class SgdOptimizerTest {
 
         // Step 1 at lr = 0.1: w = 10 - 0.1 * 2 = 9.8
         val g1 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 2.0)
-        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        opt.step()
+        w.value.accumulateGrad(g1 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        opt.step(ctx)
         opt.zeroGrad()
         assertEquals(9.8f, w.value.data[0, 0], 1e-6f)
 
@@ -107,8 +107,8 @@ class SgdOptimizerTest {
         // w = 9.8 - 0.5 * 2 = 8.8
         opt.lr = 0.5
         val g2 = ctx.full<FP32, Float>(Shape(1, 1), FP32::class, 2.0)
-        w.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>)
-        opt.step()
+        w.value.accumulateGrad(g2 as sk.ainet.lang.tensor.Tensor<FP32, Float>, ctx.ops)
+        opt.step(ctx)
         assertEquals(8.8f, w.value.data[0, 0], 1e-6f)
     }
 }

@@ -10,8 +10,8 @@ import sk.ainet.execute.context.dsl.ComputationContextDslImpl
 @ContextDsl
 public fun <V> computation(
     executionContext: ExecutionContext,
-    content: ComputationContextDsl.(ExecutionContext) -> V
+    content: context(ExecutionContext) ComputationContextDsl.(ExecutionContext) -> V
 ): V {
     val dsl = ComputationContextDslImpl(executionContext)
-    return dsl.content(executionContext)
+    return context(executionContext) { dsl.content(executionContext) }
 }

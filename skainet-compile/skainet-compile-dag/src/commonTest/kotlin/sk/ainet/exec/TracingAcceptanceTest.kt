@@ -8,7 +8,7 @@ import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.tensor.ops.ValidationResult
@@ -21,9 +21,9 @@ class TracingAcceptanceTest {
     private val dataFactory = DenseTensorDataFactory()
 
     @Suppress("UNCHECKED_CAST")
-    private fun ones(shape: Shape): VoidOpsTensor<FP32, Float> {
+    private fun ones(shape: Shape): DataTensor<FP32, Float> {
         val data = dataFactory.ones<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     // 7.1 Unit test: eager-only run yields correct numeric results and no traces/graph changes.

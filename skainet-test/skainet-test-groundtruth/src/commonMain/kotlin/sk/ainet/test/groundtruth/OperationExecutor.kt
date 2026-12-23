@@ -1,5 +1,7 @@
 package sk.ainet.test.groundtruth
 
+import sk.ainet.lang.tensor.DataTensor
+
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.normalization.GroupNormalization
 import sk.ainet.lang.tensor.GradState
@@ -47,6 +49,12 @@ public class OperationExecutor(
 ) {
 
     /**
+     * The context the composite operations (the ones that are extensions, not members of [TensorOps])
+     * take their operations from: [context], or one that has only [ops].
+     */
+    private val scope: ExecutionContext = context ?: OpsOnlyContext(ops, dataFactory)
+
+    /**
      * Execute an operation from a ground truth test case.
      *
      * @param testCase The test case containing inputs and operation name
@@ -73,221 +81,223 @@ public class OperationExecutor(
         inputs: Map<String, Tensor<FP32, Float>>,
         params: OperationParams = OperationParams()
     ): Tensor<FP32, Float> {
-        val normalizedName = normalizeOperationName(operationName)
+        context(scope) {
+            val normalizedName = normalizeOperationName(operationName)
 
-        return when (normalizedName) {
-            // Basic arithmetic
-            "add" -> {
-                val (a, b) = getTwoInputs(inputs)
-                ops.add(a, b)
-            }
-            "subtract", "sub" -> {
-                val (a, b) = getTwoInputs(inputs)
-                ops.subtract(a, b)
-            }
-            "multiply", "mul" -> {
-                val (a, b) = getTwoInputs(inputs)
-                ops.multiply(a, b)
-            }
-            "divide", "div" -> {
-                val (a, b) = getTwoInputs(inputs)
-                ops.divide(a, b)
-            }
+            return when (normalizedName) {
+                // Basic arithmetic
+                "add" -> {
+                    val (a, b) = getTwoInputs(inputs)
+                    ops.add(a, b)
+                }
+                "subtract", "sub" -> {
+                    val (a, b) = getTwoInputs(inputs)
+                    ops.subtract(a, b)
+                }
+                "multiply", "mul" -> {
+                    val (a, b) = getTwoInputs(inputs)
+                    ops.multiply(a, b)
+                }
+                "divide", "div" -> {
+                    val (a, b) = getTwoInputs(inputs)
+                    ops.divide(a, b)
+                }
 
-            // Matrix operations
-            "matmul", "mm", "bmm" -> {
-                val (a, b) = getTwoInputs(inputs)
-                ops.matmul(a, b)
-            }
-            "transpose" -> {
-                val a = getSingleInput(inputs)
-                ops.transpose(a)
-            }
-            "permute" -> {
-                val a = getSingleInput(inputs)
-                val axes = requireNotNull(params.axes) { "permute: the case has no op.dims" }
-                ops.permute(a, axes.toIntArray())
-            }
+                // Matrix operations
+                "matmul", "mm", "bmm" -> {
+                    val (a, b) = getTwoInputs(inputs)
+                    ops.matmul(a, b)
+                }
+                "transpose" -> {
+                    val a = getSingleInput(inputs)
+                    ops.transpose(a)
+                }
+                "permute" -> {
+                    val a = getSingleInput(inputs)
+                    val axes = requireNotNull(params.axes) { "permute: the case has no op.dims" }
+                    ops.permute(a, axes.toIntArray())
+                }
 
-            // Convolution operations
-            "conv2d", "basic_2d_convolution", "strided_convolution", "padded_convolution",
-            "dilated_convolution", "depthwise_convolution", "grouped_convolution" -> {
-                executeConv2d(inputs, params)
-            }
-            "conv1d" -> {
-                executeConv1d(inputs, params)
-            }
-            "conv_transpose2d", "convtranspose2d" -> {
-                executeConvTranspose2d(inputs, params)
-            }
+                // Convolution operations
+                "conv2d", "basic_2d_convolution", "strided_convolution", "padded_convolution",
+                "dilated_convolution", "depthwise_convolution", "grouped_convolution" -> {
+                    executeConv2d(inputs, params)
+                }
+                "conv1d" -> {
+                    executeConv1d(inputs, params)
+                }
+                "conv_transpose2d", "convtranspose2d" -> {
+                    executeConvTranspose2d(inputs, params)
+                }
 
-            // Normalization
-            "group_norm", "groupnorm" -> {
-                executeGroupNorm(inputs, params)
-            }
+                // Normalization
+                "group_norm", "groupnorm" -> {
+                    executeGroupNorm(inputs, params)
+                }
 
-            // Padding and cropping of a feature map: [left, right, top, bottom]
-            "zero_pad2d" -> {
-                val (left, right, top, bottom) = fourSides(params.pad, "zero_pad2d", "op.pad")
-                ops.pad2d(getSingleInput(inputs), left, right, top, bottom)
-            }
-            "crop2d" -> {
-                val (left, right, top, bottom) = fourSides(params.crop, "crop2d", "op.crop")
-                getSingleInput(inputs).crop2d(left, right, top, bottom)
-            }
+                // Padding and cropping of a feature map: [left, right, top, bottom]
+                "zero_pad2d" -> {
+                    val (left, right, top, bottom) = fourSides(params.pad, "zero_pad2d", "op.pad")
+                    ops.pad2d(getSingleInput(inputs), left, right, top, bottom)
+                }
+                "crop2d" -> {
+                    val (left, right, top, bottom) = fourSides(params.crop, "crop2d", "op.crop")
+                    getSingleInput(inputs).crop2d(left, right, top, bottom)
+                }
 
-            // Losses: input_0 holds the predictions, input_1 the targets
-            "msle_loss" -> executeLoss(MSLELoss(), inputs, params)
-            "mape_loss" -> executeLoss(MAPELoss(), inputs, params)
-            // Distillation: input_0 holds the student logits, input_1 the teacher logits
-            "distillation" -> executeLoss(DistillationLoss(params.temperature ?: 1f), inputs, params)
-            // Cross-entropy: input_1 holds the class index of each sample
-            "cross_entropy" -> executeCrossEntropy(inputs, params)
+                // Losses: input_0 holds the predictions, input_1 the targets
+                "msle_loss" -> executeLoss(MSLELoss(), inputs, params)
+                "mape_loss" -> executeLoss(MAPELoss(), inputs, params)
+                // Distillation: input_0 holds the student logits, input_1 the teacher logits
+                "distillation" -> executeLoss(DistillationLoss(params.temperature ?: 1f), inputs, params)
+                // Cross-entropy: input_1 holds the class index of each sample
+                "cross_entropy" -> executeCrossEntropy(inputs, params)
 
-            // Attention
-            "scaled_dot_product_attention", "sdpa" -> {
-                executeAttention(inputs, params)
-            }
+                // Attention
+                "scaled_dot_product_attention", "sdpa" -> {
+                    executeAttention(inputs, params)
+                }
 
-            // Pooling operations
-            "maxpool2d", "max_pool2d" -> {
-                val input = getInput(inputs, "input", "input_0", "x")
-                ops.maxPool2d(
-                    input,
-                    kernelSize = params.kernelSize ?: (2 to 2),
-                    stride = params.stride ?: params.kernelSize ?: (2 to 2),
-                    padding = params.padding ?: (0 to 0)
+                // Pooling operations
+                "maxpool2d", "max_pool2d" -> {
+                    val input = getInput(inputs, "input", "input_0", "x")
+                    ops.maxPool2d(
+                        input,
+                        kernelSize = params.kernelSize ?: (2 to 2),
+                        stride = params.stride ?: params.kernelSize ?: (2 to 2),
+                        padding = params.padding ?: (0 to 0)
+                    )
+                }
+                "avgpool2d", "avg_pool2d" -> {
+                    val input = getInput(inputs, "input", "input_0", "x")
+                    ops.avgPool2d(
+                        input,
+                        kernelSize = params.kernelSize ?: (2 to 2),
+                        stride = params.stride ?: params.kernelSize ?: (2 to 2),
+                        padding = params.padding ?: (0 to 0)
+                    )
+                }
+
+                "global_avg_pool2d" -> getSingleInput(inputs).globalAvgPool2d(params.keepDims ?: false)
+                "global_max_pool2d" -> getSingleInput(inputs).globalMaxPool2d(params.keepDims ?: false)
+                // A fixture writes a 1D kernel, stride or padding as one number, which is read as a pair.
+                "max_pool1d" -> {
+                    val kernel = requireNotNull(params.kernelSize) { "max_pool1d needs op.kernel_size" }.first
+                    getSingleInput(inputs).maxPool1d(kernel, params.stride?.first ?: kernel, params.padding?.first ?: 0)
+                }
+                "avg_pool1d" -> {
+                    val kernel = requireNotNull(params.kernelSize) { "avg_pool1d needs op.kernel_size" }.first
+                    getSingleInput(inputs).avgPool1d(
+                        kernel,
+                        params.stride?.first ?: kernel,
+                        params.padding?.first ?: 0,
+                        params.countIncludePad ?: true,
+                    )
+                }
+
+                // Activation functions
+                "relu" -> {
+                    val a = getSingleInput(inputs)
+                    ops.relu(a)
+                }
+                "leakyrelu", "leaky_relu" -> {
+                    val a = getSingleInput(inputs)
+                    ops.leakyRelu(a, params.negativeSlope ?: 0.01f)
+                }
+                "elu" -> {
+                    val a = getSingleInput(inputs)
+                    ops.elu(a, params.alpha ?: 1.0f)
+                }
+                "sigmoid" -> {
+                    val a = getSingleInput(inputs)
+                    ops.sigmoid(a)
+                }
+                "relu6" -> getSingleInput(inputs).relu6()
+                "hardsigmoid", "hard_sigmoid" -> getSingleInput(inputs).hardSigmoid()
+                "hardswish", "hard_swish" -> getSingleInput(inputs).hardSwish()
+                "softplus" -> getSingleInput(inputs).softplus(params.beta ?: 1f)
+                "mish" -> getSingleInput(inputs).mish()
+                "selu" -> getSingleInput(inputs).selu()
+                "prelu" -> {
+                    val input = getInput(inputs, "input", "input_0", "x")
+                    input.prelu(getInput(inputs, "weight", "input_1"))
+                }
+                "silu", "swish" -> {
+                    val a = getSingleInput(inputs)
+                    ops.silu(a)
+                }
+                "gelu" -> {
+                    val a = getSingleInput(inputs)
+                    ops.gelu(a, params.approximate ?: true)
+                }
+                "erf" -> {
+                    val a = getSingleInput(inputs)
+                    ops.erf(a)
+                }
+                "softmax" -> {
+                    val a = getSingleInput(inputs)
+                    ops.softmax(a, params.dim ?: -1)
+                }
+                "logsoftmax", "log_softmax" -> {
+                    val a = getSingleInput(inputs)
+                    ops.logSoftmax(a, params.dim ?: -1)
+                }
+
+                // Shape operations
+                "flatten" -> {
+                    val a = getSingleInput(inputs)
+                    ops.flatten(a, params.startDim ?: 0, params.endDim ?: -1)
+                }
+                "reshape" -> {
+                    val a = getSingleInput(inputs)
+                    // Reshape target shape should come from params or expected output
+                    throw UnsupportedOperationException("Reshape requires target shape parameter")
+                }
+                "squeeze" -> {
+                    val a = getSingleInput(inputs)
+                    ops.squeeze(a, params.dim)
+                }
+                "unsqueeze" -> {
+                    val a = getSingleInput(inputs)
+                    ops.unsqueeze(a, params.dim ?: 0)
+                }
+
+                // Reduction operations
+                "sum" -> {
+                    val a = getSingleInput(inputs)
+                    ops.sum(a, params.dim)
+                }
+                "mean" -> {
+                    val a = getSingleInput(inputs)
+                    ops.mean(a, params.dim)
+                }
+                "variance", "var" -> {
+                    val a = getSingleInput(inputs)
+                    ops.variance(a, params.dim)
+                }
+
+                // Comparisons, logic and where (TS-024). A fixture stores a boolean tensor as 1 and
+                // 0, so a boolean operand is cast to Bool on the way in and a result on the way out.
+                "greater" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.greater(a, b)) }
+                "greater_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.greaterEqual(a, b)) }
+                "less" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.less(a, b)) }
+                "less_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.lessEqual(a, b)) }
+                "equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.equal(a, b)) }
+                "not_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.notEqual(a, b)) }
+                "logical_not" -> asNumber(ops.logicalNot(asBool(getSingleInput(inputs))))
+                "logical_and" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalAnd(asBool(a), asBool(b))) }
+                "logical_or" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalOr(asBool(a), asBool(b))) }
+                "logical_xor" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalXor(asBool(a), asBool(b))) }
+                "where" -> ops.where(
+                    asBool(getInput(inputs, "condition", "input_0")),
+                    getInput(inputs, "input_1"),
+                    getInput(inputs, "input_2"),
+                )
+
+                else -> throw UnsupportedOperationException(
+                    "Operation '$operationName' (normalized: '$normalizedName') is not supported"
                 )
             }
-            "avgpool2d", "avg_pool2d" -> {
-                val input = getInput(inputs, "input", "input_0", "x")
-                ops.avgPool2d(
-                    input,
-                    kernelSize = params.kernelSize ?: (2 to 2),
-                    stride = params.stride ?: params.kernelSize ?: (2 to 2),
-                    padding = params.padding ?: (0 to 0)
-                )
-            }
-
-            "global_avg_pool2d" -> getSingleInput(inputs).globalAvgPool2d(params.keepDims ?: false)
-            "global_max_pool2d" -> getSingleInput(inputs).globalMaxPool2d(params.keepDims ?: false)
-            // A fixture writes a 1D kernel, stride or padding as one number, which is read as a pair.
-            "max_pool1d" -> {
-                val kernel = requireNotNull(params.kernelSize) { "max_pool1d needs op.kernel_size" }.first
-                getSingleInput(inputs).maxPool1d(kernel, params.stride?.first ?: kernel, params.padding?.first ?: 0)
-            }
-            "avg_pool1d" -> {
-                val kernel = requireNotNull(params.kernelSize) { "avg_pool1d needs op.kernel_size" }.first
-                getSingleInput(inputs).avgPool1d(
-                    kernel,
-                    params.stride?.first ?: kernel,
-                    params.padding?.first ?: 0,
-                    params.countIncludePad ?: true,
-                )
-            }
-
-            // Activation functions
-            "relu" -> {
-                val a = getSingleInput(inputs)
-                ops.relu(a)
-            }
-            "leakyrelu", "leaky_relu" -> {
-                val a = getSingleInput(inputs)
-                ops.leakyRelu(a, params.negativeSlope ?: 0.01f)
-            }
-            "elu" -> {
-                val a = getSingleInput(inputs)
-                ops.elu(a, params.alpha ?: 1.0f)
-            }
-            "sigmoid" -> {
-                val a = getSingleInput(inputs)
-                ops.sigmoid(a)
-            }
-            "relu6" -> getSingleInput(inputs).relu6()
-            "hardsigmoid", "hard_sigmoid" -> getSingleInput(inputs).hardSigmoid()
-            "hardswish", "hard_swish" -> getSingleInput(inputs).hardSwish()
-            "softplus" -> getSingleInput(inputs).softplus(params.beta ?: 1f)
-            "mish" -> getSingleInput(inputs).mish()
-            "selu" -> getSingleInput(inputs).selu()
-            "prelu" -> {
-                val input = getInput(inputs, "input", "input_0", "x")
-                input.prelu(getInput(inputs, "weight", "input_1"))
-            }
-            "silu", "swish" -> {
-                val a = getSingleInput(inputs)
-                ops.silu(a)
-            }
-            "gelu" -> {
-                val a = getSingleInput(inputs)
-                ops.gelu(a, params.approximate ?: true)
-            }
-            "erf" -> {
-                val a = getSingleInput(inputs)
-                ops.erf(a)
-            }
-            "softmax" -> {
-                val a = getSingleInput(inputs)
-                ops.softmax(a, params.dim ?: -1)
-            }
-            "logsoftmax", "log_softmax" -> {
-                val a = getSingleInput(inputs)
-                ops.logSoftmax(a, params.dim ?: -1)
-            }
-
-            // Shape operations
-            "flatten" -> {
-                val a = getSingleInput(inputs)
-                ops.flatten(a, params.startDim ?: 0, params.endDim ?: -1)
-            }
-            "reshape" -> {
-                val a = getSingleInput(inputs)
-                // Reshape target shape should come from params or expected output
-                throw UnsupportedOperationException("Reshape requires target shape parameter")
-            }
-            "squeeze" -> {
-                val a = getSingleInput(inputs)
-                ops.squeeze(a, params.dim)
-            }
-            "unsqueeze" -> {
-                val a = getSingleInput(inputs)
-                ops.unsqueeze(a, params.dim ?: 0)
-            }
-
-            // Reduction operations
-            "sum" -> {
-                val a = getSingleInput(inputs)
-                ops.sum(a, params.dim)
-            }
-            "mean" -> {
-                val a = getSingleInput(inputs)
-                ops.mean(a, params.dim)
-            }
-            "variance", "var" -> {
-                val a = getSingleInput(inputs)
-                ops.variance(a, params.dim)
-            }
-
-            // Comparisons, logic and where (TS-024). A fixture stores a boolean tensor as 1 and
-            // 0, so a boolean operand is cast to Bool on the way in and a result on the way out.
-            "greater" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.greater(a, b)) }
-            "greater_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.greaterEqual(a, b)) }
-            "less" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.less(a, b)) }
-            "less_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.lessEqual(a, b)) }
-            "equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.equal(a, b)) }
-            "not_equal" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.notEqual(a, b)) }
-            "logical_not" -> asNumber(ops.logicalNot(asBool(getSingleInput(inputs))))
-            "logical_and" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalAnd(asBool(a), asBool(b))) }
-            "logical_or" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalOr(asBool(a), asBool(b))) }
-            "logical_xor" -> getTwoInputs(inputs).let { (a, b) -> asNumber(ops.logicalXor(asBool(a), asBool(b))) }
-            "where" -> ops.where(
-                asBool(getInput(inputs, "condition", "input_0")),
-                getInput(inputs, "input_1"),
-                getInput(inputs, "input_2"),
-            )
-
-            else -> throw UnsupportedOperationException(
-                "Operation '$operationName' (normalized: '$normalizedName') is not supported"
-            )
         }
     }
 
@@ -304,7 +314,7 @@ public class OperationExecutor(
      */
     public fun createTensor(gtTensor: GroundTruthTensor): Tensor<FP32, Float> {
         val data = dataFactory.fromFloatArray<FP32, Float>(gtTensor.shape, FP32::class, gtTensor.data)
-        return SimpleTensor(data, ops, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     private fun executeConv2d(
@@ -472,7 +482,7 @@ public class OperationExecutor(
             }
             val data = dataFactory.fromIntArray<Int32, Int>(Shape(batch), Int32::class, lengths.toIntArray())
             @Suppress("UNCHECKED_CAST")
-            SimpleTensor(data, ops, Int32::class) as Tensor<DType, *>
+            DataTensor(data, Int32::class) as Tensor<DType, *>
         }
 
         return ops.scaledDotProductAttention(
@@ -547,18 +557,6 @@ public class OperationExecutor(
             inputs[name]?.let { return it }
         }
         return null
-    }
-
-    /**
-     * Simple tensor implementation for ground truth validation.
-     */
-    private class SimpleTensor<T : DType, V>(
-        override val data: sk.ainet.lang.tensor.data.TensorData<T, V>,
-        private val opsRef: TensorOps,
-        override val dtype: KClass<T>
-    ) : Tensor<T, V> {
-        override val ops: TensorOps get() = opsRef
-        override val gradState = GradState<T, V>()
     }
 }
 
@@ -732,3 +730,9 @@ public class OperationParamsBuilder {
 public fun operationParams(block: OperationParamsBuilder.() -> Unit): OperationParams {
     return OperationParamsBuilder().apply(block).build()
 }
+
+/** A context with the given operations and nothing else of its own. */
+private class OpsOnlyContext(
+    override val ops: TensorOps,
+    dataFactory: TensorDataFactory,
+) : ExecutionContext by sk.ainet.context.DataOnlyExecutionContext(dataFactory)

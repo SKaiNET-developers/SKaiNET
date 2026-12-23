@@ -86,69 +86,75 @@ class NarrowFloatTransposeDispatchTest {
 
     @Test
     fun `transpose of an input-major weight stays narrow and shares the buffer`() {
-        for (codec in listOf(Fp16Codec, Bf16Codec)) {
-            val w = inputMajorWeight(codec)
-            val original = (w.data as NarrowFloatTensorData).packedData
+        context(ctx) {
+            for (codec in listOf(Fp16Codec, Bf16Codec)) {
+                val w = inputMajorWeight(codec)
+                val original = (w.data as NarrowFloatTensorData).packedData
 
-            val wt = w.t()
+                val wt = w.t()
 
-            assertTrue(
-                wt.data is NarrowFloatTensorData,
-                "${codec.dtype.name}: transpose widened the weight — the kernel is unreachable",
-            )
-            assertTrue(
-                wt.data is NarrowFloatDenseTensorData,
-                "${codec.dtype.name}: expected a plain dense narrow tensor after transpose",
-            )
-            assertEquals(Shape(inDim, outDim), wt.shape, "${codec.dtype.name}: shape must swap")
-            assertEquals(
-                codec, (wt.data as NarrowFloatTensorData).codec,
-                "${codec.dtype.name}: codec must survive the transpose",
-            )
-            assertSame(
-                original, (wt.data as NarrowFloatTensorData).packedData,
-                "${codec.dtype.name}: transpose must not copy — copying per forward is the bug",
-            )
+                assertTrue(
+                    wt.data is NarrowFloatTensorData,
+                    "${codec.dtype.name}: transpose widened the weight — the kernel is unreachable",
+                )
+                assertTrue(
+                    wt.data is NarrowFloatDenseTensorData,
+                    "${codec.dtype.name}: expected a plain dense narrow tensor after transpose",
+                )
+                assertEquals(Shape(inDim, outDim), wt.shape, "${codec.dtype.name}: shape must swap")
+                assertEquals(
+                    codec, (wt.data as NarrowFloatTensorData).codec,
+                    "${codec.dtype.name}: codec must survive the transpose",
+                )
+                assertSame(
+                    original, (wt.data as NarrowFloatTensorData).packedData,
+                    "${codec.dtype.name}: transpose must not copy — copying per forward is the bug",
+                )
+            }
         }
     }
 
     @Test
     fun `matmul through the transpose matches the fp32 reference`() {
-        val expected = reference()
-        for (codec in listOf(Fp16Codec, Bf16Codec)) {
-            val y = inputTensor().matmul(inputMajorWeight(codec).t())
-            assertEquals(Shape(1, outDim), y.shape, "${codec.dtype.name}: output shape")
-            assertClose(expected, y.data.copyToFloatArray(), codec.dtype.name)
+        context(ctx) {
+            val expected = reference()
+            for (codec in listOf(Fp16Codec, Bf16Codec)) {
+                val y = inputTensor().matmul(inputMajorWeight(codec).t())
+                assertEquals(Shape(1, outDim), y.shape, "${codec.dtype.name}: output shape")
+                assertClose(expected, y.data.copyToFloatArray(), codec.dtype.name)
+            }
         }
     }
 
     @Test
     fun `a row-major narrow weight is left alone by the lazy transpose`() {
-        // The safety property. Only the input-major type may be reinterpreted; swapping the shape
-        // of a row-major narrow buffer would silently produce a different matrix. The generic path
-        // is slow, but it is correct — and correctness is what must not regress here.
-        @Suppress("UNCHECKED_CAST")
-        val rowMajor = ctx.fromData(
-            NarrowFloatDenseTensorData(
-                Shape(outDim, inDim), pack(weightRowMajor, Fp16Codec), Fp16Codec,
-            ) as TensorData<FP32, Float>,
-            FP32::class,
-        )
+        context(ctx) {
+            // The safety property. Only the input-major type may be reinterpreted; swapping the shape
+            // of a row-major narrow buffer would silently produce a different matrix. The generic path
+            // is slow, but it is correct — and correctness is what must not regress here.
+            @Suppress("UNCHECKED_CAST")
+            val rowMajor = ctx.fromData(
+                NarrowFloatDenseTensorData(
+                    Shape(outDim, inDim), pack(weightRowMajor, Fp16Codec), Fp16Codec,
+                ) as TensorData<FP32, Float>,
+                FP32::class,
+            )
 
-        val wt = rowMajor.t()
-        assertEquals(Shape(inDim, outDim), wt.shape)
+            val wt = rowMajor.t()
+            assertEquals(Shape(inDim, outDim), wt.shape)
 
-        // Whatever representation the generic path chose, the values must be the true transpose.
-        val got = wt.data.copyToFloatArray()
-        for (j in 0 until outDim) {
-            for (i in 0 until inDim) {
-                assertEquals(
-                    weightRowMajor[j * inDim + i], got[i * outDim + j],
-                    "row-major transpose wrong at [$i, $j]",
-                )
+            // Whatever representation the generic path chose, the values must be the true transpose.
+            val got = wt.data.copyToFloatArray()
+            for (j in 0 until outDim) {
+                for (i in 0 until inDim) {
+                    assertEquals(
+                        weightRowMajor[j * inDim + i], got[i * outDim + j],
+                        "row-major transpose wrong at [$i, $j]",
+                    )
+                }
             }
+            assertClose(reference(), inputTensor().matmul(wt).data.copyToFloatArray(), "row-major")
         }
-        assertClose(reference(), inputTensor().matmul(wt).data.copyToFloatArray(), "row-major")
     }
 
     @Test
@@ -159,9 +165,11 @@ class NarrowFloatTransposeDispatchTest {
 
         @Suppress("UNCHECKED_CAST")
         fun matmulAs(codec: NarrowFloatCodec): FloatArray {
-            val data = NarrowFloatInputMajorTensorData.fromRowMajor(Shape(outDim, inDim), bytes, codec)
-            val w = ctx.fromData(data as TensorData<FP32, Float>, FP32::class)
-            return inputTensor().matmul(w.t()).data.copyToFloatArray()
+            context(ctx) {
+                val data = NarrowFloatInputMajorTensorData.fromRowMajor(Shape(outDim, inDim), bytes, codec)
+                val w = ctx.fromData(data as TensorData<FP32, Float>, FP32::class)
+                return inputTensor().matmul(w.t()).data.copyToFloatArray()
+            }
         }
 
         val asFp16 = matmulAs(Fp16Codec)

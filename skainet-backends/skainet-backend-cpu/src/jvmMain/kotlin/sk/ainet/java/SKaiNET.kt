@@ -23,7 +23,7 @@ import kotlin.reflect.KClass
  * var ctx = SKaiNET.context();
  * var a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(), new float[]{1,2,3,4,5,6});
  * var b = SKaiNET.ones(ctx, new int[]{2, 3}, DType.fp32());
- * var c = TensorJavaOps.add(a, b);
+ * var c = TensorJavaOps.add(ctx, a, b);
  * ```
  */
 public object SKaiNET {

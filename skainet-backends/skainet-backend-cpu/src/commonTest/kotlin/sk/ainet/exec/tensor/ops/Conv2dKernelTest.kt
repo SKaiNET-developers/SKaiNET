@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -18,8 +18,8 @@ class Conv2dKernelTest {
     private val dataFactory = DenseTensorDataFactory()
     private val ops = DefaultCpuOps(dataFactory)
 
-    private fun floats(shape: Shape, values: FloatArray): VoidOpsTensor<FP32, Float> =
-        VoidOpsTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values), FP32::class)
+    private fun floats(shape: Shape, values: FloatArray): DataTensor<FP32, Float> =
+        DataTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values), FP32::class)
 
     /** Values without a pattern a wrong index could repeat, some of them negative. */
     private fun values(count: Int, seed: Int): FloatArray =
@@ -130,8 +130,8 @@ class Conv2dKernelTest {
 
     @Test
     fun integers_keep_the_element_by_element_path() {
-        val input = VoidOpsTensor(dataFactory.fromIntArray<Int32, Int>(Shape(1, 1, 3, 3), Int32::class, IntArray(9) { it + 1 }), Int32::class)
-        val weight = VoidOpsTensor(dataFactory.fromIntArray<Int32, Int>(Shape(1, 1, 2, 2), Int32::class, intArrayOf(1, 0, 0, 1)), Int32::class)
+        val input = DataTensor(dataFactory.fromIntArray<Int32, Int>(Shape(1, 1, 3, 3), Int32::class, IntArray(9) { it + 1 }), Int32::class)
+        val weight = DataTensor(dataFactory.fromIntArray<Int32, Int>(Shape(1, 1, 2, 2), Int32::class, intArrayOf(1, 0, 0, 1)), Int32::class)
         val result = ops.conv2d(input, weight, null, 1 to 1, 0 to 0, 1 to 1, 1)
         // x[i, j] + x[i + 1, j + 1]
         assertEquals(listOf(6, 8, 12, 14), (0 until 4).map { result.data.get(0, 0, it / 2, it % 2) })

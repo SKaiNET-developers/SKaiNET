@@ -120,12 +120,14 @@ All mathematical operations are dispatched through the `TensorOps` interface. SK
 
 === Operator Overloading
 
-When a tensor is "bound" to ops (e.g., via `OpsBoundTensor`), you can use standard Kotlin operators:
+With an execution context in scope you can use standard Kotlin operators. The context decides which operations run:
 
 [source,kotlin]
 ----
-val c = a + b  // Calls ops.add(a, b)
-val d = a * 10 // Calls ops.mulScalar(a, 10)
+context(ctx) {
+    val c = a + b  // Calls ctx.ops.add(a, b)
+    val d = a * 10 // Calls ctx.ops.mulScalar(a, 10)
+}
 ----
 
 == 5. Summary Table: SKaiNET vs NumPy

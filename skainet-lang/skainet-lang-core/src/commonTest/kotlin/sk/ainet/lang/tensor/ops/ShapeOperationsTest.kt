@@ -1,7 +1,7 @@
 package sk.ainet.lang.tensor.ops
 
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -20,9 +20,9 @@ class ShapeOperationsTest {
     private val ops = VoidTensorOps()
 
     // Helper function to create test tensors
-    private fun createTensor(shape: Shape): VoidOpsTensor<FP32, Float> {
+    private fun createTensor(shape: Shape): DataTensor<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(shape, FP32::class)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     // ============== RESHAPE OPERATION TESTS ==============

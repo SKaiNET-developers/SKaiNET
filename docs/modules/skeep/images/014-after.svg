@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<rect width="760" height="310" fill="#ffffff"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#17202b"/></marker>
+<marker id="ahx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b6e8a"/></marker></defs>
+<g fill="none" stroke="#17202b" stroke-width="1.5">
+<rect x="20" y="40" width="200" height="240"/><rect x="300" y="40" width="440" height="240"/>
+<rect x="40" y="80" width="160" height="50"/><rect x="330" y="80" width="170" height="70"/><rect x="540" y="80" width="170" height="70"/>
+<rect x="330" y="200" width="380" height="50" stroke-dasharray="4 4"/>
+<line x1="330" y1="98" x2="204" y2="98" marker-end="url(#ah)"/>
+<rect x="40" y="150" width="160" height="44"/>
+<line x1="540" y1="128" x2="504" y2="128" marker-end="url(#ah)"/>
+</g>
+<g fill="#17202b">
+<text x="20" y="30" font-weight="bold">Tensor</text><text x="300" y="30" font-weight="bold">ExecutionContext</text>
+<text x="120" y="110" text-anchor="middle">data + shape</text>
+<text x="415" y="110" text-anchor="middle" font-weight="bold">ops</text><text x="415" y="128" text-anchor="middle" font-size="12">how to calculate</text>
+<text x="625" y="110" text-anchor="middle" font-weight="bold">tensorDataFactory</text><text x="625" y="128" text-anchor="middle" font-size="12">how values are stored</text>
+<text x="520" y="230" text-anchor="middle" font-size="12">phase · seed · schedule · memory scope · hooks · observers</text>
+<text x="268" y="88" text-anchor="middle" font-size="12">reads, writes</text>
+<text x="120" y="177" text-anchor="middle">gradState</text>
+<text x="520" y="172" text-anchor="middle" font-size="12">results come from</text><text x="520" y="188" text-anchor="middle" font-size="12">the one factory</text>
+</g>
+</svg>

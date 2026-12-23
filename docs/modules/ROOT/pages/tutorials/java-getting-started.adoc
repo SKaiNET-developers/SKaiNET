@@ -194,10 +194,10 @@ public class HelloTensor {
                 new float[]{7, 8, 9, 10, 11, 12});
 
         // 3. Matrix multiply: (2x3) x (3x2) -> (2x2)
-        var c = TensorJavaOps.matmul(a, b);
+        var c = TensorJavaOps.matmul(ctx, a, b);
 
         // 4. Apply ReLU activation
-        var d = TensorJavaOps.relu(c);
+        var d = TensorJavaOps.relu(ctx, c);
 
         System.out.println("matmul result shape: " + c.getShape());
         System.out.println("after relu:          " + d);
@@ -242,7 +242,7 @@ All Java-facing classes live in the `sk.ainet.java` package:
 |===
 |Class |Purpose
 |`SKaiNET` |Static factory -- `context()`, `context(seed)`, `tensor()`, `zeros()`, `ones()`, `randn()`, `full()`
-|`TensorJavaOps` |Static tensor ops -- `matmul()`, `relu()`, `softmax()`, `add()`, `reshape()`, ...
+|`TensorJavaOps` |Static tensor ops, each with the context as first argument -- `matmul()`, `relu()`, `softmax()`, `add()`, `reshape()`, ...
 |`Losses` |Loss function factory -- `crossEntropy()`, `mse()`, `binaryCrossEntropy()`, ...
 |`Optimizers` |Optimizer factory -- `adam()`, `adamw()`, `sgd()`
 |`DType` |Data type selectors -- `DType.fp32()`, `DType.fp16()`, `DType.bf16()`, `DType.int32()`, ...
@@ -290,36 +290,36 @@ var rand  = SKaiNET.randn(ctx, new int[]{2, 5});                    // normal di
 var full  = SKaiNET.full(ctx, new int[]{2, 2}, DType.fp32(), 3.14); // filled with 3.14
 
 // Arithmetic
-var sum  = TensorJavaOps.add(a, b);
-var diff = TensorJavaOps.subtract(a, b);
-var prod = TensorJavaOps.multiply(a, b);
-var quot = TensorJavaOps.divide(a, b);
+var sum  = TensorJavaOps.add(ctx, a, b);
+var diff = TensorJavaOps.subtract(ctx, a, b);
+var prod = TensorJavaOps.multiply(ctx, a, b);
+var quot = TensorJavaOps.divide(ctx, a, b);
 
 // Scalar ops
-var scaled = TensorJavaOps.mulScalar(a, 2.0);
-var biased = TensorJavaOps.addScalar(a, 1.0);
+var scaled = TensorJavaOps.mulScalar(ctx, a, 2.0);
+var biased = TensorJavaOps.addScalar(ctx, a, 1.0);
 
 // Linear algebra
-var mm   = TensorJavaOps.matmul(a, b);
-var aT   = TensorJavaOps.transpose(a);
+var mm   = TensorJavaOps.matmul(ctx, a, b);
+var aT   = TensorJavaOps.transpose(ctx, a);
 
 // Activations
-var r    = TensorJavaOps.relu(a);
-var s    = TensorJavaOps.sigmoid(a);
-var sw   = TensorJavaOps.silu(a);          // SiLU / Swish
-var g    = TensorJavaOps.gelu(a);
-var sm   = TensorJavaOps.softmax(a, -1);
-var lsm  = TensorJavaOps.logSoftmax(a, -1);
+var r    = TensorJavaOps.relu(ctx, a);
+var s    = TensorJavaOps.sigmoid(ctx, a);
+var sw   = TensorJavaOps.silu(ctx, a);          // SiLU / Swish
+var g    = TensorJavaOps.gelu(ctx, a);
+var sm   = TensorJavaOps.softmax(ctx, a, -1);
+var lsm  = TensorJavaOps.logSoftmax(ctx, a, -1);
 
 // Reductions
-var total = TensorJavaOps.sum(a, null);     // sum all elements
-var avg   = TensorJavaOps.mean(a, 0);       // mean along dim 0
+var total = TensorJavaOps.sum(ctx, a, null);     // sum all elements
+var avg   = TensorJavaOps.mean(ctx, a, 0);       // mean along dim 0
 
 // Shape manipulation
-var flat = TensorJavaOps.flatten(a);
-var resh = TensorJavaOps.reshape(a, new int[]{1, -1});
-var sq   = TensorJavaOps.squeeze(a, 0);
-var usq  = TensorJavaOps.unsqueeze(a, 0);
+var flat = TensorJavaOps.flatten(ctx, a);
+var resh = TensorJavaOps.reshape(ctx, a, new int[]{1, -1});
+var sq   = TensorJavaOps.squeeze(ctx, a, 0);
+var usq  = TensorJavaOps.unsqueeze(ctx, a, 0);
 ----
 
 '''''

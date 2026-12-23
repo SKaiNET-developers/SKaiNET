@@ -38,16 +38,18 @@ public fun ExecutionContext.withPhase(phase: Phase): ExecutionContext =
 
 /**
  * Execute the given block with the phase set to TRAIN, using a delegating context wrapper.
+ * The wrapper is the context in scope of [block], so tensor expressions in it run on it.
  */
-public inline fun <R> train(ctx: ExecutionContext, block: (ExecutionContext) -> R): R {
+public inline fun <R> train(ctx: ExecutionContext, block: context(ExecutionContext) (ExecutionContext) -> R): R {
     val trainingCtx = PhasedExecutionContext(ctx, Phase.TRAIN)
-    return block(trainingCtx)
+    return context(trainingCtx) { block(trainingCtx) }
 }
 
 /**
  * Execute the given block with the phase set to EVAL, using a delegating context wrapper.
+ * The wrapper is the context in scope of [block], so tensor expressions in it run on it.
  */
-public inline fun <R> eval(ctx: ExecutionContext, block: (ExecutionContext) -> R): R {
+public inline fun <R> eval(ctx: ExecutionContext, block: context(ExecutionContext) (ExecutionContext) -> R): R {
     val evalCtx = PhasedExecutionContext(ctx, Phase.EVAL)
-    return block(evalCtx)
+    return context(evalCtx) { block(evalCtx) }
 }

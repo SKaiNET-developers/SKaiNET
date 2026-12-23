@@ -10,7 +10,7 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.types.FP32
@@ -27,7 +27,7 @@ class GGUFIntegrationDslRoundtripTest {
         val weights = tensorFactory.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(1f, 2f, 3f, 4f))
         val module = SingleWeightModule(
             name = "dummy",
-            weight = VoidOpsTensor(weights, FP32::class)
+            weight = DataTensor(weights, FP32::class)
         )
 
         val (report, bytes) = writeModelToGgufBytes(
@@ -48,7 +48,7 @@ class GGUFIntegrationDslRoundtripTest {
     @Test
     fun int8Weights_roundtripThroughGguf() {
         val weights = tensorFactory.fromByteArray<Int8, Byte>(Shape(3), Int8::class, byteArrayOf(1, -2, 3))
-        val module = Int8Module("int8mod", VoidOpsTensor(weights, Int8::class))
+        val module = Int8Module("int8mod", DataTensor(weights, Int8::class))
 
         val (_, bytes) = writeModelToGgufBytes(
             model = module,

@@ -24,7 +24,7 @@ class ConvOpsTest {
         // Weight: (out_channels=1, in_channels=1, kernel_size=3) with values [1, 1, 1]
         val weight = tensor(Shape(1, 1, 3), floatArrayOf(1f, 1f, 1f))
 
-        val output = input.ops.conv1d(
+        val output = ctx.ops.conv1d(
             input = input,
             weight = weight,
             bias = null,
@@ -46,7 +46,7 @@ class ConvOpsTest {
         val input = tensor(Shape(1, 1, 5), floatArrayOf(1f, 2f, 3f, 4f, 5f))
         val weight = tensor(Shape(1, 1, 3), floatArrayOf(1f, 1f, 1f))
 
-        val output = input.ops.conv1d(
+        val output = ctx.ops.conv1d(
             input = input,
             weight = weight,
             bias = null,
@@ -65,7 +65,7 @@ class ConvOpsTest {
         val input = tensor(Shape(1, 1, 7), floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f, 7f))
         val weight = tensor(Shape(1, 1, 3), floatArrayOf(1f, 1f, 1f))
 
-        val output = input.ops.conv1d(
+        val output = ctx.ops.conv1d(
             input = input,
             weight = weight,
             bias = null,
@@ -88,7 +88,7 @@ class ConvOpsTest {
         val weight = tensor(Shape(1, 1, 3), floatArrayOf(1f, 1f, 1f))
         val bias = tensor(Shape(1), floatArrayOf(10f))
 
-        val output = input.ops.conv1d(
+        val output = ctx.ops.conv1d(
             input = input,
             weight = weight,
             bias = bias,
@@ -117,7 +117,7 @@ class ConvOpsTest {
             1f, 1f    // Filter for channel 1
         ))
 
-        val output = input.ops.conv1d(
+        val output = ctx.ops.conv1d(
             input = input,
             weight = weight,
             bias = null,
@@ -146,7 +146,7 @@ class ConvOpsTest {
         // Weight: (out_channels=1, in_channels=1, kd=2, kh=2, kw=2)
         val weight = tensor(Shape(1, 1, 2, 2, 2), FloatArray(8) { 1f })
 
-        val output = input.ops.conv3d(
+        val output = ctx.ops.conv3d(
             input = input,
             weight = weight,
             bias = null,
@@ -167,7 +167,7 @@ class ConvOpsTest {
         val input = tensor(Shape(1, 1, 4, 4, 4), FloatArray(64) { 1f })
         val weight = tensor(Shape(1, 1, 3, 3, 3), FloatArray(27) { 1f })
 
-        val output = input.ops.conv3d(
+        val output = ctx.ops.conv3d(
             input = input,
             weight = weight,
             bias = null,
@@ -186,7 +186,7 @@ class ConvOpsTest {
         val input = tensor(Shape(1, 1, 6, 6, 6), FloatArray(216) { 1f })
         val weight = tensor(Shape(1, 1, 2, 2, 2), FloatArray(8) { 1f })
 
-        val output = input.ops.conv3d(
+        val output = ctx.ops.conv3d(
             input = input,
             weight = weight,
             bias = null,
@@ -206,7 +206,7 @@ class ConvOpsTest {
         val weight = tensor(Shape(2, 1, 2, 2, 2), FloatArray(16) { 1f })
         val bias = tensor(Shape(2), floatArrayOf(5f, 10f))
 
-        val output = input.ops.conv3d(
+        val output = ctx.ops.conv3d(
             input = input,
             weight = weight,
             bias = bias,
@@ -230,7 +230,7 @@ class ConvOpsTest {
         // Weight: (out_channels=3, in_channels=2, kd=2, kh=2, kw=2)
         val weight = tensor(Shape(3, 2, 2, 2, 2), FloatArray(48) { 1f })
 
-        val output = input.ops.conv3d(
+        val output = ctx.ops.conv3d(
             input = input,
             weight = weight,
             bias = null,

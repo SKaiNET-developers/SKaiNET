@@ -17,7 +17,6 @@ import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
@@ -53,7 +52,7 @@ class TrainingRunTest {
         @Suppress("UNCHECKED_CAST")
         override fun forward(input: Tensor<FP32, Float>, ctx: ExecutionContext): Tensor<FP32, Float> {
             phases += ctx.phase
-            return ctx.ops.matmul(input.bind(ctx), weight.value.bind(ctx)) as Tensor<FP32, Float>
+            return ctx.ops.matmul(input, weight.value) as Tensor<FP32, Float>
         }
 
         val value: Float get() = weight.value.data[0, 0]
@@ -268,10 +267,10 @@ class TrainingRunTest {
         val optimizer = sgd(lr = 1.0).clipGradNorm(0.5)
         optimizer.addParameter(a.weight)
         optimizer.addParameter(b.weight)
-        a.weight.value.accumulateGrad(scalar(3f))
-        b.weight.value.accumulateGrad(scalar(-4f))
+        a.weight.value.accumulateGrad(scalar(3f), ctx.ops)
+        b.weight.value.accumulateGrad(scalar(-4f), ctx.ops)
 
-        optimizer.step()
+        optimizer.step(ctx)
 
         // With lr 1 the step is the negative clipped gradient: the norm is taken over both parameters.
         val length = sqrt(a.value * a.value + b.value * b.value)
@@ -285,11 +284,11 @@ class TrainingRunTest {
         val clipped = OneWeight(0f)
         val plainOptimizer = sgd(lr = 1.0).also { it.addParameter(plain.weight) }
         val clippedOptimizer = sgd(lr = 1.0).clipGradNorm(10.0).also { it.addParameter(clipped.weight) }
-        plain.weight.value.accumulateGrad(scalar(3f))
-        clipped.weight.value.accumulateGrad(scalar(3f))
+        plain.weight.value.accumulateGrad(scalar(3f), ctx.ops)
+        clipped.weight.value.accumulateGrad(scalar(3f), ctx.ops)
 
-        plainOptimizer.step()
-        clippedOptimizer.step()
+        plainOptimizer.step(ctx)
+        clippedOptimizer.step(ctx)
 
         assertEquals(plain.value, clipped.value)
     }
@@ -301,10 +300,10 @@ class TrainingRunTest {
         val optimizer = sgd(lr = 1.0).clipGradValue(0.5)
         optimizer.addParameter(a.weight)
         optimizer.addParameter(b.weight)
-        a.weight.value.accumulateGrad(scalar(3f))
-        b.weight.value.accumulateGrad(scalar(-0.25f))
+        a.weight.value.accumulateGrad(scalar(3f), ctx.ops)
+        b.weight.value.accumulateGrad(scalar(-0.25f), ctx.ops)
 
-        optimizer.step()
+        optimizer.step(ctx)
 
         assertEquals(-0.5f, a.value)
         assertEquals(0.25f, b.value)

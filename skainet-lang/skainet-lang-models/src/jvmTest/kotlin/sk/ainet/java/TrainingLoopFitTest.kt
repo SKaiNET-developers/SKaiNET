@@ -10,7 +10,6 @@ import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.FP32
 import java.util.function.Supplier
 import kotlin.test.Test
@@ -38,7 +37,7 @@ class TrainingLoopFitTest {
 
         @Suppress("UNCHECKED_CAST")
         override fun forward(input: Tensor<FP32, Float>, ctx: ExecutionContext): Tensor<FP32, Float> =
-            ctx.ops.matmul(input.bind(ctx), weight.value.bind(ctx)) as Tensor<FP32, Float>
+            ctx.ops.matmul(input, weight.value) as Tensor<FP32, Float>
     }
 
     private fun data(target: Float, batches: Int) =

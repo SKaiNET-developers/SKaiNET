@@ -17,7 +17,7 @@ class UnsqueezeViewExtraTests {
         val t = ctx.fromByteArray<Int8, Byte>(baseShape, Int8::class, bytes)
 
         // Unsqueeze at dim=1 -> shape [1,1,2,2]
-        val u = t.ops.unsqueeze(t, 1)
+        val u = ctx.ops.unsqueeze(t, 1)
         assertEquals(Shape(1, 1, 2, 2), u.shape)
 
         // Read values through the view
@@ -39,10 +39,10 @@ class UnsqueezeViewExtraTests {
         val shape = Shape(2, 3)
         val t = ctx.fromByteArray<Int8, Byte>(shape, Int8::class, ByteArray(6) { it.toByte() })
 
-        val uEnd = t.ops.unsqueeze(t, -1)
+        val uEnd = ctx.ops.unsqueeze(t, -1)
         assertEquals(Shape(2, 3, 1), uEnd.shape)
 
-        val uBegin = t.ops.unsqueeze(t, 0)
+        val uBegin = ctx.ops.unsqueeze(t, 0)
         assertEquals(Shape(1, 2, 3), uBegin.shape)
     }
 }

@@ -1,0 +1,107 @@
+= Data, operations and the execution context
+:description: A tensor in SKaiNET is data. What can be done with it is decided by the execution context in scope, for every expression. This page states the rule and shows what it looks like in code.
+
+SKaiNET keeps three things apart.
+
+[cols="1,3",options="header"]
+|===
+| Thing | What it is
+
+| Data
+| A `Tensor`: values, a type, a shape, an id and the state of its gradient. It can be created, stored, loaded and read without any backend.
+
+| Operations
+| `TensorOps`: what can be done with tensors. A backend implements it with plain loops, SIMD or native kernels. A recording context wraps it and writes down every call.
+
+| Execution context
+| `ExecutionContext`: the thing a program runs with. It holds the operations and everything else about a run. See xref:explanation/execution-contexts.adoc[Execution contexts].
+|===
+
+== The rule
+
+*A tensor does not compute. The execution context in scope decides which operations run.*
+
+`a + b` gives a number on a CPU context, an entry on a tape on a recording context, and a node of a graph on a context that exports.
+The tensors are the same in all three cases.
+Only the context differs.
+
+This is why the same model gives a result, a gradient or an exported graph: the model is written once, and `forward(input, ctx)` gives it the context.
+
+== In code
+
+The operators and the tensor functions (`+`, `matmul`, `relu`, `sum`, ...) take the context from the scope.
+The standard function `context(ctx) { }` opens such a scope.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/DataOperationsContext.kt[tag=scope]
+----
+
+Without a scope, call the operations of the context directly.
+This is always possible.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/DataOperationsContext.kt[tag=direct]
+----
+
+A function of your own that computes with tensors declares that it needs a context.
+Its callers then have one in scope, or the code does not compile.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/DataOperationsContext.kt[tag=own-function]
+----
+
+Inside a model the scope is already there.
+A lambda of the model DSL runs in the context of the `forward` call that reaches it.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/DataOperationsContext.kt[tag=dsl]
+----
+
+From Java the context is the first argument: `TensorJavaOps.add(ctx, a, b)`.
+
+== What the rule gives
+
+One tensor can be used with two contexts.
+The same weights train on a recording context and answer on a plain one, with no conversion between the two.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/DataOperationsContext.kt[tag=two-contexts]
+----
+
+The order of the operands has no meaning beyond the mathematics.
+`a + b` and `b + a` run on the same operations, whatever created `a` and `b`.
+
+== What stays on the tensor
+
+The gradient stays on the tensor: `weight.grad`, `requiresGrad`, `zeroGrad()`.
+It is state of the data, not a way to compute.
+Adding to a gradient is a computation, so `accumulateGrad(g, ops)` is given the operations.
+
+== Where a context is needed
+
+[cols="2,3",options="header"]
+|===
+| Code | Where the context comes from
+
+| A layer
+| The parameter of `forward(input, ctx)`
+
+| A loss
+| The parameter of `forward(preds, targets, ctx)`
+
+| An optimizer
+| The parameter of `step(ctx)`
+
+| A lambda of the model DSL, `skainet(ctx) { }`, `computation(ctx) { }`
+| The scope the lambda runs in
+
+| Your own code
+| `context(ctx) { }`, or `ctx.ops`
+|===
+
+The decision and its reasons are in xref:skeep:014-tensors-without-operations.adoc[SKEEP-014].

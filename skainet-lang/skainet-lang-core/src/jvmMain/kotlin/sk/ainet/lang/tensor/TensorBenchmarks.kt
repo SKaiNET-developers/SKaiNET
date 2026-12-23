@@ -1,5 +1,7 @@
 package sk.ainet.lang.tensor
 
+import sk.ainet.context.ExecutionContext
+
 import kotlinx.benchmark.*
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.TensorData
@@ -55,5 +57,6 @@ public open class CosineDistanceBenchmark {
     }
 
     @Benchmark
+    context(ctx: ExecutionContext)
     public fun cosineDistance(): Tensor<FP32, Float> = a.cosineDistance(b)
 }

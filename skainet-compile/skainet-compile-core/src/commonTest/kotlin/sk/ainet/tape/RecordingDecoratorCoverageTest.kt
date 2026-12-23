@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.ops.FakeQuantMode
 import sk.ainet.lang.tensor.ops.TensorOps
@@ -22,14 +22,14 @@ class RecordingDecoratorCoverageTest {
     private val dataFactory = DenseTensorDataFactory()
 
     private fun floats(vararg dims: Int): Tensor<FP32, Float> =
-        VoidOpsTensor(dataFactory.full(Shape(*dims), FP32::class, 1.0f), FP32::class)
+        DataTensor(dataFactory.full(Shape(*dims), FP32::class, 1.0f), FP32::class)
 
     private fun mask(vararg dims: Int): Tensor<Bool, Boolean> =
-        VoidOpsTensor(dataFactory.zeros(Shape(*dims), Bool::class), Bool::class)
+        DataTensor(dataFactory.zeros(Shape(*dims), Bool::class), Bool::class)
 
     @Suppress("UNCHECKED_CAST")
     private fun indices(count: Int): Tensor<DType, *> =
-        VoidOpsTensor<Int32, Int>(dataFactory.zeros(Shape(count), Int32::class), Int32::class) as Tensor<DType, *>
+        DataTensor<Int32, Int>(dataFactory.zeros(Shape(count), Int32::class), Int32::class) as Tensor<DType, *>
 
     private fun recorded(block: (TensorOps) -> Unit): List<RecordedOperation> =
         Execution.withTape { block(Execution.recordingOps(VoidTensorOps())) }.operations

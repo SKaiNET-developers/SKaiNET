@@ -1,5 +1,7 @@
 package sk.ainet.lang.tensor
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.types.DType
 
 /**
@@ -11,6 +13,7 @@ import sk.ainet.lang.types.DType
  * @param top rows removed from the top
  * @param bottom rows removed from the bottom
  */
+context(ctx: ExecutionContext)
 public fun <T : DType, V> Tensor<T, V>.crop2d(left: Int, right: Int, top: Int, bottom: Int): Tensor<T, V> {
     require(shape.rank == 4) { "crop2d needs [N, C, H, W], found $shape" }
     require(left >= 0 && right >= 0 && top >= 0 && bottom >= 0) {
@@ -21,6 +24,6 @@ public fun <T : DType, V> Tensor<T, V>.crop2d(left: Int, right: Int, top: Int, b
     require(height > 0 && width > 0) {
         "crop2d: nothing is left of $shape after left=$left right=$right top=$top bottom=$bottom"
     }
-    val rows = if (top == 0 && bottom == 0) this else ops.narrow(this, 2, top, height)
-    return if (left == 0 && right == 0) rows else ops.narrow(rows, 3, left, width)
+    val rows = if (top == 0 && bottom == 0) this else ctx.ops.narrow(this, 2, top, height)
+    return if (left == 0 && right == 0) rows else ctx.ops.narrow(rows, 3, left, width)
 }

@@ -1,5 +1,7 @@
 package sk.ainet.exec.tensor.ops
 
+import sk.ainet.lang.tensor.DataTensor
+
 import jdk.incubator.vector.FloatVector
 import jdk.incubator.vector.VectorSpecies
 import jdk.incubator.vector.VectorOperators
@@ -959,7 +961,7 @@ internal class DefaultCpuOpsJvm(
             val volume = tensor.shape.volume
             if (volume == 0) return super.mean(tensor, dim)
             vectorFloatReduceAllSum<T, V>(tensor)?.let { reduced ->
-                val out = reduced as CpuTensor<T, V>
+                val out = reduced
                 @Suppress("UNCHECKED_CAST")
                 val sum = heapFloatWindow(out.data) ?: return super.mean(tensor, dim)
                 sum.arr[sum.off] = sum.arr[sum.off] / volume.toFloat()
@@ -1104,7 +1106,7 @@ internal class DefaultCpuOpsJvm(
                 )
             ) {
                 @Suppress("UNCHECKED_CAST")
-                return CpuTensor(result as TensorData<T, V>, this, a.dtype)
+                return DataTensor(result as TensorData<T, V>, a.dtype)
             }
             val blockedThresholdMS = 16 * 16
             if (m >= blockedThresholdMS || n >= blockedThresholdMS || k >= blockedThresholdMS) {
@@ -1124,7 +1126,7 @@ internal class DefaultCpuOpsJvm(
                 )
             }
             @Suppress("UNCHECKED_CAST")
-            return CpuTensor(result as TensorData<T, V>, this, a.dtype)
+            return DataTensor(result as TensorData<T, V>, a.dtype)
         }
         return null
     }
@@ -1269,7 +1271,7 @@ internal class DefaultCpuOpsJvm(
         }
         val outData = DenseFloatArrayTensorData<T>(Shape(), floatArrayOf(acc))
         @Suppress("UNCHECKED_CAST")
-        return CpuTensor(outData as TensorData<T, V>, this, tensor.dtype)
+        return DataTensor(outData as TensorData<T, V>, tensor.dtype)
     }
 }
 

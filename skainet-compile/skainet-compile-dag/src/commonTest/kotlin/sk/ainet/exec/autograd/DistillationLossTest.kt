@@ -132,8 +132,8 @@ class DistillationLossTest {
         val x = c.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(1f, -2f, 3f)).withRequiresGrad()
         // sum(x * stopGradient(x)): the value of sum(x²), the gradient of sum(x * constant).
         val pair = c.record {
-            val product = x.ops.multiply(x, x.ops.stopGradient(x))
-            product.ops.sum(product, null)
+            val product = c.ops.multiply(x, c.ops.stopGradient(x))
+            c.ops.sum(product, null)
         }
         (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(x))
         assertEquals(14f, buf(pair.second).single())
@@ -146,8 +146,8 @@ class DistillationLossTest {
         val values = floatArrayOf(0f, 1e-8f, 0.5f, 3f, -0.5f)
         val x = c.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, values).withRequiresGrad()
         val pair = c.record {
-            val y = x.ops.log1p(x)
-            y.ops.sum(y, null)
+            val y = c.ops.log1p(x)
+            c.ops.sum(y, null)
         }
         (pair.first as DefaultGradientTape).computeGradients(targets = listOf(pair.second), sources = listOf(x))
         val gradient = buf(assertNotNull(x.grad))

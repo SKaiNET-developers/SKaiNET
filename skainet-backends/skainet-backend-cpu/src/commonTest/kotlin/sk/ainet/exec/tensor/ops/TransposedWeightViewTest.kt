@@ -109,148 +109,162 @@ class TransposedWeightViewTest {
 
     @Test
     fun `matmul over a transposed packed weight equals the primitive it routes to`() {
-        for ((name, geom, build) in encodings) {
-            val (w, inDim) = weight(geom.first, geom.second, build)
-            val x = activation(inDim)
+        context(ctx) {
+            for ((name, geom, build) in encodings) {
+                val (w, inDim) = weight(geom.first, geom.second, build)
+                val x = activation(inDim)
 
-            val viaTranspose = x.matmul(w.t()).data.copyToFloatArray()
-            val viaPrimitive = x.matmulWeightTransposed(w).data.copyToFloatArray()
+                val viaTranspose = x.matmul(w.t()).data.copyToFloatArray()
+                val viaPrimitive = x.matmulWeightTransposed(w).data.copyToFloatArray()
 
-            assertContentEquals(viaPrimitive, viaTranspose, "$name: x.matmul(w.t()) must be x · Wᵀ, bit for bit")
+                assertContentEquals(viaPrimitive, viaTranspose, "$name: x.matmul(w.t()) must be x · Wᵀ, bit for bit")
+            }
         }
     }
 
     @Test
     fun `transposing twice gives the weight back`() {
-        for ((name, geom, build) in encodings) {
-            val (w, _) = weight(geom.first, geom.second, build)
-            val back = w.t().t()
-            assertEquals(w.shape, back.shape, "$name: shape after two transposes")
-            assertSame(w.data, back.data, "$name: t().t() must be the original data, not a copy of it")
+        context(ctx) {
+            for ((name, geom, build) in encodings) {
+                val (w, _) = weight(geom.first, geom.second, build)
+                val back = w.t().t()
+                assertEquals(w.shape, back.shape, "$name: shape after two transposes")
+                assertSame(w.data, back.data, "$name: t().t() must be the original data, not a copy of it")
+            }
         }
     }
 
     @Test
     fun `the marker refuses to look like packed storage`() {
-        for ((name, geom, build) in encodings) {
-            val (w, _) = weight(geom.first, geom.second, build)
-            val t = w.t()
+        context(ctx) {
+            for ((name, geom, build) in encodings) {
+                val (w, _) = weight(geom.first, geom.second, build)
+                val t = w.t()
 
-            assertTrue(t.data is TransposedWeightTensorData<*, *>, "$name: transpose produced ${t.data::class.simpleName}")
-            // The whole safety argument: a kernel that asks "are you packed bytes I can read?" must
-            // hear no. The relabel this replaced said yes and handed over the wrong order (#973).
-            assertFalse(
-                t.data is PackedBlockStorage,
-                "$name: the marker must not be PackedBlockStorage — that is how the old relabel fed kernels garbage",
-            )
+                assertTrue(t.data is TransposedWeightTensorData<*, *>, "$name: transpose produced ${t.data::class.simpleName}")
+                // The whole safety argument: a kernel that asks "are you packed bytes I can read?" must
+                // hear no. The relabel this replaced said yes and handed over the wrong order (#973).
+                assertFalse(
+                    t.data is PackedBlockStorage,
+                    "$name: the marker must not be PackedBlockStorage — that is how the old relabel fed kernels garbage",
+                )
+            }
         }
     }
 
     @Test
     fun `reading the marker mirrors the weight with the indices swapped`() {
-        val (w, inDim) = weight(32, 34) { s, b -> Q8_0BlockTensorData(s, b) as TensorData<FP32, Float> }
-        val t = w.t()
-        assertEquals(Shape(inDim, outDim), t.shape)
-        // The elements are decoded values: a packed weight is `TensorData<FP32, Float>` (SKEEP-003 rule 3).
-        val weightData: TensorData<*, *> = w.data
-        val markerData: TensorData<*, *> = t.data
-        for (o in 0 until outDim) {
-            for (i in 0 until inDim step 37) {
-                assertEquals(weightData[o, i], markerData[i, o], "element [$i, $o] of Wᵀ must be [$o, $i] of W")
+        context(ctx) {
+            val (w, inDim) = weight(32, 34) { s, b -> Q8_0BlockTensorData(s, b) as TensorData<FP32, Float> }
+            val t = w.t()
+            assertEquals(Shape(inDim, outDim), t.shape)
+            // The elements are decoded values: a packed weight is `TensorData<FP32, Float>` (SKEEP-003 rule 3).
+            val weightData: TensorData<*, *> = w.data
+            val markerData: TensorData<*, *> = t.data
+            for (o in 0 until outDim) {
+                for (i in 0 until inDim step 37) {
+                    assertEquals(weightData[o, i], markerData[i, o], "element [$i, $o] of Wᵀ must be [$o, $i] of W")
+                }
             }
         }
     }
 
     @Test
     fun `repeated use of the same transposed weight stays correct`() {
-        // The relayout behind the marker is cached per weight (#1096). Nothing may go stale.
-        val (w, inDim) = weight(32, 34) { s, b -> Q8_0BlockTensorData(s, b) as TensorData<FP32, Float> }
-        val x = activation(inDim)
-        val first = x.matmul(w.t()).data.copyToFloatArray()
-        repeat(5) {
-            assertContentEquals(first, x.matmul(w.t()).data.copyToFloatArray(), "answer drifted on reuse")
+        context(ctx) {
+            // The relayout behind the marker is cached per weight (#1096). Nothing may go stale.
+            val (w, inDim) = weight(32, 34) { s, b -> Q8_0BlockTensorData(s, b) as TensorData<FP32, Float> }
+            val x = activation(inDim)
+            val first = x.matmul(w.t()).data.copyToFloatArray()
+            repeat(5) {
+                assertContentEquals(first, x.matmul(w.t()).data.copyToFloatArray(), "answer drifted on reuse")
+            }
         }
     }
 
     @Test
     fun `a dense weight is untouched by any of this`() {
-        val inDim = 96
-        val dense = ctx.fromFloatArray<FP32, Float>(
-            Shape(outDim, inDim), FP32::class, FloatArray(outDim * inDim) { it * 0.01f },
-        )
-        val t = dense.t()
-        assertEquals(Shape(inDim, outDim), t.shape)
-        assertFalse(t.data is TransposedWeightTensorData<*, *>, "a dense transpose is a real transpose, not a marker")
-
-        val x = activation(inDim)
-        // The two spellings compute the same products in the same order; they are bit-identical
-        // wherever Float arithmetic is Float (JVM, Native, Wasm). On Kotlin/JS a Float local is a
-        // double, and the direct row-dot (SKEEP-007 §T0.2) keeps its accumulator in a local while
-        // the transpose-then-matmul path rounds through a Float32Array on every step — so JS
-        // differs in the last bits, as the golden tests already acknowledge for that target.
-        val viaPrimitive = x.matmulWeightTransposed(dense).data.copyToFloatArray()
-        val viaTranspose = x.matmul(t).data.copyToFloatArray()
-        assertEquals(viaTranspose.size, viaPrimitive.size)
-        for (i in viaTranspose.indices) {
-            val tol = kotlin.math.abs(viaTranspose[i]) * 1e-5f + 1e-6f
-            assertTrue(
-                kotlin.math.abs(viaTranspose[i] - viaPrimitive[i]) <= tol,
-                "dense[$i]: ${viaPrimitive[i]} vs ${viaTranspose[i]} — the two spellings must keep agreeing",
+        context(ctx) {
+            val inDim = 96
+            val dense = ctx.fromFloatArray<FP32, Float>(
+                Shape(outDim, inDim), FP32::class, FloatArray(outDim * inDim) { it * 0.01f },
             )
+            val t = dense.t()
+            assertEquals(Shape(inDim, outDim), t.shape)
+            assertFalse(t.data is TransposedWeightTensorData<*, *>, "a dense transpose is a real transpose, not a marker")
+
+            val x = activation(inDim)
+            // The two spellings compute the same products in the same order; they are bit-identical
+            // wherever Float arithmetic is Float (JVM, Native, Wasm). On Kotlin/JS a Float local is a
+            // double, and the direct row-dot (SKEEP-007 §T0.2) keeps its accumulator in a local while
+            // the transpose-then-matmul path rounds through a Float32Array on every step — so JS
+            // differs in the last bits, as the golden tests already acknowledge for that target.
+            val viaPrimitive = x.matmulWeightTransposed(dense).data.copyToFloatArray()
+            val viaTranspose = x.matmul(t).data.copyToFloatArray()
+            assertEquals(viaTranspose.size, viaPrimitive.size)
+            for (i in viaTranspose.indices) {
+                val tol = kotlin.math.abs(viaTranspose[i]) * 1e-5f + 1e-6f
+                assertTrue(
+                    kotlin.math.abs(viaTranspose[i] - viaPrimitive[i]) <= tol,
+                    "dense[$i]: ${viaPrimitive[i]} vs ${viaTranspose[i]} — the two spellings must keep agreeing",
+                )
+            }
         }
     }
 
     @Test
     fun `the answer matches dequantizing the weight and doing it the slow honest way`() {
-        // Routing tests only prove the two spellings agree with each other. This one checks they
-        // agree with the *matrix*: dequantize W, compute `sum_i x[i] * W[o, i]` in plain floats,
-        // and compare. It is the shape of check that catches a wrong block order, which is the
-        // failure mode this whole area exists because of (#968) — a relabel produces numbers that
-        // look fine and are not these ones.
-        for ((name, geom, build) in simpleEncodings) {
-            val (w, inDim) = validWeight(name, geom.first, geom.second, build)
-            val x = activation(inDim)
+        context(ctx) {
+            // Routing tests only prove the two spellings agree with each other. This one checks they
+            // agree with the *matrix*: dequantize W, compute `sum_i x[i] * W[o, i]` in plain floats,
+            // and compare. It is the shape of check that catches a wrong block order, which is the
+            // failure mode this whole area exists because of (#968) — a relabel produces numbers that
+            // look fine and are not these ones.
+            for ((name, geom, build) in simpleEncodings) {
+                val (w, inDim) = validWeight(name, geom.first, geom.second, build)
+                val x = activation(inDim)
 
-            val dequantized = (w.data as PackedBlockStorage).toFloatArray()   // [out, in], row-major
-            val xs = x.data.copyToFloatArray()
-            val expected = FloatArray(outDim) { o ->
-                var acc = 0.0f
-                for (i in 0 until inDim) acc += xs[i] * dequantized[o * inDim + i]
-                acc
-            }
+                val dequantized = (w.data as PackedBlockStorage).toFloatArray()   // [out, in], row-major
+                val xs = x.data.copyToFloatArray()
+                val expected = FloatArray(outDim) { o ->
+                    var acc = 0.0f
+                    for (i in 0 until inDim) acc += xs[i] * dequantized[o * inDim + i]
+                    acc
+                }
 
-            val actual = x.matmul(w.t()).data.copyToFloatArray()
-            assertEquals(expected.size, actual.size, "$name: result length")
-            for (o in expected.indices) {
-                val tolerance = 1e-3f * maxOf(1.0f, abs(expected[o]))
+                val actual = x.matmul(w.t()).data.copyToFloatArray()
+                assertEquals(expected.size, actual.size, "$name: result length")
+                for (o in expected.indices) {
+                    val tolerance = 1e-3f * maxOf(1.0f, abs(expected[o]))
+                    assertTrue(
+                        abs(expected[o] - actual[o]) <= tolerance,
+                        "$name: output[$o] was ${actual[o]}, the dequantized matrix says ${expected[o]}",
+                    )
+                }
+
+                // And the check has to be able to fail. Read the same blocks in the other order — which
+                // is precisely the mistake a relabel makes — and require a different answer. Without
+                // this the assertion above would pass vacuously on a fixture where the two orders
+                // happen to coincide, which is how #968 survived its own tests.
+                val blockElems = geom.first
+                val misordered = FloatArray(dequantized.size)
+                for (o in 0 until outDim) {
+                    for (b in 0 until blocksPerRow) {
+                        val src = (b * outDim + o) * blockElems
+                        val dst = (o * blocksPerRow + b) * blockElems
+                        dequantized.copyInto(misordered, dst, src, src + blockElems)
+                    }
+                }
+                val wrong = FloatArray(outDim) { o ->
+                    var acc = 0.0f
+                    for (i in 0 until inDim) acc += xs[i] * misordered[o * inDim + i]
+                    acc
+                }
                 assertTrue(
-                    abs(expected[o] - actual[o]) <= tolerance,
-                    "$name: output[$o] was ${actual[o]}, the dequantized matrix says ${expected[o]}",
+                    expected.indices.any { abs(expected[it] - wrong[it]) > 1e-3f * maxOf(1.0f, abs(expected[it])) },
+                    "$name: the two block orders give the same answer, so this fixture proves nothing",
                 )
             }
-
-            // And the check has to be able to fail. Read the same blocks in the other order — which
-            // is precisely the mistake a relabel makes — and require a different answer. Without
-            // this the assertion above would pass vacuously on a fixture where the two orders
-            // happen to coincide, which is how #968 survived its own tests.
-            val blockElems = geom.first
-            val misordered = FloatArray(dequantized.size)
-            for (o in 0 until outDim) {
-                for (b in 0 until blocksPerRow) {
-                    val src = (b * outDim + o) * blockElems
-                    val dst = (o * blocksPerRow + b) * blockElems
-                    dequantized.copyInto(misordered, dst, src, src + blockElems)
-                }
-            }
-            val wrong = FloatArray(outDim) { o ->
-                var acc = 0.0f
-                for (i in 0 until inDim) acc += xs[i] * misordered[o * inDim + i]
-                acc
-            }
-            assertTrue(
-                expected.indices.any { abs(expected[it] - wrong[it]) > 1e-3f * maxOf(1.0f, abs(expected[it])) },
-                "$name: the two block orders give the same answer, so this fixture proves nothing",
-            )
         }
     }
 }

@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.types.FP32
@@ -21,7 +21,7 @@ class DefaultCpuOpsPowTest {
     private val ops = DefaultCpuOps(dataFactory)
 
     private fun floatTensor(shape: Shape, values: FloatArray) =
-        VoidOpsTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values), FP32::class)
+        DataTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values), FP32::class)
 
     private fun assertCloseTo(expected: FloatArray, actual: FloatArray, tol: Float = 1e-4f) {
         assertEquals(expected.size, actual.size, "length mismatch")

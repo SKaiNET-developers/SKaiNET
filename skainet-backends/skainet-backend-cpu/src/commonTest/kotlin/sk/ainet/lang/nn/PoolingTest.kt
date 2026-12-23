@@ -45,14 +45,15 @@ class PoolingTest {
     private val PoolingGroundTruth.Case.padding: Int get() = int("padding") ?: 0
     private val PoolingGroundTruth.Case.countIncludePad: Boolean get() = int("count_include_pad") != 0
 
-    private fun function(case: PoolingGroundTruth.Case, x: Tensor<FP32, Float>): Tensor<FP32, Float> =
-        when (case.operation) {
-            "global_avg_pool2d" -> x.globalAvgPool2d(case.keepDims)
-            "global_max_pool2d" -> x.globalMaxPool2d(case.keepDims)
-            "max_pool1d" -> x.maxPool1d(case.kernel, case.stride, case.padding)
-            "avg_pool1d" -> x.avgPool1d(case.kernel, case.stride, case.padding, case.countIncludePad)
-            else -> error("TS-015 has a case for '${case.operation}', which this test does not know")
-        }
+    private fun function(case: PoolingGroundTruth.Case, x: Tensor<FP32, Float>): Tensor<FP32, Float> = context(ctx) {
+            when (case.operation) {
+                "global_avg_pool2d" -> x.globalAvgPool2d(case.keepDims)
+                "global_max_pool2d" -> x.globalMaxPool2d(case.keepDims)
+                "max_pool1d" -> x.maxPool1d(case.kernel, case.stride, case.padding)
+                "avg_pool1d" -> x.avgPool1d(case.kernel, case.stride, case.padding, case.countIncludePad)
+                else -> error("TS-015 has a case for '${case.operation}', which this test does not know")
+            }
+    }
 
     private fun module(case: PoolingGroundTruth.Case): Module<FP32, Float> = when (case.operation) {
         "global_avg_pool2d" -> GlobalAvgPool2d(case.keepDims)
@@ -127,21 +128,25 @@ class PoolingTest {
 
     @Test
     fun global_pooling_does_not_depend_on_the_size_of_the_map() {
-        val small = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 1, 2), FP32::class, floatArrayOf(2f, 4f))
-        val large = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 2, 2), FP32::class, floatArrayOf(2f, 4f, 4f, 2f))
-        assertEquals(Shape(1, 1), small.globalAvgPool2d().shape)
-        assertEquals(small.globalAvgPool2d().data.copyToFloatArray().toList(), large.globalAvgPool2d().data.copyToFloatArray().toList())
-        assertEquals(small.globalMaxPool2d().data.copyToFloatArray().toList(), large.globalMaxPool2d().data.copyToFloatArray().toList())
+        context(ctx) {
+            val small = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 1, 2), FP32::class, floatArrayOf(2f, 4f))
+            val large = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 2, 2), FP32::class, floatArrayOf(2f, 4f, 4f, 2f))
+            assertEquals(Shape(1, 1), small.globalAvgPool2d().shape)
+            assertEquals(small.globalAvgPool2d().data.copyToFloatArray().toList(), large.globalAvgPool2d().data.copyToFloatArray().toList())
+            assertEquals(small.globalMaxPool2d().data.copyToFloatArray().toList(), large.globalMaxPool2d().data.copyToFloatArray().toList())
+        }
     }
 
     @Test
     fun an_input_of_the_wrong_rank_is_rejected() {
-        val rank3 = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 3), FP32::class, FloatArray(6))
-        val rank4 = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 2, 3), FP32::class, FloatArray(6))
-        assertFailsWith<IllegalArgumentException> { rank3.globalAvgPool2d() }
-        assertFailsWith<IllegalArgumentException> { rank3.globalMaxPool2d() }
-        assertFailsWith<IllegalArgumentException> { rank4.maxPool1d(2) }
-        assertFailsWith<IllegalArgumentException> { rank4.avgPool1d(2) }
+        context(ctx) {
+            val rank3 = ctx.fromFloatArray<FP32, Float>(Shape(1, 2, 3), FP32::class, FloatArray(6))
+            val rank4 = ctx.fromFloatArray<FP32, Float>(Shape(1, 1, 2, 3), FP32::class, FloatArray(6))
+            assertFailsWith<IllegalArgumentException> { rank3.globalAvgPool2d() }
+            assertFailsWith<IllegalArgumentException> { rank3.globalMaxPool2d() }
+            assertFailsWith<IllegalArgumentException> { rank4.maxPool1d(2) }
+            assertFailsWith<IllegalArgumentException> { rank4.avgPool1d(2) }
+        }
     }
 
     @Test

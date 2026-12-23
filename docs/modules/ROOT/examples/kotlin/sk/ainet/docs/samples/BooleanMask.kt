@@ -1,5 +1,7 @@
 package sk.ainet.docs.samples
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -39,7 +41,7 @@ object BooleanMask {
         )
 
         // [false, false, true, true, true]
-        return x.ops.convert(x, Bool).toBooleanArray()
+        return ctx.ops.convert(x, Bool).toBooleanArray()
     }
     // end::to-bool[]
 
@@ -49,7 +51,7 @@ object BooleanMask {
         val mask = padding(ctx)
 
         // [1.0, 1.0, 1.0, 0.0]
-        return mask.ops.convert(mask, FP32).data.copyToFloatArray()
+        return ctx.ops.convert(mask, FP32).data.copyToFloatArray()
     }
     // end::to-float[]
 
@@ -58,44 +60,49 @@ object BooleanMask {
     fun negatives(ctx: CpuExecutionContext): BooleanArray {
         val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(1.5f, -2f, 0f, -0.1f))
 
-        val lessThanZero = x.ops.lt(x, 0f) // 1.0 where x < 0, in the type of x
+        val lessThanZero = ctx.ops.lt(x, 0f) // 1.0 where x < 0, in the type of x
         // [false, true, false, true]
-        return x.ops.convert(lessThanZero, Bool).toBooleanArray()
+        return ctx.ops.convert(lessThanZero, Bool).toBooleanArray()
     }
     // end::compare[]
 
     /** The six comparisons of two tensors return a Bool tensor; the operands broadcast. */
     // tag::comparisons[]
     fun comparisons(ctx: CpuExecutionContext): Map<String, BooleanArray> {
-        val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(1.5f, -2f, 0f, Float.NaN))
-        val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
+        context(ctx) {
+            val x = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(1.5f, -2f, 0f, Float.NaN))
+            val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
 
-        return mapOf(
-            "greater" to (x greater zero).toBooleanArray(),           // [true, false, false, false]
-            "greaterEqual" to (x greaterEqual zero).toBooleanArray(), // [true, false, true, false]
-            "less" to (x less zero).toBooleanArray(),                 // [false, true, false, false]
-            "lessEqual" to (x lessEqual zero).toBooleanArray(),       // [false, true, true, false]
-            "equal" to (x equal zero).toBooleanArray(),               // [false, false, true, false]
-            "notEqual" to (x notEqual zero).toBooleanArray(),         // [true, true, false, true]
-        )
+            return mapOf(
+                "greater" to (x greater zero).toBooleanArray(),           // [true, false, false, false]
+                "greaterEqual" to (x greaterEqual zero).toBooleanArray(), // [true, false, true, false]
+                "less" to (x less zero).toBooleanArray(),                 // [false, true, false, false]
+                "lessEqual" to (x lessEqual zero).toBooleanArray(),       // [false, true, true, false]
+                "equal" to (x equal zero).toBooleanArray(),               // [false, false, true, false]
+                "notEqual" to (x notEqual zero).toBooleanArray(),         // [true, true, false, true]
+            )
+        }
     }
     // end::comparisons[]
 
     /** The values from 0 to 1, both ends included, and the ones outside. */
     // tag::logic[]
     fun insideUnitRange(ctx: CpuExecutionContext): Pair<BooleanArray, BooleanArray> {
-        val x = ctx.fromFloatArray<FP32, Float>(Shape(5), FP32::class, floatArrayOf(-0.5f, 0f, 0.25f, 1f, 3f))
-        val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
-        val one = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(1f))
+        context(ctx) {
+            val x = ctx.fromFloatArray<FP32, Float>(Shape(5), FP32::class, floatArrayOf(-0.5f, 0f, 0.25f, 1f, 3f))
+            val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
+            val one = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(1f))
 
-        val inside = (x greaterEqual zero) and (x lessEqual one) // [false, true, true, true, false]
-        val outside = !inside                                    // [true, false, false, false, true]
-        return inside.toBooleanArray() to outside.toBooleanArray()
+            val inside = (x greaterEqual zero) and (x lessEqual one) // [false, true, true, true, false]
+            val outside = !inside                                    // [true, false, false, false, true]
+            return inside.toBooleanArray() to outside.toBooleanArray()
+        }
     }
     // end::logic[]
 
     /** Keeps the positive scores and fills the rest with minus infinity, as before a softmax. */
     // tag::where[]
+    context(ctx: ExecutionContext)
     fun maskScores(scores: Tensor<FP32, Float>, zero: Tensor<FP32, Float>, minusInfinity: Tensor<FP32, Float>): Tensor<FP32, Float> {
         val keep = scores greater zero           // Bool, in the shape of scores
         return keep.where(scores, minusInfinity) // a copy of one or the other; nothing is multiplied
@@ -105,12 +112,14 @@ object BooleanMask {
     /** [maskScores] computed eagerly on the CPU backend. */
     // tag::eager[]
     fun maskScoresEagerly(ctx: CpuExecutionContext): FloatArray {
-        val scores = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(0.5f, -1f, 2f, 0f))
-        val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
-        val minusInfinity = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(Float.NEGATIVE_INFINITY))
+        context(ctx) {
+            val scores = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(0.5f, -1f, 2f, 0f))
+            val zero = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
+            val minusInfinity = ctx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(Float.NEGATIVE_INFINITY))
 
-        // [0.5, -Infinity, 2.0, -Infinity]
-        return maskScores(scores, zero, minusInfinity).data.copyToFloatArray()
+            // [0.5, -Infinity, 2.0, -Infinity]
+            return maskScores(scores, zero, minusInfinity).data.copyToFloatArray()
+        }
     }
     // end::eager[]
 

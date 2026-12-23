@@ -52,10 +52,10 @@ class DimTest {
     @Test
     fun void_concat_keeps_growing_cache_dynamic() {
         val ops = VoidTensorOps()
-        val past = VoidOpsTensor<sk.ainet.lang.types.FP32, Float>(
+        val past = DataTensor<sk.ainet.lang.types.FP32, Float>(
             ShapeOnly(Shape(1, 4, Dim.DYNAMIC, 256)), sk.ainet.lang.types.FP32::class,
         )
-        val step = VoidOpsTensor<sk.ainet.lang.types.FP32, Float>(
+        val step = DataTensor<sk.ainet.lang.types.FP32, Float>(
             ShapeOnly(Shape(1, 4, 1, 256)), sk.ainet.lang.types.FP32::class,
         )
         val cat = ops.concat(listOf(past, step), dim = 2)
@@ -67,7 +67,7 @@ class DimTest {
         // A reshape whose target carries a dynamic extent (the cache-as-output-sink `reshape(x, x.shape)`)
         // passes through unchanged — it must NOT be mistaken for a `-1` = infer slot.
         val ops = VoidTensorOps()
-        val x = VoidOpsTensor<sk.ainet.lang.types.FP32, Float>(
+        val x = DataTensor<sk.ainet.lang.types.FP32, Float>(
             ShapeOnly(Shape(1, 4, Dim.DYNAMIC, 256)), sk.ainet.lang.types.FP32::class,
         )
         val r = ops.reshape(x, Shape(1, 4, Dim.DYNAMIC, 256))

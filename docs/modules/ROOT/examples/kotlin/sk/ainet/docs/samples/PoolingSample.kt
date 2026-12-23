@@ -47,12 +47,14 @@ object PoolingSample {
 
     /** The functions on a tensor: the shapes of a pooled feature map and a pooled signal. */
     fun functions(ctx: ExecutionContext): Pair<Shape, Shape> {
-        val featureMap: Tensor<FP32, Float> = ctx.fromFloatArray(Shape(2, 4, 3, 3), FP32::class, FloatArray(72) { it.toFloat() })
-        val signal: Tensor<FP32, Float> = ctx.fromFloatArray(Shape(2, 4, 8), FP32::class, FloatArray(64) { it.toFloat() })
-        // tag::functions[]
-        val perChannel = featureMap.globalAvgPool2d()          // [N, C]
-        val halved = signal.maxPool1d(kernelSize = 2)          // [N, C, L / 2]
-        // end::functions[]
-        return perChannel.shape to halved.shape
+        context(ctx) {
+            val featureMap: Tensor<FP32, Float> = ctx.fromFloatArray(Shape(2, 4, 3, 3), FP32::class, FloatArray(72) { it.toFloat() })
+            val signal: Tensor<FP32, Float> = ctx.fromFloatArray(Shape(2, 4, 8), FP32::class, FloatArray(64) { it.toFloat() })
+            // tag::functions[]
+            val perChannel = featureMap.globalAvgPool2d()          // [N, C]
+            val halved = signal.maxPool1d(kernelSize = 2)          // [N, C, L / 2]
+            // end::functions[]
+            return perChannel.shape to halved.shape
+        }
     }
 }

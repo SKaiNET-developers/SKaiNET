@@ -71,7 +71,7 @@ class EmbeddingTableTrainingE2ETest {
                 ctx.stopRecording()
             }
             ctx.backward(targets = listOf(loss), sources = listOf(param.value))
-            optimizer.step()
+            optimizer.step(ctx)
             optimizer.zeroGrad()
             return loss.data.get()
         }

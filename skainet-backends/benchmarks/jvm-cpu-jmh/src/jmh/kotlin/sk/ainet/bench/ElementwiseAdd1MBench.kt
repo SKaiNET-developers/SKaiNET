@@ -4,7 +4,7 @@ import org.openjdk.jmh.annotations.*
 import java.util.concurrent.TimeUnit
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 
@@ -18,8 +18,8 @@ open class ElementwiseAdd1MBench {
     private val dataFactory = DenseTensorDataFactory()
     private lateinit var ctx: CpuExecutionContext
 
-    private lateinit var a: VoidOpsTensor<FP32, Float>
-    private lateinit var b: VoidOpsTensor<FP32, Float>
+    private lateinit var a: DataTensor<FP32, Float>
+    private lateinit var b: DataTensor<FP32, Float>
 
     @Setup(Level.Trial)
     fun setup() {
@@ -33,8 +33,8 @@ open class ElementwiseAdd1MBench {
         val arrB = FloatArray(n) { 1f }
         val dataA = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, arrA)
         val dataB = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, arrB)
-        a = VoidOpsTensor(dataA, FP32::class)
-        b = VoidOpsTensor(dataB, FP32::class)
+        a = DataTensor(dataA, FP32::class)
+        b = DataTensor(dataB, FP32::class)
     }
 
     @Benchmark

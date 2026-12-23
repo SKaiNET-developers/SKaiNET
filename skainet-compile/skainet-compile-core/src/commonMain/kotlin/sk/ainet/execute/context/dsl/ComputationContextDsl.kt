@@ -5,7 +5,6 @@ import sk.ainet.context.ContextDslItem
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.dsl.TensorFactoryContext
-import sk.ainet.lang.tensor.operators.withOps
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -31,6 +30,6 @@ internal class ComputationContextDslImpl(
         content: TensorFactoryContext<T, V>.() -> Tensor<T, V>
     ): Tensor<T, V> {
         val ctx = TensorFactoryContext<T, V>(executionContext, dtype)
-        return ctx.content().withOps(executionContext.ops)
+        return ctx.content()
     }
 }

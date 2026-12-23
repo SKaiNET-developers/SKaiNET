@@ -130,8 +130,8 @@ public class OptimizerExecutor(private val ctx: ExecutionContext) {
         val trajectory = FloatArray(case.gradients.size * volume)
         case.gradients.forEachIndexed { step, gradient ->
             optimizer.zeroGrad()
-            parameter.value.accumulateGrad(tensor(gradient))
-            optimizer.step()
+            parameter.value.accumulateGrad(tensor(gradient), ctx.ops)
+            optimizer.step(ctx)
             TensorAssertions.extractFloatData(parameter.value).copyInto(trajectory, step * volume)
         }
         return GroundTruthTensor("result", case.expected.shape, trajectory)

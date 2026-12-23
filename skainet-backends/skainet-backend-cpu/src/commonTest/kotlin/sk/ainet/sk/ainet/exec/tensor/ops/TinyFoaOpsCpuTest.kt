@@ -3,7 +3,7 @@ package sk.ainet.sk.ainet.exec.tensor.ops
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
@@ -16,19 +16,19 @@ class TinyFoaOpsCpuTest {
     private val dataFactory = DenseTensorDataFactory()
     private val cpuOps = DefaultCpuOps(dataFactory)
 
-    private fun fTensor(shape: Shape, values: FloatArray): VoidOpsTensor<FP32, Float> {
+    private fun fTensor(shape: Shape, values: FloatArray): DataTensor<FP32, Float> {
         val data = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
-    private fun f16Tensor(shape: Shape, values: FloatArray): VoidOpsTensor<FP16, Float> {
+    private fun f16Tensor(shape: Shape, values: FloatArray): DataTensor<FP16, Float> {
         val data = dataFactory.fromFloatArray<FP16, Float>(shape, FP16::class, values)
-        return VoidOpsTensor(data, FP16::class)
+        return DataTensor(data, FP16::class)
     }
 
-    private fun iTensor(shape: Shape, values: IntArray): VoidOpsTensor<Int32, Int> {
+    private fun iTensor(shape: Shape, values: IntArray): DataTensor<Int32, Int> {
         val data = dataFactory.fromIntArray<Int32, Int>(shape, Int32::class, values)
-        return VoidOpsTensor(data, Int32::class)
+        return DataTensor(data, Int32::class)
     }
 
     @Test

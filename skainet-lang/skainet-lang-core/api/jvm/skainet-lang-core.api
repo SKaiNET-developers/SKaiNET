@@ -378,8 +378,8 @@ public final class sk/ainet/context/Phase : java/lang/Enum {
 }
 
 public final class sk/ainet/context/PhaseScopesKt {
-	public static final fun eval (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static final fun train (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun eval (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+	public static final fun train (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
 	public static final fun withPhase (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/Phase;)Lsk/ainet/context/ExecutionContext;
 }
 
@@ -473,7 +473,7 @@ public final class sk/ainet/context/ScheduledExecutionContext : sk/ainet/context
 }
 
 public final class sk/ainet/context/ScheduledExecutionContextKt {
-	public static final fun withSchedule (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/schedule/Schedule;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun withSchedule (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/schedule/Schedule;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
 }
 
 public final class sk/ainet/context/ScopedExecutionContext : sk/ainet/context/ExecutionContext {
@@ -516,7 +516,7 @@ public final class sk/ainet/context/ScopedExecutionContext : sk/ainet/context/Ex
 }
 
 public final class sk/ainet/context/ScopedExecutionContextKt {
-	public static final fun forwardScope (Lsk/ainet/context/ExecutionContext;ILkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+	public static final fun forwardScope (Lsk/ainet/context/ExecutionContext;ILkotlin/jvm/functions/Function3;)Ljava/lang/Object;
 }
 
 public final class sk/ainet/context/SeededExecutionContext : sk/ainet/context/ExecutionContext {
@@ -840,106 +840,106 @@ public final class sk/ainet/java/SequentialModelBuilder {
 
 public final class sk/ainet/java/TensorJavaOps {
 	public static final field INSTANCE Lsk/ainet/java/TensorJavaOps;
-	public static final fun abs (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun add (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun addScalar (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun argMax (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun argMin (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun ceil (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun clamp (Lsk/ainet/lang/tensor/Tensor;FF)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun cumSum (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun divScalar (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun divide (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun elu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun elu (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun elu$default (Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun equal (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun erf (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun fakeQuantize (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/FakeQuantMode;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun flatten (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun flatten (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun flatten (Lsk/ainet/lang/tensor/Tensor;II)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun flatten$default (Lsk/ainet/lang/tensor/Tensor;IIILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun floor (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun fmod (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun gatherElements (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun gatherNd (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun gatherNd (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun gatherNd$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun ge (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun gelu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun gelu (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun gelu$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun greater (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun greaterEqual (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun leakyRelu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun leakyRelu (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun leakyRelu$default (Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun less (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun lessEqual (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun logSoftmax (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun logSoftmax (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun logSoftmax$default (Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun logicalAnd (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun logicalNot (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun logicalOr (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun logicalXor (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun lt (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun matmul (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun mean (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun mean$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun mulScalar (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun multiply (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun narrow (Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun nonMaxSuppression (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun nonMaxSuppression (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IF)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun nonMaxSuppression (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IFF)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun nonMaxSuppression (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IFFZ)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun nonMaxSuppression$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IFFZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun notEqual (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun prod (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun prod (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun prod$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun relu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun remainder (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun reshape (Lsk/ainet/lang/tensor/Tensor;[I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun roiAlign (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun roiAlign (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun roiAlign (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;II)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun roiAlign (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun roiAlign (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIF)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun roiAlign (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZ)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun roiAlign (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZLsk/ainet/lang/tensor/ops/RoiAlignMode;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun roiAlign$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZLsk/ainet/lang/tensor/ops/RoiAlignMode;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun round (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun scatterNd (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun scatterNd (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/ScatterReduction;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun scatterNd$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/ScatterReduction;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun sigmoid (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun sign (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun silu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun softmax (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun softmax (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun softmax$default (Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun sqrt (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun squeeze (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun squeeze$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun subScalar (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun subtract (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun sum (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun sum$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun topK (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/ops/TopK;
-	public static final fun topK (Lsk/ainet/lang/tensor/Tensor;II)Lsk/ainet/lang/tensor/ops/TopK;
-	public static final fun topK (Lsk/ainet/lang/tensor/Tensor;IIZ)Lsk/ainet/lang/tensor/ops/TopK;
-	public static synthetic fun topK$default (Lsk/ainet/lang/tensor/Tensor;IIZILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/TopK;
-	public static final fun transpose (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun tril (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun tril (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun tril$default (Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun unsqueeze (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun variance (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun variance$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun where (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun abs (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun add (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun addScalar (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun argMax (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun argMin (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun ceil (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun clamp (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;FF)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun cumSum (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun divScalar (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun divide (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun elu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun elu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun elu$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun equal (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun erf (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun fakeQuantize (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/FakeQuantMode;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun flatten (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun flatten (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun flatten (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;II)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun flatten$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun floor (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun fmod (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun gatherElements (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun gatherNd (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun gatherNd (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun gatherNd$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun ge (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun gelu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun gelu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun gelu$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun greater (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun greaterEqual (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun leakyRelu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun leakyRelu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun leakyRelu$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun less (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun lessEqual (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun logSoftmax (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun logSoftmax (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun logSoftmax$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun logicalAnd (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun logicalNot (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun logicalOr (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun logicalXor (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun lt (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun matmul (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun mean (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun mean$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun mulScalar (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun multiply (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun narrow (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun nonMaxSuppression (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun nonMaxSuppression (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IF)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun nonMaxSuppression (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IFF)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun nonMaxSuppression (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IFFZ)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun nonMaxSuppression$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IFFZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun notEqual (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun prod (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun prod (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun prod$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun relu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun remainder (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun reshape (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;[I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun roiAlign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun roiAlign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun roiAlign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;II)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun roiAlign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun roiAlign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIF)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun roiAlign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZ)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun roiAlign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZLsk/ainet/lang/tensor/ops/RoiAlignMode;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun roiAlign$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZLsk/ainet/lang/tensor/ops/RoiAlignMode;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun round (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun scatterNd (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun scatterNd (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/ScatterReduction;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun scatterNd$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/ScatterReduction;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun sigmoid (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun sign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun silu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun softmax (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun softmax (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun softmax$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun sqrt (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun squeeze (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun squeeze$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun subScalar (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun subtract (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun sum (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun sum$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun topK (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/ops/TopK;
+	public static final fun topK (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;II)Lsk/ainet/lang/tensor/ops/TopK;
+	public static final fun topK (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIZ)Lsk/ainet/lang/tensor/ops/TopK;
+	public static synthetic fun topK$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIZILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/TopK;
+	public static final fun transpose (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun tril (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun tril (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun tril$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun unsqueeze (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun variance (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun variance$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun where (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/java/TrainingLoop {
@@ -3340,7 +3340,7 @@ public final class sk/ainet/lang/nn/ZeroPadding2d : sk/ainet/lang/nn/Module {
 }
 
 public final class sk/ainet/lang/nn/activations/ActivationsWrapperModule : sk/ainet/lang/nn/Module {
-	public fun <init> (Lkotlin/jvm/functions/Function1;Ljava/lang/String;)V
+	public fun <init> (Lkotlin/jvm/functions/Function2;Ljava/lang/String;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
@@ -3736,10 +3736,10 @@ public final class sk/ainet/lang/nn/dsl/Conv3dImpl : sk/ainet/lang/nn/dsl/CONV3D
 }
 
 public abstract interface class sk/ainet/lang/nn/dsl/DENSE : sk/ainet/lang/nn/dsl/NetworkDslItem, sk/ainet/lang/nn/dsl/WandBTensorValueContext {
-	public abstract fun getActivation ()Lkotlin/jvm/functions/Function1;
+	public abstract fun getActivation ()Lkotlin/jvm/functions/Function2;
 	public abstract fun getTrainable ()Z
 	public abstract fun getUnits ()I
-	public abstract fun setActivation (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun setActivation (Lkotlin/jvm/functions/Function2;)V
 	public abstract fun setTrainable (Z)V
 	public abstract fun setUnits (I)V
 }
@@ -3748,14 +3748,14 @@ public final class sk/ainet/lang/nn/dsl/DenseImpl : sk/ainet/lang/nn/dsl/DENSE {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;IILjava/lang/String;Lkotlin/reflect/KClass;)V
 	public fun bias (Lkotlin/jvm/functions/Function2;)V
 	public final fun create ()Ljava/util/List;
-	public fun getActivation ()Lkotlin/jvm/functions/Function1;
+	public fun getActivation ()Lkotlin/jvm/functions/Function2;
 	public fun getBiasShape ()Lsk/ainet/lang/tensor/Shape;
 	public fun getExecutionContext ()Lsk/ainet/context/ExecutionContext;
 	public final fun getOutputDimension ()I
 	public fun getTrainable ()Z
 	public fun getUnits ()I
 	public fun getWeightsShape ()Lsk/ainet/lang/tensor/Shape;
-	public fun setActivation (Lkotlin/jvm/functions/Function1;)V
+	public fun setActivation (Lkotlin/jvm/functions/Function2;)V
 	public fun setTrainable (Z)V
 	public fun setUnits (I)V
 	public fun weights (Lkotlin/jvm/functions/Function2;)V
@@ -3837,8 +3837,8 @@ public abstract interface class sk/ainet/lang/nn/dsl/NetworkDslItem {
 }
 
 public abstract interface class sk/ainet/lang/nn/dsl/NeuralNetworkDsl : sk/ainet/lang/nn/dsl/NetworkDslItem {
-	public abstract fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun activation$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public abstract fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun activation$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public abstract fun avgPool1d (IIIZLjava/lang/String;)V
 	public static synthetic fun avgPool1d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIIZLjava/lang/String;ILjava/lang/Object;)V
 	public abstract fun avgPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;)V
@@ -3914,7 +3914,7 @@ public abstract interface class sk/ainet/lang/nn/dsl/NeuralNetworkDsl : sk/ainet
 }
 
 public final class sk/ainet/lang/nn/dsl/NeuralNetworkDsl$DefaultImpls {
-	public static synthetic fun activation$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun activation$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public static synthetic fun avgPool1d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;IIIZLjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun avgPool2d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun avgPool3d$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDsl;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;ZLjava/lang/String;ILjava/lang/Object;)V
@@ -3956,7 +3956,7 @@ public final class sk/ainet/lang/nn/dsl/NeuralNetworkDsl$DefaultImpls {
 
 public final class sk/ainet/lang/nn/dsl/NeuralNetworkDslImpl : sk/ainet/lang/nn/dsl/NeuralNetworkDsl {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;)V
-	public fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
 	public fun avgPool1d (IIIZLjava/lang/String;)V
 	public fun avgPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;)V
 	public fun avgPool3d (Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;ZLjava/lang/String;)V
@@ -4013,7 +4013,7 @@ public abstract interface class sk/ainet/lang/nn/dsl/PrecisionResolver {
 
 public final class sk/ainet/lang/nn/dsl/StageImpl : sk/ainet/lang/nn/dsl/NeuralNetworkDsl {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;Ljava/lang/String;Lkotlin/reflect/KClass;)V
-	public fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun activation (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
 	public fun avgPool1d (IIIZLjava/lang/String;)V
 	public fun avgPool2d (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;)V
 	public fun avgPool3d (Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;ZLjava/lang/String;)V
@@ -4235,7 +4235,7 @@ public final class sk/ainet/lang/nn/hooks/ForwardHooksDslKt {
 
 public final class sk/ainet/lang/nn/hooks/HooksSupportKt {
 	public static final fun replacedOutput (Lsk/ainet/lang/nn/hooks/InterveningForwardHooks;Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-	public static final fun withForwardHooks (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static final fun withForwardHooks (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 
 public abstract interface class sk/ainet/lang/nn/hooks/InterveningForwardHooks : sk/ainet/lang/nn/hooks/ForwardHooks {
@@ -4581,7 +4581,7 @@ public final class sk/ainet/lang/nn/optim/AdaDeltaOptimizer : sk/ainet/lang/nn/o
 	public final fun reset ()V
 	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
-	public fun step ()V
+	public fun step (Lsk/ainet/context/ExecutionContext;)V
 	public fun zeroGrad ()V
 }
 
@@ -4605,7 +4605,7 @@ public final class sk/ainet/lang/nn/optim/AdaGradOptimizer : sk/ainet/lang/nn/op
 	public final fun reset ()V
 	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
-	public fun step ()V
+	public fun step (Lsk/ainet/context/ExecutionContext;)V
 	public fun zeroGrad ()V
 }
 
@@ -4633,7 +4633,7 @@ public final class sk/ainet/lang/nn/optim/AdamOptimizer : sk/ainet/lang/nn/optim
 	public final fun reset ()V
 	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
-	public fun step ()V
+	public fun step (Lsk/ainet/context/ExecutionContext;)V
 	public fun zeroGrad ()V
 }
 
@@ -4657,7 +4657,7 @@ public final class sk/ainet/lang/nn/optim/AdamaxOptimizer : sk/ainet/lang/nn/opt
 	public final fun reset ()V
 	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
-	public fun step ()V
+	public fun step (Lsk/ainet/context/ExecutionContext;)V
 	public fun zeroGrad ()V
 }
 
@@ -4697,7 +4697,7 @@ public final class sk/ainet/lang/nn/optim/FtrlOptimizer : sk/ainet/lang/nn/optim
 	public final fun reset ()V
 	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
-	public fun step ()V
+	public fun step (Lsk/ainet/context/ExecutionContext;)V
 	public fun zeroGrad ()V
 }
 
@@ -4727,7 +4727,7 @@ public final class sk/ainet/lang/nn/optim/LaPropOptimizer : sk/ainet/lang/nn/opt
 	public final fun reset ()V
 	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
-	public fun step ()V
+	public fun step (Lsk/ainet/context/ExecutionContext;)V
 	public fun zeroGrad ()V
 }
 
@@ -4745,7 +4745,7 @@ public abstract interface class sk/ainet/lang/nn/optim/Optimizer {
 	public abstract fun addParameter (Lsk/ainet/lang/nn/topology/Parameter;Z)V
 	public static synthetic fun addParameter$default (Lsk/ainet/lang/nn/optim/Optimizer;Lsk/ainet/lang/nn/topology/ModuleParameter;ZILjava/lang/Object;)V
 	public static synthetic fun addParameter$default (Lsk/ainet/lang/nn/optim/Optimizer;Lsk/ainet/lang/nn/topology/Parameter;ZILjava/lang/Object;)V
-	public abstract fun step ()V
+	public abstract fun step (Lsk/ainet/context/ExecutionContext;)V
 	public abstract fun zeroGrad ()V
 }
 
@@ -4783,7 +4783,7 @@ public final class sk/ainet/lang/nn/optim/RmsPropOptimizer : sk/ainet/lang/nn/op
 	public final fun reset ()V
 	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
-	public fun step ()V
+	public fun step (Lsk/ainet/context/ExecutionContext;)V
 	public fun zeroGrad ()V
 }
 
@@ -4803,7 +4803,7 @@ public final class sk/ainet/lang/nn/optim/SgdOptimizer : sk/ainet/lang/nn/optim/
 	public final fun getLr ()D
 	public fun restoreState (Lsk/ainet/lang/nn/optim/OptimizerState;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public final fun setLr (D)V
-	public fun step ()V
+	public fun step (Lsk/ainet/context/ExecutionContext;)V
 	public fun zeroGrad ()V
 }
 
@@ -5145,14 +5145,14 @@ public final class sk/ainet/lang/nn/training/TrainingRunKt {
 }
 
 public final class sk/ainet/lang/tensor/ActivationsKt {
-	public static final fun hardSigmoid (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun hardSwish (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun mish (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun prelu (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun relu6 (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun selu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun softplus (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun softplus$default (Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun hardSigmoid (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun hardSwish (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun mish (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun prelu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun relu6 (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun selu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun softplus (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun softplus$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public class sk/ainet/lang/tensor/ArrayCreationBenchmark {
@@ -5173,33 +5173,50 @@ public class sk/ainet/lang/tensor/BitPackerBenchmark {
 }
 
 public final class sk/ainet/lang/tensor/BoolTensorsKt {
-	public static final fun and (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun equal (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun greater (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun greaterEqual (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun less (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun lessEqual (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun not (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun notEqual (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun or (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun and (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun equal (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun greater (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun greaterEqual (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun less (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun lessEqual (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun not (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun notEqual (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun or (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
 	public static final fun toBooleanArray (Lsk/ainet/lang/tensor/Tensor;)[Z
-	public static final fun where (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun xor (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun where (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun xor (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/lang/tensor/ConvTranspose3dKt {
-	public static final fun convTranspose3d (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun convTranspose3d$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun convTranspose3d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun convTranspose3d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public class sk/ainet/lang/tensor/CosineDistanceBenchmark {
 	public fun <init> ()V
-	public final fun cosineDistance ()Lsk/ainet/lang/tensor/Tensor;
+	public final fun cosineDistance (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
 	public final fun setup ()V
 }
 
 public final class sk/ainet/lang/tensor/CroppingKt {
-	public static final fun crop2d (Lsk/ainet/lang/tensor/Tensor;IIII)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun crop2d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIII)Lsk/ainet/lang/tensor/Tensor;
+}
+
+public final class sk/ainet/lang/tensor/DataTensor : sk/ainet/lang/tensor/Tensor, sk/ainet/lang/tensor/TensorIdBearer {
+	public fun <init> (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/GradState;)V
+	public synthetic fun <init> (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/GradState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun accumulateGrad (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/TensorOps;)V
+	public fun getData ()Lsk/ainet/lang/tensor/data/TensorData;
+	public fun getDtype ()Lkotlin/reflect/KClass;
+	public fun getGrad ()Lsk/ainet/lang/tensor/Tensor;
+	public fun getGradState ()Lsk/ainet/lang/tensor/GradState;
+	public fun getId ()Lsk/ainet/lang/tensor/TensorId;
+	public fun getRank ()I
+	public fun getRequiresGrad ()Z
+	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getVolume ()I
+	public fun setId (Lsk/ainet/lang/tensor/TensorId;)V
+	public fun zeroGrad ()V
 }
 
 public class sk/ainet/lang/tensor/DequantizationBenchmark {
@@ -5236,7 +5253,7 @@ public final class sk/ainet/lang/tensor/GradState {
 }
 
 public final class sk/ainet/lang/tensor/GradStateKt {
-	public static final fun accumulate (Lsk/ainet/lang/tensor/GradState;Lsk/ainet/lang/tensor/Tensor;)V
+	public static final fun accumulate (Lsk/ainet/lang/tensor/GradState;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/TensorOps;)V
 	public static final fun withRequiresGrad (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
 	public static synthetic fun withRequiresGrad$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 	public static final fun zero (Lsk/ainet/lang/tensor/GradState;)V
@@ -5274,22 +5291,22 @@ public final class sk/ainet/lang/tensor/NonIntegralIndexException : java/lang/Il
 }
 
 public final class sk/ainet/lang/tensor/PoolingKt {
-	public static final fun avgPool1d (Lsk/ainet/lang/tensor/Tensor;IIIZ)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun avgPool1d$default (Lsk/ainet/lang/tensor/Tensor;IIIZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun avgPool3d (Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun avgPool3d$default (Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun globalAvgPool2d (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun globalAvgPool2d$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun globalAvgPool3d (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun globalAvgPool3d$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun globalMaxPool2d (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun globalMaxPool2d$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun globalMaxPool3d (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun globalMaxPool3d$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun maxPool1d (Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun maxPool1d$default (Lsk/ainet/lang/tensor/Tensor;IIIILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun maxPool3d (Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun maxPool3d$default (Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun avgPool1d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIIZ)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun avgPool1d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIIZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun avgPool3d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun avgPool3d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun globalAvgPool2d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun globalAvgPool2d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun globalAvgPool3d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun globalAvgPool3d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun globalMaxPool2d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun globalMaxPool2d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun globalMaxPool3d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun globalMaxPool3d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun maxPool1d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun maxPool1d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIIILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun maxPool3d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun maxPool3d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/lang/tensor/PprintKt {
@@ -5408,13 +5425,12 @@ public class sk/ainet/lang/tensor/StorageViewBenchmark {
 }
 
 public abstract interface class sk/ainet/lang/tensor/Tensor {
-	public fun accumulateGrad (Lsk/ainet/lang/tensor/Tensor;)V
+	public fun accumulateGrad (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/TensorOps;)V
 	public abstract fun getData ()Lsk/ainet/lang/tensor/data/TensorData;
 	public abstract fun getDtype ()Lkotlin/reflect/KClass;
 	public fun getGrad ()Lsk/ainet/lang/tensor/Tensor;
 	public abstract fun getGradState ()Lsk/ainet/lang/tensor/GradState;
 	public fun getId ()Lsk/ainet/lang/tensor/TensorId;
-	public abstract fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
 	public fun getRank ()I
 	public fun getRequiresGrad ()Z
 	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
@@ -5423,7 +5439,7 @@ public abstract interface class sk/ainet/lang/tensor/Tensor {
 }
 
 public final class sk/ainet/lang/tensor/Tensor$DefaultImpls {
-	public static fun accumulateGrad (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)V
+	public static fun accumulateGrad (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/TensorOps;)V
 	public static fun getGrad (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun getId (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/TensorId;
 	public static fun getRank (Lsk/ainet/lang/tensor/Tensor;)I
@@ -5445,92 +5461,92 @@ public class sk/ainet/lang/tensor/TensorCreationBenchmark {
 }
 
 public final class sk/ainet/lang/tensor/TensorExtensionsKt {
-	public static final fun abs (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun avgPool2d (Lsk/ainet/lang/tensor/Tensor;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun avgPool2d$default (Lsk/ainet/lang/tensor/Tensor;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun ceil (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun clamp (Lsk/ainet/lang/tensor/Tensor;FF)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun cosineDistance (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;ID)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun cosineDistance$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IDILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun cumSum (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun div (Ljava/lang/Number;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun div (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun div (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun elu (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun elu$default (Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun erf (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun exp (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun expm1 (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun fakeQuantize (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/FakeQuantMode;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun flatten (Lsk/ainet/lang/tensor/Tensor;II)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun flatten$default (Lsk/ainet/lang/tensor/Tensor;IIILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun floor (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun fmod (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun gatherElements (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun gatherNd (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun gatherNd$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun ge (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun gelu (Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun gelu$default (Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun leakyRelu (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun leakyRelu$default (Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun log (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun log10 (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun log1p (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun log2 (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun logSoftmax (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun logSoftmax$default (Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun lt (Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun matmul (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun matmulWeightTransposed (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun mean (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun mean$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun minus (Ljava/lang/Number;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun minus (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun minus (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun narrow (Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun pad2d (Lsk/ainet/lang/tensor/Tensor;IIII)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun plus (Ljava/lang/Number;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun plus (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun plus (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun pow (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun pow (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun prod (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun prod$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun relu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun remainder (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun reshape (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Shape;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun roiAlign (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZLsk/ainet/lang/tensor/ops/RoiAlignMode;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun roiAlign$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZLsk/ainet/lang/tensor/ops/RoiAlignMode;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun round (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun scatterNd (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/ScatterReduction;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun scatterNd$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/ScatterReduction;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun sigmoid (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun sign (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun silu (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun softmax (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun softmax$default (Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun sqrt (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun squeeze (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun squeeze$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun stopGradient (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun sum (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun sum$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun t (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun tanh (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun times (Ljava/lang/Number;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun times (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun times (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun topK (Lsk/ainet/lang/tensor/Tensor;IIZ)Lsk/ainet/lang/tensor/ops/TopK;
-	public static synthetic fun topK$default (Lsk/ainet/lang/tensor/Tensor;IIZILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/TopK;
-	public static final fun tril (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun tril$default (Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun unfold (Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun unsqueeze (Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun upsample2d (Lsk/ainet/lang/tensor/Tensor;Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;Z)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun upsample2d$default (Lsk/ainet/lang/tensor/Tensor;Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun variance (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
-	public static synthetic fun variance$default (Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun abs (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun avgPool2d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun avgPool2d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun ceil (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun clamp (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;FF)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun cosineDistance (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;ID)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun cosineDistance$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IDILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun cumSum (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun div (Lsk/ainet/context/ExecutionContext;Ljava/lang/Number;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun div (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun div (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun elu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun elu$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun erf (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun exp (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun expm1 (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun fakeQuantize (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/FakeQuantMode;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun flatten (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;II)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun flatten$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun floor (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun fmod (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun gatherElements (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun gatherNd (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun gatherNd$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun ge (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun gelu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun gelu$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun leakyRelu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun leakyRelu$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;FILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun log (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun log10 (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun log1p (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun log2 (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun logSoftmax (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun logSoftmax$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun lt (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;F)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun matmul (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun matmulWeightTransposed (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun mean (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun mean$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun minus (Lsk/ainet/context/ExecutionContext;Ljava/lang/Number;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun minus (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun minus (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun narrow (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun pad2d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIII)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun plus (Lsk/ainet/context/ExecutionContext;Ljava/lang/Number;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun plus (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun plus (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun pow (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun pow (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun prod (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun prod$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun relu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun remainder (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun reshape (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Shape;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun roiAlign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZLsk/ainet/lang/tensor/ops/RoiAlignMode;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun roiAlign$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;IIIFZLsk/ainet/lang/tensor/ops/RoiAlignMode;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun round (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun scatterNd (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/ScatterReduction;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun scatterNd$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/ScatterReduction;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun sigmoid (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun sign (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun silu (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun softmax (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun softmax$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun sqrt (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun squeeze (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun squeeze$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun stopGradient (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun sum (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun sum$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun t (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun tanh (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun times (Lsk/ainet/context/ExecutionContext;Ljava/lang/Number;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun times (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun times (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun topK (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIZ)Lsk/ainet/lang/tensor/ops/TopK;
+	public static synthetic fun topK$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIZILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/TopK;
+	public static final fun tril (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun tril$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun unfold (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;III)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun unsqueeze (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;I)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun upsample2d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;Z)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun upsample2d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;ZILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
+	public static final fun variance (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;)Lsk/ainet/lang/tensor/Tensor;
+	public static synthetic fun variance$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Ljava/lang/Integer;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public abstract interface class sk/ainet/lang/tensor/TensorFactory {
@@ -5604,24 +5620,6 @@ public class sk/ainet/lang/tensor/TurboQuantEncodeBenchmark {
 	public final fun encode_4bit_qjl_128d ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantBlock;
 	public final fun encode_8bit_128d ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantBlock;
 	public final fun setup ()V
-}
-
-public final class sk/ainet/lang/tensor/VoidOpsTensor : sk/ainet/lang/tensor/Tensor, sk/ainet/lang/tensor/TensorIdBearer {
-	public fun <init> (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/GradState;)V
-	public synthetic fun <init> (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/GradState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun accumulateGrad (Lsk/ainet/lang/tensor/Tensor;)V
-	public fun getData ()Lsk/ainet/lang/tensor/data/TensorData;
-	public fun getDtype ()Lkotlin/reflect/KClass;
-	public fun getGrad ()Lsk/ainet/lang/tensor/Tensor;
-	public fun getGradState ()Lsk/ainet/lang/tensor/GradState;
-	public fun getId ()Lsk/ainet/lang/tensor/TensorId;
-	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
-	public fun getRank ()I
-	public fun getRequiresGrad ()Z
-	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
-	public fun getVolume ()I
-	public fun setId (Lsk/ainet/lang/tensor/TensorId;)V
-	public fun zeroGrad ()V
 }
 
 public final class sk/ainet/lang/tensor/benchmark/SlicingBenchmarkConfig {
@@ -7193,34 +7191,6 @@ public final class sk/ainet/lang/tensor/dsl/TypedDataContextDslImpl : sk/ainet/l
 	public fun tensor (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 	public fun vector (JLkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 	public fun vector (JLkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
-}
-
-public final class sk/ainet/lang/tensor/operators/OperatorsKt {
-	public static final fun bind (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
-	public static final fun withOps (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/TensorOps;)Lsk/ainet/lang/tensor/Tensor;
-}
-
-public final class sk/ainet/lang/tensor/operators/OpsBoundTensor : sk/ainet/lang/tensor/Tensor, sk/ainet/lang/tensor/TensorIdBearer {
-	public static final field Companion Lsk/ainet/lang/tensor/operators/OpsBoundTensor$Companion;
-	public fun <init> (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/ops/TensorOps;)V
-	public fun accumulateGrad (Lsk/ainet/lang/tensor/Tensor;)V
-	public fun getData ()Lsk/ainet/lang/tensor/data/TensorData;
-	public fun getDtype ()Lkotlin/reflect/KClass;
-	public fun getGrad ()Lsk/ainet/lang/tensor/Tensor;
-	public fun getGradState ()Lsk/ainet/lang/tensor/GradState;
-	public fun getId ()Lsk/ainet/lang/tensor/TensorId;
-	public fun getOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
-	public final fun getOrigin ()Lsk/ainet/lang/tensor/Tensor;
-	public fun getRank ()I
-	public fun getRequiresGrad ()Z
-	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
-	public fun getVolume ()I
-	public fun setId (Lsk/ainet/lang/tensor/TensorId;)V
-	public fun zeroGrad ()V
-}
-
-public final class sk/ainet/lang/tensor/operators/OpsBoundTensor$Companion {
-	public final fun fromData (Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/ops/TensorOps;)Lsk/ainet/lang/tensor/operators/OpsBoundTensor;
 }
 
 public final class sk/ainet/lang/tensor/ops/AddOperation : sk/ainet/lang/tensor/ops/BaseOperation {

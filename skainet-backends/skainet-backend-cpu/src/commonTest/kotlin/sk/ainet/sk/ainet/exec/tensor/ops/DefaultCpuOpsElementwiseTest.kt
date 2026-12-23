@@ -3,7 +3,7 @@ package sk.ainet.sk.ainet.exec.tensor.ops
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -21,14 +21,14 @@ class DefaultCpuOpsElementwiseTest {
 
 
     // Helpers to build input tensors with data
-    private fun fTensor(shape: Shape, values: FloatArray): VoidOpsTensor<FP32, Float> {
+    private fun fTensor(shape: Shape, values: FloatArray): DataTensor<FP32, Float> {
         val data = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
-    private fun iTensor(shape: Shape, values: IntArray): VoidOpsTensor<Int32, Int> {
+    private fun iTensor(shape: Shape, values: IntArray): DataTensor<Int32, Int> {
         val data = dataFactory.fromIntArray<Int32, Int>(shape, Int32::class, values)
-        return VoidOpsTensor(data, Int32::class)
+        return DataTensor(data, Int32::class)
     }
 
     @Test
@@ -49,31 +49,33 @@ class DefaultCpuOpsElementwiseTest {
 
         val ctx = CpuExecutionContext()
 
-        // dsl for execution context
-        computation(ctx) {
-            val a = tensor<FP32, Float> {
-                shape(1) { ones() }
-            }
-            val b = tensor<FP32, Float> {
-                shape(3) {
-                    init { indices ->
-                        // Initialize with meaningful pattern: batch*1000 + channel*100 + height*10 + width
-                        indices[0].toFloat() * 3
-                    }
-
+        context(ctx) {
+            // dsl for execution context
+            computation(ctx) {
+                val a = tensor<FP32, Float> {
+                    shape(1) { ones() }
                 }
+                val b = tensor<FP32, Float> {
+                    shape(3) {
+                        init { indices ->
+                            // Initialize with meaningful pattern: batch*1000 + channel*100 + height*10 + width
+                            indices[0].toFloat() * 3
+                        }
+
+                    }
+                }
+                println(a.pprint())
+                println("+")
+                println(b.pprint())
+                val c = a + b
+                println(c.pprint())
+                // Broadcasting: (1) + (1,1,1) => (2,2,2)
+                assertEquals(Shape(3), c.shape)
+                assertEquals(FP32::class, c.dtype)
+                assertEquals(1f, c.data[0])
+                assertEquals(4f, c.data[1])
+                assertEquals(7f, c.data[2])
             }
-            println(a.pprint())
-            println("+")
-            println(b.pprint())
-            val c = a + b
-            println(c.pprint())
-            // Broadcasting: (1) + (1,1,1) => (2,2,2)
-            assertEquals(Shape(3), c.shape)
-            assertEquals(FP32::class, c.dtype)
-            assertEquals(1f, c.data[0])
-            assertEquals(4f, c.data[1])
-            assertEquals(7f, c.data[2])
         }
     }
 

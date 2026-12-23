@@ -42,8 +42,7 @@ class ForwardScopeFlatMemoryTest {
 
     private fun mb(bytes: Long): String = "%.1f MB".format(bytes / (1024.0 * 1024.0))
 
-    private fun <V> step(x: Tensor<FP32, V>, w: Tensor<FP32, V>, b: Tensor<FP32, V>): Tensor<FP32, V> {
-        val ops = x.ops
+    private fun <V> step(ops: sk.ainet.lang.tensor.ops.TensorOps, x: Tensor<FP32, V>, w: Tensor<FP32, V>, b: Tensor<FP32, V>): Tensor<FP32, V> {
         return ops.relu(ops.add(ops.matmul(x, w), b))
     }
 
@@ -69,7 +68,7 @@ class ForwardScopeFlatMemoryTest {
 
             repeat(steps) { stepNo ->
                 val x = scoped.fromFloatArray<FP32, Float>(Shape(n, n), FP32::class, input)
-                val y = step(x, w, b)
+                val y = step(scoped.ops, x, w, b)
                 assertTrue(y.data is StorageFloatTensorData<*>, "step $stepNo: activations must come from the slab")
                 if (stepNo == 0) assertTrue(y.data.copyToFloatArray().any { it > 0f }, "the step must compute something")
                 assertEquals(0L, scope.overflowBytes, "step $stepNo: nothing may spill past the slab")

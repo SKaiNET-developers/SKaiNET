@@ -3,7 +3,7 @@ package sk.ainet.lang.nn.topology
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -33,7 +33,7 @@ public class DeclaredParameterData<T : DType, V> internal constructor(
 /** A declared parameter of [shape] whose elements start at [fill]. */
 @Suppress("UNCHECKED_CAST")
 internal fun <T : DType, V> declaredParameter(shape: Shape, fill: Float, dtype: KClass<T>?): Tensor<T, V> =
-    VoidOpsTensor(DeclaredParameterData<T, V>(shape, fill), (dtype ?: Any::class) as KClass<T>)
+    DataTensor(DeclaredParameterData<T, V>(shape, fill), (dtype ?: Any::class) as KClass<T>)
 
 /** True while this parameter is only declared: no layer, loader or caller has given it a real tensor. */
 public val ModuleParameter<*, *>.isDeclaredOnly: Boolean get() = value.data is DeclaredParameterData<*, *>

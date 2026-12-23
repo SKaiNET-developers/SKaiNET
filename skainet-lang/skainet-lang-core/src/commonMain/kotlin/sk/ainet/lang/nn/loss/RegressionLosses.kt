@@ -2,7 +2,6 @@ package sk.ainet.lang.nn.loss
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
@@ -94,7 +93,7 @@ private fun <T : DType, V> regressionInputs(
     require(preds.shape == targets.shape) {
         "$loss requires preds/targets shape match, got ${preds.shape} vs ${targets.shape}"
     }
-    return preds.bind(ctx) to (targets as Tensor<T, V>).bind(ctx)
+    return preds to (targets as Tensor<T, V>)
 }
 
 private fun <T : DType, V> reduce(loss: Tensor<T, V>, reduction: Reduction, ctx: ExecutionContext): Tensor<T, V> =

@@ -36,7 +36,7 @@ public class AvgPool2d<T : DType, V>(
 
     override fun forward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> =
         sk.ainet.lang.nn.hooks.withForwardHooks(ctx, this, input) {
-            input.ops.avgPool2d(
+            ctx.ops.avgPool2d(
                 input = input,
                 kernelSize = kernelSize,
                 stride = stride,

@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 import sk.ainet.lang.tensor.GradState
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.ops.FakeQuantMode
@@ -29,7 +29,7 @@ class DefaultCpuOpsFakeQuantizeTest {
     private val ops = DefaultCpuOps(dataFactory)
 
     private fun <T : DType> tensor(dtype: KClass<T>, shape: Shape, values: FloatArray, requiresGrad: Boolean = false): Tensor<T, Float> =
-        VoidOpsTensor(dataFactory.fromFloatArray<T, Float>(shape, dtype, values), dtype, GradState(requiresGrad = requiresGrad))
+        DataTensor(dataFactory.fromFloatArray<T, Float>(shape, dtype, values), dtype, GradState(requiresGrad = requiresGrad))
 
     private fun valuesOf(t: Tensor<*, *>): FloatArray = (t.data as FloatArrayTensorData<*>).buffer
 
@@ -125,7 +125,7 @@ class DefaultCpuOpsFakeQuantizeTest {
     fun integerTensorsAreRejected() {
         val data = dataFactory.fromIntArray<Int32, Int>(Shape(2), Int32::class, intArrayOf(1, 2))
         val e = assertFailsWith<IllegalArgumentException> {
-            ops.fakeQuantize(VoidOpsTensor(data, Int32::class), FakeQuantMode.I8_ABSMAX)
+            ops.fakeQuantize(DataTensor(data, Int32::class), FakeQuantMode.I8_ABSMAX)
         }
         assertTrue("fakeQuantize supports FP32, FP16 and BF16" in (e.message ?: ""), e.message)
     }

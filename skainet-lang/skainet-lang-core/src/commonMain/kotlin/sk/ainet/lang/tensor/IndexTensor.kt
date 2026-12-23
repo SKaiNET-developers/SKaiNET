@@ -1,5 +1,7 @@
 package sk.ainet.lang.tensor
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32

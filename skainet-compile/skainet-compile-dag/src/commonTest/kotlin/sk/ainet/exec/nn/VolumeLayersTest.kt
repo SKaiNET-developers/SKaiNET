@@ -145,84 +145,94 @@ class VolumeLayersTest {
 
     @Test
     fun max_pooling_gives_the_maximum_of_every_window() {
-        val values = random(volume, seed = 1)
-        for (case in poolCases) {
-            val expected = pool3d(values, volume, case.kernel, case.stride, case.padding, max = true)
-            val actual = tensor(volume, values).maxPool3d(case.kernel, case.stride, case.padding)
-            assertEquals(expected.shape, actual.shape)
-            assertClose(expected.values, actual.data.copyToFloatArray(), "maxPool3d ${case.kernel}")
+        context(ctx) {
+            val values = random(volume, seed = 1)
+            for (case in poolCases) {
+                val expected = pool3d(values, volume, case.kernel, case.stride, case.padding, max = true)
+                val actual = tensor(volume, values).maxPool3d(case.kernel, case.stride, case.padding)
+                assertEquals(expected.shape, actual.shape)
+                assertClose(expected.values, actual.data.copyToFloatArray(), "maxPool3d ${case.kernel}")
+            }
         }
     }
 
     @Test
     fun average_pooling_gives_the_mean_of_every_window_with_and_without_the_padding_counted() {
-        val values = random(volume, seed = 2)
-        for (case in poolCases) for (countIncludePad in listOf(true, false)) {
-            val expected = pool3d(values, volume, case.kernel, case.stride, case.padding, max = false, countIncludePad)
-            val actual = tensor(volume, values).avgPool3d(case.kernel, case.stride, case.padding, countIncludePad)
-            assertEquals(expected.shape, actual.shape)
-            assertClose(expected.values, actual.data.copyToFloatArray(), "avgPool3d ${case.kernel} countIncludePad=$countIncludePad")
+        context(ctx) {
+            val values = random(volume, seed = 2)
+            for (case in poolCases) for (countIncludePad in listOf(true, false)) {
+                val expected = pool3d(values, volume, case.kernel, case.stride, case.padding, max = false, countIncludePad)
+                val actual = tensor(volume, values).avgPool3d(case.kernel, case.stride, case.padding, countIncludePad)
+                assertEquals(expected.shape, actual.shape)
+                assertClose(expected.values, actual.data.copyToFloatArray(), "avgPool3d ${case.kernel} countIncludePad=$countIncludePad")
+            }
         }
     }
 
     @Test
     fun global_pooling_reduces_a_volume_to_one_value_per_channel() {
-        val values = random(volume, seed = 3)
-        val whole = Triple(5, 6, 7)
-        val none = Triple(0, 0, 0)
-        val mean = pool3d(values, volume, whole, whole, none, max = false).values
-        val maximum = pool3d(values, volume, whole, whole, none, max = true).values
-        val x = tensor(volume, values)
-        assertEquals(Shape(2, 3), x.globalAvgPool3d().shape)
-        assertEquals(Shape(2, 3, 1, 1, 1), x.globalMaxPool3d(keepDims = true).shape)
-        assertClose(mean, x.globalAvgPool3d().data.copyToFloatArray(), "globalAvgPool3d")
-        assertClose(maximum, x.globalMaxPool3d().data.copyToFloatArray(), "globalMaxPool3d")
+        context(ctx) {
+            val values = random(volume, seed = 3)
+            val whole = Triple(5, 6, 7)
+            val none = Triple(0, 0, 0)
+            val mean = pool3d(values, volume, whole, whole, none, max = false).values
+            val maximum = pool3d(values, volume, whole, whole, none, max = true).values
+            val x = tensor(volume, values)
+            assertEquals(Shape(2, 3), x.globalAvgPool3d().shape)
+            assertEquals(Shape(2, 3, 1, 1, 1), x.globalMaxPool3d(keepDims = true).shape)
+            assertClose(mean, x.globalAvgPool3d().data.copyToFloatArray(), "globalAvgPool3d")
+            assertClose(maximum, x.globalMaxPool3d().data.copyToFloatArray(), "globalMaxPool3d")
+        }
     }
 
     @Test
     fun the_modules_and_the_network_entries_give_the_values_of_the_functions() {
-        val values = random(volume, seed = 4)
-        val x = tensor(volume, values)
-        val kernel = Triple(2, 2, 2)
-        assertContentEquals(
-            x.maxPool3d(kernel).data.copyToFloatArray(),
-            MaxPool3d<FP32, Float>(kernel).forward(x, ctx).data.copyToFloatArray(),
-        )
-        assertContentEquals(
-            x.avgPool3d(kernel).data.copyToFloatArray(),
-            AvgPool3d<FP32, Float>(kernel).forward(x, ctx).data.copyToFloatArray(),
-        )
-        assertContentEquals(
-            x.globalAvgPool3d().data.copyToFloatArray(),
-            GlobalAvgPool3d<FP32, Float>().forward(x, ctx).data.copyToFloatArray(),
-        )
-        assertContentEquals(
-            x.globalMaxPool3d().data.copyToFloatArray(),
-            GlobalMaxPool3d<FP32, Float>().forward(x, ctx).data.copyToFloatArray(),
-        )
-        // In a model: the pooled volume is flattened and a dense layer infers its input size.
-        val model = sequential<FP32, Float>(ctx) {
-            input(intArrayOf(3, 5, 6, 7))
-            maxPool3d(kernel)
-            avgPool3d(Triple(1, 1, 1))
-            flatten()
-            dense(4)
+        context(ctx) {
+            val values = random(volume, seed = 4)
+            val x = tensor(volume, values)
+            val kernel = Triple(2, 2, 2)
+            assertContentEquals(
+                x.maxPool3d(kernel).data.copyToFloatArray(),
+                MaxPool3d<FP32, Float>(kernel).forward(x, ctx).data.copyToFloatArray(),
+            )
+            assertContentEquals(
+                x.avgPool3d(kernel).data.copyToFloatArray(),
+                AvgPool3d<FP32, Float>(kernel).forward(x, ctx).data.copyToFloatArray(),
+            )
+            assertContentEquals(
+                x.globalAvgPool3d().data.copyToFloatArray(),
+                GlobalAvgPool3d<FP32, Float>().forward(x, ctx).data.copyToFloatArray(),
+            )
+            assertContentEquals(
+                x.globalMaxPool3d().data.copyToFloatArray(),
+                GlobalMaxPool3d<FP32, Float>().forward(x, ctx).data.copyToFloatArray(),
+            )
+            // In a model: the pooled volume is flattened and a dense layer infers its input size.
+            val model = sequential<FP32, Float>(ctx) {
+                input(intArrayOf(3, 5, 6, 7))
+                maxPool3d(kernel)
+                avgPool3d(Triple(1, 1, 1))
+                flatten()
+                dense(4)
+            }
+            assertEquals(Shape(2, 4), model.forward(x, ctx).shape)
+            val pooled = sequential<FP32, Float>(ctx) {
+                input(intArrayOf(3, 5, 6, 7))
+                globalAvgPool3d()
+                dense(4)
+            }
+            assertEquals(Shape(2, 4), pooled.forward(x, ctx).shape)
         }
-        assertEquals(Shape(2, 4), model.forward(x, ctx).shape)
-        val pooled = sequential<FP32, Float>(ctx) {
-            input(intArrayOf(3, 5, 6, 7))
-            globalAvgPool3d()
-            dense(4)
-        }
-        assertEquals(Shape(2, 4), pooled.forward(x, ctx).shape)
     }
 
     @Test
     fun pooling_refuses_an_input_that_is_not_a_batch_of_volumes() {
-        val image = tensor(Shape(1, 2, 4, 4), FloatArray(32))
-        assertFailsWith<IllegalArgumentException> { image.maxPool3d(Triple(2, 2, 2)) }
-        assertFailsWith<IllegalArgumentException> { image.globalAvgPool3d() }
-        assertFailsWith<IllegalArgumentException> { MaxPool3d<FP32, Float>(Triple(0, 2, 2)) }
+        context(ctx) {
+            val image = tensor(Shape(1, 2, 4, 4), FloatArray(32))
+            assertFailsWith<IllegalArgumentException> { image.maxPool3d(Triple(2, 2, 2)) }
+            assertFailsWith<IllegalArgumentException> { image.globalAvgPool3d() }
+            assertFailsWith<IllegalArgumentException> { MaxPool3d<FP32, Float>(Triple(0, 2, 2)) }
+        }
     }
 
     // ---- transposed convolution ----------------------------------------------------------------
@@ -249,49 +259,55 @@ class VolumeLayersTest {
 
     @Test
     fun the_transposed_convolution_adds_a_scaled_kernel_for_every_input_value() {
-        for ((i, case) in transposedCases.withIndex()) {
-            val x = random(case.input, seed = 10 + i)
-            val w = random(case.weight, seed = 20 + i)
-            val b = if (case.bias) random(Shape(case.outChannels), seed = 30 + i) else null
-            val expected = convTranspose3d(x, case.input, w, case.weight, b, case.stride, case.padding, case.outputPadding, case.dilation, case.groups)
-            val actual = tensor(case.input, x).convTranspose3d(
-                weight = tensor(case.weight, w),
-                bias = b?.let { tensor(Shape(case.outChannels), it) },
-                stride = case.stride, padding = case.padding, outputPadding = case.outputPadding,
-                dilation = case.dilation, groups = case.groups,
-            )
-            assertEquals(expected.shape, actual.shape, "$case")
-            assertClose(expected.values, actual.data.copyToFloatArray(), "$case")
+        context(ctx) {
+            for ((i, case) in transposedCases.withIndex()) {
+                val x = random(case.input, seed = 10 + i)
+                val w = random(case.weight, seed = 20 + i)
+                val b = if (case.bias) random(Shape(case.outChannels), seed = 30 + i) else null
+                val expected = convTranspose3d(x, case.input, w, case.weight, b, case.stride, case.padding, case.outputPadding, case.dilation, case.groups)
+                val actual = tensor(case.input, x).convTranspose3d(
+                    weight = tensor(case.weight, w),
+                    bias = b?.let { tensor(Shape(case.outChannels), it) },
+                    stride = case.stride, padding = case.padding, outputPadding = case.outputPadding,
+                    dilation = case.dilation, groups = case.groups,
+                )
+                assertEquals(expected.shape, actual.shape, "$case")
+                assertClose(expected.values, actual.data.copyToFloatArray(), "$case")
+            }
         }
     }
 
     @Test
     fun the_module_gives_the_values_of_the_function_and_knows_its_output_size() {
-        val case = transposedCases[2]
-        val x = tensor(case.input, random(case.input, seed = 40))
-        val w = tensor(case.weight, random(case.weight, seed = 41))
-        val b = tensor(Shape(case.outChannels), random(Shape(case.outChannels), seed = 42))
-        val layer = TransposedConv3d(
-            inChannels = 2, outChannels = 2, kernelSize = Triple(3, 3, 3), stride = case.stride, padding = case.padding,
-            outputPadding = case.outputPadding, initWeights = w, initBias = b,
-        )
-        val out = layer.forward(x, ctx)
-        assertContentEquals(
-            x.convTranspose3d(w, b, case.stride, case.padding, case.outputPadding).data.copyToFloatArray(),
-            out.data.copyToFloatArray(),
-        )
-        val (d, h, width) = layer.outputSize(Triple(3, 2, 3))
-        assertEquals(Shape(1, 2, d, h, width), out.shape)
-        assertEquals(2, layer.params.size)
+        context(ctx) {
+            val case = transposedCases[2]
+            val x = tensor(case.input, random(case.input, seed = 40))
+            val w = tensor(case.weight, random(case.weight, seed = 41))
+            val b = tensor(Shape(case.outChannels), random(Shape(case.outChannels), seed = 42))
+            val layer = TransposedConv3d(
+                inChannels = 2, outChannels = 2, kernelSize = Triple(3, 3, 3), stride = case.stride, padding = case.padding,
+                outputPadding = case.outputPadding, initWeights = w, initBias = b,
+            )
+            val out = layer.forward(x, ctx)
+            assertContentEquals(
+                x.convTranspose3d(w, b, case.stride, case.padding, case.outputPadding).data.copyToFloatArray(),
+                out.data.copyToFloatArray(),
+            )
+            val (d, h, width) = layer.outputSize(Triple(3, 2, 3))
+            assertEquals(Shape(1, 2, d, h, width), out.shape)
+            assertEquals(2, layer.params.size)
+        }
     }
 
     @Test
     fun the_transposed_convolution_refuses_what_it_cannot_compute() {
-        val x = tensor(Shape(1, 2, 2, 2, 2), FloatArray(16))
-        val w = tensor(Shape(2, 1, 2, 2, 2), FloatArray(16))
-        assertFailsWith<IllegalArgumentException> { x.convTranspose3d(w, outputPadding = Triple(1, 0, 0)) }
-        assertFailsWith<IllegalArgumentException> { x.convTranspose3d(tensor(Shape(3, 1, 2, 2, 2), FloatArray(24))) }
-        assertFailsWith<IllegalArgumentException> { tensor(Shape(1, 2, 2, 2), FloatArray(8)).convTranspose3d(w) }
+        context(ctx) {
+            val x = tensor(Shape(1, 2, 2, 2, 2), FloatArray(16))
+            val w = tensor(Shape(2, 1, 2, 2, 2), FloatArray(16))
+            assertFailsWith<IllegalArgumentException> { x.convTranspose3d(w, outputPadding = Triple(1, 0, 0)) }
+            assertFailsWith<IllegalArgumentException> { x.convTranspose3d(tensor(Shape(3, 1, 2, 2, 2), FloatArray(24))) }
+            assertFailsWith<IllegalArgumentException> { tensor(Shape(1, 2, 2, 2), FloatArray(8)).convTranspose3d(w) }
+        }
     }
 
     // ---- gradients -----------------------------------------------------------------------------
@@ -327,41 +343,47 @@ class VolumeLayersTest {
 
     @Test
     fun gradients_pass_through_average_pooling() {
-        // Linear in its input, so a finite difference is exact up to rounding.
-        val shape = Shape(1, 2, 4, 4, 5)
-        assertGradient("avgPool3d", shape, random(shape, seed = 50), step = 1f, atol = 1e-3f) {
-            it.avgPool3d(Triple(2, 3, 2), Triple(2, 1, 2), Triple(1, 1, 0), countIncludePad = false)
+        context(ctx) {
+            // Linear in its input, so a finite difference is exact up to rounding.
+            val shape = Shape(1, 2, 4, 4, 5)
+            assertGradient("avgPool3d", shape, random(shape, seed = 50), step = 1f, atol = 1e-3f) {
+                it.avgPool3d(Triple(2, 3, 2), Triple(2, 1, 2), Triple(1, 1, 0), countIncludePad = false)
+            }
+            assertGradient("globalAvgPool3d", shape, random(shape, seed = 51), step = 1f, atol = 1e-3f) { it.globalAvgPool3d() }
         }
-        assertGradient("globalAvgPool3d", shape, random(shape, seed = 51), step = 1f, atol = 1e-3f) { it.globalAvgPool3d() }
     }
 
     @Test
     fun gradients_pass_through_max_pooling_to_the_maximum_of_every_window() {
-        // Distinct values, further apart than the step: the maximum of a window does not change place.
-        val shape = Shape(1, 2, 4, 4, 4)
-        val order = (0 until shape.volume).shuffled(Random(52))
-        val values = FloatArray(shape.volume) { order[it].toFloat() }
-        assertGradient("maxPool3d", shape, values, step = 0.25f, atol = 1e-2f) { it.maxPool3d(Triple(2, 2, 2), Triple(2, 1, 2), Triple(0, 1, 0)) }
-        assertGradient("globalMaxPool3d", shape, values, step = 0.25f, atol = 1e-2f) { it.globalMaxPool3d() }
+        context(ctx) {
+            // Distinct values, further apart than the step: the maximum of a window does not change place.
+            val shape = Shape(1, 2, 4, 4, 4)
+            val order = (0 until shape.volume).shuffled(Random(52))
+            val values = FloatArray(shape.volume) { order[it].toFloat() }
+            assertGradient("maxPool3d", shape, values, step = 0.25f, atol = 1e-2f) { it.maxPool3d(Triple(2, 2, 2), Triple(2, 1, 2), Triple(0, 1, 0)) }
+            assertGradient("globalMaxPool3d", shape, values, step = 0.25f, atol = 1e-2f) { it.globalMaxPool3d() }
+        }
     }
 
     @Test
     fun gradients_pass_through_the_transposed_convolution_to_the_input_and_the_weight() {
-        // Linear in the input and in the weight, so a finite difference is exact up to rounding.
-        val case = transposedCases[2]
-        val x = random(case.input, seed = 60)
-        val w = random(case.weight, seed = 61)
-        assertGradient("convTranspose3d for the input", case.input, x, step = 1f, atol = 1e-3f) {
-            it.convTranspose3d(tensor(case.weight, w), null, case.stride, case.padding, case.outputPadding)
-        }
-        assertGradient("convTranspose3d for the weight", case.weight, w, step = 1f, atol = 1e-3f) {
-            tensor(case.input, x).convTranspose3d(it, null, case.stride, case.padding, case.outputPadding)
-        }
-        val grouped = transposedCases[4]
-        val gw = random(grouped.weight, seed = 62)
-        val gx = random(grouped.input, seed = 63)
-        assertGradient("grouped convTranspose3d for the weight", grouped.weight, gw, step = 1f, atol = 1e-3f) {
-            tensor(grouped.input, gx).convTranspose3d(it, null, grouped.stride, groups = grouped.groups)
+        context(ctx) {
+            // Linear in the input and in the weight, so a finite difference is exact up to rounding.
+            val case = transposedCases[2]
+            val x = random(case.input, seed = 60)
+            val w = random(case.weight, seed = 61)
+            assertGradient("convTranspose3d for the input", case.input, x, step = 1f, atol = 1e-3f) {
+                it.convTranspose3d(tensor(case.weight, w), null, case.stride, case.padding, case.outputPadding)
+            }
+            assertGradient("convTranspose3d for the weight", case.weight, w, step = 1f, atol = 1e-3f) {
+                tensor(case.input, x).convTranspose3d(it, null, case.stride, case.padding, case.outputPadding)
+            }
+            val grouped = transposedCases[4]
+            val gw = random(grouped.weight, seed = 62)
+            val gx = random(grouped.input, seed = 63)
+            assertGradient("grouped convTranspose3d for the weight", grouped.weight, gw, step = 1f, atol = 1e-3f) {
+                tensor(grouped.input, gx).convTranspose3d(it, null, grouped.stride, groups = grouped.groups)
+            }
         }
     }
 

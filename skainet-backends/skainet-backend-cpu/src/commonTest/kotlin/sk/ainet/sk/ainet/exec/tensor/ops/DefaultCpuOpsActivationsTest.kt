@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -15,14 +15,14 @@ class DefaultCpuOpsActivationsTest {
     private val cpuOps = DefaultCpuOps(dataFactory)
 
     // Helpers to build input tensors with data (mirror existing tests style)
-    private fun fTensor(shape: Shape, values: FloatArray): VoidOpsTensor<FP32, Float> {
+    private fun fTensor(shape: Shape, values: FloatArray): DataTensor<FP32, Float> {
         val data = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
-    private fun iTensor(shape: Shape, values: IntArray): VoidOpsTensor<Int32, Int> {
+    private fun iTensor(shape: Shape, values: IntArray): DataTensor<Int32, Int> {
         val data = dataFactory.fromIntArray<Int32, Int>(shape, Int32::class, values)
-        return VoidOpsTensor(data, Int32::class)
+        return DataTensor(data, Int32::class)
     }
 
     private fun sigmoid(x: Float): Float = 1f / (1f + kotlin.math.exp(-x))

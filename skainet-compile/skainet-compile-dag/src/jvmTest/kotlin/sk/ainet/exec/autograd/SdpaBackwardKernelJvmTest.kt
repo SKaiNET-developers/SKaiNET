@@ -34,8 +34,8 @@ class SdpaBackwardKernelJvmTest {
         val w = c.fromFloatArray<FP32, Float>(q, FP32::class, randn(q.volume, 20))
         val (tape, loss) = c.record {
             val out = c.ops.scaledDotProductAttention(xs[0], xs[1], xs[2], causal = causal)
-            val weighted = out.ops.multiply(out, w)
-            weighted.ops.sum(weighted)
+            val weighted = c.ops.multiply(out, w)
+            c.ops.sum(weighted)
         }
         (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = xs)
         return xs.mapIndexed { i, x -> assertNotNull(x.grad, "input $i has no gradient").data.copyToFloatArray() }

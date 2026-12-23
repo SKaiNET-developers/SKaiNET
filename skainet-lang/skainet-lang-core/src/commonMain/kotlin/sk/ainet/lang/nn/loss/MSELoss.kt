@@ -10,7 +10,6 @@ import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 
-import sk.ainet.lang.tensor.operators.bind
 
 public class MSELoss : Loss {
 
@@ -26,8 +25,8 @@ public class MSELoss : Loss {
             "MSELoss requires preds/targets dtype match, got ${preds.dtype} vs ${targets.dtype}"
         }
 
-        val boundPreds = preds.bind(ctx)
-        val tgt = (targets as Tensor<T, V>).bind(ctx)
+        val boundPreds = preds
+        val tgt = (targets as Tensor<T, V>)
 
         val diff = ctx.ops.subtract(boundPreds, tgt)
         val squared = ctx.ops.multiply(diff, diff)

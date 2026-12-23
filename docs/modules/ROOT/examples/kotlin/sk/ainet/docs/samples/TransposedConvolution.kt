@@ -25,7 +25,7 @@ object TransposedConvolution {
         //   1  3  2
         //   4 10  6
         //   3  7  4
-        return x.ops.convTranspose2d(x, w)
+        return ctx.ops.convTranspose2d(x, w)
     }
     // end::overlap[]
 
@@ -40,7 +40,7 @@ object TransposedConvolution {
         //   1 1 2 2
         //   3 3 4 4
         //   3 3 4 4
-        return x.ops.convTranspose2d(x, w, stride = 2 to 2)
+        return ctx.ops.convTranspose2d(x, w, stride = 2 to 2)
     }
     // end::upsample[]
 }

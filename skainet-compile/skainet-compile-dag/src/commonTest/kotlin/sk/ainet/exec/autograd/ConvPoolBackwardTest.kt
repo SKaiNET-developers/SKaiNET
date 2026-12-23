@@ -55,7 +55,7 @@ class ConvPoolBackwardTest {
         val x = floatTensor(ctx, xShape, x0.copyOf()).withRequiresGrad()
         val pair = ctx.record {
             val out = f(this, x)
-            out.ops.sum(out)
+            ctx.ops.sum(out)
         }
         val sumOutput = pair.second
         val tape = pair.first as DefaultGradientTape
@@ -106,7 +106,7 @@ class ConvPoolBackwardTest {
         ) { c, x ->
             val wT = floatTensor(c, Shape(2, 1, 2, 2), w)
             val bT = floatTensor(c, bShape, bias)
-            x.ops.conv2d(x, wT, bT, stride = 1 to 1, padding = 0 to 0, dilation = 1 to 1, groups = 1)
+            c.ops.conv2d(x, wT, bT, stride = 1 to 1, padding = 0 to 0, dilation = 1 to 1, groups = 1)
         }
     }
 
@@ -118,7 +118,7 @@ class ConvPoolBackwardTest {
             x0 = FloatArray(25) { (it % 7 - 3).toFloat() * 0.2f },
         ) { c, x ->
             val wT = floatTensor(c, Shape(1, 1, 2, 2), w)
-            x.ops.conv2d(x, wT, null, stride = 2 to 2, padding = 1 to 1, dilation = 1 to 1, groups = 1)
+            c.ops.conv2d(x, wT, null, stride = 2 to 2, padding = 1 to 1, dilation = 1 to 1, groups = 1)
         }
     }
 
@@ -131,7 +131,7 @@ class ConvPoolBackwardTest {
         ) { c, x ->
             // weight [C_out=1, C_in=2, kL=3]
             val wT = floatTensor(c, Shape(1, 2, 3), w)
-            x.ops.conv1d(x, wT, null, stride = 1, padding = 0, dilation = 1, groups = 1)
+            c.ops.conv1d(x, wT, null, stride = 1, padding = 0, dilation = 1, groups = 1)
         }
     }
 
@@ -146,7 +146,7 @@ class ConvPoolBackwardTest {
             x0 = FloatArray(27) { (it % 5 - 2) * 0.1f },
         ) { c, x ->
             val wT = floatTensor(c, Shape(1, 1, 2, 2, 2), w)
-            x.ops.conv3d(
+            c.ops.conv3d(
                 x, wT, null,
                 stride = Triple(1, 1, 1),
                 padding = Triple(0, 0, 0),
@@ -169,8 +169,8 @@ class ConvPoolBackwardTest {
             xShape = Shape(1, 1, 4, 4),
             x0 = x0,
             eps = 1e-2f, // larger eps — argmax must not jump under perturbation
-        ) { _, x ->
-            x.ops.maxPool2d(x, kernelSize = 2 to 2, stride = 2 to 2, padding = 0 to 0)
+        ) { cx, x ->
+            cx.ops.maxPool2d(x, kernelSize = 2 to 2, stride = 2 to 2, padding = 0 to 0)
         }
     }
 
@@ -179,8 +179,8 @@ class ConvPoolBackwardTest {
         assertGradMatchesFiniteDiff(
             xShape = Shape(1, 1, 4, 4),
             x0 = FloatArray(16) { it.toFloat() * 0.1f - 0.7f },
-        ) { _, x ->
-            x.ops.avgPool2d(
+        ) { cx, x ->
+            cx.ops.avgPool2d(
                 x,
                 kernelSize = 2 to 2, stride = 2 to 2, padding = 0 to 0,
                 countIncludePad = true,
@@ -196,12 +196,12 @@ class ConvPoolBackwardTest {
         assertGradMatchesFiniteDiff(
             xShape = Shape(6),
             x0 = floatArrayOf(0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f),
-        ) { _, x ->
-            val chunks = x.ops.split(x, splitSize = 2, dim = 0)
-            val a = x.ops.mulScalar(chunks[0], 2f)
-            val b = x.ops.mulScalar(chunks[1], 3f)
-            val c = x.ops.mulScalar(chunks[2], 5f)
-            x.ops.add(x.ops.add(a, b), c)
+        ) { cx, x ->
+            val chunks = cx.ops.split(x, splitSize = 2, dim = 0)
+            val a = cx.ops.mulScalar(chunks[0], 2f)
+            val b = cx.ops.mulScalar(chunks[1], 3f)
+            val c = cx.ops.mulScalar(chunks[2], 5f)
+            cx.ops.add(cx.ops.add(a, b), c)
         }
     }
 
@@ -210,8 +210,8 @@ class ConvPoolBackwardTest {
         assertGradMatchesFiniteDiff(
             xShape = Shape(1, 1, 3, 3),
             x0 = FloatArray(9) { (it - 4) * 0.25f },
-        ) { _, x ->
-            x.ops.upsample2d(x, scale = 2 to 2, mode = UpsampleMode.Nearest, alignCorners = false)
+        ) { cx, x ->
+            cx.ops.upsample2d(x, scale = 2 to 2, mode = UpsampleMode.Nearest, alignCorners = false)
         }
     }
 
@@ -220,8 +220,8 @@ class ConvPoolBackwardTest {
         assertGradMatchesFiniteDiff(
             xShape = Shape(1, 1, 3, 3),
             x0 = FloatArray(9) { (it - 4) * 0.25f },
-        ) { _, x ->
-            x.ops.upsample2d(x, scale = 2 to 2, mode = UpsampleMode.Bilinear, alignCorners = false)
+        ) { cx, x ->
+            cx.ops.upsample2d(x, scale = 2 to 2, mode = UpsampleMode.Bilinear, alignCorners = false)
         }
     }
 

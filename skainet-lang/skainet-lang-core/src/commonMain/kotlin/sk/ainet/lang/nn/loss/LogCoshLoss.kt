@@ -2,7 +2,6 @@ package sk.ainet.lang.nn.loss
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
@@ -43,8 +42,8 @@ public class LogCoshLoss : Loss {
             "LogCoshLoss requires preds/targets shape match, got ${preds.shape} vs ${targets.shape}"
         }
 
-        val boundPreds = preds.bind(ctx)
-        val tgt = (targets as Tensor<T, V>).bind(ctx)
+        val boundPreds = preds
+        val tgt = (targets as Tensor<T, V>)
 
         val logCoshData = ctx.tensorDataFactory.init<T, V>(preds.shape, preds.dtype) { idx ->
             val predVal = (boundPreds.data.get(*idx) as Number).toFloat()

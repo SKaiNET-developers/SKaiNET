@@ -1,7 +1,7 @@
 package sk.ainet.lang.memory
 
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.Bf16DenseTensorData
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.tensor.data.DenseIntArrayTensorData
@@ -36,7 +36,7 @@ class FormatTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun <T : DType> tensor(data: TensorData<*, *>, dtype: kotlin.reflect.KClass<T>) =
-        VoidOpsTensor(data as TensorData<T, Any?>, dtype)
+        DataTensor(data as TensorData<T, Any?>, dtype)
 
     @Test
     fun denseArrayDataReportsNoEncodingAndDenseFormat() {
@@ -80,7 +80,7 @@ class FormatTest {
 
     @Test
     fun nonConcreteWitnessHasNoFormat() {
-        val t = VoidOpsTensor<DType, Float>(DenseFloatArrayTensorData<DType>(Shape(1), FloatArray(1)), DType::class)
+        val t = DataTensor<DType, Float>(DenseFloatArrayTensorData<DType>(Shape(1), FloatArray(1)), DType::class)
         assertNull(t.formatOrNull)
         assertFailsWith<IllegalStateException> { t.format }
     }

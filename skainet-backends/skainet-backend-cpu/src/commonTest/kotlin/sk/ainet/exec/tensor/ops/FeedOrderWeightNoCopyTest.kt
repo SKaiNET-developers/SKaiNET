@@ -51,48 +51,52 @@ class FeedOrderWeightNoCopyTest {
 
     @Test
     fun `a feed-order weight reaches the kernels without its bytes being copied`() {
-        val payload = bytes()
-        val w = weight(BlockOrder.INPUT_BLOCK_MAJOR, payload)
+        context(ctx) {
+            val payload = bytes()
+            val w = weight(BlockOrder.INPUT_BLOCK_MAJOR, payload)
 
-        val x = ctx.fromFloatArray<FP32, Float>(Shape(1, inDim), FP32::class, FloatArray(inDim) { (it % 13) * 0.0625f })
-        val result = x.matmulWeightTransposed(w)
-        assertEquals(Shape(1, outDim), result.shape)
+            val x = ctx.fromFloatArray<FP32, Float>(Shape(1, inDim), FP32::class, FloatArray(inDim) { (it % 13) * 0.0625f })
+            val result = x.matmulWeightTransposed(w)
+            assertEquals(Shape(1, outDim), result.shape)
 
-        // The claim: the same array, still. A relayout would have produced a different one.
-        assertSame(payload, (w.data as PackedBlockStorage).packedData, "the weight's own bytes must be untouched")
+            // The claim: the same array, still. A relayout would have produced a different one.
+            assertSame(payload, (w.data as PackedBlockStorage).packedData, "the weight's own bytes must be untouched")
+        }
     }
 
     @Test
     fun `a feed-order weight and the canonical weight it came from give the same product`() {
-        val canonical = bytes()
-        val canonicalWeight = weight(BlockOrder.ROW_MAJOR, canonical)
+        context(ctx) {
+            val canonical = bytes()
+            val canonicalWeight = weight(BlockOrder.ROW_MAJOR, canonical)
 
-        // Permute canonically-ordered blocks into feed order by hand: block (o, b) moves from
-        // o * blocksPerRow + b to b * rows + o.
-        val blocksPerRow = inDim / 32
-        val feed = ByteArray(canonical.size)
-        for (o in 0 until outDim) {
-            for (b in 0 until blocksPerRow) {
-                canonical.copyInto(feed, (b * outDim + o) * 34, (o * blocksPerRow + b) * 34, (o * blocksPerRow + b + 1) * 34)
+            // Permute canonically-ordered blocks into feed order by hand: block (o, b) moves from
+            // o * blocksPerRow + b to b * rows + o.
+            val blocksPerRow = inDim / 32
+            val feed = ByteArray(canonical.size)
+            for (o in 0 until outDim) {
+                for (b in 0 until blocksPerRow) {
+                    canonical.copyInto(feed, (b * outDim + o) * 34, (o * blocksPerRow + b) * 34, (o * blocksPerRow + b + 1) * 34)
+                }
             }
-        }
-        val feedWeight = weight(BlockOrder.INPUT_BLOCK_MAJOR, feed)
+            val feedWeight = weight(BlockOrder.INPUT_BLOCK_MAJOR, feed)
 
-        assertTrue(!canonical.contentEquals(feed), "the two orders must differ here or the test is vacuous")
-        assertTrue(
-            (canonicalWeight.data as PackedBlockStorage).toFloatArray()
-                .contentEquals((feedWeight.data as PackedBlockStorage).toFloatArray()),
-            "different bytes, same matrix",
-        )
-
-        val x = ctx.fromFloatArray<FP32, Float>(Shape(1, inDim), FP32::class, FloatArray(inDim) { (it % 13) * 0.0625f })
-        val fromCanonical = x.matmulWeightTransposed(canonicalWeight).data.copyToFloatArray()
-        val fromFeed = x.matmulWeightTransposed(feedWeight).data.copyToFloatArray()
-        for (o in fromCanonical.indices) {
+            assertTrue(!canonical.contentEquals(feed), "the two orders must differ here or the test is vacuous")
             assertTrue(
-                abs(fromCanonical[o] - fromFeed[o]) <= 1e-3f * maxOf(1.0f, abs(fromCanonical[o])),
-                "output[$o]: canonical ${fromCanonical[o]} vs feed ${fromFeed[o]}",
+                (canonicalWeight.data as PackedBlockStorage).toFloatArray()
+                    .contentEquals((feedWeight.data as PackedBlockStorage).toFloatArray()),
+                "different bytes, same matrix",
             )
+
+            val x = ctx.fromFloatArray<FP32, Float>(Shape(1, inDim), FP32::class, FloatArray(inDim) { (it % 13) * 0.0625f })
+            val fromCanonical = x.matmulWeightTransposed(canonicalWeight).data.copyToFloatArray()
+            val fromFeed = x.matmulWeightTransposed(feedWeight).data.copyToFloatArray()
+            for (o in fromCanonical.indices) {
+                assertTrue(
+                    abs(fromCanonical[o] - fromFeed[o]) <= 1e-3f * maxOf(1.0f, abs(fromCanonical[o])),
+                    "output[$o]: canonical ${fromCanonical[o]} vs feed ${fromFeed[o]}",
+                )
+            }
         }
     }
 }

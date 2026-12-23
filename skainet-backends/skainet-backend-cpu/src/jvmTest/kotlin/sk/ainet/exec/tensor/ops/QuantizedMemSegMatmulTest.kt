@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
 import sk.ainet.lang.tensor.data.Q4_0BlockTensorData
@@ -30,18 +30,18 @@ class QuantizedMemSegMatmulTest {
 
     private fun fpTensor(shape: Shape, values: FloatArray): Tensor<FP32, Float> {
         val data = dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     // Heap block weights. The `arena` parameter is kept so the tests read as before; the segment
     // weight classes these helpers once built are gone (#1507).
     @Suppress("UNCHECKED_CAST", "UNUSED_PARAMETER")
     private fun q4Tensor(shape: Shape, bytes: ByteArray, arena: Arena): Tensor<FP32, Float> =
-        VoidOpsTensor(Q4_0BlockTensorData(shape, bytes) as TensorData<FP32, Float>, FP32::class)
+        DataTensor(Q4_0BlockTensorData(shape, bytes) as TensorData<FP32, Float>, FP32::class)
 
     @Suppress("UNCHECKED_CAST", "UNUSED_PARAMETER")
     private fun q8Tensor(shape: Shape, bytes: ByteArray, arena: Arena): Tensor<FP32, Float> =
-        VoidOpsTensor(Q8_0BlockTensorData(shape, bytes) as TensorData<FP32, Float>, FP32::class)
+        DataTensor(Q8_0BlockTensorData(shape, bytes) as TensorData<FP32, Float>, FP32::class)
 
     /**
      * Encode a single Q4_0 block: 32 float values -> 18 bytes (2 scale + 16 packed nibbles).
@@ -146,7 +146,7 @@ class QuantizedMemSegMatmulTest {
             bytes
         )
         @Suppress("UNCHECKED_CAST")
-        val tensor: Tensor<FP32, Float> = VoidOpsTensor(q4k as TensorData<FP32, Float>, FP32::class)
+        val tensor: Tensor<FP32, Float> = DataTensor(q4k as TensorData<FP32, Float>, FP32::class)
 
         val transposed = ops.relayoutPackedWeightForKernels(tensor)
         assertEquals(Shape(Q4_KTensorData.BLOCK_SIZE, numBlocks), transposed.shape)
@@ -180,7 +180,7 @@ class QuantizedMemSegMatmulTest {
             bytes
         )
         @Suppress("UNCHECKED_CAST")
-        val tensor: Tensor<FP32, Float> = VoidOpsTensor(q6k as TensorData<FP32, Float>, FP32::class)
+        val tensor: Tensor<FP32, Float> = DataTensor(q6k as TensorData<FP32, Float>, FP32::class)
 
         val transposed = ops.relayoutPackedWeightForKernels(tensor)
         assertEquals(Shape(Q6_KTensorData.BLOCK_SIZE, numBlocks), transposed.shape)
@@ -393,7 +393,7 @@ class QuantizedMemSegMatmulTest {
             inputValues.copyInto(st.floats!!, st.arrayOffset, 0, inputDim)
             @Suppress("UNCHECKED_CAST")
             val slabData = sk.ainet.lang.tensor.data.StorageFloatTensorData<FP32>(Shape(1, inputDim), st)
-            val scoped: Tensor<FP32, Float> = VoidOpsTensor(slabData as TensorData<FP32, Float>, FP32::class)
+            val scoped: Tensor<FP32, Float> = DataTensor(slabData as TensorData<FP32, Float>, FP32::class)
             val actual = ops.matmulWeightTransposed(scoped, weight).data.copyToFloatArray()
 
             assertEquals(expected.size, actual.size)
@@ -463,7 +463,7 @@ class QuantizedMemSegMatmulTest {
             weightBytes[dOffset + 1] = 0x3C.toByte()
         }
         @Suppress("UNCHECKED_CAST")
-        val weight: Tensor<FP32, Float> = VoidOpsTensor(
+        val weight: Tensor<FP32, Float> = DataTensor(
             Q6_KBlockTensorData(Shape(numBlocks, inputDim), weightBytes) as TensorData<FP32, Float>,
             FP32::class,
         )
@@ -476,7 +476,7 @@ class QuantizedMemSegMatmulTest {
         val inputData = memSegFactory.fromFloatArray<FP32, Float>(
             Shape(1, inputDim), FP32::class, FloatArray(inputDim) { (it + 1).toFloat() / inputDim },
         )
-        val input: Tensor<FP32, Float> = VoidOpsTensor(inputData, FP32::class)
+        val input: Tensor<FP32, Float> = DataTensor(inputData, FP32::class)
 
         val transposedWeight = ops.relayoutPackedWeightForKernels(weight)
         assertTrue(transposedWeight.data is Q6_KTensorData, "the relayout must preserve Q6_K packed layout")
@@ -510,7 +510,7 @@ class QuantizedMemSegMatmulTest {
 
         val weightBytes = ByteArray(numBlocks * Q4_KTensorData.BYTES_PER_BLOCK) { i -> (i and 0x3F).toByte() }
         @Suppress("UNCHECKED_CAST")
-        val weight: Tensor<FP32, Float> = VoidOpsTensor(
+        val weight: Tensor<FP32, Float> = DataTensor(
             Q4_KBlockTensorData(Shape(numBlocks, inputDim), weightBytes) as TensorData<FP32, Float>,
             FP32::class,
         )

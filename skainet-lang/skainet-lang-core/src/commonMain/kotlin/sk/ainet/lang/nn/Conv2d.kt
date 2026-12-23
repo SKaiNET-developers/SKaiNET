@@ -65,7 +65,7 @@ public class Conv2d<T : DType, V> @kotlin.jvm.JvmOverloads constructor(
             val weight = params.weights().value
             val biasValue = if (bias) params.bias().value else null
 
-            input.ops.conv2d(
+            ctx.ops.conv2d(
                 input = input,
                 weight = weight,
                 bias = biasValue,

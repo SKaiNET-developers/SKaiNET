@@ -37,76 +37,82 @@ class DefaultExecutionTapeTest {
     @Test
     fun gelu_gradient_matches_finite_difference() {
         val trainCtx = createTrainCtx()
-        val a = trainCtx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(-1f, 0f, 1f)).withRequiresGrad()
+        context(trainCtx) {
+            val a = trainCtx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(-1f, 0f, 1f)).withRequiresGrad()
         
-        val pair = trainCtx.record { a.gelu().sum() }
-        val tape = pair.first as DefaultGradientTape
-        val loss = pair.second
+            val pair = trainCtx.record { a.gelu().sum() }
+            val tape = pair.first as DefaultGradientTape
+            val loss = pair.second
         
-        tape.computeGradients(targets = listOf(loss), sources = listOf(a))
-        val analytic = fbuf(a.grad!!)
+            tape.computeGradients(targets = listOf(loss), sources = listOf(a))
+            val analytic = fbuf(a.grad!!)
 
-        // Finite differences
-        val eps = 1e-3f
-        val baseA = fbuf(a)
-        val num = FloatArray(baseA.size)
-        for (i in baseA.indices) {
-            val plus = baseA.copyOf(); plus[i] += eps
-            val minus = baseA.copyOf(); minus[i] -= eps
-            val aPlus = trainCtx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, plus)
-            val aMinus = trainCtx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, minus)
-            val lPlus = fbuf(aPlus.gelu().sum())[0]
-            val lMinus = fbuf(aMinus.gelu().sum())[0]
-            num[i] = (lPlus - lMinus) / (2 * eps)
+            // Finite differences
+            val eps = 1e-3f
+            val baseA = fbuf(a)
+            val num = FloatArray(baseA.size)
+            for (i in baseA.indices) {
+                val plus = baseA.copyOf(); plus[i] += eps
+                val minus = baseA.copyOf(); minus[i] -= eps
+                val aPlus = trainCtx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, plus)
+                val aMinus = trainCtx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, minus)
+                val lPlus = fbuf(aPlus.gelu().sum())[0]
+                val lMinus = fbuf(aMinus.gelu().sum())[0]
+                num[i] = (lPlus - lMinus) / (2 * eps)
+            }
+
+            assertTrue(approxEqual(analytic, num, tol = 5e-2f), "Analytic: ${analytic.joinToString()}, Numeric: ${num.joinToString()}")
         }
-
-        assertTrue(approxEqual(analytic, num, tol = 5e-2f), "Analytic: ${analytic.joinToString()}, Numeric: ${num.joinToString()}")
     }
 
     @Test
     fun gelu_exact_gradient_matches_finite_difference() {
         val trainCtx = createTrainCtx()
-        val values = floatArrayOf(-2f, -0.5f, 0f, 0.5f, 2f)
-        val a = trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, values).withRequiresGrad()
+        context(trainCtx) {
+            val values = floatArrayOf(-2f, -0.5f, 0f, 0.5f, 2f)
+            val a = trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, values).withRequiresGrad()
 
-        val pair = trainCtx.record { a.gelu(approximate = false).sum() }
-        val tape = pair.first as DefaultGradientTape
-        tape.computeGradients(targets = listOf(pair.second), sources = listOf(a))
-        val analytic = fbuf(a.grad!!)
+            val pair = trainCtx.record { a.gelu(approximate = false).sum() }
+            val tape = pair.first as DefaultGradientTape
+            tape.computeGradients(targets = listOf(pair.second), sources = listOf(a))
+            val analytic = fbuf(a.grad!!)
 
-        val eps = 1e-3f
-        val num = FloatArray(values.size)
-        for (i in values.indices) {
-            val plus = values.copyOf(); plus[i] += eps
-            val minus = values.copyOf(); minus[i] -= eps
-            val lPlus = fbuf(trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, plus).gelu(approximate = false).sum())[0]
-            val lMinus = fbuf(trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, minus).gelu(approximate = false).sum())[0]
-            num[i] = (lPlus - lMinus) / (2 * eps)
+            val eps = 1e-3f
+            val num = FloatArray(values.size)
+            for (i in values.indices) {
+                val plus = values.copyOf(); plus[i] += eps
+                val minus = values.copyOf(); minus[i] -= eps
+                val lPlus = fbuf(trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, plus).gelu(approximate = false).sum())[0]
+                val lMinus = fbuf(trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, minus).gelu(approximate = false).sum())[0]
+                num[i] = (lPlus - lMinus) / (2 * eps)
+            }
+            assertTrue(approxEqual(analytic, num, tol = 1e-2f), "Analytic: ${analytic.joinToString()}, Numeric: ${num.joinToString()}")
         }
-        assertTrue(approxEqual(analytic, num, tol = 1e-2f), "Analytic: ${analytic.joinToString()}, Numeric: ${num.joinToString()}")
     }
 
     @Test
     fun erf_gradient_matches_finite_difference() {
         val trainCtx = createTrainCtx()
-        val values = floatArrayOf(-2f, -0.5f, 0f, 0.5f, 2f)
-        val a = trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, values).withRequiresGrad()
+        context(trainCtx) {
+            val values = floatArrayOf(-2f, -0.5f, 0f, 0.5f, 2f)
+            val a = trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, values).withRequiresGrad()
 
-        val pair = trainCtx.record { a.erf().sum() }
-        val tape = pair.first as DefaultGradientTape
-        tape.computeGradients(targets = listOf(pair.second), sources = listOf(a))
-        val analytic = fbuf(a.grad!!)
+            val pair = trainCtx.record { a.erf().sum() }
+            val tape = pair.first as DefaultGradientTape
+            tape.computeGradients(targets = listOf(pair.second), sources = listOf(a))
+            val analytic = fbuf(a.grad!!)
 
-        val eps = 1e-3f
-        val num = FloatArray(values.size)
-        for (i in values.indices) {
-            val plus = values.copyOf(); plus[i] += eps
-            val minus = values.copyOf(); minus[i] -= eps
-            val lPlus = fbuf(trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, plus).erf().sum())[0]
-            val lMinus = fbuf(trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, minus).erf().sum())[0]
-            num[i] = (lPlus - lMinus) / (2 * eps)
+            val eps = 1e-3f
+            val num = FloatArray(values.size)
+            for (i in values.indices) {
+                val plus = values.copyOf(); plus[i] += eps
+                val minus = values.copyOf(); minus[i] -= eps
+                val lPlus = fbuf(trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, plus).erf().sum())[0]
+                val lMinus = fbuf(trainCtx.fromFloatArray<FP32, Float>(Shape(values.size), FP32::class, minus).erf().sum())[0]
+                num[i] = (lPlus - lMinus) / (2 * eps)
+            }
+            assertTrue(approxEqual(analytic, num, tol = 1e-2f), "Analytic: ${analytic.joinToString()}, Numeric: ${num.joinToString()}")
         }
-        assertTrue(approxEqual(analytic, num, tol = 1e-2f), "Analytic: ${analytic.joinToString()}, Numeric: ${num.joinToString()}")
     }
 
     @Test
@@ -133,61 +139,66 @@ class DefaultExecutionTapeTest {
     @Test
     fun replay_works() {
         val trainCtx = createTrainCtx()
-        val a = trainCtx.fromFloatArray<FP32, Float>(Shape(2), FP32::class, floatArrayOf(1f, 2f))
-        val b = trainCtx.fromFloatArray<FP32, Float>(Shape(2), FP32::class, floatArrayOf(3f, 4f))
+        context(trainCtx) {
+            val a = trainCtx.fromFloatArray<FP32, Float>(Shape(2), FP32::class, floatArrayOf(1f, 2f))
+            val b = trainCtx.fromFloatArray<FP32, Float>(Shape(2), FP32::class, floatArrayOf(3f, 4f))
 
-        val tape = DefaultExecutionTape(trainCtx.session)
-        tape.startRecording()
-        // Manually record an operation
-        val out = a + b
+            val tape = DefaultExecutionTape(trainCtx.session)
+            tape.tapeOps = trainCtx.ops // a tape made by hand is given what a context gives its own
+            tape.startRecording()
+            // Manually record an operation
+            val out = a + b
         
-        // Ensure tensors are registered in the session used by the tape
-        val refA = tape.session.refOf(a)
-        val refB = tape.session.refOf(b)
-        val refOut = tape.session.refOf(out)
+            // Ensure tensors are registered in the session used by the tape
+            val refA = tape.session.refOf(a)
+            val refB = tape.session.refOf(b)
+            val refOut = tape.session.refOf(out)
         
-        println("[DEBUG_LOG] a.id: ${refA.id}, b.id: ${refB.id}, out.id: ${refOut.id}")
+            println("[DEBUG_LOG] a.id: ${refA.id}, b.id: ${refB.id}, out.id: ${refOut.id}")
         
-        tape.recordOperation(AddOperation<FP32, Float>(), listOf(a, b), listOf(out))
-        tape.stopRecording()
+            tape.recordOperation(AddOperation<FP32, Float>(), listOf(a, b), listOf(out))
+            tape.stopRecording()
 
-        val replayed = tape.replay<FP32, Float>()
-        assertTrue(replayed.size == 1)
-        assertTrue(approxEqual(fbuf(replayed[0]), floatArrayOf(4f, 6f)))
+            val replayed = tape.replay<FP32, Float>()
+            assertTrue(replayed.size == 1)
+            assertTrue(approxEqual(fbuf(replayed[0]), floatArrayOf(4f, 6f)))
+        }
     }
 
     @Test
     fun prune_works() {
         val trainCtx = createTrainCtx()
-        val a = trainCtx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(1f))
-        val b = trainCtx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(2f))
+        context(trainCtx) {
+            val a = trainCtx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(1f))
+            val b = trainCtx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(2f))
 
-        val tape = DefaultExecutionTape(trainCtx.session)
-        tape.startRecording()
-        val out1 = a + b
-        val out2 = out1 + b
-        val out3 = a + a // dead code
+            val tape = DefaultExecutionTape(trainCtx.session)
+            tape.startRecording()
+            val out1 = a + b
+            val out2 = out1 + b
+            val out3 = a + a // dead code
         
-        tape.session.refOf(a)
-        tape.session.refOf(b)
-        tape.session.refOf(out1)
-        tape.session.refOf(out2)
-        tape.session.refOf(out3)
+            tape.session.refOf(a)
+            tape.session.refOf(b)
+            tape.session.refOf(out1)
+            tape.session.refOf(out2)
+            tape.session.refOf(out3)
         
-        tape.recordOperation(AddOperation<FP32, Float>(), listOf(a, b), listOf(out1))
-        tape.recordOperation(AddOperation<FP32, Float>(), listOf(out1, b), listOf(out2))
-        tape.recordOperation(AddOperation<FP32, Float>(), listOf(a, a), listOf(out3))
-        tape.stopRecording()
+            tape.recordOperation(AddOperation<FP32, Float>(), listOf(a, b), listOf(out1))
+            tape.recordOperation(AddOperation<FP32, Float>(), listOf(out1, b), listOf(out2))
+            tape.recordOperation(AddOperation<FP32, Float>(), listOf(a, a), listOf(out3))
+            tape.stopRecording()
 
-        assertTrue(tape.operations.size == 3)
+            assertTrue(tape.operations.size == 3)
 
-        val out2Ref = tape.session.refOf(out2)
-        val prunedTape = tape.prune(setOf(out2Ref.id)) as DefaultExecutionTape
+            val out2Ref = tape.session.refOf(out2)
+            val prunedTape = tape.prune(setOf(out2Ref.id)) as DefaultExecutionTape
         
-        // Should only have out1 and out2 calculations
-        assertTrue(prunedTape.operations.size == 2)
-        assertTrue(prunedTape.operations[0].operation is AddOperation<*, *>)
-        assertTrue(prunedTape.operations[1].operation is AddOperation<*, *>)
+            // Should only have out1 and out2 calculations
+            assertTrue(prunedTape.operations.size == 2)
+            assertTrue(prunedTape.operations[0].operation is AddOperation<*, *>)
+            assertTrue(prunedTape.operations[1].operation is AddOperation<*, *>)
+        }
     }
 
     @Test

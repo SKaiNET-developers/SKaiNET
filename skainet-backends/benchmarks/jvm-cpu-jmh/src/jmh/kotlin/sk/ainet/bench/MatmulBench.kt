@@ -4,7 +4,7 @@ import org.openjdk.jmh.annotations.*
 import java.util.concurrent.TimeUnit
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 
@@ -24,8 +24,8 @@ open class MatmulBench {
     private val dataFactory = DenseTensorDataFactory()
     private lateinit var ctx: CpuExecutionContext
 
-    private lateinit var a: VoidOpsTensor<FP32, Float>
-    private lateinit var b: VoidOpsTensor<FP32, Float>
+    private lateinit var a: DataTensor<FP32, Float>
+    private lateinit var b: DataTensor<FP32, Float>
 
     @Setup(Level.Trial)
     fun setup() {
@@ -39,8 +39,8 @@ open class MatmulBench {
         val arrB = FloatArray(n * n) { ((it * 13 % 257) - 128).toFloat() / 127f }
         val dataA = dataFactory.fromFloatArray<FP32, Float>(shapeA, FP32::class, arrA)
         val dataB = dataFactory.fromFloatArray<FP32, Float>(shapeB, FP32::class, arrB)
-        a = VoidOpsTensor(dataA, FP32::class)
-        b = VoidOpsTensor(dataB, FP32::class)
+        a = DataTensor(dataA, FP32::class)
+        b = DataTensor(dataB, FP32::class)
     }
 
     @Benchmark

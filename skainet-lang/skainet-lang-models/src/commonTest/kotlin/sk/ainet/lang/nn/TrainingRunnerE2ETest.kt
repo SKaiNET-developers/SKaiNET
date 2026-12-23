@@ -7,7 +7,6 @@ import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.topology.ModuleParameter
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -34,8 +33,8 @@ class TrainingRunnerE2ETest {
             override val modules: List<Module<FP32, Float>> = emptyList()
             override val params: List<ModuleParameter<FP32, Float>> = listOf(w)
             override fun forward(input: Tensor<FP32, Float>, ctx: sk.ainet.context.ExecutionContext): Tensor<FP32, Float> {
-                val boundInput = input.bind(ctx)
-                val boundW = w.value.bind(ctx)
+                val boundInput = input
+                val boundW = w.value
                 val result = ctx.ops.matmul(boundInput, boundW) as Tensor<FP32, Float>
                 if (ctx is RecordingExecutionContext) {
                     println("[DEBUG_LOG] forward1: result.id=${ctx.session.refOf(result).id}")
@@ -80,9 +79,9 @@ class TrainingRunnerE2ETest {
             override val modules: List<Module<FP32, Float>> = emptyList()
             override val params: List<ModuleParameter<FP32, Float>> = listOf(w)
             override fun forward(input: Tensor<FP32, Float>, ctx: sk.ainet.context.ExecutionContext): Tensor<FP32, Float> {
-                val boundW = w.value.bind(ctx)
+                val boundW = w.value
                 val result = ctx.ops.matmul(input, boundW) as Tensor<FP32, Float>
-                println("[DEBUG_LOG] forward2: w.value=${w.value}, boundW=$boundW, w.value.ops=${w.value.ops}, boundW.ops=${boundW.ops}, ctx.ops=${ctx.ops}")
+                println("[DEBUG_LOG] forward2: w.value=${w.value}, boundW=$boundW, w.value.ops=${ctx.ops}, boundW.ops=${ctx.ops}, ctx.ops=${ctx.ops}")
                 return result
             }
         }
@@ -131,7 +130,7 @@ class TrainingRunnerE2ETest {
             override val modules: List<Module<FP32, Float>> = emptyList()
             override val params: List<ModuleParameter<FP32, Float>> = listOf(w)
             override fun forward(input: Tensor<FP32, Float>, ctx: sk.ainet.context.ExecutionContext): Tensor<FP32, Float> =
-                ctx.ops.matmul(input, w.value.bind(ctx)) as Tensor<FP32, Float>
+                ctx.ops.matmul(input, w.value) as Tensor<FP32, Float>
         }
 
         val runner = training<FP32, Float> {

@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 
@@ -32,8 +32,8 @@ class ConvKernelsTest {
     }
     private val splitOps = DefaultCpuOps(dataFactory, split)
 
-    private fun floats(shape: Shape, values: FloatArray): VoidOpsTensor<FP32, Float> =
-        VoidOpsTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values), FP32::class)
+    private fun floats(shape: Shape, values: FloatArray): DataTensor<FP32, Float> =
+        DataTensor(dataFactory.fromFloatArray<FP32, Float>(shape, FP32::class, values), FP32::class)
 
     /** Values without a pattern a wrong index could repeat, some negative, some zero. */
     private fun values(count: Int, seed: Int): FloatArray =

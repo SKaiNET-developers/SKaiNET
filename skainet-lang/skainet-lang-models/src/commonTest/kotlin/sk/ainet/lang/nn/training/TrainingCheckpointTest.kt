@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.training
 
+import sk.ainet.lang.tensor.DataTensor
+
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.forTraining
@@ -58,7 +60,7 @@ class TrainingCheckpointTest {
         return sequential<FP32, Float>(ctx) {
             input(2)
             dense(4, "hidden") { weights { randn(std = 0.5f, random = random) } }
-            activation { it.ops.tanh(it) }
+            activation { ctx.ops.tanh(it) }
             dense(1, "out") { weights { randn(std = 0.5f, random = random) } }
         }
     }
@@ -403,7 +405,7 @@ class TrainingCheckpointTest {
         @Suppress("UNCHECKED_CAST")
         fun parameter(name: String, data: sk.ainet.lang.tensor.data.TensorData<*, *>) = ModuleParameter.WeightParameter(
             name,
-            sk.ainet.lang.tensor.VoidOpsTensor(data as sk.ainet.lang.tensor.data.TensorData<FP32, Float>, FP32::class),
+            sk.ainet.lang.tensor.DataTensor(data as sk.ainet.lang.tensor.data.TensorData<FP32, Float>, FP32::class),
             trainable = false,
         )
         val layer = object : Module<FP32, Float>(), sk.ainet.lang.nn.topology.ModuleParameters<FP32, Float> {

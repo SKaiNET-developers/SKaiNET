@@ -1,5 +1,7 @@
 package sk.ainet.exec.tensor.ops
 
+import sk.ainet.lang.tensor.DataTensor
+
 import sk.ainet.lang.tensor.GradState
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -65,16 +67,6 @@ public open class DefaultCpuOpsBase(
         if (schedule === this.schedule) this else DefaultCpuOps(dataFactory, schedule)
 
 
-    protected class CpuTensor<T : DType, V>(
-        override val data: sk.ainet.lang.tensor.data.TensorData<T, V>,
-        private val opsRef: TensorOps,
-        override val dtype: kotlin.reflect.KClass<T>,
-        override val gradState: GradState<T, V> = GradState()
-    ) : Tensor<T, V> {
-        override val ops: TensorOps
-            get() = opsRef
-    }
-
     protected fun <T : DType, V> gradStateFrom(vararg tensors: Tensor<T, V>): GradState<T, V> {
         val requires = tensors.any { it.requiresGrad }
         return GradState(requiresGrad = requires)
@@ -84,7 +76,7 @@ public open class DefaultCpuOpsBase(
         data: sk.ainet.lang.tensor.data.TensorData<T, V>,
         dtype: kotlin.reflect.KClass<T>,
         vararg inputs: Tensor<T, V>
-    ): Tensor<T, V> = CpuTensor(data, this, dtype, gradStateFrom(*inputs))
+    ): Tensor<T, V> = DataTensor(data, dtype, gradStateFrom(*inputs))
 
     private fun rowMajorStrides(shape: Shape): IntArray {
         val strides = IntArray(shape.rank)
@@ -4575,7 +4567,7 @@ public open class DefaultCpuOpsBase(
     /** The result of [argMax] and [argMin]: positions are Int64 whatever was searched, and carry no gradient. */
     private fun int64Positions(shape: Shape, positions: LongArray): Tensor<Int64, Long> {
         val data = dataFactory.wrapLongArray<Int64, Long>(shape, Int64::class, positions)
-        return CpuTensor(data, this, Int64::class, GradState(requiresGrad = false))
+        return DataTensor(data, Int64::class, GradState(requiresGrad = false))
     }
 
     @TensorOp()
@@ -5206,7 +5198,7 @@ public open class DefaultCpuOpsBase(
         if (tensor.dtype == Int64::class) heapLongWindow(tensor.data) else null
 
     private fun boolTensor(shape: Shape, bits: ByteArray): Tensor<Bool, Boolean> =
-        CpuTensor(dataFactory.wrapByteArray<Bool, Boolean>(shape, Bool::class, bits), this, Bool::class)
+        DataTensor(dataFactory.wrapByteArray<Bool, Boolean>(shape, Bool::class, bits), Bool::class)
 
     /** The kernel of a logic operation on two runs. */
     internal open fun logicRun(op: Logic, a: ByteArray, ao: Int, b: ByteArray, bo: Int, out: ByteArray, oo: Int, n: Int) {
@@ -5725,7 +5717,7 @@ public open class DefaultCpuOpsBase(
                 "convert supports FP32, FP16, BF16, Int64, Int32, Int8 and Bool targets, got ${targetType.name}"
             )
         }
-        return CpuTensor(outData, this, targetClass, GradState(requiresGrad = tensor.requiresGrad))
+        return DataTensor(outData, targetClass, GradState(requiresGrad = tensor.requiresGrad))
     }
 
     @TensorOp()

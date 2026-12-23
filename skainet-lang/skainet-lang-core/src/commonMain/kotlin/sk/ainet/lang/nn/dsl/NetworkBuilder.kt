@@ -246,7 +246,7 @@ public interface NeuralNetworkDsl<T : DType, V> : NetworkDslItem {
      * @param id Optional identifier for the activation layer
      * @param activation Function that transforms tensor values (e.g., ReLU, Sigmoid)
      */
-    public fun activation(id: String = "", activation: (Tensor<T, V>) -> Tensor<T, V>)
+    public fun activation(id: String = "", activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>)
 
     /**
      * Applies a Softmax activation as a separate layer.
@@ -667,7 +667,7 @@ public interface WandBTensorValueContext<T : DType, V> {
 
 @NetworkDsl
 public interface DENSE<T : DType, V> : NetworkDslItem, WandBTensorValueContext<T, V> {
-    public var activation: (Tensor<T, V>) -> Tensor<T, V>
+    public var activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>
     public var units: Int
     public var trainable: Boolean
 }
@@ -927,7 +927,7 @@ public class DenseImpl<T : DType, V>(
 
     private var weightsValue: Tensor<T, V>? = null
     private var biasValue: Tensor<T, V>? = null
-    private var _activation: (Tensor<T, V>) -> Tensor<T, V> = { tensor -> tensor }
+    private var _activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V> = { tensor -> tensor }
     override var trainable: Boolean = true
 
     /** Seed of the initial weights, drawn from the model by the builder. */
@@ -971,7 +971,7 @@ public class DenseImpl<T : DType, V>(
         return modules
     }
 
-    override var activation: (Tensor<T, V>) -> Tensor<T, V>
+    override var activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>
         get() = _activation
         set(value) {
             _activation = value
@@ -1589,7 +1589,7 @@ public class StageImpl<T : DType, V>(
         modules += impl.create()
     }
 
-    override fun activation(id: String, activation: (Tensor<T, V>) -> Tensor<T, V>) {
+    override fun activation(id: String, activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>) {
         modules += ActivationsWrapperModule(activation, getDefaultName(id, "activation", modules.size))
     }
 
@@ -2124,7 +2124,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
         modules += impl.create()
     }
 
-    override fun activation(id: String, activation: (Tensor<T, V>) -> Tensor<T, V>) {
+    override fun activation(id: String, activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>) {
         modules += ActivationsWrapperModule(activation, getDefaultName(id, "activation", modules.size))
     }
 

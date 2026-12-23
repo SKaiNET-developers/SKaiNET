@@ -1,7 +1,7 @@
 package sk.ainet.lang.nn.topology
 
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
@@ -26,7 +26,7 @@ class TraversalTest {
 
     private fun makeWeightParam(name: String): ModuleParameter<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(Shape(1), FP32::class)
-        val tensor = VoidOpsTensor(data, FP32::class)
+        val tensor = DataTensor(data, FP32::class)
         return ModuleParameter.WeightParameter(name, tensor)
     }
 

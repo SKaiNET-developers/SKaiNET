@@ -57,8 +57,8 @@ class MixedPrecisionBackwardTest {
 
     /** `sum(out ⊙ weights)`: the gradient of this loss w.r.t. `out` is `weights`. */
     private fun weightedSum(c: RecordingExecutionContext, out: Tensor<FP32, Float>, weights: FloatArray): Tensor<FP32, Float> {
-        val weighted = out.ops.multiply(out, c.floats(out.shape, weights))
-        return weighted.ops.sum(weighted)
+        val weighted = c.ops.multiply(out, c.floats(out.shape, weights))
+        return c.ops.sum(weighted)
     }
 
     private fun gradOf(
@@ -233,9 +233,9 @@ class MixedPrecisionBackwardTest {
 
         fun loss(): Tensor<FP32, Float> {
             val out = model.forward(x, c)
-            val diff = out.ops.subtract(out, target)
-            val sq = diff.ops.multiply(diff, diff)
-            return sq.ops.sum(sq)
+            val diff = c.ops.subtract(out, target)
+            val sq = c.ops.multiply(diff, diff)
+            return c.ops.sum(sq)
         }
 
         val initial = values(loss())[0]
@@ -249,7 +249,7 @@ class MixedPrecisionBackwardTest {
                 targets = listOf(l),
                 sources = params.map { it.value } as List<Tensor<FP32, Float>>,
             )
-            optimizer.step()
+            optimizer.step(c)
             optimizer.zeroGrad()
         }
         val final = values(loss())[0]

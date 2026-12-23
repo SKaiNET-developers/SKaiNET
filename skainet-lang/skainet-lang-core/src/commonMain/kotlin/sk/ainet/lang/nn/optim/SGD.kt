@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.optim
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.Tensor
@@ -40,7 +42,7 @@ public class SgdOptimizer @kotlin.jvm.JvmOverloads constructor(
     }
 
     @Suppress("UNCHECKED_CAST")
-    override fun step() {
+    override fun step(ctx: ExecutionContext) {
         for (e in params) {
             val p = e.param
             sk.ainet.lang.nn.topology.requireMaterialized(p)
@@ -48,7 +50,7 @@ public class SgdOptimizer @kotlin.jvm.JvmOverloads constructor(
             val gradAny = tensor.grad as Tensor<DType, Any?>?
             if (!p.requiresGrad || gradAny == null) continue
 
-            val ops = tensor.ops
+            val ops = ctx.ops
 
             // Optionally add weight decay to gradient: grad += wd * p
             val g = if (e.applyWeightDecay && weightDecay != 0.0) {

@@ -72,7 +72,7 @@ public class TransposedConv1d<T : DType, V>(
             val weight = params.weights().value
             val biasValue = if (bias) params.bias().value else null
 
-            input.ops.convTranspose1d(
+            ctx.ops.convTranspose1d(
                 input = input,
                 weight = weight,
                 bias = biasValue,

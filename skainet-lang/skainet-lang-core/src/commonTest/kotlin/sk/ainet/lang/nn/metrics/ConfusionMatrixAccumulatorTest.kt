@@ -7,7 +7,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -17,10 +17,10 @@ class ConfusionMatrixAccumulatorTest {
     private val dataFactory = DenseTensorDataFactory()
 
     private fun floatTensor(shape: Shape, values: FloatArray): Tensor<FP32, Float> =
-        VoidOpsTensor(dataFactory.fromFloatArray(shape, FP32::class, values), FP32::class)
+        DataTensor(dataFactory.fromFloatArray(shape, FP32::class, values), FP32::class)
 
     private fun intTensor(shape: Shape, values: IntArray): Tensor<Int32, Int> =
-        VoidOpsTensor(dataFactory.fromIntArray(shape, Int32::class, values), Int32::class)
+        DataTensor(dataFactory.fromIntArray(shape, Int32::class, values), Int32::class)
 
     @Test
     fun class_counts_validation() {

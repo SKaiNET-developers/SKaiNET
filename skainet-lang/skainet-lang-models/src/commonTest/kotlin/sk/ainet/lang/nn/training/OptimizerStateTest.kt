@@ -27,7 +27,6 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.TensorId
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -59,8 +58,8 @@ class OptimizerStateTest {
 
         @Suppress("UNCHECKED_CAST")
         override fun forward(input: Tensor<FP32, Float>, ctx: ExecutionContext): Tensor<FP32, Float> {
-            val hidden = ctx.ops.matmul(input.bind(ctx), first.value.bind(ctx))
-            return ctx.ops.matmul(hidden, second.value.bind(ctx)) as Tensor<FP32, Float>
+            val hidden = ctx.ops.matmul(input, first.value)
+            return ctx.ops.matmul(hidden, second.value) as Tensor<FP32, Float>
         }
 
         fun weights(): Pair<FloatArray, FloatArray> = first.value.data.copyToFloatArray() to second.value.data.copyToFloatArray()

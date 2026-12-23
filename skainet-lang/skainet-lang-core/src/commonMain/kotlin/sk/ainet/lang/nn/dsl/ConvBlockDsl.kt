@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.dsl
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.types.DType
@@ -80,7 +82,7 @@ public interface ConvBlockDsl<TBlock : DType, V> : NetworkDslItem {
      * 
      * @param activation Function that transforms tensor values
      */
-    public fun activation(activation: (Tensor<TBlock, V>) -> Tensor<TBlock, V>)
+    public fun activation(activation: context(ExecutionContext) (Tensor<TBlock, V>) -> Tensor<TBlock, V>)
     
     /**
      * Creates a sequential sub-block within this convolutional block.

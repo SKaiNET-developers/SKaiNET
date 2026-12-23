@@ -67,7 +67,7 @@ public class Conv1d<T : DType, V>(
             val weight = params.weights().value
             val biasValue = if (bias) params.bias().value else null
 
-            input.ops.conv1d(
+            ctx.ops.conv1d(
                 input = input,
                 weight = weight,
                 bias = biasValue,

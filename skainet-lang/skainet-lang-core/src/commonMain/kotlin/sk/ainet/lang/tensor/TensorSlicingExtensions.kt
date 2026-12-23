@@ -1,8 +1,9 @@
 package sk.ainet.lang.tensor
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.data.views.SlicedTensorData
-import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.tensor.storage.ActiveMemoryTracker
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -121,18 +122,17 @@ public fun <T : DType, V> Tensor<T, V>.sliceAt(vararg indices: Int): Tensor<T, V
     return slice(indices.map { index -> Slice.At<T, V>(index) })
 }
 
-/** A slice of [source]: its own data, the source's ops, dtype and gradient state. */
+/** A slice of [source]: its own data, the source's dtype and gradient state. */
 private class SlicedTensor<T : DType, V>(
     source: Tensor<T, V>,
     slices: List<Slice<T, V>>,
 ) : Tensor<T, V> {
     override val data: TensorData<T, V> = SlicedTensorData.of(source.data, slices)
-    override val ops: TensorOps = source.ops
     override val dtype: KClass<T> = source.dtype
     override val gradState: GradState<T, V> = source.gradState
 }
 
-/** Every element of this tensor copied into a new tensor that shares nothing with it but ops and gradient state. */
+/** Every element of this tensor copied into a new tensor that shares nothing with it but gradient state. */
 internal fun <T : DType, V> Tensor<T, V>.copyElements(): Tensor<T, V> {
     val shape = this.shape
     val dims = shape.dimensions
@@ -149,12 +149,11 @@ internal fun <T : DType, V> Tensor<T, V>.copyElements(): Tensor<T, V> {
         elements[flat] = data.get(*indices)
     }
     ActiveMemoryTracker.recordCopy("sliceCopy", volume.toLong() * 4)
-    return CopiedTensor(CopiedTensorData(shape, elements), ops, dtype, gradState)
+    return CopiedTensor(CopiedTensorData(shape, elements), dtype, gradState)
 }
 
 private class CopiedTensor<T : DType, V>(
     override val data: TensorData<T, V>,
-    override val ops: TensorOps,
     override val dtype: KClass<T>,
     override val gradState: GradState<T, V>,
 ) : Tensor<T, V>

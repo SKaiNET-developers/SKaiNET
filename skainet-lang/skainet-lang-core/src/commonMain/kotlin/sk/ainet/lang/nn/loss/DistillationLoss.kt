@@ -71,8 +71,7 @@ public class DistillationLoss @kotlin.jvm.JvmOverloads constructor(
 
         @Suppress("UNCHECKED_CAST")
         val teacher = targets as Tensor<T, V>
-        // Every operation goes through the ops of the student, which is the recording side.
-        val ops = preds.ops
+        val ops = ctx.ops
         fun rowSum(x: Tensor<T, V>): Tensor<T, V> = ops.unsqueeze(ops.sum(x, classDim), classDim)
 
         val p = ops.softmax(ops.divScalar(teacher, temperature), classDim)

@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.optim
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.TensorId
@@ -44,8 +46,8 @@ public class RmsPropOptimizer @kotlin.jvm.JvmOverloads constructor(
 
     override fun zeroGrad(): Unit = params.zeroGrad()
 
-    override fun step() {
-        params.update(weightDecay) { ops, value, g, state ->
+    override fun step(ctx: ExecutionContext) {
+        params.update(ctx.ops, weightDecay) { ops, value, g, state ->
             val gSquared = ops.mulScalar(ops.multiply(g, g), 1.0 - alpha)
             val v = state.squareAvg?.let { ops.add(ops.mulScalar(it, alpha), gSquared) } ?: gSquared
             state.squareAvg = v

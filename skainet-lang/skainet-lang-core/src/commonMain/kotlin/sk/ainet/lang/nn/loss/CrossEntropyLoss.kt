@@ -21,7 +21,7 @@ public class CrossEntropyLoss @kotlin.jvm.JvmOverloads constructor(
         targets: Tensor<out DType, *>,
         ctx: ExecutionContext,
         reduction: Reduction
-    ): Tensor<T, V> {
+    ): Tensor<T, V> = context(ctx) {
         validateFloatPreds(preds)
         val classDim = normalizeDim(dim, preds.rank)
         val classCount = preds.shape[classDim]
@@ -41,7 +41,7 @@ public class CrossEntropyLoss @kotlin.jvm.JvmOverloads constructor(
             }
             else -> error("Unsupported target dtype for CrossEntropyLoss: ${targets.dtype}")
         }
-        return applyReduction(perSample, reduction)
+        applyReduction(perSample, reduction)
     }
 
     private fun <T : DType, V> computeIndexTargetLoss(
@@ -51,47 +51,50 @@ public class CrossEntropyLoss @kotlin.jvm.JvmOverloads constructor(
         classDim: Int,
         classCount: Int
     ): Tensor<T, V> {
-        require(targets.rank == preds.rank - 1) {
-            "CrossEntropyLoss expected target rank ${preds.rank - 1} for class indices, got ${targets.rank}"
-        }
-        validateIndexTargetShapes(preds, targets, classDim)
-
-        val logProbs = preds.logSoftmax(classDim)
-
-        // The loss of a sample is minus the log-probability of its target class, picked with
-        // differentiable ops: the log-probabilities as one column [volume, 1], gathered at the
-        // row-major position of each sample's target entry. Picking, not multiplying by a one-hot:
-        // a class with a logit of -inf has a log-probability of -inf, and 0 * -inf would make the
-        // loss and every gradient of the row NaN. The class indices are read host-side (they are
-        // discrete); the gradient reaches the predictions through gather's scatter-add.
-        val dims = preds.shape.dimensions
-        val sampleShape = Shape(IntArray(dims.size - 1) { if (it < classDim) dims[it] else dims[it + 1] })
-        val positions = IntArray(sampleShape.volume)
-        val full = IntArray(dims.size)
-        for (s in positions.indices) {
-            var rest = s
-            for (d in dims.size - 1 downTo 0) {
-                if (d == classDim) continue
-                full[d] = rest % dims[d]
-                rest /= dims[d]
+        context(ctx) {
+            require(targets.rank == preds.rank - 1) {
+                "CrossEntropyLoss expected target rank ${preds.rank - 1} for class indices, got ${targets.rank}"
             }
-            val cls = targets.data.get(*removeClassIndex(full, classDim)) as Int
-            require(cls in 0 until classCount) {
-                "CrossEntropyLoss target index $cls out of range [0, $classCount)"
+            validateIndexTargetShapes(preds, targets, classDim)
+
+            val logProbs = preds.logSoftmax(classDim)
+
+            // The loss of a sample is minus the log-probability of its target class, picked with
+            // differentiable ops: the log-probabilities as one column [volume, 1], gathered at the
+            // row-major position of each sample's target entry. Picking, not multiplying by a one-hot:
+            // a class with a logit of -inf has a log-probability of -inf, and 0 * -inf would make the
+            // loss and every gradient of the row NaN. The class indices are read host-side (they are
+            // discrete); the gradient reaches the predictions through gather's scatter-add.
+            val dims = preds.shape.dimensions
+            val sampleShape = Shape(IntArray(dims.size - 1) { if (it < classDim) dims[it] else dims[it + 1] })
+            val positions = IntArray(sampleShape.volume)
+            val full = IntArray(dims.size)
+            for (s in positions.indices) {
+                var rest = s
+                for (d in dims.size - 1 downTo 0) {
+                    if (d == classDim) continue
+                    full[d] = rest % dims[d]
+                    rest /= dims[d]
+                }
+                val cls = targets.data.get(*removeClassIndex(full, classDim)) as Int
+                require(cls in 0 until classCount) {
+                    "CrossEntropyLoss target index $cls out of range [0, $classCount)"
+                }
+                full[classDim] = cls
+                var flat = 0
+                for (d in dims.indices) flat = flat * dims[d] + full[d]
+                positions[s] = flat
             }
-            full[classDim] = cls
-            var flat = 0
-            for (d in dims.indices) flat = flat * dims[d] + full[d]
-            positions[s] = flat
+            val ops = ctx.ops
+            val column = ops.reshape(logProbs, Shape(preds.shape.volume, 1))
+            @Suppress("UNCHECKED_CAST")
+            val indices = ctx.fromIntArray<Int32, Int>(Shape(positions.size), Int32::class, positions) as Tensor<DType, *>
+            val picked = ops.reshape(ops.gather(column, indices, 0), sampleShape)
+            return ops.mulScalar(picked, -1.0)
         }
-        val ops = logProbs.ops
-        val column = ops.reshape(logProbs, Shape(preds.shape.volume, 1))
-        @Suppress("UNCHECKED_CAST")
-        val indices = ctx.fromIntArray<Int32, Int>(Shape(positions.size), Int32::class, positions) as Tensor<DType, *>
-        val picked = ops.reshape(ops.gather(column, indices, 0), sampleShape)
-        return ops.mulScalar(picked, -1.0)
     }
 
+    context(ctx: ExecutionContext)
     private fun <T : DType, V> computeSoftTargetLoss(
         preds: Tensor<T, V>,
         targets: Tensor<T, V>,
@@ -102,12 +105,8 @@ public class CrossEntropyLoss @kotlin.jvm.JvmOverloads constructor(
             "CrossEntropyLoss with soft targets requires preds/targets shape match, got ${preds.shape.dimensions.contentToString()} vs ${targets.shape.dimensions.contentToString()}"
         }
         val logProbs = preds.logSoftmax(classDim)
-        // Dispatch the multiply through the predictions' ops (not `targets * ...`,
-        // which would route through targets.ops and detach the tape when the
-        // targets live on a non-recording context).
-        val weighted = logProbs.ops.multiply(logProbs, targets)
-        val summed = weighted.ops.sum(weighted, classDim)
-        return summed.ops.mulScalar(summed, -1.0)
+        val summed = (logProbs * targets).sum(classDim)
+        return ctx.ops.mulScalar(summed, -1.0)
     }
 
     /** Drops the class-dimension coordinate from a full prediction index. */
@@ -142,6 +141,7 @@ public class CrossEntropyLoss @kotlin.jvm.JvmOverloads constructor(
         return nd
     }
 
+    context(ctx: ExecutionContext)
     private fun <T : DType, V> applyReduction(
         loss: Tensor<T, V>,
         reduction: Reduction

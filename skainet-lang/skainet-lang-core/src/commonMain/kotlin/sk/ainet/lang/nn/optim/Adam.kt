@@ -1,5 +1,7 @@
 package sk.ainet.lang.nn.optim
 
+import sk.ainet.context.ExecutionContext
+
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.Parameter
 import sk.ainet.lang.tensor.Tensor
@@ -72,7 +74,7 @@ public class AdamOptimizer @kotlin.jvm.JvmOverloads constructor(
     }
 
     @Suppress("UNCHECKED_CAST")
-    override fun step() {
+    override fun step(ctx: ExecutionContext) {
         step++
 
         // Bias correction terms
@@ -86,7 +88,7 @@ public class AdamOptimizer @kotlin.jvm.JvmOverloads constructor(
             val gradAny = tensor.grad as Tensor<DType, Any?>?
             if (!p.requiresGrad || gradAny == null) continue
 
-            val ops = tensor.ops
+            val ops = ctx.ops
 
             // Apply L2 regularization to gradient if not using decoupled weight decay
             val g = if (!decoupledWeightDecay && e.applyWeightDecay && weightDecay != 0.0) {

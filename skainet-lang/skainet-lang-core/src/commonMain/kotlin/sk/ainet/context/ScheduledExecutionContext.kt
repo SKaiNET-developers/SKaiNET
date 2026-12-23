@@ -1,10 +1,11 @@
 package sk.ainet.context
 
+import sk.ainet.lang.tensor.DataTensor
+
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.data.TensorDataFactory
-import sk.ainet.lang.tensor.operators.OpsBoundTensor
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -34,7 +35,7 @@ public class ScheduledExecutionContext(
     override val tensorDataFactory: TensorDataFactory get() = scheduledBase.tensorDataFactory
 
     override fun <T : DType, V> fromData(data: TensorData<T, V>, dtype: KClass<T>): Tensor<T, V> =
-        OpsBoundTensor.fromData(data, dtype, ops)
+        DataTensor(data, dtype)
 
     override fun withSchedule(schedule: Schedule): ExecutionContext =
         if (schedule === this.schedule) this else ScheduledExecutionContext(base, schedule)
@@ -55,5 +56,5 @@ public class ScheduledExecutionContext(
  */
 public inline fun <R> ExecutionContext.withSchedule(
     schedule: Schedule,
-    block: (ctx: ExecutionContext) -> R,
-): R = block(ScheduledExecutionContext(this, schedule))
+    block: context(ExecutionContext) (ctx: ExecutionContext) -> R,
+): R = ScheduledExecutionContext(this, schedule).let { scheduled -> context(scheduled) { block(scheduled) } }

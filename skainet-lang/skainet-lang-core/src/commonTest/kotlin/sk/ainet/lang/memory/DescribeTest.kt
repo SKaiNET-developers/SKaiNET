@@ -2,7 +2,7 @@ package sk.ainet.lang.memory
 
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.TensorId
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
 import sk.ainet.lang.tensor.data.TensorData
@@ -16,7 +16,7 @@ class DescribeTest {
 
     @Test
     fun tensorRendererPrintsIdFormatShapeKindAndPlaceholders() {
-        val t = VoidOpsTensor(DenseFloatArrayTensorData<FP32>(Shape(2, 3), FloatArray(6)), FP32::class)
+        val t = DataTensor(DenseFloatArrayTensorData<FP32>(Shape(2, 3), FloatArray(6)), FP32::class)
         val anon = t.describe().split(" · ")
         assertEquals(7, anon.size)
         assertEquals("—", anon[0]); assertEquals("Float32/Dense(4B)", anon[1]); assertEquals("[2, 3]", anon[2])
@@ -29,7 +29,7 @@ class DescribeTest {
     @Test
     fun packedWeightRendersLogicalDtypeAndEncoding() {
         @Suppress("UNCHECKED_CAST")
-        val q = VoidOpsTensor(Q4_KBlockTensorData(Shape(1, 256), ByteArray(144)) as TensorData<FP32, Float>, FP32::class)
+        val q = DataTensor(Q4_KBlockTensorData(Shape(1, 256), ByteArray(144)) as TensorData<FP32, Float>, FP32::class)
         assertTrue(q.describe().contains(" · Float32/Q4_K · [1, 256] · "), q.describe())
     }
 

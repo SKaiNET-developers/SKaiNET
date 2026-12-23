@@ -30,7 +30,7 @@ public class Upsample2d<T : DType, V>(
 
     override fun forward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> =
         sk.ainet.lang.nn.hooks.withForwardHooks(ctx, this, input) {
-            input.ops.upsample2d(
+            ctx.ops.upsample2d(
                 input = input,
                 scale = scale,
                 mode = mode,

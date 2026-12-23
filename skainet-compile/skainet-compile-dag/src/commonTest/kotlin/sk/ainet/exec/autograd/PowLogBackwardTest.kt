@@ -60,7 +60,7 @@ class PowLogBackwardTest {
             val out = f(this, x)
             // Sum-reduce to a scalar so the gradient corresponds to df/dx
             // (kept inside the record block so the sum itself is taped).
-            out.ops.sum(out)
+            ctx.ops.sum(out)
         }
         val sumOutput = pair.second
         val tape = pair.first as DefaultGradientTape
@@ -94,31 +94,31 @@ class PowLogBackwardTest {
 
     @Test
     fun powScalar_squared_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 1.5f, 2f, 3f)) { _, x -> x.pow(2) }
+        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 1.5f, 2f, 3f)) { cx, x -> context(cx) { x.pow(2) } }
     }
 
     @Test
     fun powScalar_cubed_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 1.5f, 2f, 3f)) { _, x -> x.pow(3) }
+        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 1.5f, 2f, 3f)) { cx, x -> context(cx) { x.pow(3) } }
     }
 
     @Test
     fun powScalar_real_exponent_1p5_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 2f, 4f)) { _, x -> x.pow(1.5f) }
+        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 2f, 4f)) { cx, x -> context(cx) { x.pow(1.5f) } }
     }
 
     @Test
     fun log_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 2f, 3f, 10f)) { _, x -> x.log() }
+        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 2f, 3f, 10f)) { cx, x -> context(cx) { x.log() } }
     }
 
     @Test
     fun log2_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 2f, 4f, 8f)) { _, x -> x.log2() }
+        assertGradMatchesFiniteDiff(floatArrayOf(0.5f, 1f, 2f, 4f, 8f)) { cx, x -> context(cx) { x.log2() } }
     }
 
     @Test
     fun log10_backward_matches_finite_diff() {
-        assertGradMatchesFiniteDiff(floatArrayOf(1f, 10f, 100f)) { _, x -> x.log10() }
+        assertGradMatchesFiniteDiff(floatArrayOf(1f, 10f, 100f)) { cx, x -> context(cx) { x.log10() } }
     }
 }

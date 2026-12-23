@@ -1,5 +1,7 @@
 package sk.ainet.lang.tensor
 
+import sk.ainet.lang.tensor.ops.TensorOps
+
 import sk.ainet.lang.types.DType
 
 /**
@@ -11,10 +13,10 @@ public class GradState<T : DType, V>(
 )
 
 /**
- * Accumulate a gradient tensor onto this state.
+ * Accumulate a gradient tensor onto this state, added with [ops].
  */
-public fun <T : DType, V> GradState<T, V>.accumulate(next: Tensor<T, V>) {
-    grad = grad?.let { current -> current.ops.add(current, next) as Tensor<T, V> } ?: next
+public fun <T : DType, V> GradState<T, V>.accumulate(next: Tensor<T, V>, ops: TensorOps) {
+    grad = grad?.let { current -> ops.add(current, next) } ?: next
 }
 
 /**

@@ -66,8 +66,7 @@ public class BatchNormalization<T : DType, V>(
         get() = emptyList()
 
     /**
-     * A running statistic in shape (C). Training keeps the variance in the broadcast shape of the batch,
-     * (1,C,1,1) for images, which is not a property of the layer.
+     * A running statistic in shape (C), the shape the layer keeps it in.
      */
     private inner class RunningStatistic(
         override val name: String,
@@ -77,7 +76,7 @@ public class BatchNormalization<T : DType, V>(
         override val shape: Shape = Shape(numFeatures)
 
         override var value: Tensor<T, V>?
-            get() = get.invoke()?.let { if (it.shape == shape) it else it.reshape(shape) }
+            get() = get.invoke()
             set(tensor) {
                 require(tensor == null || tensor.shape == shape) {
                     "Buffer '$name' of '${this@BatchNormalization.name}' has shape $shape, got ${tensor?.shape}"
@@ -118,6 +117,7 @@ public class BatchNormalization<T : DType, V>(
             }
         }
 
+    context(ctx: ExecutionContext)
     private fun forwardTraining(input: Tensor<T, V>): Tensor<T, V> {
         // Calculate batch statistics
         val batchMean = calculateBatchMean(input)
@@ -130,6 +130,7 @@ public class BatchNormalization<T : DType, V>(
         return normalize(input, batchMean, batchVar)
     }
 
+    context(ctx: ExecutionContext)
     private fun forwardInference(input: Tensor<T, V>): Tensor<T, V> {
         val mean = runningMean ?: throw IllegalStateException("Running mean not initialized")
         val variance = runningVar ?: throw IllegalStateException("Running variance not initialized")
@@ -137,6 +138,7 @@ public class BatchNormalization<T : DType, V>(
         return normalize(input, mean, variance)
     }
 
+    context(ctx: ExecutionContext)
     private fun calculateBatchMean(input: Tensor<T, V>): Tensor<T, V> {
         // Calculate mean across all dimensions except channel (dim=1)
         val reduceDims = (0 until input.rank).filter { it != 1 }.sortedDescending()
@@ -148,6 +150,7 @@ public class BatchNormalization<T : DType, V>(
         return result
     }
 
+    context(ctx: ExecutionContext)
     private fun calculateBatchVariance(input: Tensor<T, V>, mean: Tensor<T, V>): Tensor<T, V> {
         // Variance across the same dimensions as mean (all except channel)
         val reduceDims = (0 until input.rank).filter { it != 1 }.sortedDescending()
@@ -155,9 +158,12 @@ public class BatchNormalization<T : DType, V>(
         for (dim in reduceDims) {
             result = result.variance(dim)
         }
-        return reshapeForBroadcast(result, input.shape)
+        // (C), as the mean: the running variance is kept in the shape of the buffer.
+        val channels = Shape(numFeatures)
+        return if (result.shape == channels) result else result.reshape(channels)
     }
 
+    context(ctx: ExecutionContext)
     private fun reshapeForBroadcast(stat: Tensor<T, V>, targetShape: Shape): Tensor<T, V> {
         // stat is (C). We need (1,C,1,1,...) to match target rank
         if (targetShape.rank == 1) return stat // degenerate
@@ -165,6 +171,7 @@ public class BatchNormalization<T : DType, V>(
         return stat.reshape(Shape(dims))
     }
 
+    context(ctx: ExecutionContext)
     private fun updateRunningStatistics(batchMean: Tensor<T, V>, batchVar: Tensor<T, V>) {
         if (runningMean == null) {
             runningMean = batchMean
@@ -182,6 +189,7 @@ public class BatchNormalization<T : DType, V>(
         }
     }
 
+    context(ctx: ExecutionContext)
     private fun normalize(input: Tensor<T, V>, mean: Tensor<T, V>, variance: Tensor<T, V>): Tensor<T, V> {
         // normalized = (input - mean) / sqrt(variance + eps)
         val broadcastMean = reshapeForBroadcast(mean, input.shape)
@@ -193,14 +201,12 @@ public class BatchNormalization<T : DType, V>(
         return if (affine) {
             var gamma = params[0].value // (C)
             var beta = params[1].value  // (C)
-            // Reshape to broadcast along the channel dim. The reshape runs on the input's ops, not the
-            // parameters' own: a scale created on another context would otherwise be reshaped outside
-            // the tape that records this forward pass, and never receive a gradient.
+            // Reshape to broadcast along the channel dim.
             val bshape = input.shape
             if (bshape.rank >= 2) {
                 val dims = IntArray(bshape.rank) { idx -> if (idx == 1) numFeatures else 1 }
-                gamma = input.ops.reshape(gamma, Shape(dims))
-                beta = input.ops.reshape(beta, Shape(dims))
+                gamma = ctx.ops.reshape(gamma, Shape(dims))
+                beta = ctx.ops.reshape(beta, Shape(dims))
             }
             normalized * gamma + beta
         } else {
@@ -211,6 +217,6 @@ public class BatchNormalization<T : DType, V>(
     private fun fullLike(reference: Tensor<T, V>, value: Double): Tensor<T, V> {
         val factory = DenseTensorDataFactory()
         val data = factory.full<T, V>(reference.shape, reference.dtype, value)
-        return VoidOpsTensor(data, reference.dtype)
+        return DataTensor(data, reference.dtype)
     }
 }

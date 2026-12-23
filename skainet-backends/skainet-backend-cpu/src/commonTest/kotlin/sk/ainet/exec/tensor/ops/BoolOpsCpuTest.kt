@@ -108,13 +108,15 @@ class BoolOpsCpuTest {
 
     @Test
     fun logic_follows_the_truth_tables() {
-        val a = bools(true, true, false, false)
-        val b = bools(true, false, true, false)
+        context(ctx) {
+            val a = bools(true, true, false, false)
+            val b = bools(true, false, true, false)
 
-        assertEquals("0011", (!a).bits())
-        assertEquals("1000", (a and b).bits())
-        assertEquals("1110", (a or b).bits())
-        assertEquals("0110", (a xor b).bits())
+            assertEquals("0011", (!a).bits())
+            assertEquals("1000", (a and b).bits())
+            assertEquals("1110", (a or b).bits())
+            assertEquals("0110", (a xor b).bits())
+        }
     }
 
     @Test
@@ -143,19 +145,21 @@ class BoolOpsCpuTest {
 
     @Test
     fun where_with_minus_infinity_leaves_no_nan() {
-        val x = floats(0.5f, -1f, 2f, 0f)
-        val keep = x greater floats(0f, shape = Shape())
-        val minusInfinity = floats(Float.NEGATIVE_INFINITY, shape = Shape())
+        context(ctx) {
+            val x = floats(0.5f, -1f, 2f, 0f)
+            val keep = x greater floats(0f, shape = Shape())
+            val minusInfinity = floats(Float.NEGATIVE_INFINITY, shape = Shape())
 
-        val masked = keep.where(x, minusInfinity).data.copyToFloatArray()
+            val masked = keep.where(x, minusInfinity).data.copyToFloatArray()
 
-        assertContentEquals(floatArrayOf(0.5f, Float.NEGATIVE_INFINITY, 2f, Float.NEGATIVE_INFINITY), masked)
-        assertFalse(masked.any { it.isNaN() })
-        // The arithmetic form of the same mask does produce NaN: 1 * -inf is fine, 0 * -inf is not.
-        @Suppress("UNCHECKED_CAST")
-        val numeric = ops.convert(ops.logicalNot(keep), FP32) as Tensor<FP32, Float>
-        val arithmetic = ops.add(x, ops.multiply(numeric, minusInfinity)).data.copyToFloatArray()
-        assertEquals(2, arithmetic.count { it.isNaN() })
+            assertContentEquals(floatArrayOf(0.5f, Float.NEGATIVE_INFINITY, 2f, Float.NEGATIVE_INFINITY), masked)
+            assertFalse(masked.any { it.isNaN() })
+            // The arithmetic form of the same mask does produce NaN: 1 * -inf is fine, 0 * -inf is not.
+            @Suppress("UNCHECKED_CAST")
+            val numeric = ops.convert(ops.logicalNot(keep), FP32) as Tensor<FP32, Float>
+            val arithmetic = ops.add(x, ops.multiply(numeric, minusInfinity)).data.copyToFloatArray()
+            assertEquals(2, arithmetic.count { it.isNaN() })
+        }
     }
 
     @Test
