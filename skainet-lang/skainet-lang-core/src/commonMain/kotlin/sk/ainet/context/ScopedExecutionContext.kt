@@ -33,10 +33,9 @@ public class ScopedExecutionContext(
      * (#1146). A base that cannot rebuild itself (default [ExecutionContext.withTensorDataFactory])
      * returns itself — creation still draws from the scope, op outputs stay GC-allocated.
      *
-     * Note the ops-binding rule: `a + b` dispatches through the ops instance that *created* `a`,
-     * so only tensors created through this context (or explicitly re-bound) produce scoped
-     * outputs. Tensors made before entering the scope keep their unscoped ops — deliberately, so
-     * their results do not die at `reset()`.
+     * What is computed with this context in scope allocates from the scope, whatever created the
+     * operands: a tensor has no operations of its own (SKEEP-014). A result that has to outlive
+     * `reset()` is computed with the base context, or copied out.
      */
     private val scopedBase: ExecutionContext =
         base.withTensorDataFactory(
@@ -45,6 +44,15 @@ public class ScopedExecutionContext(
 
     override val tensorDataFactory: sk.ainet.lang.tensor.data.TensorDataFactory
         get() = scopedBase.tensorDataFactory
+
+    // A rebuilt context keeps the scope.
+    override fun withSeed(seed: Long): ExecutionContext = ScopedExecutionContext(base.withSeed(seed), memoryScope)
+
+    override fun withSchedule(schedule: sk.ainet.context.schedule.Schedule): ExecutionContext =
+        ScopedExecutionContext(base.withSchedule(schedule), memoryScope)
+
+    override fun withTensorDataFactory(factory: sk.ainet.lang.tensor.data.TensorDataFactory): ExecutionContext =
+        ScopedExecutionContext(base.withTensorDataFactory(factory), memoryScope)
 
     override val ops: sk.ainet.lang.tensor.ops.TensorOps
         get() = scopedBase.ops

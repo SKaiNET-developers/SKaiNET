@@ -119,6 +119,13 @@
 
 ### Fixed
 
+- **A context wrapper passes on everything it does not change, and a rebuilt wrapper keeps what it changed**
+  (`skainet-lang-core`): the context of `train(ctx) { }`, `eval(ctx) { }` and `withPhase` did not pass on
+  `scratch` and `memoryTracker`, and ignored `withTensorDataFactory`. `withSeed` on the context of
+  `withSchedule { }` gave a context without the schedule, and `withSeed`, `withSchedule` and
+  `withTensorDataFactory` on the context of `forwardScope { }` gave one without the scope.
+  `PhasedExecutionContext` now delegates to its base, so a member added to `ExecutionContext` is passed on
+  without a change here, and a test walks every wrapper of the core.
 - **`convert` to `Int8` keeps the low 8 bits** (`skainet-backend-cpu`, #1767): a value outside the range of 8 bits was
   stored as it was, so a tensor tagged `Int8` could hold 128 or 300. It now wraps as a conversion to `Int32`
   does: 128 becomes -128, 300 becomes 44. Found while writing the conversion tests between `Int64` and `Int8`.

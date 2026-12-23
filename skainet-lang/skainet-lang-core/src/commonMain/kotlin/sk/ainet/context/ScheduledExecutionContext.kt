@@ -37,6 +37,9 @@ public class ScheduledExecutionContext(
     override fun <T : DType, V> fromData(data: TensorData<T, V>, dtype: KClass<T>): Tensor<T, V> =
         DataTensor(data, dtype)
 
+    override fun withSeed(seed: Long): ExecutionContext =
+        ScheduledExecutionContext(base.withSeed(seed), schedule)
+
     override fun withSchedule(schedule: Schedule): ExecutionContext =
         if (schedule === this.schedule) this else ScheduledExecutionContext(base, schedule)
 
