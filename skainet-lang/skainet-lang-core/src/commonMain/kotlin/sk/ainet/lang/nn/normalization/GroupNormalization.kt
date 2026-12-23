@@ -84,7 +84,7 @@ public class GroupNormalization<T : DType, V>(
             // that `sqrt(var + eps)` can overflow to NaN. The affine (gamma/beta)
             // stays in the model dtype. No-op when the model already runs f32.
             val normalized: Tensor<T, V> = if (input.dtype != FP32::class) {
-                val xF32 = input.ops.convert(input, FP32)
+                val xF32 = ctx.ops.convert(input, FP32)
                 val normF32 = normalizeGroups(xF32)
                 val modelDtype: DType = when (input.dtype) {
                     BF16::class -> BF16
@@ -92,7 +92,7 @@ public class GroupNormalization<T : DType, V>(
                     else -> FP32
                 }
                 @Suppress("UNCHECKED_CAST")
-                (input.ops.convert(normF32, modelDtype) as Tensor<T, V>)
+                (ctx.ops.convert(normF32, modelDtype) as Tensor<T, V>)
             } else {
                 normalizeGroups(input)
             }
@@ -103,8 +103,8 @@ public class GroupNormalization<T : DType, V>(
                 // on the input's ops: the default placeholder params carry VoidTensorOps,
                 // whose reshape is shape-only and would zero the values.
                 val broadcastShape = Shape(IntArray(inputShape.rank) { idx -> if (idx == 1) numChannels else 1 })
-                val gamma = input.ops.reshape(params[0].value, broadcastShape)
-                val beta = input.ops.reshape(params[1].value, broadcastShape)
+                val gamma = ctx.ops.reshape(params[0].value, broadcastShape)
+                val beta = ctx.ops.reshape(params[1].value, broadcastShape)
                 normalized * gamma + beta
             } else {
                 normalized

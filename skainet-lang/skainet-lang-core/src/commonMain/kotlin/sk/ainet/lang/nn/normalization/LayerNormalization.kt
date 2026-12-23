@@ -92,7 +92,7 @@ public class LayerNormalization<T : DType, V>(
             // low-precision reduce/normalize outright. The affine (gamma/beta) stays in
             // the model dtype. No-op when the model already runs f32.
             val normalized: Tensor<T, V> = if (input.dtype != FP32::class) {
-                val xF32 = input.ops.convert(input, FP32)
+                val xF32 = ctx.ops.convert(input, FP32)
                 val mean = calculateLayerMean(xF32)
                 val variance = calculateLayerVariance(xF32, mean)
                 val normF32 = normalize(xF32, mean, variance)
@@ -102,7 +102,7 @@ public class LayerNormalization<T : DType, V>(
                     else -> FP32
                 }
                 @Suppress("UNCHECKED_CAST")
-                (input.ops.convert(normF32, modelDtype) as Tensor<T, V>)
+                (ctx.ops.convert(normF32, modelDtype) as Tensor<T, V>)
             } else {
                 val mean = calculateLayerMean(input)
                 val variance = calculateLayerVariance(input, mean)

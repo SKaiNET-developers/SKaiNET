@@ -53,6 +53,15 @@
   overflow, division, the conversion rules, and one index computation run eagerly, compiled to StableHLO (the
   module on the page is the one the sample emits, and it was run with IREE) and imported from ONNX.
 
+### Changed
+
+- **The gradient tape computes on the operations of its context** (`skainet-compile-dag`, #1812): a tape that a
+  recording context starts replays and differentiates on the operations of that context, and no longer on the
+  operations of whichever tensor a backward rule holds. `MaxPool2d`, `TransposedConv1d`, `TransposedConv2d`,
+  `Upsample2d`, `RepeatVector`, `GroupNormalization`, `LayerNormalization` and `Rgb2GrayScaleMatMul` use the
+  operations of the context they are called with where they used those of their input. Results do not change.
+  This prepares SKEEP-014, which removes `ops` from `Tensor`.
+
 ### Fixed
 
 - **`convert` to `Int8` keeps the low 8 bits** (`skainet-backend-cpu`, #1767): a value outside the range of 8 bits was
