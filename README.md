@@ -302,8 +302,8 @@ core, and `argMax` returns `Int64` indices; the changelog gives the migration.
   [SKaiNET-audio](https://github.com/SKaiNET-developers/SKaiNET-audio). The C and Minerva exporters are in
   [SKaiNET-labs](https://github.com/SKaiNET-developers/SKaiNET-labs). Core keeps the general transform pipeline.
 - **ONNX import: 94 operators** — up from 57, with integer and bool tensors, the operators of image classifiers,
-  transformer blocks and detection heads, and networks exported from PyTorch. Each operator is checked against
-  ONNX Runtime, and a model that can not run is refused at import.
+  transformer blocks and detection heads, and networks exported from PyTorch. 87 of the operators are checked
+  against ONNX Runtime, and a model that can not run is refused at import.
 - **`Bool` and exact `Int64`** — `Bool` is the element type of a mask, with comparisons, logic and `where`.
   `Int64` tensors hold exact 64-bit integers, in memory and in SafeTensors and GGUF files.
 - **Operations for detection models** — `topK`, `gatherElements`, `gatherNd`, `scatterNd`, `nonMaxSuppression`
