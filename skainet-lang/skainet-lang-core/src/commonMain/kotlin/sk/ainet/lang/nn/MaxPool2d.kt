@@ -33,7 +33,7 @@ public class MaxPool2d<T : DType, V> @kotlin.jvm.JvmOverloads constructor(
 
     override fun forward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> =
         sk.ainet.lang.nn.hooks.withForwardHooks(ctx, this, input) {
-            input.ops.maxPool2d(
+            ctx.ops.maxPool2d(
                 input = input,
                 kernelSize = kernelSize,
                 stride = stride,

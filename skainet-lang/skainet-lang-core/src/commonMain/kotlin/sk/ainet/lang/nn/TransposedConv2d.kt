@@ -80,7 +80,7 @@ public class TransposedConv2d<T : DType, V>(
         sk.ainet.lang.nn.hooks.withForwardHooks(ctx, this, input) {
             val weight = params.first { it.name.endsWith(".weight") }.value
             val biasValue = if (bias) params.firstOrNull { it.name.endsWith(".bias") }?.value else null
-            input.ops.convTranspose2d(input, weight, biasValue, stride, padding, outputPadding, dilation, groups)
+            ctx.ops.convTranspose2d(input, weight, biasValue, stride, padding, outputPadding, dilation, groups)
         }
 
     /**
