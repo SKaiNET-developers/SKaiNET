@@ -20,7 +20,7 @@ import sk.ainet.lang.tensor.dsl.tensor
 class DataMapExecutionContextInteropTest {
 
     @Test
-    fun createDataMap_withDirectCpuExecutionContext_thenUseInComputation() {
+    fun createDataMap_withCpuExecutionContext_thenUseInComputation() {
         val exec = CpuExecutionContext()
 
         val data = createDataMap(exec) { _ ->

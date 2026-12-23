@@ -16,8 +16,6 @@ import sk.ainet.lang.types.Int32
 import sk.ainet.lang.types.Int8
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.ModuleParameters
-import sk.ainet.lang.tensor.ops.TensorOps
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tensor.ops.ValidationResult
 import sk.ainet.tape.ExecutionTape
 
@@ -140,10 +138,9 @@ public fun exportModelToGguf(
     forwardPass: (RecordingExecutionContext) -> Unit,
     label: String = model.name,
     options: GgufExportOptions = GgufExportOptions(),
-    baseOps: TensorOps = VoidTensorOps()
 ): GgufWriteRequest {
     val graph = DefaultComputeGraph()
-    val ctx = RecordingExecutionContext.tapeAndGraph(baseOps = baseOps, graph = graph)
+    val ctx = RecordingExecutionContext.symbolic(graph)
     ctx.startRecording()
     forwardPass(ctx)
     val tape = ctx.stopRecording() as? DefaultExecutionTape
@@ -190,9 +187,8 @@ public fun writeModelToGgufBytes(
     forwardPass: (RecordingExecutionContext) -> Unit,
     label: String = model.name,
     options: GgufExportOptions = GgufExportOptions(),
-    baseOps: TensorOps = VoidTensorOps()
 ): Pair<GGUFWriteReport, ByteArray> {
-    val request = exportModelToGguf(model, forwardPass, label, options, baseOps)
+    val request = exportModelToGguf(model, forwardPass, label, options)
     return GGUFWriter.writeToByteArray(request)
 }
 

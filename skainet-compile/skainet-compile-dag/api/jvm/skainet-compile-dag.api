@@ -9,12 +9,6 @@ public abstract interface class sk/ainet/compile/target/OpGranularityPolicy {
 	public abstract fun keepFused (Ljava/lang/String;)Z
 }
 
-public final class sk/ainet/java/Training {
-	public static final field INSTANCE Lsk/ainet/java/Training;
-	public static final fun context (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/context/ExecutionContext;
-	public static final fun context (Lsk/ainet/context/ExecutionContext;J)Lsk/ainet/context/ExecutionContext;
-}
-
 public final class sk/ainet/lang/graph/BlockOrderLayout : sk/ainet/lang/graph/Layout {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -194,11 +188,6 @@ public final class sk/ainet/lang/graph/DefaultTapeStack : sk/ainet/tape/TapeStac
 	public fun pushTape (Lsk/ainet/tape/ExecutionTape;)V
 }
 
-public final class sk/ainet/lang/graph/ForkGraphExecutionContextKt {
-	public static final fun forkGraphExecutionContext (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/Phase;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public static synthetic fun forkGraphExecutionContext$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/Phase;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-}
-
 public final class sk/ainet/lang/graph/GraphEdge {
 	public fun <init> (Ljava/lang/String;Lsk/ainet/lang/graph/GraphNode;Lsk/ainet/lang/graph/GraphNode;IILsk/ainet/lang/tensor/ops/TensorSpec;Ljava/util/Map;)V
 	public synthetic fun <init> (Ljava/lang/String;Lsk/ainet/lang/graph/GraphNode;Lsk/ainet/lang/graph/GraphNode;IILsk/ainet/lang/tensor/ops/TensorSpec;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -299,14 +288,11 @@ public final class sk/ainet/lang/graph/PrecisionBoundaryScopeKt {
 	public static final field PRECISION_BOUNDARY_METADATA_KEY Ljava/lang/String;
 }
 
-public final class sk/ainet/lang/graph/RecordingExecutionContext : sk/ainet/lang/graph/exec/GraphExecutionContext {
+public final class sk/ainet/lang/graph/RecordingExecutionContext : sk/ainet/context/TrainingExecutionContext {
 	public static final field Companion Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;
 	public fun <init> ()V
-	public fun <init> (Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/context/Phase;Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/context/MemoryInfo;Lsk/ainet/context/ExecutionStats;Lkotlin/jvm/functions/Function1;Lsk/ainet/lang/graph/ComputeGraph;Lsk/ainet/lang/trace/OpSink;)V
-	public synthetic fun <init> (Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/context/Phase;Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/lang/nn/hooks/ForwardHooks;Lsk/ainet/context/MemoryInfo;Lsk/ainet/context/ExecutionStats;Lkotlin/jvm/functions/Function1;Lsk/ainet/lang/graph/ComputeGraph;Lsk/ainet/lang/trace/OpSink;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun backward (Ljava/util/List;Ljava/util/List;)V
 	public final fun clearSession ()V
-	public fun collectGarbage ()V
 	public fun endStep ()V
 	public static final fun forExport (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public static final fun forExport (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/graph/ComputeGraph;)Lsk/ainet/lang/graph/RecordingExecutionContext;
@@ -319,10 +305,10 @@ public final class sk/ainet/lang/graph/RecordingExecutionContext : sk/ainet/lang
 	public fun fromIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromLongArray (Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public fun getBaseOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
+	public final fun getBaseOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
 	public final fun getComputeGraph ()Lsk/ainet/lang/graph/ComputeGraph;
-	public fun getCreateTapeFactory ()Lkotlin/jvm/functions/Function1;
-	public fun getCurrentTape ()Lsk/ainet/tape/ExecutionTape;
+	public final fun getCreateTapeFactory ()Lkotlin/jvm/functions/Function1;
+	public final fun getCurrentTape ()Lsk/ainet/tape/ExecutionTape;
 	public fun getExecutionStats ()Lsk/ainet/context/ExecutionStats;
 	public fun getHooks ()Lsk/ainet/lang/nn/hooks/ForwardHooks;
 	public fun getInTraining ()Z
@@ -338,7 +324,7 @@ public final class sk/ainet/lang/graph/RecordingExecutionContext : sk/ainet/lang
 	public fun getScratch ()Lsk/ainet/lang/tensor/scratch/ScratchPool;
 	public fun getSeed ()Ljava/lang/Long;
 	public final fun getSession ()Lsk/ainet/lang/trace/TraceSession;
-	public fun getTapeStack ()Lsk/ainet/tape/TapeStack;
+	public final fun getTapeStack ()Lsk/ainet/tape/TapeStack;
 	public fun getTensorDataFactory ()Lsk/ainet/lang/tensor/data/TensorDataFactory;
 	public fun getTraceSink ()Lsk/ainet/lang/memory/trace/TraceSink;
 	public fun isRecording ()Z
@@ -348,15 +334,12 @@ public final class sk/ainet/lang/graph/RecordingExecutionContext : sk/ainet/lang
 	public final fun record (Lkotlin/jvm/functions/Function1;)Lkotlin/Pair;
 	public static final fun recording (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public fun registerObserver (Lsk/ainet/context/ExecutionObserver;)V
-	public fun resetExecutionStats ()V
 	public fun startRecording ()V
 	public synthetic fun stopRecording ()Ljava/lang/Object;
 	public fun stopRecording ()Lsk/ainet/tape/ExecutionTape;
 	public final fun stopRecordingAndGet ()Lsk/ainet/tape/ExecutionTape;
 	public static final fun symbolic ()Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public static final fun symbolic (Lsk/ainet/lang/graph/ComputeGraph;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public static final fun training (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public static final fun training (Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public fun unregisterObserver (Lsk/ainet/context/ExecutionObserver;)V
 	public fun withSchedule (Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
 	public synthetic fun withSeed (J)Lsk/ainet/context/ExecutionContext;
@@ -369,27 +352,16 @@ public final class sk/ainet/lang/graph/RecordingExecutionContext : sk/ainet/lang
 }
 
 public final class sk/ainet/lang/graph/RecordingExecutionContext$Companion {
-	public final fun eager (Lsk/ainet/lang/tensor/ops/TensorOps;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public static synthetic fun eager$default (Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;Lsk/ainet/lang/tensor/ops/TensorOps;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public final fun forExport (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public final fun forExport (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/graph/ComputeGraph;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public static synthetic fun forExport$default (Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/graph/ComputeGraph;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public final fun forTraining (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public final fun forTraining (Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public static synthetic fun forTraining$default (Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public final fun graph (Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/lang/graph/ComputeGraph;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public static synthetic fun graph$default (Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/lang/graph/ComputeGraph;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public final fun recording (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public final fun symbolic ()Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public final fun symbolic (Lsk/ainet/lang/graph/ComputeGraph;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 	public static synthetic fun symbolic$default (Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;Lsk/ainet/lang/graph/ComputeGraph;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public final fun tape (Lsk/ainet/lang/tensor/ops/TensorOps;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public static synthetic fun tape$default (Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;Lsk/ainet/lang/tensor/ops/TensorOps;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public final fun tapeAndGraph (Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/lang/graph/ComputeGraph;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public static synthetic fun tapeAndGraph$default (Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;Lsk/ainet/lang/tensor/ops/TensorOps;Lsk/ainet/lang/graph/ComputeGraph;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public final fun training (Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public final fun training (Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;)Lsk/ainet/lang/graph/RecordingExecutionContext;
-	public static synthetic fun training$default (Lsk/ainet/lang/graph/RecordingExecutionContext$Companion;Lsk/ainet/context/ExecutionContext;Ljava/lang/Long;ILjava/lang/Object;)Lsk/ainet/lang/graph/RecordingExecutionContext;
 }
 
 public final class sk/ainet/lang/graph/RecordingSettings {
@@ -469,11 +441,11 @@ public abstract interface class sk/ainet/lang/graph/dsl/GraphExecContextDsl : sk
 }
 
 public final class sk/ainet/lang/graph/dsl/GraphExecContextDslImpl : sk/ainet/lang/graph/dsl/GraphExecContextDsl {
-	public fun <init> (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)V
+	public fun <init> (Lsk/ainet/lang/graph/RecordingExecutionContext;)V
 }
 
 public final class sk/ainet/lang/graph/dsl/GraphExecutionDSLKt {
-	public static final fun compileGraphExec (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lkotlin/jvm/functions/Function2;)Lsk/ainet/lang/graph/dsl/GraphExecutionResult;
+	public static final fun compileGraphExec (Lsk/ainet/lang/graph/RecordingExecutionContext;Lkotlin/jvm/functions/Function2;)Lsk/ainet/lang/graph/dsl/GraphExecutionResult;
 }
 
 public final class sk/ainet/lang/graph/dsl/GraphExecutionResult {
@@ -529,49 +501,6 @@ public final class sk/ainet/lang/graph/exec/ComputeGraphExecutor$Companion {
 
 public abstract interface class sk/ainet/lang/graph/exec/FusedOpHandler {
 	public abstract fun execute (Lsk/ainet/lang/tensor/ops/TensorOps;Ljava/util/List;Ljava/util/Map;)Ljava/util/List;
-}
-
-public abstract interface class sk/ainet/lang/graph/exec/GraphExecutionContext : sk/ainet/context/ExecutionContext, sk/ainet/context/TrainingExecutionContext {
-	public abstract fun collectGarbage ()V
-	public abstract fun getBaseOps ()Lsk/ainet/lang/tensor/ops/TensorOps;
-	public abstract fun getCreateTapeFactory ()Lkotlin/jvm/functions/Function1;
-	public abstract fun getCurrentTape ()Lsk/ainet/tape/ExecutionTape;
-	public abstract fun getTapeStack ()Lsk/ainet/tape/TapeStack;
-	public fun isRecording ()Z
-	public abstract fun resetExecutionStats ()V
-}
-
-public final class sk/ainet/lang/graph/exec/GraphExecutionContext$DefaultImpls {
-	public static fun endStep (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)V
-	public static fun fromBooleanArray (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromByteArray (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromData (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromFloatArray (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromIntArray (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromLongArray (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
-	public static fun full (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static fun getHooks (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/lang/nn/hooks/ForwardHooks;
-	public static fun getInTraining (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Z
-	public static fun getMemoryScope (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/lang/memory/Scope;
-	public static fun getMemoryTracker (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/lang/tensor/storage/MemoryTracker;
-	public static fun getRandom (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lkotlin/random/Random;
-	public static fun getSchedule (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/context/schedule/Schedule;
-	public static fun getScratch (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/lang/tensor/scratch/ScratchPool;
-	public static fun getSeed (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Ljava/lang/Long;
-	public static fun getTraceSink (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Lsk/ainet/lang/memory/trace/TraceSink;
-	public static fun isRecording (Lsk/ainet/lang/graph/exec/GraphExecutionContext;)Z
-	public static fun ones (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
-	public static fun placeholder (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
-	public static fun random (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Ljava/lang/String;)Lkotlin/random/Random;
-	public static fun registerObserver (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
-	public static fun unregisterObserver (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
-	public static fun withSchedule (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
-	public static fun withSeed (Lsk/ainet/lang/graph/exec/GraphExecutionContext;J)Lsk/ainet/context/ExecutionContext;
-	public static fun withTensorDataFactory (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
-	public static fun wrapByteArray (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
-	public static fun wrapFloatArray (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
-	public static fun wrapIntArray (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
-	public static fun zeros (Lsk/ainet/lang/graph/exec/GraphExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/lang/graph/exec/LLMFusedOpHandlers {

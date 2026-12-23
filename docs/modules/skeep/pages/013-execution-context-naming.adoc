@@ -1,7 +1,7 @@
 = SKEEP-013: Execution context naming
 :description: SKaiNET proposal for naming the execution contexts by role: a backend context, a recording context, wrappers, and contexts without calculation. One rule of five points, the verbs forTraining, forExport and recording in place of seven ways to create a recording context, and no deprecation period.
 
-Status: Accepted +
+Status: Implemented +
 Audience: SKaiNET maintainers and contributors; authors of libraries on top of SKaiNET; every user who creates a context +
 Created: 2026-12-23 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1808[#1808] +
