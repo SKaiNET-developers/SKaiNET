@@ -147,13 +147,19 @@ class RemainderTest {
                 else -> { val y = Float.fromBits(random.nextInt()); xs += y * random.nextInt(1, 1 shl 24) * (1 + random.nextInt(8)); ys += y }
             }
         }
-        val got = values(ops.fmod(floats(xs.size, values = xs.toFloatArray()), floats(ys.size, values = ys.toFloatArray())))
+        val dividend = floats(xs.size, values = xs.toFloatArray())
+        val divisor = floats(ys.size, values = ys.toFloatArray())
+        val got = values(ops.fmod(dividend, divisor))
+        // The operands as the tensors hold them: on JS a Float in a list is a double, which is
+        // rounded to 32 bits only when it is stored in the tensor.
+        val storedX = values(dividend)
+        val storedY = values(divisor)
         var wrong = 0
         var first = ""
-        for (i in xs.indices) {
-            val expected = xs[i] % ys[i]
+        for (i in storedX.indices) {
+            val expected = storedX[i] % storedY[i]
             val same = expected.toRawBits() == got[i].toRawBits() || (expected.isNaN() && got[i].isNaN())
-            if (!same) { wrong++; if (first.isEmpty()) first = "${xs[i]} % ${ys[i]} is $expected, got ${got[i]}" }
+            if (!same) { wrong++; if (first.isEmpty()) first = "${storedX[i]} % ${storedY[i]} is $expected, got ${got[i]} ($wrong of ${storedX.size})" }
         }
         assertEquals(0, wrong, first)
     }
