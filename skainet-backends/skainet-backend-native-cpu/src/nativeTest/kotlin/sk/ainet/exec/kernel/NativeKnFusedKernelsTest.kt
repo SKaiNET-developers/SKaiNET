@@ -86,6 +86,42 @@ class NativeKnFusedKernelsTest {
     }
 
     @Test
+    fun log_softmax_keeps_the_largest_entry_below_zero() {
+        // Softmax collapse (#1646; Barron et al. 2026, arXiv:2610.31642): x - (max + log(sum)) is
+        // exactly 0 at a dominating logit, and cross-entropy then has no gradient at the target.
+        // The kernel returns -log1p(sum of the others). Two rows: one dominating entry, and a tie.
+        val x = floatArrayOf(9f, -9f, -9f, 5f, 5f, -20f)
+        val out = FloatArray(6)
+        NativeKnFp32SoftmaxKernel.softmaxRows(x, 0, out, 0, 2, 3, log = true)
+        val top = -kotlin.math.ln1p(2 * kotlin.math.exp(-18.0))
+        val tie = -(kotlin.math.ln(2.0) + kotlin.math.ln1p(kotlin.math.exp(-25.0) / 2))
+        val expected = doubleArrayOf(top, -18.0 + top, -18.0 + top, tie, tie, -25.0 + tie)
+        for (i in expected.indices) {
+            assertTrue(abs(expected[i] - out[i]) <= 1e-5 * abs(expected[i]), "[$i]: expected ${expected[i]}, got ${out[i]}")
+        }
+        assertTrue(out[0] < 0f, "the largest entry is below zero, got ${out[0]}")
+    }
+
+    @Test
+    fun log_softmax_follows_the_margin_until_the_others_underflow() {
+        // One logit above 9 others by a growing margin, in a row long enough for the vector lanes
+        // and at every position of the largest entry within a lane. The standard form is exactly 0
+        // from a margin of about 17; the fixed form follows -log1p(9 · exp(-margin)) as long as
+        // exp(-margin) is a float at all.
+        for (at in 0 until 10) for (margin in 1..85) {
+            val x = FloatArray(10) { if (it == at) 3f else 3f - margin }
+            val out = FloatArray(10)
+            NativeKnFp32SoftmaxKernel.softmaxRows(x, 0, out, 0, 1, 10, log = true)
+            val expected = -kotlin.math.ln1p(9 * kotlin.math.exp(-margin.toDouble()))
+            assertTrue(out[at] < 0f, "margin $margin, largest at $at: got ${out[at]}")
+            assertTrue(abs(expected - out[at]) <= 1e-4 * abs(expected), "margin $margin, largest at $at: expected $expected, got ${out[at]}")
+            for (i in 0 until 10) if (i != at) {
+                assertTrue(abs((-margin + expected) - out[i]) <= 1e-5 * margin, "margin $margin, entry $i: got ${out[i]}")
+            }
+        }
+    }
+
+    @Test
     fun an_empty_call_writes_nothing() {
         val out = FloatArray(4) { -1f }
         NativeKnFp32SoftmaxKernel.softmaxRows(FloatArray(0), 0, out, 0, 0, 8, false)

@@ -76,6 +76,23 @@ class NativeKnOpsUseKernelsTest {
     }
 
     @Test
+    fun log_softmax_through_the_ops_keeps_the_largest_entry_below_zero() {
+        // Softmax collapse (#1646): with and without the provider the largest entry of a row is
+        // -log1p(sum of the others), never exactly 0. 40 rows of 50, the margin grows with the row.
+        val values = FloatArray(40 * 50) { i -> if (i % 50 == (i / 50) % 50) 2f else 2f - (1 + i / 50) * 2f }
+        val x = tensor(Shape(40, 50), values)
+        val (common, withKernel) = both { floats(ops.logSoftmax(x, -1)) }
+        for (row in 0 until 40) {
+            val at = row * 50 + row % 50
+            val expected = -kotlin.math.ln1p(49 * kotlin.math.exp(-(1 + row) * 2.0))
+            for ((name, got) in listOf("common loop" to common[at], "kernel" to withKernel[at])) {
+                assertTrue(got < 0f, "$name, row $row: the largest entry is ${got}")
+                assertTrue(abs(expected - got) <= 1e-4 * abs(expected), "$name, row $row: expected $expected, got $got")
+            }
+        }
+    }
+
+    @Test
     fun softmax_over_another_dimension_and_a_small_tensor_stay_on_the_common_loop() {
         val x = tensor(Shape(40, 50), fill(40 * 50, 2))
         val (common, withKernel) = both { floats(ops.softmax(x, 0)) }
