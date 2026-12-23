@@ -1,0 +1,166 @@
+= Train MNIST in five minutes
+:description: A new Kotlin project, one file, one command: a network that reads handwritten digits with 96 % accuracy after two passes over the data.
+
+You create a project with three files, run one command, and a network learns to read handwritten digits.
+It gets 96 of 100 test images right after two passes over the training data.
+
+You need a JDK (this page was tested with JDK 21) and Gradle. You do not need Python, a GPU or a data set on
+your disk.
+
+== 1. Create the project
+
+Three files in an empty folder:
+
+[source]
+----
+mnist/
+├── settings.gradle.kts
+├── build.gradle.kts
+└── src/main/kotlin/Main.kt
+----
+
+.settings.gradle.kts
+[source,kotlin]
+----
+rootProject.name = "mnist"
+----
+
+.build.gradle.kts
+[source,kotlin,subs="attributes+"]
+----
+plugins {
+    kotlin("jvm") version "2.5.0"
+    application
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(platform("sk.ainet:skainet-bom:{skainet_version}"))
+
+    implementation("sk.ainet.core:skainet-lang-core")     // tensors, networks, training
+    implementation("sk.ainet.core:skainet-backend-cpu")   // the calculations
+    implementation("sk.ainet.core:skainet-compile-dag")   // gradients
+    implementation("sk.ainet.core:skainet-data-api")      // data sets
+    implementation("sk.ainet.core:skainet-data-simple")   // MNIST
+}
+
+application {
+    mainClass = "MainKt"
+    applicationDefaultJvmArgs = listOf("--add-modules", "jdk.incubator.vector")   // faster kernels
+}
+----
+
+The last line is optional. Without it the program prints `Vector API not available` and uses slower loops.
+
+== 2. Write Main.kt
+
+Paste the five blocks below into `Main.kt`, in this order. Together they are the whole program, 87 lines.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=imports]
+
+include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=cpu,indent=0]
+----
+
+=== The data
+
+An MNIST image has 28 × 28 pixels, each a byte from 0 to 255, and a label from 0 to 9. The network wants
+numbers from 0 to 1, and it wants many images at a time. This function makes _batches_: a tensor of shape
+`[n, 784]` with the pixels and a tensor of shape `[n]` with the labels.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=batches,indent=0]
+----
+
+`and 0xFF` matters: a Kotlin `Byte` is signed, so without it every pixel brighter than 127 would be negative.
+
+=== The network and the training
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=train,indent=0]
+----
+
+Four things happen here:
+
+. *A context for training.* `DefaultGraphExecutionContext` records every calculation, so that the gradients can be
+computed from the record.
+. *The network.* 784 pixels go in, 128 units with `relu` are in the middle, 10 scores come out, one for each digit.
+The weights start as Glorot uniform random numbers; `seed = 42` makes them the same on every run.
+. *What to optimize, and how.* `CrossEntropyLoss` compares the 10 scores with the label; it applies the softmax
+itself, so the network ends without one. `adam` changes the weights after every batch.
+. *The run.* `epochs` is a lazy sequence of reports, one for each pass over the training data. After each pass it
+measures the accuracy on the test images. `take(2)` is the limit, and `toList()` starts the work.
+
+=== Measuring and using the network
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=accuracy,indent=0]
+
+include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=predict,indent=0]
+----
+
+Both use the plain CPU context: nothing is recorded when the network is only used. The digit the network reads is
+the position of the highest of its 10 scores.
+
+=== The main function
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/MnistFiveMinutes.kt[tag=main,indent=0]
+----
+
+== 3. Run it
+
+[source,shell]
+----
+gradle run
+----
+
+The first run downloads the four MNIST files (about 11 MB) into the folder `mnist-data` next to your build
+file. Later runs read them from there.
+
+[source]
+----
+epoch 1: loss 0.3140467206097599, test accuracy 0.9474
+epoch 2: loss 0.14204861215407105, test accuracy 0.9608
+test accuracy: 0.9608
+image 0: the network reads 7, the label is 7
+image 1: the network reads 2, the label is 2
+image 2: the network reads 1, the label is 1
+image 3: the network reads 0, the label is 0
+image 4: the network reads 4, the label is 4
+----
+
+Because of the seed you should see the same accuracy. The last digits of the loss can differ between machines.
+
+Before these lines the program prints a warning of the JDK about the incubator module and one line of SKaiNET
+that says which kernels it uses.
+
+How long it takes: on an Apple M4 Pro the whole command took 9 seconds on the first run, with the download of
+MNIST, and 5 seconds after that. Both times are with the libraries already in the Gradle cache; the very first
+build also downloads them. The five minutes are for you, not for the computer.
+
+== What to try next
+
+* *More passes.* Call `train(trainSet, testSet, epochCount = 5)` and watch the test accuracy.
+* *A wider network.* Change `dense(128)` to `dense(256)`, or add a second `dense` with its own `activation`.
+* *Stop by itself.* Replace `take` by a rule: xref:how-to/train-and-stop.adoc[Train a model and decide when to stop].
+* *Keep the result.* xref:how-to/save-and-resume-training.adoc[Save a training run and continue it].
+* *See which digits it confuses.* xref:how-to/metrics-and-perf-testing.adoc[Metrics and performance testing].
+
+If the words on this page were new to you, xref:tutorials/training-getting-started.adoc[Train your first network]
+explains loss, gradient and optimizer with a network small enough to follow by hand.
+
+[NOTE]
+====
+Every block of `Main.kt` on this page is a part of `MnistFiveMinutes.kt` in the module `skainet-docs-samples`. The
+build compiles it and trains the same network on generated images, so the download is not part of the build. The
+numbers above come from a run of this page's project against the released libraries.
+====
