@@ -7,6 +7,9 @@ kernel runs, or what fits on the device. Those are properties of a **deployment*
 this device × this build), and they are decided at other levels, by mechanisms that can be told
 apart from wishes.
 
+The model is written once, and the execution context decides how it runs: see
+xref:explanation/execution-contexts.adoc[Execution contexts].
+
 This page states the principle, the levels, and the evidence — it exists to teach the rule
 before someone proposes the obvious-looking feature that breaks it ("let the DSL say
 `residency = MAPPED`").

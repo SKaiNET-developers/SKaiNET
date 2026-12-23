@@ -103,7 +103,7 @@ object IntegerTensors {
     /** [flatIndex] recorded on a tape and compiled to a StableHLO module. */
     // tag::stablehlo[]
     fun flatIndexAsStableHlo(): String {
-        val ctx = RecordingExecutionContext.tape() // records shapes and types, computes nothing
+        val ctx = RecordingExecutionContext.symbolic() // records shapes and types, computes nothing
         val rows = ctx.fromLongArray(Shape(3), LongArray(3))
         val columns = ctx.fromLongArray(Shape(3), LongArray(3))
         val width = ctx.fromLongArray(Shape(1), LongArray(1))

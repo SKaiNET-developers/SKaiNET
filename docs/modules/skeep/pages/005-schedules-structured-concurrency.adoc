@@ -236,14 +236,14 @@ bodies. Behaviour change on the JVM only: `CpuExecutionContext()` now runs
 . Registries safe for concurrent reads (`KernelDispatchConcurrencyTest`).
 . `Schedule`, `ScheduleHint`, context seam, trace events (`ScheduledExecutionContextTest`).
 . `CoroutineSchedule`, `parallelChunks(schedule)`, ops/factory/context plumbing
-  (`CoroutineScheduleTest`, `DirectCpuExecutionContextScheduleTest`).
+  (`CoroutineScheduleTest`, `CpuExecutionContextScheduleTest`).
 . Scheduled SDPA (`SdpaScheduleParityTest`, `SdpaCoroutineParityTest`, JMH `SdpaScheduleBench`).
 . Compile lane (`ScheduleDslTest`, `ScheduleAnnotationPassTest`, `ScheduleModuleAttributeTest`).
 . Docs: xref:ROOT:explanation/schedules.adoc[Algorithm and schedule],
   xref:ROOT:tutorials/schedule-getting-started.adoc[Schedule getting started] with an executable sample.
 . Downstream: SKaiNET-transformers per-head attention on the same `Schedule` (its own spec).
 . Phase 2 — graph contexts honour the schedule of their ops (`ScheduledOps`,
-  `ComputeGraphExecutorScheduleTest`, `DefaultGraphExecutionContextScheduleTest`).
+  `ComputeGraphExecutorScheduleTest`, `RecordingExecutionContextScheduleTest`).
 . Phase 2 — grouped-query native SDPA, eager and lowered (`SdpaGqaParityTest`,
   `SdpaGqaHloExportTest`).
 . Phase 2 — structural defaults and the advisory rule (`ScheduleAnnotationPassTest`,

@@ -133,8 +133,8 @@ include::example$kotlin/sk/ainet/docs/samples/BooleanMask.kt[tag=eager]
 
 === Compiled to StableHLO
 
-On a tape nothing is computed. The calls are recorded with their shapes and types, and the
-recording is converted to a module:
+A symbolic context computes nothing. It records the calls on a tape with their shapes and types,
+and the recording is converted to a module:
 
 [source,kotlin]
 ----

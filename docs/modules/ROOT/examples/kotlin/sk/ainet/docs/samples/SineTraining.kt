@@ -2,9 +2,7 @@ package sk.ainet.docs.samples
 
 // tag::imports[]
 import sk.ainet.context.CpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -36,11 +34,7 @@ class SineTraining {
 // end::data[]
 
 // tag::model[]
-    private val trainingContext = RecordingExecutionContext(
-        baseOps = context.ops,
-        phase = Phase.TRAIN,
-        createTapeFactory = { _ -> DefaultGradientTape() },
-    )
+    private val trainingContext = context.forTraining()
 
     private val random = Random(42)
     private val model = sequential<FP32, Float>(trainingContext) {

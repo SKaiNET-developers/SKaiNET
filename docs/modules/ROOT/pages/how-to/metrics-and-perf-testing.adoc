@@ -28,8 +28,8 @@ produces `model` is in xref:tutorials/kotlin-getting-started.adoc#train[Kotlin g
 
 [TIP]
 ====
-Always evaluate on a *fresh inference context* (`CpuExecutionContext()`),
-separate from the autograd/training context, so metric computation does not record
+Always evaluate on the CPU context (`CpuExecutionContext()`), and keep it separate from
+the training context (`cpu.forTraining()`). Then the metric computation does not record
 gradients.
 ====
 

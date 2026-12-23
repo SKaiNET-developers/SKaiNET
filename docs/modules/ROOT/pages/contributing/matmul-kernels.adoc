@@ -97,7 +97,7 @@ import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.dsl.tensor
 import sk.ainet.lang.types.FP32
 
-val ctx = CpuExecutionContext.create()    // Phase.EVAL by default
+val ctx = CpuExecutionContext.create()    // calculates, records nothing
 
 val a = tensor<FP32, Float>(ctx, FP32::class) {
     tensor { shape(1024, 1024) { randn(mean = 0f, std = 0.1f) } }

@@ -22,6 +22,9 @@ never in the DSL — and it never changes a result: a scheduled run is bit-ident
 sequential one.*
 ****
 
+xref:explanation/execution-contexts.adoc[Execution contexts] explains what else the context
+decides.
+
 Three consequences follow.
 
 * **No schedule words in `network { }`.** A model is defined once. Whether its attention heads
