@@ -208,7 +208,7 @@ public class DagBuilder {
         // iree-compile actually sees) — e.g. matmul (1,4)x(4,3) declared as 1x4 not 1x3,
         // concat summed axis lost, reshape target dropped. (SKaiNET#673)
         when (operation.name.lowercase()) {
-            "sum", "mean", "variance" -> {
+            "sum", "prod", "mean", "variance" -> {
                 input ?: return null
                 return spec(reductionOutputShape(input.shape, operation.parameters["dim"] as? Int ?: operation.parameters["axis"] as? Int))
             }

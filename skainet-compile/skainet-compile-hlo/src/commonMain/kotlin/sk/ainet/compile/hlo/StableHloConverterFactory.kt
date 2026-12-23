@@ -79,6 +79,7 @@ public object StableHloConverterFactory {
         // Must be present so downstream consumers don't cascade-fail with
         // "wrong arity" when an upstream op is silently dropped.
         registry.register(UnaryMathConverter())
+        registry.register(sk.ainet.compile.hlo.converters.CumSumConverter())
         // fakeQuantize: activation rounding recorded as a graph op (#1505)
         registry.register(QuantizationOperationsConverter())
 
@@ -148,6 +149,7 @@ public object StableHloConverterFactory {
         // Must be present so downstream consumers don't cascade-fail with
         // "wrong arity" when an upstream op is silently dropped.
         registry.register(UnaryMathConverter())
+        registry.register(sk.ainet.compile.hlo.converters.CumSumConverter())
         // fakeQuantize: activation rounding recorded as a graph op (#1505)
         registry.register(QuantizationOperationsConverter())
 
@@ -199,6 +201,7 @@ public object StableHloConverterFactory {
         // argMax: logits -> index, lowered to reduce-max + broadcast + compare + iota + select + reduce-min
         registry.register(ArgMaxOperationsConverter())
         registry.register(UnaryMathConverter())
+        registry.register(sk.ainet.compile.hlo.converters.CumSumConverter())
         // fakeQuantize: activation rounding recorded as a graph op (#1505)
         registry.register(QuantizationOperationsConverter())
         registry.register(ScalarOperationsConverter())

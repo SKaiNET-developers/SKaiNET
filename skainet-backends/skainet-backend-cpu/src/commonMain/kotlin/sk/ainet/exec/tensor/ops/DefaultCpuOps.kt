@@ -3706,25 +3706,35 @@ public open class DefaultCpuOpsBase(
     }
 
     @TensorOp()
-    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> {
+    override fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> = argExtreme(tensor, dim, max = true)
+
+    @TensorOp()
+    override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> = argExtreme(tensor, dim, max = false)
+
+    /**
+     * The position of the largest ([max]) or the smallest value along [dim]. A strict comparison
+     * keeps the LOWEST index among equal values, and a NaN, which compares false, never wins.
+     */
+    private fun <T : DType, V> argExtreme(tensor: Tensor<T, V>, dim: Int, max: Boolean): Tensor<Int64, Long> {
+        val name = if (max) "argMax" else "argMin"
         val rank = tensor.rank
-        require(rank >= 1) { "argMax: input must have rank >= 1" }
+        require(rank >= 1) { "$name: input must have rank >= 1" }
         val nd = if (dim < 0) dim + rank else dim
-        require(nd in 0 until rank) { "argMax: dim $dim out of range for rank $rank" }
+        require(nd in 0 until rank) { "$name: dim $dim out of range for rank $rank" }
         val inDims = tensor.shape.dimensions
         // Reduced (dim removed) shape; scalar -> Shape(1) to match VoidTensorOps.
         val reduced = IntArray(rank - 1)
         run { var o = 0; for (i in 0 until rank) if (i != nd) reduced[o++] = inDims[i] }
         val outShape = if (reduced.isEmpty()) Shape(1) else Shape(reduced)
         val outCount = reduced.fold(1) { a, b -> a * b }
+        val n = inDims[nd]
+        var inner = 1
+        for (i in nd + 1 until rank) inner *= inDims[i]
+        val outer = if (n * inner == 0) 0 else tensor.shape.volume / (n * inner)
         // Int64: the values are compared as integers, since two of them past 2^53 can be the
         // same double.
         int64Window(tensor)?.let { w ->
             val arr = w.arr
-            val n = inDims[nd]
-            var inner = 1
-            for (i in nd + 1 until rank) inner *= inDims[i]
-            val outer = if (n * inner == 0) 0 else tensor.shape.volume / (n * inner)
             val out = LongArray(outCount)
             for (o in 0 until outer) {
                 val base = w.off + o * n * inner
@@ -3733,9 +3743,48 @@ public open class DefaultCpuOpsBase(
                     var bestV = arr[base + s]
                     for (k in 1 until n) {
                         val v = arr[base + k * inner + s]
-                        if (v > bestV) { bestV = v; bestK = k } // strict > keeps the LOWEST index on ties
+                        if (if (max) v > bestV else v < bestV) { bestV = v; bestK = k }
                     }
                     out[o * inner + s] = bestK.toLong()
+                }
+            }
+            return int64Positions(outShape, out)
+        }
+        // Dense FP32: over the array, without a boxed read for each element. The best value
+        // starts at the infinity no value beats, as in the path below, so the two agree on NaN.
+        if (tensor.dtype == sk.ainet.lang.types.FP32::class) heapFloatWindow(tensor.data)?.let { w ->
+            val arr = w.arr
+            val out = LongArray(outCount)
+            if (inner == 1) {
+                // The last axis: one run of the array for each position.
+                for (o in 0 until outer) {
+                    val base = w.off + o * n
+                    var bestK = 0
+                    var bestV = if (max) Float.NEGATIVE_INFINITY else Float.POSITIVE_INFINITY
+                    if (max) {
+                        for (k in 0 until n) { val v = arr[base + k]; if (v > bestV) { bestV = v; bestK = k } }
+                    } else {
+                        for (k in 0 until n) { val v = arr[base + k]; if (v < bestV) { bestV = v; bestK = k } }
+                    }
+                    out[o] = bestK.toLong()
+                }
+            } else {
+                // Any other axis: one pass over the rows of the block, with the best value of
+                // every position kept beside its index, so the array is read in order.
+                val best = FloatArray(inner)
+                for (o in 0 until outer) {
+                    val base = w.off + o * n * inner
+                    val to = o * inner
+                    best.fill(if (max) Float.NEGATIVE_INFINITY else Float.POSITIVE_INFINITY)
+                    for (k in 0 until n) {
+                        val row = base + k * inner
+                        val position = k.toLong()
+                        if (max) {
+                            for (s in 0 until inner) { val v = arr[row + s]; if (v > best[s]) { best[s] = v; out[to + s] = position } }
+                        } else {
+                            for (s in 0 until inner) { val v = arr[row + s]; if (v < best[s]) { best[s] = v; out[to + s] = position } }
+                        }
+                    }
                 }
             }
             return int64Positions(outShape, out)
@@ -3748,11 +3797,11 @@ public open class DefaultCpuOpsBase(
         for (flat in 0 until outCount) {
             run { var o = 0; for (i in 0 until rank) if (i != nd) inIdx[i] = outIdx[o++] }
             var bestK = 0
-            var bestV = Double.NEGATIVE_INFINITY
+            var bestV = if (max) Double.NEGATIVE_INFINITY else Double.POSITIVE_INFINITY
             for (k in 0 until inDims[nd]) {
                 inIdx[nd] = k
                 val v = (tensor.data.get(*inIdx) as Number).toDouble()
-                if (v > bestV) { bestV = v; bestK = k } // strict > keeps the LOWEST index on ties
+                if (if (max) v > bestV else v < bestV) { bestV = v; bestK = k }
             }
             positions[flat] = bestK.toLong()
             var d = reduced.size - 1
@@ -3761,7 +3810,276 @@ public open class DefaultCpuOpsBase(
         return int64Positions(outShape, positions)
     }
 
-    /** The result of [argMax]: positions are Int64 whatever was searched, and carry no gradient. */
+    /**
+     * The product of every element, or along [dim]. One loop over the array for Int64, Int32
+     * and dense FP32, in the order of the elements, so every platform gives the same bits.
+     */
+    @TensorOp()
+    override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
+        val rank = tensor.rank
+        val dims = tensor.shape.dimensions
+        val volume = tensor.shape.volume
+        val nd = dim?.let { if (it < 0) it + rank else it }
+        if (nd != null) require(nd in 0 until rank) { "prod: dim $dim is outside a tensor of rank $rank" }
+        // The blocks of the reduction: [outer] groups of [red] rows of [inner] elements.
+        var outer = 1
+        var inner = 1
+        val red = if (nd == null) volume else dims[nd]
+        if (nd != null) {
+            for (i in 0 until nd) outer *= dims[i]
+            for (i in nd + 1 until rank) inner *= dims[i]
+        }
+        val outShape = if (nd == null) Shape() else Shape(IntArray(rank - 1) { dims[if (it < nd) it else it + 1] })
+        int64Window(tensor)?.let { src ->
+            val arr = src.arr
+            val out = LongArray(outer * inner) { 1L }
+            for (o in 0 until outer) {
+                val base = src.off + o * red * inner
+                val to = o * inner
+                if (inner == 1) {
+                    var acc = 1L
+                    for (k in 0 until red) acc *= arr[base + k]
+                    out[to] = acc
+                } else {
+                    for (k in 0 until red) {
+                        val row = base + k * inner
+                        for (x in 0 until inner) out[to + x] *= arr[row + x]
+                    }
+                }
+            }
+            return longResult(outShape, tensor.dtype, out, tensor)
+        }
+        int32Window(tensor)?.let { src ->
+            val arr = src.arr
+            val out = IntArray(outer * inner) { 1 }
+            for (o in 0 until outer) {
+                val base = src.off + o * red * inner
+                val to = o * inner
+                if (inner == 1) {
+                    var acc = 1
+                    for (k in 0 until red) acc *= arr[base + k]
+                    out[to] = acc
+                } else {
+                    for (k in 0 until red) {
+                        val row = base + k * inner
+                        for (x in 0 until inner) out[to + x] *= arr[row + x]
+                    }
+                }
+            }
+            @Suppress("UNCHECKED_CAST")
+            return newTensor(dataFactory.wrapIntArray<T, Int>(outShape, tensor.dtype, out) as TensorData<T, V>, tensor.dtype, tensor)
+        }
+        if (tensor.dtype == sk.ainet.lang.types.FP32::class) heapFloatWindow(tensor.data)?.let { src ->
+            val arr = src.arr
+            val out = FloatArray(outer * inner) { 1f }
+            for (o in 0 until outer) {
+                val base = src.off + o * red * inner
+                val to = o * inner
+                if (inner == 1) {
+                    var acc = 1f
+                    for (k in 0 until red) acc *= arr[base + k]
+                    out[to] = acc
+                } else {
+                    for (k in 0 until red) {
+                        val row = base + k * inner
+                        for (x in 0 until inner) out[to + x] *= arr[row + x]
+                    }
+                }
+            }
+            return floatResult(outShape, tensor.dtype, out, tensor)
+        }
+        // Every other type: element by element, as a Double, which holds each of their values.
+        val out = DoubleArray(outer * inner) { 1.0 }
+        val at = IntArray(rank)
+        for (flat in 0 until volume) {
+            var rest = flat
+            for (d in rank - 1 downTo 0) { at[d] = rest % dims[d]; rest /= dims[d] }
+            val group = if (nd == null) 0 else (flat / (red * inner)) * inner + flat % inner
+            out[group] *= (tensor.data.get(*at) as Number).toDouble()
+        }
+        val outData = dataFactory.init<T, V>(outShape, tensor.dtype) { index ->
+            var flat = 0
+            for (d in index.indices) flat = flat * outShape.dimensions[d] + index[d]
+            @Suppress("UNCHECKED_CAST")
+            when (tensor.dtype) {
+                sk.ainet.lang.types.FP64::class -> out[flat]
+                sk.ainet.lang.types.Int16::class -> out[flat].toInt().toShort()
+                sk.ainet.lang.types.Int8::class -> out[flat].toInt().toByte()
+                else -> out[flat].toFloat()
+            } as V
+        }
+        return newTensor(outData, tensor.dtype, tensor)
+    }
+
+    /**
+     * The running sum along [dim]. One pass over the array for Int64, Int32 and dense FP32: a
+     * row of the block is the row before it plus the input row, so the array is read and
+     * written in order and every line is summed from its start.
+     */
+    @TensorOp()
+    override fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
+        val rank = tensor.rank
+        val dims = tensor.shape.dimensions
+        val nd = if (dim < 0) dim + rank else dim
+        require(nd in 0 until rank) { "cumSum: dim $dim is outside a tensor of rank $rank" }
+        val n = dims[nd]
+        var inner = 1
+        for (i in nd + 1 until rank) inner *= dims[i]
+        val volume = tensor.shape.volume
+        val block = n * inner
+        val outer = if (block == 0) 0 else volume / block
+        int64Window(tensor)?.let { src ->
+            val out = src.arr.copyOfRange(src.off, src.off + volume)
+            for (o in 0 until outer) {
+                val base = o * block
+                if (inner == 1) {
+                    var acc = 0L
+                    for (k in 0 until n) { acc += out[base + k]; out[base + k] = acc }
+                } else {
+                    for (i in base + inner until base + block) out[i] += out[i - inner]
+                }
+            }
+            return longResult(tensor.shape, tensor.dtype, out, tensor)
+        }
+        int32Window(tensor)?.let { src ->
+            val out = src.arr.copyOfRange(src.off, src.off + volume)
+            for (o in 0 until outer) {
+                val base = o * block
+                if (inner == 1) {
+                    var acc = 0
+                    for (k in 0 until n) { acc += out[base + k]; out[base + k] = acc }
+                } else {
+                    for (i in base + inner until base + block) out[i] += out[i - inner]
+                }
+            }
+            @Suppress("UNCHECKED_CAST")
+            return newTensor(dataFactory.wrapIntArray<T, Int>(tensor.shape, tensor.dtype, out) as TensorData<T, V>, tensor.dtype, tensor)
+        }
+        if (tensor.dtype == sk.ainet.lang.types.FP32::class) heapFloatWindow(tensor.data)?.let { src ->
+            val out = src.arr.copyOfRange(src.off, src.off + volume)
+            for (o in 0 until outer) {
+                val base = o * block
+                if (inner == 1) {
+                    var acc = 0f
+                    for (k in 0 until n) { acc += out[base + k]; out[base + k] = acc }
+                } else {
+                    for (i in base + inner until base + block) out[i] += out[i - inner]
+                }
+            }
+            return floatResult(tensor.shape, tensor.dtype, out, tensor)
+        }
+        // Every other type: element by element, as a Double, which holds each of their values.
+        val out = DoubleArray(volume)
+        val at = IntArray(rank)
+        for (flat in 0 until volume) {
+            var rest = flat
+            for (d in rank - 1 downTo 0) { at[d] = rest % dims[d]; rest /= dims[d] }
+            val before = if (at[nd] == 0) 0.0 else out[flat - inner]
+            out[flat] = before + (tensor.data.get(*at) as Number).toDouble()
+        }
+        val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { index ->
+            var flat = 0
+            for (d in index.indices) flat = flat * dims[d] + index[d]
+            @Suppress("UNCHECKED_CAST")
+            when (tensor.dtype) {
+                sk.ainet.lang.types.FP64::class -> out[flat]
+                sk.ainet.lang.types.Int16::class -> out[flat].toInt().toShort()
+                sk.ainet.lang.types.Int8::class -> out[flat].toInt().toByte()
+                else -> out[flat].toFloat()
+            } as V
+        }
+        return newTensor(outData, tensor.dtype, tensor)
+    }
+
+    /**
+     * The remainder with the sign of the divisor. Kotlin's `%` is exact and has the sign of the
+     * dividend; the divisor is added where the two signs differ and the remainder is not zero.
+     */
+    @TensorOp()
+    override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        floatBinaryFast(a, b) { x, y ->
+            floatRemainder(x, y)
+        }?.let { return it }
+        longBinaryFast(a, b) { x, y ->
+            if (y == 0L) x else {
+                val r = x % y
+                if (r != 0L && (r < 0L) != (y < 0L)) r + y else r
+            }
+        }?.let { return it }
+        return elementwise(a, b) { av, bv, dtype ->
+            @Suppress("UNCHECKED_CAST")
+            when (dtype) {
+                sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class -> {
+                    val x = av as Float
+                    val y = bv as Float
+                    floatRemainder(x, y) as V
+                }
+                sk.ainet.lang.types.Int32::class -> {
+                    val x = av as Int
+                    val y = bv as Int
+                    if (y == 0) x as V else {
+                        val r = x % y
+                        (if (r != 0 && (r < 0) != (y < 0)) r + y else r) as V
+                    }
+                }
+                else -> throw IllegalArgumentException("Unsupported dtype for remainder: $dtype")
+            }
+        }
+    }
+
+    /** A zero remainder takes the sign of the divisor too, as in Python and NumPy. */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun floatRemainder(x: Float, y: Float): Float {
+        val r = floatFmod(x, y)
+        return when {
+            r == 0f -> if (y < 0f) -0f else 0f
+            (r < 0f) != (y < 0f) -> r + y
+            else -> r
+        }
+    }
+
+    /**
+     * `x % y` for floats, to the last bit, without the library call `%` is on every target
+     * (#1788: one million of them took 10 ms on the JVM and 20 ms on Wasm, a division 0.5 ms).
+     * Both floats are exact doubles, and while the quotient is below 2^28 the product of its
+     * whole part and the divisor is one too, so `x - trunc(x / y) * y` is exact in doubles; the
+     * quotient cannot be so near a whole number that its rounding moves it across. Anything
+     * else (a larger quotient, an infinity, a NaN) goes to `%`.
+     */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun floatFmod(x: Float, y: Float): Float {
+        val xd = x.toDouble()
+        val yd = y.toDouble()
+        val q = xd / yd
+        if (q > -2.68435456E8 && q < 2.68435456E8) {
+            val r = (xd - q.toInt().toDouble() * yd).toFloat()
+            // A zero has the sign of the dividend; a NaN here is 0 * infinity, which `%` answers.
+            if (r == r) return if (r == 0f) (if (x.toRawBits() < 0) -0f else 0f) else r
+        }
+        return x % y
+    }
+
+    /** The remainder with the sign of the dividend, exact as Kotlin's `%` is. */
+    @TensorOp()
+    override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        floatBinaryFast(a, b) { x, y -> floatFmod(x, y) }?.let { return it }
+        longBinaryFast(a, b) { x, y -> if (y == 0L) x else x % y }?.let { return it }
+        return elementwise(a, b) { av, bv, dtype ->
+            @Suppress("UNCHECKED_CAST")
+            when (dtype) {
+                sk.ainet.lang.types.FP32::class, sk.ainet.lang.types.FP16::class, sk.ainet.lang.types.BF16::class ->
+                    floatFmod(av as Float, bv as Float) as V
+                sk.ainet.lang.types.Int32::class -> {
+                    val x = av as Int
+                    val y = bv as Int
+                    (if (y == 0) x else x % y) as V
+                }
+                else -> throw IllegalArgumentException("Unsupported dtype for fmod: $dtype")
+            }
+        }
+    }
+
+    /** The result of [argMax] and [argMin]: positions are Int64 whatever was searched, and carry no gradient. */
     private fun int64Positions(shape: Shape, positions: LongArray): Tensor<Int64, Long> {
         val data = dataFactory.wrapLongArray<Int64, Long>(shape, Int64::class, positions)
         return CpuTensor(data, this, Int64::class, GradState(requiresGrad = false))
@@ -4256,29 +4574,37 @@ public open class DefaultCpuOpsBase(
         return newTensor(outData, tensor.dtype, tensor)
     }
 
-    // floor, ceil: the plain loop is the kernel on every tier but Apple. On the JVM HotSpot
+    // floor, ceil, round: the plain loop is the kernel on every tier but Apple. On the JVM HotSpot
     // vectorises it to nearly the speed of a copy (measured on 1M floats: the loop 0.13 ms, a
     // copy 0.10 ms); a Vector API kernel that rounds through an int was 2.5 times slower as an op.
     @TensorOp()
     override fun <T : DType, V> floor(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.floor(x) }?.let { return it }
         longUnaryFast(tensor) { x -> x }?.let { return it }
-        return wholeNumbers(tensor, up = false)
+        return wholeNumbers(tensor) { kotlin.math.floor(it) }
     }
 
     @TensorOp()
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> {
         floatUnaryFast(tensor) { x -> kotlin.math.ceil(x) }?.let { return it }
         longUnaryFast(tensor) { x -> x }?.let { return it }
-        return wholeNumbers(tensor, up = true)
+        return wholeNumbers(tensor) { kotlin.math.ceil(it) }
     }
 
-    /** Floor or ceiling, one element at a time, for data the fast path does not read. An integer is whole already. */
-    private fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, up: Boolean): Tensor<T, V> {
+    // A half goes to the even neighbour on every target; roundHalfEven is the fastest form of it there.
+    @TensorOp()
+    override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> {
+        floatUnaryFast(tensor) { x -> roundHalfEven(x) }?.let { return it }
+        longUnaryFast(tensor) { x -> x }?.let { return it }
+        return wholeNumbers(tensor) { kotlin.math.round(it) }
+    }
+
+    /** Floor, ceiling or rounding, one element at a time, for data the fast path does not read. An integer is whole already. */
+    private inline fun <T : DType, V> wholeNumbers(tensor: Tensor<T, V>, crossinline whole: (Double) -> Double): Tensor<T, V> {
         val outData = dataFactory.init<T, V>(tensor.shape, tensor.dtype) { idx ->
             val whole: Any? = when (val v = tensor.data.get(*idx)) {
-                is Float -> if (up) kotlin.math.ceil(v) else kotlin.math.floor(v)
-                is Double -> if (up) kotlin.math.ceil(v) else kotlin.math.floor(v)
+                is Float -> whole(v.toDouble()).toFloat()
+                is Double -> whole(v)
                 else -> v
             }
             @Suppress("UNCHECKED_CAST")

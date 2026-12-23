@@ -63,6 +63,9 @@ class OnnxIntegerTensorsImportTest {
     private fun node(opType: String, inputs: List<String>, vararg attributes: AttributeProto) =
         NodeProto(name = "y", opType = opType, input = inputs, output = listOf("y"), attribute = attributes.toList())
 
+    private fun axes(vararg values: Long) =
+        AttributeProto(name = "axes", ints = values.toList(), type = AttributeProto.AttributeType.INTS)
+
     private fun attr(name: String, value: Long) =
         AttributeProto(name = name, i = value, type = AttributeProto.AttributeType.INT)
 
@@ -195,6 +198,117 @@ class OnnxIntegerTensorsImportTest {
         // A bound no float holds is compared as the integer it is: 2^53 + 1 stays, 2^53 + 2 would not.
         assertEquals(listOf(BIG, 0L, 7L), clip(0, BIG))
         assertEquals(listOf(BIG - 1, 0L, 7L), clip(0, BIG - 1))
+    }
+
+    @Test
+    fun reduce_prod_multiplies_along_the_axes() {
+        val f = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(2f, 3f, 4f, 0.5f, -2f, 5f))
+        val info = listOf(valueInfo("f", 2, 3, type = TensorProto.DataType.FLOAT))
+        // The axes as an attribute, the form up to opset 17; keepdims is 1 unless the node says otherwise.
+        val kept = run(node("ReduceProd", listOf("f"), axes(1)), info, feeds = mapOf("f" to f))
+        assertEquals(listOf(24f, -5f), kept.data.copyToFloatArray().toList())
+        assertEquals(listOf(2, 1), kept.shape.dimensions.toList())
+        // The axes as a constant input, the form from opset 18.
+        val dropped = run(
+            node("ReduceProd", listOf("f", "axes"), attr("keepdims", 0)), info, listOf(longInit("axes", listOf(1), 0)),
+            mapOf("f" to f),
+        )
+        assertEquals(listOf(1f, -6f, 20f), dropped.data.copyToFloatArray().toList())
+        assertEquals(listOf(3), dropped.shape.dimensions.toList())
+        // No axes: every element.
+        val all = run(node("ReduceProd", listOf("f"), attr("keepdims", 0)), info, feeds = mapOf("f" to f))
+        assertEquals(listOf(-120f), all.data.copyToFloatArray().toList())
+        // Integers stay integers: 2^31 * 2^31 is beyond every float's exact range of neighbours.
+        val big = 1L shl 31
+        val longs = run(
+            node("ReduceProd", listOf("x"), axes(0), attr("keepdims", 0)),
+            listOf(valueInfo("x", 3)),
+            feeds = mapOf("x" to longs(3, values = longArrayOf(big, big + 1, 1))),
+        )
+        assertEquals(listOf(big * (big + 1)), longs.longValues())
+    }
+
+    @Test
+    fun cum_sum_runs_along_a_constant_axis() {
+        val f = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f))
+        val info = listOf(valueInfo("f", 2, 3, type = TensorProto.DataType.FLOAT))
+        fun cumSum(axis: Long, vararg attributes: AttributeProto) = run(
+            node("CumSum", listOf("f", "axis"), *attributes), info, listOf(longInit("axis", emptyList(), axis)), mapOf("f" to f),
+        )
+        assertEquals(listOf(1f, 3f, 6f, 4f, 9f, 15f), cumSum(1).data.copyToFloatArray().toList())
+        assertEquals(listOf(1f, 3f, 6f, 4f, 9f, 15f), cumSum(-1).data.copyToFloatArray().toList())
+        assertEquals(listOf(1f, 2f, 3f, 5f, 7f, 9f), cumSum(0).data.copyToFloatArray().toList())
+        assertEquals(listOf(2, 3), cumSum(0).shape.dimensions.toList())
+        // The axis in a tensor of one element, and as Int32, are the other forms an exporter writes.
+        val int32Axis = run(
+            node("CumSum", listOf("f", "axis")), info, listOf(intInit("axis", listOf(1), 1)), mapOf("f" to f),
+        )
+        assertEquals(listOf(1f, 3f, 6f, 4f, 9f, 15f), int32Axis.data.copyToFloatArray().toList())
+        // Integers stay integers.
+        val longs = run(
+            node("CumSum", listOf("x", "axis")), listOf(valueInfo("x", 3)), listOf(longInit("axis", emptyList(), 0)),
+            mapOf("x" to longs(3, values = longArrayOf(BIG, 1, 1))),
+        )
+        assertEquals(listOf(BIG, BIG + 1, BIG + 2), longs.longValues())
+        for (flag in listOf("reverse", "exclusive")) {
+            val refused = assertFailsWith<Throwable> { cumSum(1, attr(flag, 1)) }
+            assertTrue("CumSum" in refused.message.orEmpty() && flag in refused.message.orEmpty(), refused.message)
+        }
+    }
+
+    @Test
+    fun mod_is_the_remainder_in_either_form() {
+        val info = listOf(valueInfo("a", 4), valueInfo("b", 4))
+        val feeds = mapOf(
+            "a" to longs(4, values = longArrayOf(7, -7, 7, -7)),
+            "b" to longs(4, values = longArrayOf(3, 3, -3, -3)),
+        )
+        // fmod=0, the default: the sign of the divisor.
+        assertEquals(listOf(1L, 2L, -2L, -1L), run(node("Mod", listOf("a", "b")), info, feeds = feeds).longValues())
+        // fmod=1: the sign of the dividend.
+        assertEquals(listOf(1L, -1L, 1L, -1L), run(node("Mod", listOf("a", "b"), attr("fmod", 1)), info, feeds = feeds).longValues())
+        // Integers beyond 2^53 are not rounded on the way.
+        val wide = run(
+            node("Mod", listOf("a", "b")), listOf(valueInfo("a", 1), valueInfo("b", 1)),
+            feeds = mapOf("a" to longs(1, values = longArrayOf(BIG + 1)), "b" to longs(1, values = longArrayOf(BIG))),
+        )
+        assertEquals(listOf(1L), wide.longValues())
+        // Floats, with fmod=1 as ONNX asks for them.
+        val floatInfo = listOf(
+            valueInfo("a", 3, type = TensorProto.DataType.FLOAT), valueInfo("b", 3, type = TensorProto.DataType.FLOAT),
+        )
+        val floats = run(
+            node("Mod", listOf("a", "b"), attr("fmod", 1)), floatInfo,
+            feeds = mapOf(
+                "a" to ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(5.5f, -5.5f, 5.5f)),
+                "b" to ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(2f, 2f, -2f)),
+            ),
+        )
+        assertEquals(listOf(1.5f, -1.5f, 1.5f), floats.data.copyToFloatArray().toList())
+    }
+
+    @Test
+    fun arg_min_gives_int64_indices() {
+        val f = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(4f, 1f, 1f, 2f, 9f, 0f))
+        val info = listOf(valueInfo("f", 2, 3, type = TensorProto.DataType.FLOAT))
+        // keepdims is 1 unless the node says otherwise; equal values give the lowest index.
+        val kept = run(node("ArgMin", listOf("f"), attr("axis", 1)), info, feeds = mapOf("f" to f))
+        assertEquals(listOf(1L, 2L), kept.longValues())
+        assertEquals(listOf(2, 1), kept.shape.dimensions.toList())
+        val dropped = run(node("ArgMin", listOf("f"), attr("axis", -2), attr("keepdims", 0)), info, feeds = mapOf("f" to f))
+        assertEquals(listOf(1L, 0L, 1L), dropped.longValues())
+        assertEquals(listOf(3), dropped.shape.dimensions.toList())
+        // Two integers that are one float: the smaller is the first.
+        val close = run(
+            node("ArgMin", listOf("x"), attr("axis", 0), attr("keepdims", 0)),
+            listOf(valueInfo("x", 3)),
+            feeds = mapOf("x" to longs(3, values = longArrayOf(BIG, BIG - 1, BIG))),
+        )
+        assertEquals(listOf(1L), close.longValues())
+        val refused = assertFailsWith<Throwable> {
+            run(node("ArgMin", listOf("f"), attr("axis", 1), attr("select_last_index", 1)), info, feeds = mapOf("f" to f))
+        }
+        assertTrue("ArgMin" in refused.message.orEmpty() && "select_last_index" in refused.message.orEmpty(), refused.message)
     }
 
     @Test

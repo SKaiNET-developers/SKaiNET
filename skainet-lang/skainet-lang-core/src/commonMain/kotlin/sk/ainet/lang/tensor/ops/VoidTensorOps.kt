@@ -113,6 +113,16 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, a.dtype)
     }
 
+    override fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        validateElementWiseShapes(a.shape, b.shape, "remainder")
+        return VoidOpsTensor(dataFactory.zeros<T, V>(calculateBroadcastShape(a.shape, b.shape), a.dtype), a.dtype)
+    }
+
+    override fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
+        validateElementWiseShapes(a.shape, b.shape, "fmod")
+        return VoidOpsTensor(dataFactory.zeros<T, V>(calculateBroadcastShape(a.shape, b.shape), a.dtype), a.dtype)
+    }
+
     override fun <T : DType, V> divide(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> {
         validateElementWiseShapes(a.shape, b.shape, "division")
         val resultShape = calculateBroadcastShape(a.shape, b.shape)
@@ -379,6 +389,18 @@ public class VoidTensorOps : TensorOps {
         return VoidOpsTensor(resultData, tensor.dtype)
     }
 
+    override fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V> {
+        val axis = if (dim < 0) dim + tensor.rank else dim
+        require(axis in 0 until tensor.rank) { "cumSum: dim $dim is outside a tensor of rank ${tensor.rank}" }
+        return VoidOpsTensor(dataFactory.zeros<T, V>(tensor.shape, tensor.dtype), tensor.dtype)
+    }
+
+    override fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
+        val resultShape = calculateReductionShape(tensor.shape, dim, "prod")
+        val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
+        return VoidOpsTensor(resultData, tensor.dtype)
+    }
+
     override fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int?): Tensor<T, V> {
         val resultShape = calculateReductionShape(tensor.shape, dim, "mean")
         val resultData = dataFactory.zeros<T, V>(resultShape, tensor.dtype)
@@ -418,6 +440,12 @@ public class VoidTensorOps : TensorOps {
         // Reduced shape (dim removed) and the element type Int64 of the positions, so that the
         // traced graph node carries an i64 output.
         val resultShape = calculateReductionShape(tensor.shape, dim, "argMax")
+        val resultData = dataFactory.zeros<Int64, Long>(resultShape, Int64::class)
+        return VoidOpsTensor(resultData, Int64::class)
+    }
+
+    override fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long> {
+        val resultShape = calculateReductionShape(tensor.shape, dim, "argMin")
         val resultData = dataFactory.zeros<Int64, Long>(resultShape, Int64::class)
         return VoidOpsTensor(resultData, Int64::class)
     }
@@ -470,6 +498,11 @@ public class VoidTensorOps : TensorOps {
     }
 
     override fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V> {
+        val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
+        return VoidOpsTensor(resultData, tensor.dtype)
+    }
+
+    override fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V> {
         val resultData = dataFactory.zeros<T, V>(tensor.shape, tensor.dtype)
         return VoidOpsTensor(resultData, tensor.dtype)
     }

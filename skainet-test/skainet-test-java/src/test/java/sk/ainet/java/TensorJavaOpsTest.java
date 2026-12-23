@@ -263,6 +263,15 @@ class TensorJavaOpsTest {
     }
 
     @Test
+    void roundTakesAHalfToTheEvenNeighbour() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{6}, DType.fp32(),
+                new float[]{0.5f, 1.5f, 2.5f, -1.5f, 0.49f, 2.51f});
+
+        assertArrayEquals(new float[]{0f, 2f, 2f, -2f, 0f, 3f},
+                TensorJavaOps.round(a).getData().copyToFloatArray(), 0f);
+    }
+
+    @Test
     void topKGivesValuesAndPositions() {
         Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 4}, DType.fp32(),
                 new float[]{1f, 9f, 3f, 7f, -2f, -8f, 0f, -1f});
@@ -338,5 +347,65 @@ class TensorJavaOpsTest {
 
         Tensor<?, ?> largest = TensorJavaOps.roiAlign(map, rois, batch, 1, 1, 2, 1f, false, RoiAlignMode.MAX);
         assertArrayEquals(new float[]{5.5f}, largest.getData().copyToFloatArray(), 1e-5f);
+    }
+
+    @Test
+    void argMinAndArgMaxGiveInt64Positions() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(),
+                new float[]{4f, 1f, 1f, 2f, 9f, 9f});
+
+        Tensor<?, ?> least = TensorJavaOps.argMin(a, 1);
+        assertArrayEquals(new int[]{2}, least.getShape().getDimensions());
+        // Equal values give the lowest index.
+        assertArrayEquals(new long[]{1, 0}, SKaiNET.toLongArray(least));
+        assertArrayEquals(new long[]{0, 1}, SKaiNET.toLongArray(TensorJavaOps.argMax(a, -1)));
+        assertArrayEquals(new long[]{1, 0, 0}, SKaiNET.toLongArray(TensorJavaOps.argMin(a, 0)));
+    }
+
+    @Test
+    void prodOfAllElementsAndAlongADimension() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(),
+                new float[]{1f, 2f, 3f, 4f, 0.5f, -1f});
+
+        assertEquals(-12f, TensorJavaOps.prod(a).getData().copyToFloatArray()[0], 1e-5f);
+        Tensor<?, ?> rows = TensorJavaOps.prod(a, 1);
+        assertArrayEquals(new int[]{2}, rows.getShape().getDimensions());
+        assertArrayEquals(new float[]{6f, -2f}, rows.getData().copyToFloatArray(), 1e-5f);
+
+        // Integers are multiplied as integers.
+        Tensor<?, ?> longs = SKaiNET.tensorFromLongs(ctx, new int[]{2}, new long[]{3037000500L, 3037000499L});
+        assertArrayEquals(new long[]{3037000500L * 3037000499L}, SKaiNET.toLongArray(TensorJavaOps.prod(longs, 0)));
+    }
+
+    @Test
+    void cumSumIsTheRunningSumAlongADimension() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{2, 3}, DType.fp32(),
+                new float[]{1f, 2f, 3f, 4f, 5f, 6f});
+
+        Tensor<?, ?> rows = TensorJavaOps.cumSum(a, 1);
+        assertArrayEquals(new int[]{2, 3}, rows.getShape().getDimensions());
+        assertArrayEquals(new float[]{1f, 3f, 6f, 4f, 9f, 15f}, rows.getData().copyToFloatArray(), 1e-6f);
+        assertArrayEquals(new float[]{1f, 2f, 3f, 5f, 7f, 9f},
+                TensorJavaOps.cumSum(a, 0).getData().copyToFloatArray(), 1e-6f);
+
+        Tensor<?, ?> longs = SKaiNET.tensorFromLongs(ctx, new int[]{3}, new long[]{9007199254740992L, 1L, 1L});
+        assertArrayEquals(new long[]{9007199254740992L, 9007199254740993L, 9007199254740994L},
+                SKaiNET.toLongArray(TensorJavaOps.cumSum(longs, -1)));
+    }
+
+    @Test
+    void remainderHasTheSignOfTheDivisorAndFmodThatOfTheDividend() {
+        Tensor<?, ?> a = SKaiNET.tensor(ctx, new int[]{4}, DType.fp32(), new float[]{7f, -7f, 7f, -7f});
+        Tensor<?, ?> b = SKaiNET.tensor(ctx, new int[]{4}, DType.fp32(), new float[]{3f, 3f, -3f, -3f});
+
+        assertArrayEquals(new float[]{1f, 2f, -2f, -1f},
+                TensorJavaOps.remainder(a, b).getData().copyToFloatArray(), 0f);
+        assertArrayEquals(new float[]{1f, -1f, 1f, -1f},
+                TensorJavaOps.fmod(a, b).getData().copyToFloatArray(), 0f);
+
+        Tensor<?, ?> longs = SKaiNET.tensorFromLongs(ctx, new int[]{2}, new long[]{-9007199254740993L, 9007199254740993L});
+        Tensor<?, ?> by = SKaiNET.tensorFromLongs(ctx, new int[]{2}, new long[]{10L, 10L});
+        assertArrayEquals(new long[]{7L, 3L}, SKaiNET.toLongArray(TensorJavaOps.remainder(longs, by)));
+        assertArrayEquals(new long[]{-3L, 3L}, SKaiNET.toLongArray(TensorJavaOps.fmod(longs, by)));
     }
 }

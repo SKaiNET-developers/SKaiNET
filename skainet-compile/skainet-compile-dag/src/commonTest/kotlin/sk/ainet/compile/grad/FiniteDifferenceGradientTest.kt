@@ -224,4 +224,119 @@ class FiniteDifferenceGradientTest {
 
         assertTrue(approxEqual(analytic, num, tol = 1e-2f))
     }
+
+    /** The gradient of `prod(x, dim).sum()` for [values] of [shape]: the product of the other elements of each group. */
+    private fun prodGradient(shape: Shape, values: FloatArray, dim: Int?): FloatArray {
+        val trainCtx = createTrainCtx()
+        val x = trainCtx.fromFloatArray<FP32, Float>(shape, FP32::class, values).withRequiresGrad()
+        val (tape, loss) = trainCtx.record { x.prod(dim).sum() }
+        (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = listOf(x))
+        return fbuf(x.grad!!)
+    }
+
+    private fun assertGradient(expected: FloatArray, actual: FloatArray) =
+        assertTrue(approxEqual(expected, actual, 1e-4f), "expected ${expected.toList()}, got ${actual.toList()}")
+
+    @Test
+    fun prod_gradient_is_the_product_of_the_other_elements() {
+        assertGradient(floatArrayOf(-12f, 8f, -6f), prodGradient(Shape(3), floatArrayOf(2f, -3f, 4f), null))
+        assertGradient(floatArrayOf(-12f, 8f, -6f), prodGradient(Shape(3), floatArrayOf(2f, -3f, 4f), 0))
+        // Along the last axis and along the first.
+        val grid = floatArrayOf(2f, 3f, 4f, 1f, 5f, 6f)
+        assertGradient(floatArrayOf(12f, 8f, 6f, 30f, 6f, 5f), prodGradient(Shape(2, 3), grid, 1))
+        assertGradient(floatArrayOf(12f, 8f, 6f, 30f, 6f, 5f), prodGradient(Shape(2, 3), grid, -1))
+        assertGradient(floatArrayOf(1f, 5f, 6f, 2f, 3f, 4f), prodGradient(Shape(2, 3), grid, 0))
+        assertGradient(floatArrayOf(360f, 240f, 180f, 720f, 144f, 120f), prodGradient(Shape(2, 3), grid, null))
+    }
+
+    @Test
+    fun prod_gradient_with_zeros_is_finite_and_exact() {
+        val grid = floatArrayOf(2f, 3f, 4f, 0f, 5f, 6f, 0f, 7f, 0f)
+        // One zero in a group: only the zero has a gradient, the product of the others. Two: none has.
+        assertGradient(floatArrayOf(12f, 8f, 6f, 30f, 0f, 0f, 0f, 0f, 0f), prodGradient(Shape(3, 3), grid, 1))
+        assertGradient(floatArrayOf(0f, 35f, 0f, 0f, 21f, 0f, 0f, 15f, 24f), prodGradient(Shape(3, 3), grid, 0))
+        assertGradient(floatArrayOf(0f, 8f, 0f), prodGradient(Shape(3), floatArrayOf(2f, 0f, 4f), null))
+        assertGradient(FloatArray(9), prodGradient(Shape(3, 3), grid, null))
+    }
+
+    @Test
+    fun prod_gradient_matches_finite_difference() {
+        val values = floatArrayOf(1.5f, -0.5f, 2f, 0.25f, 3f, -1.25f, 0.75f, 1f)
+        val analytic = prodGradient(Shape(2, 2, 2), values, 1)
+        val ctx = createTrainCtx()
+        val eps = 1e-3f
+        val numeric = FloatArray(values.size) { i ->
+            fun loss(delta: Float): Float {
+                val moved = values.copyOf().also { it[i] += delta }
+                return fbuf(ctx.fromFloatArray<FP32, Float>(Shape(2, 2, 2), FP32::class, moved).prod(1).sum())[0]
+            }
+            (loss(eps) - loss(-eps)) / (2 * eps)
+        }
+        assertTrue(approxEqual(analytic, numeric, 1e-2f), "analytic ${analytic.toList()}, numeric ${numeric.toList()}")
+    }
+
+    /** The gradient of `(cumSum(x, dim) * weights).sum()`: each element gets the weights from its position to the end of its line. */
+    private fun cumSumGradient(shape: Shape, weights: FloatArray, dim: Int): FloatArray {
+        val trainCtx = createTrainCtx()
+        val x = trainCtx.fromFloatArray<FP32, Float>(shape, FP32::class, FloatArray(weights.size) { it * 0.5f - 1f }).withRequiresGrad()
+        val w = trainCtx.fromFloatArray<FP32, Float>(shape, FP32::class, weights)
+        val (tape, loss) = trainCtx.record { (x.cumSum(dim) * w).sum() }
+        (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = listOf(x))
+        return fbuf(x.grad!!)
+    }
+
+    @Test
+    fun cumSum_gradient_is_the_sum_of_the_upstream_from_the_element_to_the_end() {
+        assertGradient(floatArrayOf(10f, 9f, 7f, 4f), cumSumGradient(Shape(4), floatArrayOf(1f, 2f, 3f, 4f), 0))
+        val weights = floatArrayOf(1f, 2f, 3f, 10f, 20f, 30f)
+        // Along the last axis, each row for itself; along the first, each column.
+        assertGradient(floatArrayOf(6f, 5f, 3f, 60f, 50f, 30f), cumSumGradient(Shape(2, 3), weights, 1))
+        assertGradient(floatArrayOf(6f, 5f, 3f, 60f, 50f, 30f), cumSumGradient(Shape(2, 3), weights, -1))
+        assertGradient(floatArrayOf(11f, 22f, 33f, 10f, 20f, 30f), cumSumGradient(Shape(2, 3), weights, 0))
+        // An axis of length 1: the running sum is the value, the gradient is the weight.
+        assertGradient(floatArrayOf(1f, 2f, 3f), cumSumGradient(Shape(3, 1), floatArrayOf(1f, 2f, 3f), 1))
+    }
+
+    /** The gradients of `(op(a, b) * weights).sum()` for a and b. */
+    private fun remainderGradients(
+        fmod: Boolean, aShape: Shape, a: FloatArray, bShape: Shape, b: FloatArray, weights: FloatArray,
+    ): Pair<FloatArray, FloatArray> {
+        val trainCtx = createTrainCtx()
+        val x = trainCtx.fromFloatArray<FP32, Float>(aShape, FP32::class, a).withRequiresGrad()
+        val y = trainCtx.fromFloatArray<FP32, Float>(bShape, FP32::class, b).withRequiresGrad()
+        val w = trainCtx.fromFloatArray<FP32, Float>(aShape, FP32::class, weights)
+        val (tape, loss) = trainCtx.record { ((if (fmod) x.fmod(y) else x.remainder(y)) * w).sum() }
+        (tape as DefaultGradientTape).computeGradients(targets = listOf(loss), sources = listOf(x, y))
+        return fbuf(x.grad!!) to fbuf(y.grad!!)
+    }
+
+    @Test
+    fun remainder_gradient_is_one_and_minus_the_floored_quotient() {
+        // 7 / 3 -> 2, -7 / 3 -> -3, 7 / -3 -> -3, -7.5 / 2 -> -4
+        val (da, db) = remainderGradients(
+            false, Shape(4), floatArrayOf(7f, -7f, 7f, -7.5f), Shape(4), floatArrayOf(3f, 3f, -3f, 2f), floatArrayOf(1f, 2f, 3f, 4f),
+        )
+        assertGradient(floatArrayOf(1f, 2f, 3f, 4f), da)
+        assertGradient(floatArrayOf(-2f, 6f, 9f, 16f), db)
+    }
+
+    @Test
+    fun fmod_gradient_is_one_and_minus_the_quotient_cut_toward_zero() {
+        // 7 / 3 -> 2, -7 / 3 -> -2, 7 / -3 -> -2, -7.5 / 2 -> -3
+        val (da, db) = remainderGradients(
+            true, Shape(4), floatArrayOf(7f, -7f, 7f, -7.5f), Shape(4), floatArrayOf(3f, 3f, -3f, 2f), floatArrayOf(1f, 2f, 3f, 4f),
+        )
+        assertGradient(floatArrayOf(1f, 2f, 3f, 4f), da)
+        assertGradient(floatArrayOf(-2f, 4f, 6f, 12f), db)
+    }
+
+    @Test
+    fun remainder_gradient_of_a_broadcast_divisor_is_summed_over_its_rows() {
+        // A grid of [2, 3] against a row of [3]: quotients 2, 2, 1 and -3, -2, -2 (-8 / 4 is whole).
+        val (da, db) = remainderGradients(
+            false, Shape(2, 3), floatArrayOf(7f, 8f, 9f, -7f, -8f, -9f), Shape(3), floatArrayOf(3f, 4f, 5f), FloatArray(6) { 1f },
+        )
+        assertGradient(FloatArray(6) { 1f }, da)
+        assertGradient(floatArrayOf(1f, 0f, 1f), db)
+    }
 }

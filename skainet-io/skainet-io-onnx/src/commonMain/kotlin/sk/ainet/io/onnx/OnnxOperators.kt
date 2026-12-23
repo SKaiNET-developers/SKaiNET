@@ -27,6 +27,7 @@ public object OnnxOperators {
         OnnxOperatorSupport("Add"),
         OnnxOperatorSupport("And"),
         OnnxOperatorSupport("ArgMax", "`select_last_index=0`"),
+        OnnxOperatorSupport("ArgMin", "`select_last_index=0`"),
         OnnxOperatorSupport(
             "AveragePool",
             "2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; `ceil_mode=0`; `dilations` of 1",
@@ -44,6 +45,7 @@ public object OnnxOperators {
             "1D and 2D; `auto_pad=NOTSET`; the same padding on both sides of an axis; no `output_shape`",
         ),
         OnnxOperatorSupport("Cos"),
+        OnnxOperatorSupport("CumSum", "a constant `axis`; `reverse=0`; `exclusive=0`"),
         OnnxOperatorSupport("Div"),
         OnnxOperatorSupport("Dropout", "inference: the data passes through; the `mask` output is not provided"),
         OnnxOperatorSupport("Elu"),
@@ -93,6 +95,7 @@ public object OnnxOperators {
                 "the `Indices` output is not provided",
         ),
         OnnxOperatorSupport("Min"),
+        OnnxOperatorSupport("Mod"),
         OnnxOperatorSupport("Mul"),
         OnnxOperatorSupport("Neg"),
         OnnxOperatorSupport(
@@ -112,6 +115,7 @@ public object OnnxOperators {
         OnnxOperatorSupport("ReduceMax", "`axes` as attribute or constant input"),
         OnnxOperatorSupport("ReduceMean", "`axes` as attribute or constant input"),
         OnnxOperatorSupport("ReduceMin", "`axes` as attribute or constant input"),
+        OnnxOperatorSupport("ReduceProd", "`axes` as attribute or constant input"),
         OnnxOperatorSupport("ReduceSum", "`axes` as attribute or constant input"),
         OnnxOperatorSupport("Relu"),
         OnnxOperatorSupport("Reshape", "constant `shape`"),
@@ -122,6 +126,7 @@ public object OnnxOperators {
                 "modes `asymmetric` with `floor`, or `half_pixel` / `pytorch_half_pixel` with `round_prefer_floor`",
         ),
         OnnxOperatorSupport("RoiAlign"),
+        OnnxOperatorSupport("Round"),
         OnnxOperatorSupport("ScatterND"),
         OnnxOperatorSupport(
             "Shape",

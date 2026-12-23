@@ -32,11 +32,16 @@ public object GroundTruthFixtureExporter {
     /**
      * Two exports of the same suite may differ by rounding of the reference on another CPU: the
      * reference library picks its kernels by CPU, and a transposed convolution differed by 1.6e-6
-     * between an arm64 machine and the amd64 CI runner. The bound is the tolerance the harness
-     * holds a convolution to ([ToleranceConfig.STANDARD]).
+     * between an arm64 machine and the amd64 CI runner. The absolute bound is the tolerance the
+     * harness holds a convolution to ([ToleranceConfig.STANDARD]).
+     *
+     * The rounding adds up through a network: after the fifty convolutions of a detector body
+     * (TS-026) the two machines differed by 1.8e-5 on a value of 0.67 and by 2.2e-5 on 1.13,
+     * 2e-5 of the value, in 6 of 24016 values. The relative bound leaves that five times over.
+     * A fixture of another suite or of other weights differs in every value and by far more.
      */
     private const val ATOL = ToleranceConfig.STANDARD
-    private const val RTOL = 1e-5f
+    private const val RTOL = 1e-4f
 
     private const val EXPORT_TASK = ":skainet-test:skainet-test-groundtruth:exportGroundTruthFixtures"
     private const val FLOATS_PER_LINE = 8

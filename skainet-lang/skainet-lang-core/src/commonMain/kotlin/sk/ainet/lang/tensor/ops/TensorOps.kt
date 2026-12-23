@@ -258,6 +258,30 @@ public interface TensorOps {
     // Reduction operations
     @Diff
     public fun <T : DType, V> sum(tensor: Tensor<T, V>, dim: Int? = null): Tensor<T, V>
+
+    /**
+     * The product of the elements: of all of them when [dim] is `null`, along [dim] otherwise,
+     * which is then removed from the shape. The shapes are those of [sum]. The product over no
+     * element is 1. Integers are multiplied as integers and wrap around past the end of their
+     * range, as a `Long` or an `Int` does.
+     *
+     * The gradient of an element is the product of the other elements of its group, taken
+     * without a division by the element, so a zero among the values gives a finite gradient.
+     */
+    @Diff
+    public fun <T : DType, V> prod(tensor: Tensor<T, V>, dim: Int? = null): Tensor<T, V>
+
+    /**
+     * The running sum along [dim]: the result has the shape of [tensor], and element `i` along
+     * [dim] is the sum of the elements `0..i`, so `cumSum([1, 2, 3, 4]) = [1, 3, 6, 10]`.
+     * Integers are summed as integers. Floats are summed in order, one running value for each
+     * line along the axis, so every platform gives the same bits.
+     *
+     * The gradient of an element is the sum of the upstream gradient from its position to the
+     * end of the line.
+     */
+    @Diff
+    public fun <T : DType, V> cumSum(tensor: Tensor<T, V>, dim: Int): Tensor<T, V>
     @Diff
     public fun <T : DType, V> mean(tensor: Tensor<T, V>, dim: Int? = null): Tensor<T, V>
     @Diff
@@ -279,9 +303,47 @@ public interface TensorOps {
      */
     public fun <T : DType, V> argMax(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>
 
+    /**
+     * Index of the minimum value along [dim], the mirror of [argMax]: the reduced dimension is
+     * removed from the output, equal values resolve to the LOWEST index, and the positions are
+     * an `Int64` tensor whatever the type of [tensor]. A `NaN` is never the minimum; where every
+     * value along [dim] is `NaN` the position is 0. Non-differentiable (index selection).
+     *
+     * Exported to StableHLO by `ArgMaxOperationsConverter`, with the minimum in place of the
+     * maximum.
+     */
+    public fun <T : DType, V> argMin(tensor: Tensor<T, V>, dim: Int): Tensor<Int64, Long>
+
     // Mathematical functions
     @Diff
     public fun <T : DType, V> sqrt(tensor: Tensor<T, V>): Tensor<T, V>
+
+    /**
+     * The remainder of the division of [a] by [b] with the sign of the divisor, element-wise
+     * and with the broadcasting of [divide]: `a - floor(a / b) * b`, Python's `%` and
+     * `torch.remainder`. `remainder(-7, 3) = 2`, `remainder(7, -3) = -2`. A float remainder of
+     * zero has the sign of the divisor as well, as in Python and NumPy.
+     *
+     * A float divisor of zero gives `NaN`. Int32 and Int64 are computed in integers; an
+     * integer divisor of zero gives the dividend, since the integer [divide] gives 0 there.
+     *
+     * The gradient is 1 for [a] and `-floor(a / b)` for [b].
+     */
+    @Diff
+    public fun <T : DType, V> remainder(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
+
+    /**
+     * The remainder of the division of [a] by [b] with the sign of the dividend, element-wise
+     * and with the broadcasting of [divide]: `a - trunc(a / b) * b`, C's `fmod` and
+     * `torch.fmod`. `fmod(-7, 3) = -1`, `fmod(7, -3) = 1`.
+     *
+     * A float divisor of zero gives `NaN`. Int32 and Int64 are computed in integers; an
+     * integer divisor of zero gives the dividend, since the integer [divide] gives 0 there.
+     *
+     * The gradient is 1 for [a] and `-trunc(a / b)` for [b].
+     */
+    @Diff
+    public fun <T : DType, V> fmod(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>
 
     /**
      * Element-wise power with a tensor exponent: `c[i] = a[i] ^ b[i]`.
@@ -329,6 +391,15 @@ public interface TensorOps {
      * Non-differentiable.
      */
     public fun <T : DType, V> ceil(tensor: Tensor<T, V>): Tensor<T, V>
+
+    /**
+     * Element-wise rounding to the nearest whole number. A value halfway between two whole
+     * numbers goes to the even one: 0.5 to 0, 1.5 to 2, 2.5 to 2, -0.5 to -0. This is the
+     * rounding of IEEE 754, of `kotlin.math.round`, of `torch.round` and of ONNX `Round`. A
+     * whole number, an infinity and NaN stay as they are, and so does a tensor of an integer
+     * type. Non-differentiable.
+     */
+    public fun <T : DType, V> round(tensor: Tensor<T, V>): Tensor<T, V>
 
     /** Element-wise clamp: min(max(x, minVal), maxVal) */
     @Diff

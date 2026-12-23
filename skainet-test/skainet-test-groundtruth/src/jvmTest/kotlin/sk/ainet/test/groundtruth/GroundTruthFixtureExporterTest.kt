@@ -91,6 +91,17 @@ class GroundTruthFixtureExporterTest {
     }
 
     @Test
+    fun `the difference that adds up through a whole network is the same fixture`() {
+        // Measured on TS-026, the body of a detector: arm64 against the amd64 CI runner.
+        val suite = render(case("TS_010_UC_001.a.gguf", result = -1.1325289f))
+        val file = render(case("TS_010_UC_001.a.gguf", result = -1.132507f))
+        assertNull(GroundTruthFixtureExporter.difference(suite, file))
+        // Ten times that difference is another result.
+        val other = render(case("TS_010_UC_001.a.gguf", result = -1.13231f))
+        assertNotNull(GroundTruthFixtureExporter.difference(suite, other))
+    }
+
+    @Test
     fun `a value beyond the tolerance of the operation is reported`() {
         val suite = render(case("TS_010_UC_001.a.gguf", result = 0.1f))
         val file = render(case("TS_010_UC_001.a.gguf", result = 0.10005f))
