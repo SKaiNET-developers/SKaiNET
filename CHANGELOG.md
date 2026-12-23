@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Fused FP32 kernels on Android** (`skainet-backend-jni-cpu`, #1276): the JNI provider now carries the kernels of
+  `f32_fused.c`, `f32_conv.c` and `f32_ops.c` that the JVM binds through FFM and Kotlin/Native through cinterop:
+  softmax and log-softmax over the last dimension, layer norm and RMS norm, scaled dot-product attention with its
+  masks, `conv1d` / `conv2d` / `conv3d`, and GELU in both forms. The ops class of the CPU backend asks the provider
+  for them, so an app that has `skainet-backend-jni-cpu` on its classpath uses them without a change. The arrays
+  are pinned and read in place. Measured on an arm64 emulator with 4 cores (Android 12, Apple M4 Pro host) on the
+  shapes of a whisper-tiny encoder, Kotlin loop against kernel: attention `[1, 6, 1500, 64]` 1034 ms to 52 ms, the
+  two convolutions of the stem 92 ms to 2.8 ms and 270 ms to 5.6 ms, softmax `[1500, 1500]` 12.8 ms to 1.1 ms,
+  GELU `[1500, 1536]` 32 ms to 6.9 ms (tanh form) and 26 ms to 4.8 ms (erf form); layer norm `[1500, 384]` takes
+  0.2 ms. Results agree with the Kotlin loops to below 1e-6 of the size of the result (`JniFusedKernelParityTest`,
+  on device); they are not bit-identical, since the kernels sum in four lanes.
+- **`Fp32GeluKernel` and `KernelProvider.geluFp32()`** (`skainet-backend-api`, #1276): a provider can carry GELU
+  for dense FP32. The common ops class uses it from 4096 elements on. Only the JNI provider has one so far.
+
 ## [0.69.0] - 2026-12-23
 
 Headline: **a core without use-case code, and much more of ONNX.** Image code moved to SKaiNET-vision and the audio

@@ -75,6 +75,7 @@ public final class sk/ainet/exec/kernel/PanamaVectorKernelProvider : sk/ainet/ba
 	public static final field INSTANCE Lsk/ainet/exec/kernel/PanamaVectorKernelProvider;
 	public fun attentionFp32 ()Lsk/ainet/backend/api/kernel/Fp32AttentionKernel;
 	public fun convFp32 ()Lsk/ainet/backend/api/kernel/Fp32ConvKernel;
+	public fun geluFp32 ()Lsk/ainet/backend/api/kernel/Fp32GeluKernel;
 	public fun getName ()Ljava/lang/String;
 	public fun getPriority ()I
 	public fun isAvailable ()Z
@@ -98,6 +99,7 @@ public final class sk/ainet/exec/kernel/PanamaVectorKernelProviderFactory : sk/a
 	public fun <init> ()V
 	public fun attentionFp32 ()Lsk/ainet/backend/api/kernel/Fp32AttentionKernel;
 	public fun convFp32 ()Lsk/ainet/backend/api/kernel/Fp32ConvKernel;
+	public fun geluFp32 ()Lsk/ainet/backend/api/kernel/Fp32GeluKernel;
 	public fun getName ()Ljava/lang/String;
 	public fun getPriority ()I
 	public fun isAvailable ()Z
@@ -186,6 +188,7 @@ public final class sk/ainet/exec/kernel/ScalarKernelProvider : sk/ainet/backend/
 	public static final field INSTANCE Lsk/ainet/exec/kernel/ScalarKernelProvider;
 	public fun attentionFp32 ()Lsk/ainet/backend/api/kernel/Fp32AttentionKernel;
 	public fun convFp32 ()Lsk/ainet/backend/api/kernel/Fp32ConvKernel;
+	public fun geluFp32 ()Lsk/ainet/backend/api/kernel/Fp32GeluKernel;
 	public fun getName ()Ljava/lang/String;
 	public fun getPriority ()I
 	public fun isAvailable ()Z
@@ -209,6 +212,7 @@ public final class sk/ainet/exec/kernel/ScalarKernelProviderFactory : sk/ainet/b
 	public fun <init> ()V
 	public fun attentionFp32 ()Lsk/ainet/backend/api/kernel/Fp32AttentionKernel;
 	public fun convFp32 ()Lsk/ainet/backend/api/kernel/Fp32ConvKernel;
+	public fun geluFp32 ()Lsk/ainet/backend/api/kernel/Fp32GeluKernel;
 	public fun getName ()Ljava/lang/String;
 	public fun getPriority ()I
 	public fun isAvailable ()Z

@@ -24,6 +24,11 @@ class JniKernelProviderHostTest {
         assertNull(JniKernelProvider.matmulQ5K())
         assertNull(JniKernelProvider.matmulQ6K())
         assertNull(JniKernelProvider.matmulFp32())
+        assertNull(JniKernelProvider.softmaxFp32())
+        assertNull(JniKernelProvider.normFp32())
+        assertNull(JniKernelProvider.attentionFp32())
+        assertNull(JniKernelProvider.convFp32())
+        assertNull(JniKernelProvider.geluFp32())
     }
 
     @Test

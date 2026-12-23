@@ -138,6 +138,12 @@ public interface KernelProvider {
     public fun convFp32(): Fp32ConvKernel? = null
 
     /**
+     * GELU over dense FP32, both forms ([Fp32GeluKernel]), or `null` when the ops layer runs its
+     * own loop. Reported by [supports] as `"gelu"` with `["Float32"]`.
+     */
+    public fun geluFp32(): Fp32GeluKernel? = null
+
+    /**
      * Capability query: does this provider carry a kernel for
      * [opName] with the given [dtypeKeys]?
      *
@@ -161,7 +167,7 @@ public interface KernelProvider {
      * `x · Wᵀ` kernel ([matmulFp32Wt]) and the fused row kernels with a
      * single `["Float32"]` key — `"softmax"` ([softmaxFp32]),
      * `"layer_norm"` / `"rms_norm"` ([normFp32]), `"sdpa"`
-     * ([attentionFp32]) and `"conv"` ([convFp32]). Providers that ship additional kernels override
+     * ([attentionFp32]), `"conv"` ([convFp32]) and `"gelu"` ([geluFp32]). Providers that ship additional kernels override
      * and chain through `super.supports(...)` for the base cases.
      */
     public fun supports(opName: String, dtypeKeys: List<String>): Boolean {
@@ -172,6 +178,7 @@ public interface KernelProvider {
                 "layer_norm", "rms_norm" -> normFp32() != null
                 "sdpa" -> attentionFp32() != null
                 "conv" -> convFp32() != null
+                "gelu" -> geluFp32() != null
                 else -> false
             }
         }
