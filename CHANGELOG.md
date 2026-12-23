@@ -459,6 +459,13 @@
 
 ### Changed
 
+- **The architecture page shows the repositories and the modules** (`docs`): section 3.1 has the layers of the
+  repositories (core, SKaiNET-vision and SKaiNET-audio, SKaiNET-transformers, the blueprints, applications) with what
+  each may and must not depend on, and what follows for where preprocessing, models and blueprints live. Section 5.1
+  has a diagram of the module groups taken from the build files and a module table that matches the current build:
+  the frontend, model identity, data, index and Wasm modules are added, image I/O and the language models are no
+  longer named.
+
 - **The docs homepage starts with what the library is for** (docs, #978): it says in two sentences what SKaiNET
   does, then offers the table "Start in 5 minutes" with seven goals, the dependency and the first network, and only
   then lists what the core contains and which libraries are built on it (transformers, vision, audio, labs). The

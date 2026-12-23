@@ -59,9 +59,76 @@ not belong in core, which stays target-neutral.
 * *Compile layer* — `RecordingExecution` records ops to a tape, then
 lowers to StableHLO / IREE bytecode in `skainet-compile-*` modules.
 * *Backend layer* — `BackendProvider` dispatches `TensorOps` calls
-to a concrete implementation (CPU, XNNPACK, future GPU). Inside a
+to a concrete implementation (the CPU backend today). Inside a
 backend, the *kernel SPI* picks the SIMD recipe for the host
 hardware.
+
+=== 3.1 The repositories around core
+
+Core is the lowest of several repositories. Each of the others is built on it and published by itself.
+Dependencies point one way only, from the use case to the engine.
+
+[mermaid]
+----
+flowchart BT
+    core["SKaiNET core<br/>tensors, operations, backends,<br/>model files, export"]
+    vision["SKaiNET-vision<br/>image input, transforms,<br/>layouts, boxes"]
+    audio["SKaiNET-audio<br/>WAV, resampling,<br/>mel, voice activity"]
+    transformers["SKaiNET-transformers<br/>language and speech models,<br/>tokenizers, agents"]
+    blueprints["SKaiNET-cartridge-blueprints<br/>detection, embedding,<br/>models with a target profile"]
+    apps["Applications<br/>SKaiNET-rag, SKaiNET-examples,<br/>third parties"]
+
+    vision --> core
+    audio --> core
+    transformers --> core
+    transformers -. "optional module" .-> vision
+    transformers -. "optional module" .-> audio
+    blueprints --> vision
+    blueprints --> audio
+    blueprints --> transformers
+    apps --> blueprints
+    apps --> vision
+    apps --> audio
+    apps --> transformers
+----
+
+An arrow reads "depends on".
+
+[cols="1,3,3,3",options="header"]
+|===
+| Layer | Repository | May depend on | Must not depend on
+| 0 | https://github.com/SKaiNET-developers/SKaiNET[SKaiNET core] (this repository) | nothing of ours | everything above
+| 1 | https://github.com/SKaiNET-developers/SKaiNET-vision[SKaiNET-vision], https://github.com/SKaiNET-developers/SKaiNET-audio[SKaiNET-audio] | core | transformers, blueprints, each other
+| 2 | https://github.com/SKaiNET-developers/SKaiNET-transformers[SKaiNET-transformers] | core; vision and audio through optional modules | blueprints
+| 3 | https://github.com/SKaiNET-developers/SKaiNET-cartridge-blueprints[SKaiNET-cartridge-blueprints] | all below | applications
+| 4 | Applications: https://github.com/SKaiNET-developers/SKaiNET-rag[SKaiNET-rag], https://github.com/SKaiNET-developers/SKaiNET-examples[SKaiNET-examples], third parties | all below |
+|===
+
+What follows from the layers:
+
+* *Core holds no code for one kind of data or model.* Image code left for SKaiNET-vision and audio code for
+SKaiNET-audio (#1747, #1748). Code that is found in core and serves one use case only moves up.
+* *Preprocessing belongs to layer 1.* Resizing and normalizing an image, or computing a mel spectrogram, is
+image or audio work, whichever model consumes the result.
+* *A model belongs to layer 2, with its encoder.* A speech model such as Whisper is a transformer and stays in
+SKaiNET-transformers; it takes its mel features from SKaiNET-audio through an optional module, so that a
+text-only user does not pull in audio code. The same holds for the vision encoder of a vision-language model.
+* *A model without a language part needs layers 0 and 1 only.* Detection, classification and segmentation use
+core and SKaiNET-vision.
+* *Code that needs two libraries of the same layer, or a layer 1 library and a model, lives above both.*
+If SKaiNET-vision or SKaiNET-audio ever seems to need SKaiNET-transformers, that code is a blueprint and moves
+to layer 3.
+
+Repositories beside this stack, which core does not depend on either:
+
+[cols="1,3",options="header"]
+|===
+| Repository | Role
+| https://github.com/SKaiNET-developers/skainet-ground-truth[skainet-ground-truth] | Reference results from PyTorch, ONNX Runtime and llama.cpp. Core reads them in its tests; the repository holds no SKaiNET code.
+| https://github.com/SKaiNET-developers/SKaiNET-IREE-tools[SKaiNET-IREE-tools] | Conversion for IREE targets, for example GGUF to `.irpa` (see 5.1).
+| https://github.com/SKaiNET-developers/SKaiNET-labs[SKaiNET-labs] | Experimental exporters, for example Minerva for microcontrollers.
+| https://github.com/SKaiNET-developers/SKaiNET-embedded[SKaiNET-embedded] | Toolchains and examples for boards. See xref:reference/ecosystem.adoc[the ecosystem page] for how a model reaches a device.
+|===
 
 == 4. Solution strategy
 
@@ -93,22 +160,70 @@ compute].
 
 === 5.1 Module layout
 
+The modules of this repository form groups. A group depends on the groups below it in the diagram and on
+`skainet-lang`, never on a group above.
+
+[mermaid]
+----
+flowchart BT
+    lang["skainet-lang<br/>core, dag, models, ksp"]
+    backendApi["skainet-backend-api<br/>ops contract, kernel SPI"]
+    compile["skainet-compile<br/>core, dag, opt, json, hlo"]
+    cpu["skainet-backend-cpu<br/>eager CPU ops"]
+    packs["kernel packs<br/>native-cpu, jni-cpu, wasm-simd"]
+    identity["skainet-model-identity"]
+    frontend["skainet-frontend<br/>core, text"]
+    io["skainet-io<br/>core, gguf, safetensors, onnx, iree-params"]
+    data["skainet-data<br/>api, source, transform, simple"]
+    index["skainet-index-turbovec"]
+    apps["skainet-apps<br/>plan, tensor-tools"]
+
+    backendApi --> lang
+    compile --> lang
+    cpu --> backendApi
+    cpu --> compile
+    packs --> backendApi
+    packs --> cpu
+    identity --> lang
+    frontend --> identity
+    io --> frontend
+    io --> compile
+    data --> lang
+    index --> lang
+    apps --> io
+    apps --> cpu
+----
+
+The diagram shows the dependencies of the main source sets, taken from the build files. Two edges are narrower
+than their box suggests: of the compile group `skainet-backend-cpu` uses `skainet-compile-core` only, and of
+the kernel packs only `skainet-backend-wasm-simd` needs `skainet-backend-cpu`; the other two need `skainet-backend-api` only.
+
 [cols="2,3",options="header"]
 |===
 | Module path | Role
-| `skainet-lang/skainet-lang-core` | DSL types, tensor abstractions, common ops, `TensorOps` / `ExecutionContext` interfaces. KMP, all targets.
-| `skainet-lang/skainet-lang-models` | Reference reusable models (Llama, Gemma, Qwen, Whisper) built on the DSL.
+| `skainet-lang/skainet-lang-core` | DSL types, tensor abstractions, layers, losses and optimizers, the `TensorOps` / `ExecutionContext` interfaces. KMP, all targets.
+| `skainet-lang/skainet-lang-dag` | The graph DSL `dag { }`.
+| `skainet-lang/skainet-lang-models` | The model contract (`Model`, `ModelCard`) and small reference networks (MNIST as MLP and CNN, the sine approximator). Language, speech and vision models are not here; see 3.1.
+| `skainet-lang/skainet-lang-ksp-annotations`, `-ksp-processor` | Annotations on the operations and the processor that generates the tracing wrappers and the operator reference.
 | `skainet-backends/skainet-backend-api` | Neutral backend SPI — `TensorOps`, `TensorDataFactory`, **kernel SPI** (`KernelProvider`, `Fp32MatmulKernel`, `Q4KMatmulKernel`, `KernelRegistry`).
-| `skainet-backends/skainet-backend-cpu` | CPU implementation. Eager-execution `DefaultCpuOpsBase` (commonMain) + `DefaultCpuOpsJvm` (jvmMain) with SIMD kernels.
-| `skainet-backends/skainet-backend-native-cpu` | Native (FFM) kernel provider — JVM only, ART has no `java.lang.foreign`.
+| `skainet-backends/skainet-backend-cpu` | CPU implementation. Eager-execution `DefaultCpuOpsBase` (commonMain) + `DefaultCpuOpsJvm` (jvmMain) with SIMD kernels; Accelerate on Apple targets.
+| `skainet-backends/skainet-backend-native-cpu` | The C kernels and their providers: FFM on the JVM (ART has no `java.lang.foreign`), cinterop on Kotlin/Native.
 | `skainet-backends/skainet-backend-jni-cpu` | Native (JNI) kernel provider for Android — same shared C kernels as `skainet-backend-native-cpu`, reached through JNI instead of FFM since FFM cannot run on ART. See xref:explanation/perf/android-neon-jni-kernels.adoc[].
-| `skainet-backends/skainet-backend-xnnpack` | Optional XNNPACK CPU backend (FP32 matmul / conv2d / pooling) on linuxX64 / linuxArm64 / Android.
-| `skainet-backends/benchmarks/jvm-cpu-jmh` | JMH harness — `MatmulBench`, `KernelMatmulBench`, `QuantizedMatmulBench`, `ElementwiseAdd1MBench`, `Reductions1MBench`.
-| `skainet-compile/*` | Tape recording, StableHLO emission, IREE export.
+| `skainet-backends/skainet-backend-wasm-simd` | The same C kernels compiled to a Wasm SIMD128 sidecar for the browser.
+| `skainet-backends/benchmarks/*` | `jvm-cpu-jmh`: the JMH harness (`MatmulBench`, `KernelMatmulBench`, `QuantizedMatmulBench`, `ElementwiseAdd1MBench`, `Reductions1MBench`). `jvm-cpu-publish`: benchmark records as JSON (schema-checked in CI), including generation metrics when a scenario runs a decode loop. `wasm-bench`: the browser scenarios.
+| `skainet-compile/*` | Tape recording (`core`), the graph (`dag`), graph passes (`opt`), JSON export (`json`), StableHLO emission (`hlo`).
+| `skainet-models/skainet-model-identity` | What a model is called and which family it belongs to, independent of the file format.
+| `skainet-frontend/*` | Input front ends: the contracts (`core`) and text with the tokenizers (`text`).
+| `skainet-io/skainet-io-core` | Random-access sources, memory-mapped chunks and parameter loading; shared by the format modules.
 | `skainet-io/skainet-io-gguf` | The GGUF loader/writer: one loader configured by a single `WeightForm` (encoding × byte order × shape × residency), resolved per tensor or passed explicitly; `StreamingGgufParametersLoader` for streaming reads; `GGUFWriter`/`GgufExportFacade` for export; `I2sRepack`/`I2sAotConverter` for ternary (I2_S) repacking, both load-time and ahead-of-time.
-| `skainet-io/*` (remaining) | SafeTensors and ONNX loaders, tokenizers, image I/O, the IREE parameter-archive (`.irpa`) writer (`skainet-io-iree-params`).
+| `skainet-io/*` (remaining) | SafeTensors (`skainet-io-safetensors`), the ONNX importer (`skainet-io-onnx`), the IREE parameter-archive (`.irpa`) writer (`skainet-io-iree-params`).
+| `skainet-data/*` | Datasets: the contracts (`api`), sources such as files and Hugging Face (`source`), the general transform pipeline (`transform`), and MNIST, FashionMNIST, CIFAR-10 and Iris (`simple`).
+| `skainet-pipeline` | A small general pipeline of nodes and edges, without a dependency on another module.
+| `skainet-index/skainet-index-turbovec` | The quantized vector index.
 | `skainet-apps/skainet-plan` | `skainet plan <model.gguf>` — prints a model's memory plan from its header alone. See xref:how-to/plan-model-memory.adoc[].
-| `skainet-backends/benchmarks/jvm-cpu-publish` | Publishes benchmark records as JSON (schema-checked in CI), including generation metrics when a scenario runs a decode loop.
+| `skainet-apps/skainet-tensor-tools` | Command line tools for tensor files, among them the quantizer.
+| `skainet-test/*`, `skainet-docs-samples` | Not published: the ground-truth harness, the Java tests, and the code samples of this documentation.
+| `skainet-bom` | The BOM `sk.ainet:skainet-bom` (see 7).
 |===
 
 [NOTE]
