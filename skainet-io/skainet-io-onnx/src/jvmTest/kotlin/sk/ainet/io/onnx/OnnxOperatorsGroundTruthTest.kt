@@ -154,7 +154,12 @@ class OnnxOperatorsGroundTruthTest {
         const val RTOL = 1e-5f
 
         /** Cases ONNX Runtime runs and SKaiNET refuses, with a part of the reason it gives. */
-        val REFUSED = mapOf("slice_backwards" to "steps of 1 or more")
+        val REFUSED = mapOf(
+            "slice_backwards" to "steps of 1 or more",
+            "arg_min_last_of_equal_values" to "select_last_index",
+            "cum_sum_reverse" to "reverse=1",
+            "cum_sum_exclusive" to "exclusive=1",
+        )
 
         /** Supported operators TS-023 has no case for yet, with the reason. */
         val WITHOUT_A_CASE = setOf(
@@ -164,8 +169,6 @@ class OnnxOperatorsGroundTruthTest {
             "Silu",
             // Deprecated since opset 10: ONNX Runtime does not run it in a model of opset 13 or later.
             "Upsample",
-            // Newer than the suite; its import test holds the halves by hand until the suite has a case.
-            "Round", "ArgMin", "ReduceProd", "CumSum", "Mod",
         )
     }
 }

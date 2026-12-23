@@ -4,6 +4,16 @@
 
 ### Added
 
+- **ONNX: `Round`, `ArgMin`, `ReduceProd`, `CumSum` and `Mod` are checked against ONNX Runtime**
+  (`skainet-io-onnx`). Suite TS-023 of `skainet-ground-truth` has 42 cases for them (UC-018), 467
+  in all, and the importer gives the result of ONNX Runtime for each: halves of both signs for
+  `Round`, the first of equal values for `ArgMin`, zeros and int64 products beyond a float64
+  for `ReduceProd`, int64 sums for `CumSum`, every pair of signs with and without `fmod` for
+  `Mod`. Three cases are refused at import with the reason, as documented: `ArgMin` with
+  `select_last_index`, `CumSum` with `reverse` and with `exclusive`. 87 of the 94 operators
+  have a reference case now; the other seven are computed at import or not run by ONNX Runtime.
+  One thing the cases showed about the reference: with `fmod`, ONNX Runtime computes an integer
+  remainder in float64, so `(2^53 + 1) mod 2` is 0 there and 1 in SKaiNET, which keeps the integers.
 - **Layers are found by role and name** (`skainet-lang-core`, SKEEP-012, #1688): `model.select(".block[0] .norm")`
   gives the normalization layers of the first block as a list of `SelectedLayer` (path and module). A step that starts
   with a dot is a role and is found at any depth; any other step is a path, with `/` between levels; `[0]` and `[0..3]`
