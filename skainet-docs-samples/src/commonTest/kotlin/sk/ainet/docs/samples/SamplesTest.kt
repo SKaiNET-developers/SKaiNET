@@ -100,6 +100,16 @@ class SamplesTest {
     }
 
     @Test
+    fun a_training_run_as_a_flow_gives_the_history_of_the_sequence() = runTest {
+        val shown = mutableListOf<Int>()
+        val history = TrainingRunSample.fitBesideAUserInterface { shown += it.epoch }
+        // The same model, data and early stopping as fit(), which has one more condition that never holds.
+        assertEquals(TrainingRunSample.fit(), history)
+        assertTrue(shown.size >= history.size)
+        assertEquals(history.map { it.epoch }, shown.take(history.size))
+    }
+
+    @Test
     fun a_training_run_can_end_inside_an_epoch() {
         val (steps, epochs) = TrainingRunSample.stopInsideAnEpoch()
         assertEquals(10, steps.size)

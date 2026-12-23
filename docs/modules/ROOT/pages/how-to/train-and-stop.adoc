@@ -82,6 +82,38 @@ include::example$kotlin/sk/ainet/docs/samples/TrainingRunSample.kt[tag=steps]
 The epoch that was cut short is reported with `complete = false`, has no validation, and carries
 the reason.
 
+== Training beside a user interface
+
+A sequence trains a whole step, or a whole epoch, before it hands out a report, and the thread
+does nothing else meanwhile. That is right for a script. An app has a chart to draw and a cancel
+button to answer, and in a browser training shares its one thread with the page.
+
+For this the run is also a flow. `epochFlow` gives the reports of `epochs`, and gives way after
+every training step and every validation batch, so other coroutines on the thread get their turn:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/TrainingRunSample.kt[tag=flow]
+----
+
+* *Where it runs.* In the coroutine that collects it. On the JVM, Android and native,
+  `.flowOn(Dispatchers.Default)` moves the training to a background thread and leaves the
+  collector, with the chart, on the main one. In a browser there is one thread, and the run
+  shares it.
+* *Cancelling.* Cancel the collecting coroutine, for example `job.cancel()` from the button. The
+  run ends after the step that is running, and the model is in a consistent state. No flag is
+  needed.
+* *The operators.* `stopWhen` and `untilNoImprovement` exist for the flow with the same rules;
+  `take`, `onEach` and `toList` are those of `kotlinx.coroutines.flow`.
+* *Inside an epoch.* `stepFlow` is the flow of the steps, and `epochs { }` makes epochs from it.
+  Its block may suspend; `run.evaluateYielding(ctx, validation)` is `evaluate` that gives way
+  between batches.
+* *Every collection trains.* The flow is cold: collecting it a second time trains the model
+  further and counts the epochs from `firstEpoch` again.
+
+From Java, `TrainingLoop.fitAsync(...)` is the same run as a `CompletableFuture` that can be
+cancelled (xref:how-to/java-model-training.adoc[Train a model from Java]).
+
 == Gradient clipping
 
 Clipping changes the gradient before the update, so it is part of the step and not a reaction to
