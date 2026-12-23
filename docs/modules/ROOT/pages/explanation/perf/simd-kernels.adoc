@@ -4,7 +4,7 @@
 This page explains *how* SKaiNET's CPU backend reaches near-peak SIMD
 throughput on the JVM, not *what* the public ops do. If you just want
 to call `matmul` and have the fastest available kernel run, you don't
-need to read this — `DirectCpuExecutionContext` does the right thing.
+need to read this — `CpuExecutionContext` does the right thing.
 This page is for the engineer who wants to understand or extend the
 kernel layer.
 

@@ -4,7 +4,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.model.dnn.mlp.SinusApproximator
 import sk.ainet.lang.nn.Module
@@ -16,7 +16,7 @@ import sk.ainet.lang.tensor.relu
 import sk.ainet.lang.types.FP32
 
 class SinusLossEndToEndTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val loss = MSELoss()
 
     @Test
@@ -50,7 +50,7 @@ class SinusLossEndToEndTest {
         assertTrue(pretrainedLoss < zeroLoss, "Pretrained sinus approximator should beat zero baseline")
     }
 
-    private fun createEmptySinusApproximator(executionContext: DirectCpuExecutionContext): Module<FP32, Float> =
+    private fun createEmptySinusApproximator(executionContext: CpuExecutionContext): Module<FP32, Float> =
         definition {
             network(executionContext) {
                 input(1, "input")  // Single input for x value

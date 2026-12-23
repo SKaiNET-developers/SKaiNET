@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.loss
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.metrics.MeanAbsoluteError
 import sk.ainet.lang.nn.metrics.MeanSquaredError
 import sk.ainet.lang.tensor.Shape
@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  */
 class RegressionLossesTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // The tolerances the suite states: a MAPE value is large, so it is compared relatively.
     private val atol = 1e-5f

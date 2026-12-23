@@ -20,14 +20,14 @@ class ExecutionContextScopeTest {
 
     @Test
     fun ambientContextIsUntouched() {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val t = ctx.zeros<FP32, Float>(Shape(4), FP32::class)
         assertFalse(t.data is StorageFloatTensorData<*>, "Ambient must use the factory path")
     }
 
     @Test
     fun scopedCreationDrawsFromTheSlab() {
-        DefaultDataExecutionContext().forwardScope(slabFloats = 64) { ctx, scope ->
+        DataOnlyExecutionContext().forwardScope(slabFloats = 64) { ctx, scope ->
             val t = ctx.zeros<FP32, Float>(Shape(2, 8), FP32::class)
             assertTrue(t.data is StorageFloatTensorData<*>, "scoped creation must use the slab")
             assertEquals(16, scope.usedFloats)
@@ -40,7 +40,7 @@ class ExecutionContextScopeTest {
 
     @Test
     fun theSlabIsDirtyAndZerosMustZero() {
-        DefaultDataExecutionContext().forwardScope(slabFloats = 16) { ctx, scope ->
+        DataOnlyExecutionContext().forwardScope(slabFloats = 16) { ctx, scope ->
             val dirty = ctx.zeros<FP32, Float>(Shape(16), FP32::class)
             for (i in 0 until 16) dirty.data.set(i, value = 7f)
             scope.reset()
@@ -51,7 +51,7 @@ class ExecutionContextScopeTest {
 
     @Test
     fun fromFloatArrayCopiesIntoTheSlab() {
-        DefaultDataExecutionContext().forwardScope(slabFloats = 8) { ctx, _ ->
+        DataOnlyExecutionContext().forwardScope(slabFloats = 8) { ctx, _ ->
             val t = ctx.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(1f, 2f, 3f, 4f))
             assertTrue(t.data is StorageFloatTensorData<*>)
             assertEquals(2f, t.data[1])
@@ -61,7 +61,7 @@ class ExecutionContextScopeTest {
 
     @Test
     fun steadyStateReusesTheSlabAndStaleReadsThrow() {
-        DefaultDataExecutionContext().forwardScope(slabFloats = 32) { ctx, scope ->
+        DataOnlyExecutionContext().forwardScope(slabFloats = 32) { ctx, scope ->
             val step1 = ctx.ones<FP32, Float>(Shape(32), FP32::class)
             assertEquals(32, scope.peakFloats)
             scope.reset()
@@ -77,7 +77,7 @@ class ExecutionContextScopeTest {
 
     @Test
     fun retainIsTheSanctionedEscape() {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         lateinit var kept: FloatArray
         ctx.forwardScope(slabFloats = 8) { scoped, scope ->
             val t = scoped.fromFloatArray<FP32, Float>(Shape(4), FP32::class, floatArrayOf(9f, 8f, 7f, 6f))
@@ -91,7 +91,7 @@ class ExecutionContextScopeTest {
 
     @Test
     fun overflowBeyondTheSlabStillWorks() {
-        DefaultDataExecutionContext().forwardScope(slabFloats = 4) { ctx, scope ->
+        DataOnlyExecutionContext().forwardScope(slabFloats = 4) { ctx, scope ->
             val big = ctx.zeros<FP32, Float>(Shape(64), FP32::class)
             assertTrue(big.data is StorageFloatTensorData<*>)
             assertTrue(scope.overflowBytes > 0, "a tensor over the slab size goes to tracked overflow")

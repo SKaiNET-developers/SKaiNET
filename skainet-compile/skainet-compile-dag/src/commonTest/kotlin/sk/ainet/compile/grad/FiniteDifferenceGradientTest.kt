@@ -2,7 +2,7 @@ package sk.ainet.compile.grad
 
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.context.Phase
 import sk.ainet.lang.tensor.Shape
@@ -31,10 +31,10 @@ class FiniteDifferenceGradientTest {
         return true
     }
 
-    private fun createTrainCtx(): DefaultGraphExecutionContext {
+    private fun createTrainCtx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val cpuOps = DefaultCpuOps(dataFactory)
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = cpuOps,
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

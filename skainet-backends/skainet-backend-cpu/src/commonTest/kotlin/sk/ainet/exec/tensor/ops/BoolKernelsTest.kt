@@ -4,7 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.toBooleanArray
@@ -18,7 +18,7 @@ import sk.ainet.lang.types.Int32
  * lengths on both sides of every vector width and for shapes that broadcast in every way.
  */
 class BoolKernelsTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val ops = ctx.ops
 
     /** Lengths around 4, 8, 16, 32 and 64, the widths a vector kernel steps by, and some odd ones. */

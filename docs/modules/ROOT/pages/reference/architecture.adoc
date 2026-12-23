@@ -135,7 +135,7 @@ Repositories beside this stack, which core does not depend on either:
 SKaiNET runs the *same model graph* through one of two execution
 strategies:
 
-* *Eager execution* — `DirectCpuExecutionContext` calls op
+* *Eager execution* — `CpuExecutionContext` calls op
 implementations as the user invokes them. Used during development,
 testing, and on-device inference paths where AOT compilation is
 impractical (debug builds, dynamic graphs). This is the path the

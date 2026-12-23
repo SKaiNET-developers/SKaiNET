@@ -8,7 +8,7 @@ import sk.ainet.backend.api.kernel.KernelStrictness
 import sk.ainet.backend.api.kernel.NoSuchKernelException
 import sk.ainet.backend.api.kernel.TernaryF32GemvKernel
 import sk.ainet.backend.api.kernel.TernaryPlanesMatmulKernel
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ScopedExecutionContext
 import sk.ainet.lang.memory.ForwardScope
 import sk.ainet.lang.memory.PlatformStorage
@@ -101,22 +101,22 @@ class WasmSimdParityTest {
     private fun heapFloats(view: TensorView): FloatArray = checkNotNull((view.storage as Storage.Heap).floats)
 
     @Suppress("UNCHECKED_CAST")
-    private fun q8(ctx: DirectCpuExecutionContext, n: Int, k: Int, seed: Int): Tensor<FP32, Float> =
+    private fun q8(ctx: CpuExecutionContext, n: Int, k: Int, seed: Int): Tensor<FP32, Float> =
         ctx.fromData(Q8_0Quantizer.quantize(pseudo(n * k, seed, 2f), Shape(n, k)) as TensorData<FP32, Float>, FP32::class)
 
     @Suppress("UNCHECKED_CAST")
-    private fun q4(ctx: DirectCpuExecutionContext, n: Int, k: Int, seed: Int): Tensor<FP32, Float> =
+    private fun q4(ctx: CpuExecutionContext, n: Int, k: Int, seed: Int): Tensor<FP32, Float> =
         ctx.fromData(Q4_0Quantizer.quantize(pseudo(n * k, seed, 2f), Shape(n, k)) as TensorData<FP32, Float>, FP32::class)
 
     @Test
     fun `install swaps the ops and the sidecar reports a SIMD mode`() = runTest {
-        val before = DirectCpuExecutionContext()
+        val before = CpuExecutionContext()
         assertIs<DefaultCpuOps>(before.ops)
         assertEquals("none", WasmKernels.features().mode)
         WasmSimd.install()
         assertTrue(WasmSimd.isInstalled)
         assertTrue(WasmKernels.mode.startsWith("simd128-"), WasmKernels.mode)
-        val after = DirectCpuExecutionContext()
+        val after = CpuExecutionContext()
         assertIs<WasmCpuOps>(after.ops)
         val f = WasmSimd.features()
         assertEquals(WasmKernels.mode, f.mode)
@@ -161,7 +161,7 @@ class WasmSimdParityTest {
         KernelStrictness.overrideEnabled = true
         try {
             assertTrue(KernelStrictness.isEnabled())
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
             // Packed weight, no pack installed and the reference fallback forbidden: fail fast.
             val w = q8(ctx, 64, 96, 5)
             val x = ctx.fromFloatArray<FP32, Float>(Shape(2, 96), FP32::class, pseudo(2 * 96, 1))
@@ -238,9 +238,9 @@ class WasmSimdParityTest {
 
     @Test
     fun `dense GEMM through the ops layer runs on the sidecar for every tile shape`() = runTest {
-        val scalar = DirectCpuExecutionContext()
+        val scalar = CpuExecutionContext()
         WasmSimd.install()
-        val fast = DirectCpuExecutionContext()
+        val fast = CpuExecutionContext()
         assertIs<WasmCpuOps>(fast.ops)
         // Full 4×8 tiles, a 1-row remainder, a 6-column remainder and a k past one 256-block.
         for ((m, n, k) in listOf(Triple(9, 70, 300), Triple(1, 8, 5), Triple(4, 3, 1), Triple(5, 16, 256))) {
@@ -260,7 +260,7 @@ class WasmSimdParityTest {
 
     @Test
     fun `row-major Q8_0 and Q4_0 weights match the scalar lane and run on the pack`() = runTest {
-        val scalar = DirectCpuExecutionContext()
+        val scalar = CpuExecutionContext()
         val m = 5; val n = 70; val k = 96
         val x = pseudo(m * k, 3)
         val wq8 = q8(scalar, n, k, 7)
@@ -270,7 +270,7 @@ class WasmSimdParityTest {
         val ref4 = scalar.ops.matmulWeightTransposed(xs, wq4).data.copyToFloatArray()
 
         WasmSimd.install()
-        val fast = DirectCpuExecutionContext()
+        val fast = CpuExecutionContext()
         val xf = fast.fromFloatArray<FP32, Float>(Shape(m, k), FP32::class, x)
         assertIs<Q8_0BlockTensorData>(wq8.data)
         val got8 = fast.ops.matmulWeightTransposed(xf, wq8).data.copyToFloatArray()
@@ -286,7 +286,7 @@ class WasmSimdParityTest {
 
     @Test
     fun `dense weight-transposed and dense GEMM match the scalar lane`() = runTest {
-        val scalar = DirectCpuExecutionContext()
+        val scalar = CpuExecutionContext()
         val m = 6; val n = 37; val k = 45
         val x = pseudo(m * k, 11)
         val w = pseudo(n * k, 13)
@@ -298,7 +298,7 @@ class WasmSimdParityTest {
         val refMm = scalar.ops.matmul(xs, bs).data.copyToFloatArray()
 
         WasmSimd.install()
-        val fast = DirectCpuExecutionContext()
+        val fast = CpuExecutionContext()
         val xf = fast.fromFloatArray<FP32, Float>(Shape(m, k), FP32::class, x)
         val wf = fast.fromFloatArray<FP32, Float>(Shape(n, k), FP32::class, w)
         val bf = fast.fromFloatArray<FP32, Float>(Shape(k, n), FP32::class, b)
@@ -394,7 +394,7 @@ class WasmSimdParityTest {
      */
     @Test
     fun `an activation chain stays resident in the sidecar and matches the scalar lane`() = runTest {
-        val scalar = DirectCpuExecutionContext()
+        val scalar = CpuExecutionContext()
         val m = 7; val n = 40; val k = 24
         val x = pseudo(m * k, 41)
         val w = pseudo(n * k, 43)
@@ -403,7 +403,7 @@ class WasmSimdParityTest {
         val ws = scalar.fromFloatArray<FP32, Float>(Shape(n, k), FP32::class, w)
         val bs = scalar.fromFloatArray<FP32, Float>(Shape(n), FP32::class, bias)
         val two = scalar.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(2f))
-        fun chain(ctx: DirectCpuExecutionContext, x: Tensor<FP32, Float>, w: Tensor<FP32, Float>, b: Tensor<FP32, Float>, c: Tensor<FP32, Float>, probe: (String, Tensor<FP32, Float>) -> Unit): Map<String, FloatArray> {
+        fun chain(ctx: CpuExecutionContext, x: Tensor<FP32, Float>, w: Tensor<FP32, Float>, b: Tensor<FP32, Float>, c: Tensor<FP32, Float>, probe: (String, Tensor<FP32, Float>) -> Unit): Map<String, FloatArray> {
             val ops = ctx.ops
             val out = LinkedHashMap<String, FloatArray>()
             fun keep(name: String, t: Tensor<FP32, Float>) { probe(name, t); out[name] = t.data.copyToFloatArray() }
@@ -431,7 +431,7 @@ class WasmSimdParityTest {
         val ref = chain(scalar, xs, ws, bs, two) { _, _ -> }
 
         WasmSimd.install()
-        val fast = DirectCpuExecutionContext()
+        val fast = CpuExecutionContext()
         val xf = fast.fromFloatArray<FP32, Float>(Shape(m, k), FP32::class, x)
         val wf = fast.fromFloatArray<FP32, Float>(Shape(n, k), FP32::class, w)
         val bf = fast.fromFloatArray<FP32, Float>(Shape(n), FP32::class, bias)
@@ -454,12 +454,12 @@ class WasmSimdParityTest {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun lengthsTensor(ctx: DirectCpuExecutionContext, lengths: IntArray): Tensor<DType, *> =
+    private fun lengthsTensor(ctx: CpuExecutionContext, lengths: IntArray): Tensor<DType, *> =
         ctx.fromIntArray<Int32, Int>(Shape(lengths.size), Int32::class, lengths) as Tensor<DType, *>
 
     @Test
     fun `softmax, the normalisations and attention run fused in the sidecar and match the scalar lane`() = runTest {
-        val scalar = DirectCpuExecutionContext()
+        val scalar = CpuExecutionContext()
         val rows = 16; val cols = 96
         val xArr = pseudo(rows * cols, 51, 3f)
         val gArr = FloatArray(cols) { 0.5f + (it % 7) * 0.1f }
@@ -472,7 +472,7 @@ class WasmSimdParityTest {
         val maskArr = pseudo(seqQ * seqKV, 59)
         val wqArr = pseudo(cols * cols, 61)
 
-        fun run(ctx: DirectCpuExecutionContext, probe: (String, Tensor<FP32, Float>) -> Unit): Map<String, FloatArray> {
+        fun run(ctx: CpuExecutionContext, probe: (String, Tensor<FP32, Float>) -> Unit): Map<String, FloatArray> {
             val ops = ctx.ops
             val out = LinkedHashMap<String, FloatArray>()
             fun keep(name: String, t: Tensor<FP32, Float>) { probe(name, t); out[name] = t.data.copyToFloatArray() }
@@ -516,7 +516,7 @@ class WasmSimdParityTest {
         assertTrue(ref.containsKey("rmsNorm").not() || scalar.ops !is FusedNormOps, "the scalar lane has no fused-norm hook")
 
         WasmSimd.install()
-        val fast = DirectCpuExecutionContext()
+        val fast = CpuExecutionContext()
         assertIs<FusedNormOps>(fast.ops)
         val got = run(fast) { name, t ->
             if (name == "softmaxDim0") return@run
@@ -542,7 +542,7 @@ class WasmSimdParityTest {
 
     @Test
     fun `convolutions run as im2col and GEMM in the sidecar and match the scalar lane`() = runTest {
-        val scalar = DirectCpuExecutionContext()
+        val scalar = CpuExecutionContext()
         // conv2d over a [2, 4, 9, 7] input: 3×3 same padding with and without bias, a 2×3 kernel with
         // stride, dilation and asymmetric padding, depthwise, two groups with stride, 1×1, the 4-D bias
         // form; conv1d over [2, 3, 17] with stride, dilation and groups; conv3d over [1, 2, 5, 6, 7].
@@ -555,7 +555,7 @@ class WasmSimdParityTest {
         val w1gArr = pseudo(6 * 1 * 3, 91)
         val x3Arr = pseudo(1 * 2 * 5 * 6 * 7, 93); val w3Arr = pseudo(3 * 2 * 2 * 3 * 3, 95); val b3Arr = pseudo(3, 97)
 
-        fun run(ctx: DirectCpuExecutionContext, probe: (String, Tensor<FP32, Float>) -> Unit): Map<String, FloatArray> {
+        fun run(ctx: CpuExecutionContext, probe: (String, Tensor<FP32, Float>) -> Unit): Map<String, FloatArray> {
             val ops = ctx.ops
             val out = LinkedHashMap<String, FloatArray>()
             fun keep(name: String, t: Tensor<FP32, Float>) { probe(name, t); out[name] = t.data.copyToFloatArray() }
@@ -596,7 +596,7 @@ class WasmSimdParityTest {
         val ref = run(scalar) { _, _ -> }
 
         WasmSimd.install()
-        val fast = DirectCpuExecutionContext()
+        val fast = CpuExecutionContext()
         assertIs<WasmCpuOps>(fast.ops)
         val got = run(fast) { name, t ->
             val d = t.data
@@ -619,7 +619,7 @@ class WasmSimdParityTest {
     @Test
     fun `heap operands keep the common path while transcendental activations and matmul outputs go resident`() = runTest {
         WasmSimd.install()
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         assertIs<WasmCpuOps>(ctx.ops)
         val a = ctx.fromFloatArray<FP32, Float>(Shape(3, 5), FP32::class, pseudo(15, 1))
         val b = ctx.fromFloatArray<FP32, Float>(Shape(3, 5), FP32::class, pseudo(15, 2))
@@ -641,7 +641,7 @@ class WasmSimdParityTest {
         assertIs<WasmLinearTensorData<*>>(ctx.ops.add(r, b).data)
         // A resident tensor reads like a heap one: elements, the view, and a common op that has no override.
         val gd = g.data as WasmLinearTensorData<*>
-        val expected = DirectCpuExecutionContext().let { s -> s.ops.gelu(s.fromFloatArray<FP32, Float>(Shape(3, 5), FP32::class, pseudo(15, 1))).data.copyToFloatArray() }
+        val expected = CpuExecutionContext().let { s -> s.ops.gelu(s.fromFloatArray<FP32, Float>(Shape(3, 5), FP32::class, pseudo(15, 1))).data.copyToFloatArray() }
         assertClose(expected, g.data.copyToFloatArray(), "gelu via mirror")
         assertEquals(expected[7], gd.get(1, 2))
         assertTrue(gd.isMirrored)
@@ -651,10 +651,10 @@ class WasmSimdParityTest {
     @Test
     fun `a resident tensor's view is the sidecar bytes and a slice of it stays resident`() = runTest {
         WasmSimd.install()
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val values = pseudo(15, 1)
         val a = ctx.fromFloatArray<FP32, Float>(Shape(3, 5), FP32::class, values)
-        val expected = DirectCpuExecutionContext().let { s -> s.ops.gelu(s.fromFloatArray<FP32, Float>(Shape(3, 5), FP32::class, values)).data.copyToFloatArray() }
+        val expected = CpuExecutionContext().let { s -> s.ops.gelu(s.fromFloatArray<FP32, Float>(Shape(3, 5), FP32::class, values)).data.copyToFloatArray() }
         val g = ctx.ops.gelu(a)
         val gd = assertIs<WasmLinearTensorData<*>>(g.data)
 
@@ -690,7 +690,7 @@ class WasmSimdParityTest {
      */
     @Test
     fun `a weight is read in place, uploaded once or staged by what its data says`() = runTest {
-        val scalar = DirectCpuExecutionContext()
+        val scalar = CpuExecutionContext()
         val m = 3; val n = 7; val k = 9
         val x = pseudo(m * k, 21)
         val w = pseudo(n * k, 23)
@@ -700,7 +700,7 @@ class WasmSimdParityTest {
         ).data.copyToFloatArray()
 
         WasmSimd.install()
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val ops = assertIs<WasmCpuOps>(ctx.ops)
         val xf = ctx.fromFloatArray<FP32, Float>(Shape(m, k), FP32::class, x)
 
@@ -755,7 +755,7 @@ class WasmSimdParityTest {
         WasmSimd.install()
         assertTrue(StorageCapabilities.current().supportsOffHeap, "the hook binds HOST_OFFHEAP while installed")
         val scope = ForwardScope(slabFloats = 0)
-        val ctx = ScopedExecutionContext(DirectCpuExecutionContext(), scope)
+        val ctx = ScopedExecutionContext(CpuExecutionContext(), scope)
         val x = ctx.fromFloatArray<FP32, Float>(Shape(4, 8), FP32::class, pseudo(32, 9))
         val before = WasmKernels.residentActivationBytes()
         val y = ctx.ops.gelu(x)
@@ -773,7 +773,7 @@ class WasmSimdParityTest {
         val saved = WasmSimd.residentBudgetBytes
         try {
             WasmSimd.residentBudgetBytes = 0L
-            val plain = DirectCpuExecutionContext()
+            val plain = CpuExecutionContext()
             val h = plain.fromFloatArray<FP32, Float>(Shape(4, 8), FP32::class, pseudo(32, 9))
             val z = plain.ops.gelu(h)
             assertIs<DenseFloatArrayTensorData<*>>(z.data)

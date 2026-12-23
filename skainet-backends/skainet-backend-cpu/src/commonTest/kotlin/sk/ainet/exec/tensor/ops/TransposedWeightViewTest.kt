@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q4_0BlockTensorData
@@ -43,7 +43,7 @@ import kotlin.test.assertTrue
  */
 class TransposedWeightViewTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val outDim = 4
     private val blocksPerRow = 3
 

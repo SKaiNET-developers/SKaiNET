@@ -19,7 +19,7 @@ The proposed design is intentionally two-step:
 [source,kotlin]
 ----
 val cpuFp32 = TensorBuildContext(
-    executionContext = DirectCpuExecutionContext.create(),
+    executionContext = CpuExecutionContext.create(),
     dtype = FP32::class,
 )
 

@@ -3,7 +3,7 @@ package sk.ainet.exec.tensor.ops
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.toLongArray
@@ -15,7 +15,7 @@ import sk.ainet.lang.types.Int64
  * neither a float32 nor a float64 can hold, so a path through floats shows.
  */
 class Int64UnaryOpsTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val ops = ctx.ops
 
     private fun longs(vararg values: Long): Tensor<Int64, Long> = ctx.fromLongArray(Shape(values.size), values)

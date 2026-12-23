@@ -1,9 +1,9 @@
 package sk.ainet.exec.schedule
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.context.schedule.ScheduledOps
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.ops.VoidTensorOps
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,26 +27,26 @@ class DefaultGraphExecutionContextScheduleTest {
     @Test
     fun scheduleSurfacesFromScheduledBaseOps() {
         val probe = Probe()
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = DirectCpuExecutionContext(schedule = probe).ops)
+        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext(schedule = probe).ops)
         assertSame(probe, ctx.schedule)
     }
 
     @Test
     fun withScheduleYieldsASiblingOverRescheduledOps() {
         val probe = Probe()
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = DirectCpuExecutionContext(schedule = probe).ops)
+        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext(schedule = probe).ops)
         assertSame(ctx, ctx.withSchedule(probe))
         val sequential = ctx.withSchedule(Schedule.Sequential)
         assertNotSame(ctx, sequential)
-        assertTrue(sequential is DefaultGraphExecutionContext)
+        assertTrue(sequential is RecordingExecutionContext)
         assertSame(Schedule.Sequential, sequential.schedule)
-        assertTrue((sequential as DefaultGraphExecutionContext).baseOps is ScheduledOps)
+        assertTrue((sequential as RecordingExecutionContext).baseOps is ScheduledOps)
         assertSame(ctx.tensorDataFactory, sequential.tensorDataFactory)
     }
 
     @Test
     fun unscheduledBaseOpsKeepTheDowngradeDefault() {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         assertEquals(Schedule.Sequential, ctx.schedule)
         assertSame(ctx, ctx.withSchedule(Probe()))
     }

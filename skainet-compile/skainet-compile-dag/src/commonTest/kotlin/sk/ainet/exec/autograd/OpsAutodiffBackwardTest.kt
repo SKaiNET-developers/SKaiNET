@@ -8,7 +8,7 @@ import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -30,11 +30,11 @@ import sk.ainet.lang.types.Int32
  */
 class OpsAutodiffBackwardTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val cpuOps = DefaultCpuOps(dataFactory)
         val graph = DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = cpuOps,
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,
@@ -44,10 +44,10 @@ class OpsAutodiffBackwardTest {
         )
     }
 
-    private fun floatTensor(c: DefaultGraphExecutionContext, shape: Shape, values: FloatArray): Tensor<FP32, Float> =
+    private fun floatTensor(c: RecordingExecutionContext, shape: Shape, values: FloatArray): Tensor<FP32, Float> =
         c.fromFloatArray(shape, FP32::class, values)
 
-    private fun intTensor(c: DefaultGraphExecutionContext, shape: Shape, values: IntArray): Tensor<DType, Any> {
+    private fun intTensor(c: RecordingExecutionContext, shape: Shape, values: IntArray): Tensor<DType, Any> {
         @Suppress("UNCHECKED_CAST")
         return c.fromIntArray<Int32, Int>(shape, Int32::class, values) as Tensor<DType, Any>
     }
@@ -65,7 +65,7 @@ class OpsAutodiffBackwardTest {
         x0: FloatArray,
         eps: Float = 1e-3f,
         tol: Float = 3e-2f,
-        f: (DefaultGraphExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>,
+        f: (RecordingExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>,
     ) {
         val ctx = ctx()
         val x = floatTensor(ctx, xShape, x0.copyOf()).withRequiresGrad()
@@ -255,7 +255,7 @@ class OpsAutodiffBackwardTest {
     private val ct2dMix = FloatArray(4 * 5 * 6) { 1f + (it % 7) * 0.1f } // non-uniform upstream
 
     /** groups = 2, dilation (2, 1), stride (2, 1), padding (1, 0), bias: output [1, 4, 4, 4], weighted by [ct2dMix]. */
-    private fun ct2dGrouped(c: DefaultGraphExecutionContext, x: Tensor<FP32, Float>, w: Tensor<FP32, Float>, b: Tensor<FP32, Float>): Tensor<FP32, Float> {
+    private fun ct2dGrouped(c: RecordingExecutionContext, x: Tensor<FP32, Float>, w: Tensor<FP32, Float>, b: Tensor<FP32, Float>): Tensor<FP32, Float> {
         val y = x.ops.convTranspose2d(
             x, w, b,
             stride = 2 to 1, padding = 1 to 0, outputPadding = 1 to 0, dilation = 2 to 1, groups = 2,
@@ -319,7 +319,7 @@ class OpsAutodiffBackwardTest {
 
     // ── the index operations of detection models (#1751) ──────────────────────
 
-    private fun longTensor(c: DefaultGraphExecutionContext, shape: Shape, vararg values: Long): Tensor<DType, Any> {
+    private fun longTensor(c: RecordingExecutionContext, shape: Shape, vararg values: Long): Tensor<DType, Any> {
         @Suppress("UNCHECKED_CAST")
         return c.fromLongArray(shape, values) as Tensor<DType, Any>
     }

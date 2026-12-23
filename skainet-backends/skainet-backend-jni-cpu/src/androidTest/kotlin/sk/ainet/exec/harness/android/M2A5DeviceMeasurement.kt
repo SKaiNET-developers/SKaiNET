@@ -11,7 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import sk.ainet.backend.api.kernel.KernelDispatch
 import sk.ainet.backend.api.kernel.KernelPacks
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.jni.JniKernelProvider
 import sk.ainet.exec.kernel.jni.JniMappedKernelPack
 import sk.ainet.io.MappedRandomAccessSource
@@ -142,7 +142,7 @@ class M2A5DeviceMeasurement {
             .onFailure { line("_note: mapped kernel pack unavailable (${it.message}); mapped packed weights fall back to the decoding reference._") }
 
         val sink = RecordingTraceSink()
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val sBefore = MemoryProbe.sample()
         val tLoad0 = System.nanoTime()
         val tensors = LinkedHashMap<String, Tensor<FP32, Float>>()

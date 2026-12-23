@@ -1,7 +1,7 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -22,7 +22,7 @@ object TensorBasics {
 
     /** Build a single 2x2 tensor with the `data { }` DSL — the idiomatic form. */
     // tag::create-one[]
-    fun oneTensor(ctx: DirectCpuExecutionContext): Tensor<FP32, Float> =
+    fun oneTensor(ctx: CpuExecutionContext): Tensor<FP32, Float> =
         data<FP32, Float>(ctx) {
             tensor {
                 shape(2, 2) { from(1f, 2f, 3f, 4f) }
@@ -32,7 +32,7 @@ object TensorBasics {
 
     /** The initialization strategies available inside `shape(...) { ... }`. */
     // tag::init[]
-    fun initStrategies(ctx: DirectCpuExecutionContext): List<Tensor<FP32, Float>> {
+    fun initStrategies(ctx: CpuExecutionContext): List<Tensor<FP32, Float>> {
         lateinit var zeros: Tensor<FP32, Float>
         lateinit var ones: Tensor<FP32, Float>
         lateinit var filled: Tensor<FP32, Float>
@@ -55,7 +55,7 @@ object TensorBasics {
      * carries its own backend ops.
      */
     // tag::ops[]
-    fun ops(ctx: DirectCpuExecutionContext): Tensor<FP32, Float> {
+    fun ops(ctx: CpuExecutionContext): Tensor<FP32, Float> {
         lateinit var a: Tensor<FP32, Float>
         lateinit var b: Tensor<FP32, Float>
         data(ctx) {
@@ -74,7 +74,7 @@ object TensorBasics {
      * [2,3] matrix. A scalar broadcasts to every element.
      */
     // tag::broadcast[]
-    fun broadcast(ctx: DirectCpuExecutionContext): Tensor<FP32, Float> {
+    fun broadcast(ctx: CpuExecutionContext): Tensor<FP32, Float> {
         lateinit var matrix: Tensor<FP32, Float>
         lateinit var bias: Tensor<FP32, Float>
         data(ctx) {

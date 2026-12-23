@@ -1,6 +1,6 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.metrics.Averaging
 import sk.ainet.lang.nn.metrics.F1Score
 import sk.ainet.lang.nn.metrics.Precision
@@ -23,7 +23,7 @@ object ClassificationMetrics {
     // tag::fixture[]
     // Four samples, three classes. Each row holds one sample's class scores;
     // the highest score is the predicted class: [2, 0, 1, 2].
-    fun predictions(ctx: DirectCpuExecutionContext): Tensor<FP32, Float> =
+    fun predictions(ctx: CpuExecutionContext): Tensor<FP32, Float> =
         ctx.fromFloatArray(
             Shape(4, 3), FP32::class,
             floatArrayOf(
@@ -35,12 +35,12 @@ object ClassificationMetrics {
         )
 
     // The true classes, as class indices.
-    fun targets(ctx: DirectCpuExecutionContext): Tensor<Int32, Int> =
+    fun targets(ctx: CpuExecutionContext): Tensor<Int32, Int> =
         ctx.fromIntArray(Shape(4), Int32::class, intArrayOf(2, 1, 1, 0))
     // end::fixture[]
 
     // tag::precision[]
-    fun macroPrecision(ctx: DirectCpuExecutionContext): Double {
+    fun macroPrecision(ctx: CpuExecutionContext): Double {
         val metric = Precision()                 // Averaging.MACRO is the default
         metric.update(predictions(ctx), targets(ctx), ctx)
         // Per class: 0 -> 0/1, 1 -> 1/1, 2 -> 1/2. Mean = 0.5
@@ -49,7 +49,7 @@ object ClassificationMetrics {
     // end::precision[]
 
     // tag::recall[]
-    fun macroRecall(ctx: DirectCpuExecutionContext): Double {
+    fun macroRecall(ctx: CpuExecutionContext): Double {
         val metric = Recall()                    // Averaging.MACRO is the default
         metric.update(predictions(ctx), targets(ctx), ctx)
         // Per class: 0 -> 0/1, 1 -> 1/2, 2 -> 1/1. Mean = 0.5
@@ -58,7 +58,7 @@ object ClassificationMetrics {
     // end::recall[]
 
     // tag::f1[]
-    fun macroAndMicroF1(ctx: DirectCpuExecutionContext): Pair<Double, Double> {
+    fun macroAndMicroF1(ctx: CpuExecutionContext): Pair<Double, Double> {
         val macro = F1Score(averaging = Averaging.MACRO)
         val micro = F1Score(averaging = Averaging.MICRO)
         macro.update(predictions(ctx), targets(ctx), ctx)
@@ -74,7 +74,7 @@ object ClassificationMetrics {
     data class MajorityBaseline(val accuracy: Double, val recall: Double, val f1: Double)
 
     // tag::imbalanced[]
-    fun majorityClassBaseline(ctx: DirectCpuExecutionContext): MajorityBaseline {
+    fun majorityClassBaseline(ctx: CpuExecutionContext): MajorityBaseline {
         // Ten samples, one of them positive. The "model" always answers class 0.
         val n = 10
         val scores = FloatArray(n * 2) { i -> if (i % 2 == 0) 0.9f else 0.1f }
@@ -93,7 +93,7 @@ object ClassificationMetrics {
     // tag::epoch[]
     fun overBatches(
         batches: List<Pair<Tensor<FP32, Float>, Tensor<Int32, Int>>>,
-        ctx: DirectCpuExecutionContext,
+        ctx: CpuExecutionContext,
     ): Double {
         val f1 = F1Score()
         for ((preds, truth) in batches) {

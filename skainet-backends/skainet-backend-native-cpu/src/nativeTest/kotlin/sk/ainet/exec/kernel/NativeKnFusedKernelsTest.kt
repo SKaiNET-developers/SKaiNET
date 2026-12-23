@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import sk.ainet.backend.api.kernel.KernelRegistry
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.tensor.Shape
@@ -33,7 +33,7 @@ class NativeKnFusedKernelsTest {
     @AfterTest
     fun tearDown() = KernelRegistry.clearForTesting()
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     /** The common scalar implementation, the reference every tier is checked against. */
     private val reference = DefaultCpuOps(DenseTensorDataFactory(), Schedule.Sequential)

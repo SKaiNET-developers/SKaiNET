@@ -1,6 +1,6 @@
 package sk.ainet.io.weights
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.MLP
@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  */
 class WeightMapperOrderTest {
 
-    private val cpu = DirectCpuExecutionContext()
+    private val cpu = CpuExecutionContext()
 
     private fun matrix(vararg values: Float): Tensor<FP32, Float> =
         cpu.fromFloatArray(Shape(2, 2), FP32::class, values)

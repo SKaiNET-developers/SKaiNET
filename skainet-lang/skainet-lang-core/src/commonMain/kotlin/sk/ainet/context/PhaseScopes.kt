@@ -1,9 +1,13 @@
 package sk.ainet.context
 
 /**
- * Wrapper that delegates to a base ExecutionContext but overrides the phase field.
+ * [base] in another [phase]: layers such as dropout and batch normalization ask the phase how to
+ * behave. Everything else is that of [base]. This is what [withPhase], [train] and [eval] return.
+ *
+ * The phase alone does not make training possible: gradients need a recording context, which
+ * `forTraining()` of `skainet-compile-dag` creates.
  */
-public class PhaseOverridingExecutionContext(
+public class PhasedExecutionContext(
     private val base: ExecutionContext,
     override val phase: Phase
 ) : ExecutionContext {
@@ -16,13 +20,27 @@ public class PhaseOverridingExecutionContext(
     override val random: kotlin.random.Random get() = base.random
     override val seed: Long? get() = base.seed
     override fun random(name: String): kotlin.random.Random = base.random(name)
+    override val schedule: sk.ainet.context.schedule.Schedule get() = base.schedule
+    override val isRecording: Boolean get() = base.isRecording
+    override val memoryScope: sk.ainet.lang.memory.Scope get() = base.memoryScope
+    override val traceSink: sk.ainet.lang.memory.trace.TraceSink get() = base.traceSink
 }
+
+/**
+ * This context in [phase], or this context itself when it is in that phase already.
+ *
+ * ```kotlin
+ * val withDropout = cpu.withPhase(Phase.TRAIN)   // dropout is active; gradients are not recorded
+ * ```
+ */
+public fun ExecutionContext.withPhase(phase: Phase): ExecutionContext =
+    if (phase == this.phase) this else PhasedExecutionContext(this, phase)
 
 /**
  * Execute the given block with the phase set to TRAIN, using a delegating context wrapper.
  */
 public inline fun <R> train(ctx: ExecutionContext, block: (ExecutionContext) -> R): R {
-    val trainingCtx = PhaseOverridingExecutionContext(ctx, Phase.TRAIN)
+    val trainingCtx = PhasedExecutionContext(ctx, Phase.TRAIN)
     return block(trainingCtx)
 }
 
@@ -30,6 +48,6 @@ public inline fun <R> train(ctx: ExecutionContext, block: (ExecutionContext) -> 
  * Execute the given block with the phase set to EVAL, using a delegating context wrapper.
  */
 public inline fun <R> eval(ctx: ExecutionContext, block: (ExecutionContext) -> R): R {
-    val evalCtx = PhaseOverridingExecutionContext(ctx, Phase.EVAL)
+    val evalCtx = PhasedExecutionContext(ctx, Phase.EVAL)
     return block(evalCtx)
 }

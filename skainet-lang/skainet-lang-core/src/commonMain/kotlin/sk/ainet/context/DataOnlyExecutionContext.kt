@@ -5,7 +5,7 @@ import sk.ainet.lang.tensor.data.TensorDataFactory
 import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.tensor.ops.VoidTensorOps
 
-public class DefaultDataExecutionContext(
+public class DataOnlyExecutionContext(
     override val tensorDataFactory: TensorDataFactory = DenseTensorDataFactory(),
     override val phase: Phase = Phase.EVAL,
     private val _hooks: sk.ainet.lang.nn.hooks.ForwardHooks? = null

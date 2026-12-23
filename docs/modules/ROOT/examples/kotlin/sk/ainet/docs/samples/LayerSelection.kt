@@ -1,6 +1,6 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.hooks.forwardHooks
@@ -11,7 +11,7 @@ import sk.ainet.lang.types.FP32
 
 /** Finding layers by role and name. Used by the how-to page "Find layers in a model". */
 object LayerSelection {
-    private val context = DirectCpuExecutionContext()
+    private val context = CpuExecutionContext()
 
     // tag::model[]
     fun model(): Module<FP32, Float> = sequential<FP32, Float>(context) {
@@ -66,7 +66,7 @@ object LayerSelection {
         val hooks = forwardHooks<FP32, Float> {
             observe(model.select(".block .norm")) { call -> seen += "${call.module.name} ${call.output.shape}" }
         }
-        val run = DirectCpuExecutionContext(_hooks = hooks)
+        val run = CpuExecutionContext(_hooks = hooks)
         model.forward(run.fromFloatArray(Shape(1, 8), FP32::class, FloatArray(8)), run)
         // end::hooks[]
         return seen

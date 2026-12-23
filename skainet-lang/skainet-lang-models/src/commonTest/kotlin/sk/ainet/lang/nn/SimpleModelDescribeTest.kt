@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class SimpleModelDescribeTest {
 
     private val dataFactory = DenseTensorDataFactory()
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun createTensor(shape: Shape): VoidOpsTensor<FP32, Float> {
         val data = dataFactory.zeros<FP32, Float>(shape, FP32::class)

@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.ByteArrayRandomAccessSource
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.Tensor
@@ -149,7 +149,7 @@ class ShardedSafeTensorsParametersLoaderJvmTest {
 
     private fun loadAll(loader: ShardedSafeTensorsParametersLoader): Pair<List<String>, Map<String, Tensor<FP32, Float>>> =
         runBlocking {
-            val ctx = DirectCpuExecutionContext.create()
+            val ctx = CpuExecutionContext.create()
             val order = mutableListOf<String>()
             val out = mutableMapOf<String, Tensor<FP32, Float>>()
             loader.load<FP32, Float>(ctx, FP32::class) { name, tensor ->
@@ -297,7 +297,7 @@ class ShardedSafeTensorsParametersLoaderJvmTest {
             var delivered = 0
             val error = assertFailsWith<IllegalArgumentException> {
                 runBlocking {
-                    val ctx = DirectCpuExecutionContext.create()
+                    val ctx = CpuExecutionContext.create()
                     ShardedSafeTensorsParametersLoader(indexPath.toString())
                         .load<FP32, Float>(ctx, FP32::class) { _, _ -> delivered++ }
                 }
@@ -374,7 +374,7 @@ class ShardedSafeTensorsParametersLoaderJvmTest {
             )
 
             val singleFile: Map<String, Tensor<FP32, Float>> = runBlocking {
-                val ctx = DirectCpuExecutionContext.create()
+                val ctx = CpuExecutionContext.create()
                 val out = mutableMapOf<String, Tensor<FP32, Float>>()
                 SafeTensorsParametersLoader(
                     sourceProvider = { JvmRandomAccessSource.open(File(dir.toFile(), shard)) },

@@ -10,7 +10,7 @@ import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -33,7 +33,7 @@ class Int64GraphTest {
 
     @Test
     fun recorded_int64_operations_replay_to_the_eager_integers() {
-        val ctx = DefaultGraphExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
         val a = ctx.fromLongArray(Shape(2, 2), longArrayOf(BIG, -BIG, 3L, -4L))
         val b = ctx.fromLongArray(Shape(2), longArrayOf(1L, BIG))
 
@@ -70,7 +70,7 @@ class Int64GraphTest {
     @Test
     fun an_int64_tensor_gets_no_gradient_and_the_float_beside_it_does() {
         val graph = DefaultComputeGraph()
-        val c = DefaultGraphExecutionContext(
+        val c = RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

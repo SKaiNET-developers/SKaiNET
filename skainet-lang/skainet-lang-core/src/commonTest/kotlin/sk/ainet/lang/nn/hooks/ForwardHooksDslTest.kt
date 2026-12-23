@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.hooks
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.MLP
@@ -30,12 +30,12 @@ class ForwardHooksDslTest {
         MLP<FP32, Float>(MLP(Add("a", 1f), Add("b", 10f), name = "first"), MLP(Add("a", 100f), name = "second"), name = "net")
             .also { bindPaths(it, base = "") }
 
-    private val factory = DefaultDataExecutionContext()
+    private val factory = DataOnlyExecutionContext()
 
     private fun vector(vararg values: Float): Tensor<FP32, Float> = factory.fromFloatArray(Shape(values.size), FP32::class, values)
 
     private fun run(hooks: ForwardHooks?, vararg input: Float): FloatArray {
-        val ctx = DefaultDataExecutionContext(_hooks = hooks)
+        val ctx = DataOnlyExecutionContext(_hooks = hooks)
         return net().forward(vector(*input), ctx).data.copyToFloatArray()
     }
 
@@ -110,7 +110,7 @@ class ForwardHooksDslTest {
     @Test
     fun without_bound_paths_a_rule_matches_the_module_name() {
         val model = MLP<FP32, Float>(Add("a", 1f), Add("b", 10f), name = "net")
-        val ctx = DefaultDataExecutionContext(_hooks = forwardHooks<FP32, Float> { replace("a") { vector(0f) } })
+        val ctx = DataOnlyExecutionContext(_hooks = forwardHooks<FP32, Float> { replace("a") { vector(0f) } })
         assertContentEquals(floatArrayOf(10f), model.forward(vector(1f), ctx).data.copyToFloatArray())
     }
 
@@ -126,7 +126,7 @@ class ForwardHooksDslTest {
             replace(model.select("first/a")) { vector(0f) }       // "a" exists twice; only the selected one is hit
             observe(model.select("first/a") + model.select("second")) { call -> seen += call.output.data.copyToFloatArray()[0] }
         }
-        val out = model.forward(vector(1f), DefaultDataExecutionContext(_hooks = hooks)).data.copyToFloatArray()
+        val out = model.forward(vector(1f), DataOnlyExecutionContext(_hooks = hooks)).data.copyToFloatArray()
 
         assertContentEquals(floatArrayOf(110f), out)
         assertEquals(listOf(0f, 110f), seen)
@@ -135,7 +135,7 @@ class ForwardHooksDslTest {
     @Test
     fun a_selection_of_one_model_matches_no_layer_of_another() {
         val hooks = forwardHooks<FP32, Float> { replace(unbound().select("first/a")) { vector(0f) } }
-        val out = unbound().forward(vector(1f), DefaultDataExecutionContext(_hooks = hooks)).data.copyToFloatArray()
+        val out = unbound().forward(vector(1f), DataOnlyExecutionContext(_hooks = hooks)).data.copyToFloatArray()
         assertContentEquals(floatArrayOf(112f), out)
     }
 }

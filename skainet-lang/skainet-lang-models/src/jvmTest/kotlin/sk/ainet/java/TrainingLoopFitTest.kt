@@ -4,7 +4,7 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.optim.sgd
@@ -24,9 +24,9 @@ import kotlin.test.assertTrue
 /** `TrainingLoop.fit`, the Java entry to the training run. It is called here as Java calls it. */
 class TrainingLoopFitTest {
 
-    private val ctx: DefaultGraphExecutionContext = run {
+    private val ctx: RecordingExecutionContext = run {
         val dataFactory = DenseTensorDataFactory()
-        DefaultGraphExecutionContext(
+        RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

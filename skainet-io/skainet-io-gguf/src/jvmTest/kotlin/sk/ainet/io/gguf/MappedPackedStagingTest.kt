@@ -6,7 +6,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.BlockOrder
 import sk.ainet.lang.memory.plan.WeightForm
@@ -35,7 +35,7 @@ class MappedPackedStagingTest {
     )
 
     private fun load(f: File, form: WeightForm): Map<String, Tensor<FP32, Float>> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val loaded = LinkedHashMap<String, Tensor<FP32, Float>>()
         runBlocking {
             StreamingGgufParametersLoader(

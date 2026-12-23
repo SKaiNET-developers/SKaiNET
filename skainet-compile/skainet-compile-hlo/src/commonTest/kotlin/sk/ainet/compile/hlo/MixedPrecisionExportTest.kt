@@ -4,7 +4,7 @@ import sk.ainet.compile.opt.GraphOptimizationPipeline
 import sk.ainet.compile.opt.passes.CastFoldingPass
 import sk.ainet.compile.opt.passes.DTypeConstraintResolutionPass
 import sk.ainet.compile.opt.passes.DtypeForwardPropagationPass
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.dag.DTYPE_POLICY_ATTRIBUTE_KEY
 import sk.ainet.lang.graph.ComputeGraph
 import sk.ainet.lang.graph.DefaultComputeGraph
@@ -12,7 +12,7 @@ import sk.ainet.lang.graph.GraphEdge
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.graph.PRECISION_BOUNDARY_METADATA_KEY
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.definition
 import sk.ainet.lang.nn.network
@@ -40,9 +40,9 @@ class MixedPrecisionExportTest {
 
     /** Traces one forward pass of the network [build] makes, on the CPU ops. */
     private fun trace(
-        build: (DefaultGraphExecutionContext) -> Module<FP32, Float>,
+        build: (RecordingExecutionContext) -> Module<FP32, Float>,
     ): ComputeGraph {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = DirectCpuExecutionContext().ops)
+        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
         val model = build(ctx)
         val input = ctx.fromFloatArray<FP32, Float>(
             shape = Shape(1, 4), dtype = FP32::class,
@@ -56,7 +56,7 @@ class MixedPrecisionExportTest {
     }
 
     /** FP32 network with one BF16 dense and one FP16 stage: the SKEEP-008 acceptance network. */
-    private fun mixedNetwork(ctx: DefaultGraphExecutionContext): Module<FP32, Float> = definition {
+    private fun mixedNetwork(ctx: RecordingExecutionContext): Module<FP32, Float> = definition {
         network<FP32, Float>(ctx) {
             input(4)
             dense(3, dtype = BF16, id = "bf16Dense")
@@ -193,7 +193,7 @@ class MixedPrecisionExportTest {
         val folded = CastFoldingPass().apply(graph).graph
         assertEquals(3, folded.nodes.count { it.operationName == "convert" })
 
-        val cpu = DirectCpuExecutionContext()
+        val cpu = CpuExecutionContext()
         val values = floatArrayOf(0.1234567f, -1.7654321f, 2.3456789f, 65000.5f, 1.0e-6f, -3.3333333f)
         val x = cpu.fromFloatArray<FP32, Float>(Shape(1, 6), FP32::class, values)
 

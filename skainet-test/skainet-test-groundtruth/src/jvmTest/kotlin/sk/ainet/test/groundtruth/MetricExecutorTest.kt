@@ -1,7 +1,7 @@
 package sk.ainet.test.groundtruth
 
 import org.junit.Test
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  */
 class MetricExecutorTest {
 
-    private val executor = MetricExecutor(DirectCpuExecutionContext())
+    private val executor = MetricExecutor(CpuExecutionContext())
 
     private fun tensor(name: String, shape: Shape, vararg values: Float) =
         GroundTruthTensor(name, shape, values)
@@ -191,7 +191,7 @@ class MetricExecutorTest {
 
     @Test
     fun `the operation validator points a metric case to validateMetric`() {
-        val context = DirectCpuExecutionContext()
+        val context = CpuExecutionContext()
         val validator = GroundTruthValidator(context.ops, context.tensorDataFactory)
         val testCase = case(
             inputs = listOf(scores("input_0", 0, 1), tensor("input_1", Shape(2), 0f, 2f)),

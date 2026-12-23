@@ -1,6 +1,6 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -80,7 +80,7 @@ class ElementwiseCoverageTapeToHloTest {
         name: String,
         body: (TensorOps, Tensor<FP32, Float>) -> Tensor<FP32, Float>
     ): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val x = ctx.fromFloatArray<FP32, Float>(shape = Shape(2, 4), dtype = FP32::class, data = FloatArray(2 * 4))
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
 

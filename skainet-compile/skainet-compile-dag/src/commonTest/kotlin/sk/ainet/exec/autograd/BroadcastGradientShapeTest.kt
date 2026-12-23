@@ -3,7 +3,7 @@ package sk.ainet.exec.autograd
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -20,7 +20,7 @@ class BroadcastGradientShapeTest {
 
     private val ctx = run {
         val dataFactory = DenseTensorDataFactory()
-        DefaultGraphExecutionContext(
+        RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

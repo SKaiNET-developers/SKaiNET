@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.memory.BlockOrder
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  */
 class FeedOrderWeightNoCopyTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val outDim = 32
     private val inDim = 96          // three blocks per row: the orders differ (#968)
 

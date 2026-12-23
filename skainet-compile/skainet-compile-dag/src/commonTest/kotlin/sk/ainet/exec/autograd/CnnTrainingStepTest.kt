@@ -7,7 +7,7 @@ import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.tensor.Shape
@@ -37,11 +37,11 @@ import sk.ainet.lang.types.FP32
  */
 class CnnTrainingStepTest {
 
-    private fun trainCtx(): DefaultGraphExecutionContext {
+    private fun trainCtx(): RecordingExecutionContext {
         val dataFactory = sk.ainet.lang.tensor.data.DenseTensorDataFactory()
         val cpuOps = DefaultCpuOps(dataFactory)
         val graph = DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = cpuOps,
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

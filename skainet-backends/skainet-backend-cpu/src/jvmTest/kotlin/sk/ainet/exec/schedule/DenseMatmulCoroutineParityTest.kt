@@ -1,6 +1,6 @@
 package sk.ainet.exec.schedule
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.tensor.Shape
@@ -26,8 +26,8 @@ class DenseMatmulCoroutineParityTest {
 
     @Test
     fun coroutineScheduleMatchesSequentialBitForBit() {
-        val sequential = DirectCpuExecutionContext(schedule = Schedule.Sequential)
-        val parallel = DirectCpuExecutionContext(schedule = CoroutineSchedule(parallelism = 5))
+        val sequential = CpuExecutionContext(schedule = Schedule.Sequential)
+        val parallel = CpuExecutionContext(schedule = CoroutineSchedule(parallelism = 5))
         // (m, k, n): an encoder projection, its weight gradient, a ragged n with a short last task,
         // a few-row product that stays one call, and n below one task's columns.
         val shapes = listOf(
@@ -55,7 +55,7 @@ class DenseMatmulCoroutineParityTest {
                 inner.forRange(n, grain, body)
             }
         }
-        matmul(DirectCpuExecutionContext(schedule = counting), 400, 384, 384)
+        matmul(CpuExecutionContext(schedule = counting), 400, 384, 384)
         assertTrue(used.get() > 0, "a [400, 384] x [384, 384] product never reached the schedule")
     }
 }

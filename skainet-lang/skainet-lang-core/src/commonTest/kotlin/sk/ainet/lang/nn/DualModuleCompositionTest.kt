@@ -8,13 +8,13 @@ import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.types.Int32
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.nn.topology.ModuleNode
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.data.IntArrayTensorData
 
 class DualModuleCompositionTest {
 
-    private val ctx: ExecutionContext = DefaultNeuralNetworkExecutionContext()
+    private val ctx: ExecutionContext = DefinitionContext()
 
     // A mock dual module converting Int32 data to FP32 by casting values to float
     // TODO: this functionality should be provided by SKN
@@ -41,7 +41,7 @@ class DualModuleCompositionTest {
             val floats = (input.data as FloatArrayTensorData<FP32>).buffer
             val out = FloatArray(floats.size) { i -> floats[i] + 1f }
             @Suppress("UNCHECKED_CAST")
-            return (DefaultNeuralNetworkExecutionContext().fromFloatArray<FP32, Any>(shape, FP32::class, out) as Tensor<FP32, Any>) as Tensor<FP32, V>
+            return (DefinitionContext().fromFloatArray<FP32, Any>(shape, FP32::class, out) as Tensor<FP32, Any>) as Tensor<FP32, V>
         }
     }
 

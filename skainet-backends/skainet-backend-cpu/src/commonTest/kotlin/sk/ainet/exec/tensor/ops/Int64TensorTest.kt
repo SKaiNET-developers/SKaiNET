@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.data.LongArrayTensorData
@@ -26,7 +26,7 @@ import sk.ainet.lang.types.Int64
  * nearest float is taken; to Bool everything but 0 is true.
  */
 class Int64TensorTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val ops = ctx.ops
 
     private val exact = longArrayOf(0L, -1L, 16_777_217L, 2_147_483_648L, 9_007_199_254_740_993L, Long.MIN_VALUE)

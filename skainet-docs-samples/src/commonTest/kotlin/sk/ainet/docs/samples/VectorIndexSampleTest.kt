@@ -1,6 +1,6 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -75,7 +75,7 @@ class VectorIndexSampleTest {
 
     @Test
     fun tensors_in_and_out() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val scores = VectorIndexSample.withTensors(ctx, vectors, query)
         assertEquals(listOf(1, 5), scores.shape.dimensions.toList())
     }

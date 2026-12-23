@@ -10,7 +10,7 @@ import org.openjdk.jmh.annotations.Param
 import org.openjdk.jmh.annotations.Scope
 import org.openjdk.jmh.annotations.Setup
 import org.openjdk.jmh.annotations.State
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.TensorOps
@@ -45,7 +45,7 @@ open class LayoutOpsBench {
     @Setup(Level.Trial)
     @Suppress("UNCHECKED_CAST")
     fun setup() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         ops = ctx.ops
         table = ctx.fromFloatArray(Shape(64, width), FP32::class, FloatArray(64 * width) { (it % 13 - 6) * 0.25f })
         cube = ctx.fromFloatArray(Shape(4, 16, width), FP32::class, FloatArray(64 * width) { (it % 7 - 3) * 0.5f })

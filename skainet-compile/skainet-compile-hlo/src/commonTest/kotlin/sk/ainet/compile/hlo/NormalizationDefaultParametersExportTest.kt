@@ -1,6 +1,6 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.normalization.LayerNormalization
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 class NormalizationDefaultParametersExportTest {
 
     private fun export(explicit: Boolean): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val layer = if (explicit) {
             LayerNormalization<FP32, Float>(
                 normalizedShape = intArrayOf(4),

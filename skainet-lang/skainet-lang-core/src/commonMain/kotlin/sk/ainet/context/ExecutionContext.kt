@@ -56,7 +56,7 @@ public interface ExecutionContext {
      *
      * The default returns `this` unchanged: a context that cannot rebuild itself simply keeps
      * its own factory, and op outputs stay GC-allocated (correct, just not scope-recycled).
-     * Contexts that own their ops construction (e.g. `DirectCpuExecutionContext`) override.
+     * Contexts that own their ops construction (e.g. `CpuExecutionContext`) override.
      */
     public fun withTensorDataFactory(factory: TensorDataFactory): ExecutionContext = this
 
@@ -102,7 +102,7 @@ public interface ExecutionContext {
      * This context with random numbers that follow from [seed]:
      *
      * ```kotlin
-     * val ctx = DirectCpuExecutionContext().withSeed(42)
+     * val ctx = CpuExecutionContext().withSeed(42)
      * val model = sequential<FP32, Float>(ctx) { input(2); dense(8); dense(1) }   // same weights on every run
      * ```
      *

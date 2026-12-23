@@ -1,9 +1,9 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -53,8 +53,8 @@ object OptimizerChoice {
 
     fun run(name: String, steps: Int = 150): Result {
         val n = labelsFlat.size
-        val baseCtx = DirectCpuExecutionContext()
-        val trainCtx = DefaultGraphExecutionContext(
+        val baseCtx = CpuExecutionContext()
+        val trainCtx = RecordingExecutionContext(
             baseOps = baseCtx.ops,
             phase = Phase.TRAIN,
             createTapeFactory = { _ -> DefaultGradientTape() },

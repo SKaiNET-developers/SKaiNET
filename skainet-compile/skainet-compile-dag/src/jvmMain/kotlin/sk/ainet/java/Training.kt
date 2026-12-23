@@ -3,7 +3,7 @@
 package sk.ainet.java
 
 import sk.ainet.context.ExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 
 /**
  * The execution context a model is trained in, for Java.
@@ -32,7 +32,7 @@ public object Training {
      * @param base the context that computes, for example `SKaiNET.context()`.
      */
     @JvmStatic
-    public fun context(base: ExecutionContext): ExecutionContext = DefaultGraphExecutionContext.training(base)
+    public fun context(base: ExecutionContext): ExecutionContext = RecordingExecutionContext.training(base)
 
     /**
      * A context for training, as [context], whose random numbers follow from [seed]: models built on it
@@ -43,5 +43,5 @@ public object Training {
      */
     @JvmStatic
     public fun context(base: ExecutionContext, seed: Long): ExecutionContext =
-        DefaultGraphExecutionContext.training(base, seed)
+        RecordingExecutionContext.training(base, seed)
 }

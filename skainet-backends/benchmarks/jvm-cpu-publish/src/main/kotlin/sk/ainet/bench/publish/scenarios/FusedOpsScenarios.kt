@@ -2,7 +2,7 @@ package sk.ainet.bench.publish.scenarios
 
 import sk.ainet.backend.api.kernel.KernelRegistry
 import sk.ainet.bench.publish.runner.Scenario
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.NativeKernelProvider
 import sk.ainet.exec.kernel.PanamaVectorKernelProvider
 import sk.ainet.exec.kernel.ScalarKernelProvider
@@ -60,12 +60,12 @@ internal class SoftmaxScenario(
         "kernel" to providerName,
     )
 
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
     private lateinit var x: Tensor<FP32, Float>
 
     override fun setup() {
         registerOnly(providerName)
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         x = ctx.fromFloatArray(Shape(rows, cols), FP32::class, pseudo(rows * cols, 3, 4f))
         ctx.ops.softmax(x, -1)
     }
@@ -102,13 +102,13 @@ internal class LayerNormScenario(
         "kernel" to providerName,
     )
 
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
     private lateinit var x: Tensor<FP32, Float>
     private lateinit var layer: LayerNormalization<FP32, Float>
 
     override fun setup() {
         registerOnly(providerName)
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         x = ctx.fromFloatArray(Shape(rows, cols), FP32::class, pseudo(rows * cols, 5, 2f))
         val gamma = ctx.fromFloatArray<FP32, Float>(Shape(cols), FP32::class, FloatArray(cols) { 0.5f + (it % 7) * 0.1f })
         val beta = ctx.fromFloatArray<FP32, Float>(Shape(cols), FP32::class, FloatArray(cols) { ((it % 5) - 2) * 0.05f })
@@ -155,14 +155,14 @@ internal class SdpaScenario(
         "kernel" to providerName,
     )
 
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
     private lateinit var q: Tensor<FP32, Float>
     private lateinit var k: Tensor<FP32, Float>
     private lateinit var v: Tensor<FP32, Float>
 
     override fun setup() {
         registerOnly(providerName)
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         val n = heads * seq * headDim
         q = ctx.fromFloatArray(Shape(1, heads, seq, headDim), FP32::class, pseudo(n, 7))
         k = ctx.fromFloatArray(Shape(1, heads, seq, headDim), FP32::class, pseudo(n, 11))
@@ -214,14 +214,14 @@ internal class Conv2dScenario(
         "kernel" to providerName,
     )
 
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
     private lateinit var x: Tensor<FP32, Float>
     private lateinit var w: Tensor<FP32, Float>
     private lateinit var b: Tensor<FP32, Float>
 
     override fun setup() {
         registerOnly(providerName)
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         x = ctx.fromFloatArray(Shape(1, cIn, hw, hw), FP32::class, pseudo(cIn * hw * hw, 9))
         w = ctx.fromFloatArray(Shape(cOut, cIn, k, k), FP32::class, pseudo(cOut * cIn * k * k, 17, 0.2f))
         b = ctx.fromFloatArray(Shape(cOut), FP32::class, pseudo(cOut, 19))

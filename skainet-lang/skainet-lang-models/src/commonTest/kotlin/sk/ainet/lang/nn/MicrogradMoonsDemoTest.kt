@@ -1,9 +1,9 @@
 package sk.ainet.lang.nn
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -71,8 +71,8 @@ class MicrogradMoonsDemoTest {
         // 3. Model: MLP [2, 16, 16, 1] with tanh activations — the Karpathy net.
         //    Tanh on the final layer keeps outputs in (-1, +1) for the ±1 targets.
         // ------------------------------------------------------------------
-        val baseCtx = DirectCpuExecutionContext()
-        val trainCtx = DefaultGraphExecutionContext(
+        val baseCtx = CpuExecutionContext()
+        val trainCtx = RecordingExecutionContext(
             baseOps = baseCtx.ops,
             phase = Phase.TRAIN,
             createTapeFactory = { _ -> DefaultGradientTape() }
@@ -121,7 +121,7 @@ class MicrogradMoonsDemoTest {
         // ------------------------------------------------------------------
         // 5. Eval: classification accuracy on held-out split via forward pass on a fresh inference ctx
         // ------------------------------------------------------------------
-        val evalCtx = DirectCpuExecutionContext()
+        val evalCtx = CpuExecutionContext()
         val evalCount = evalY.size
         val xEval = evalCtx.fromFloatArray<FP32, Float>(Shape(evalCount, 2), FP32::class, evalX)
         val preds = model.forward(xEval, evalCtx)

@@ -1,7 +1,7 @@
 package sk.ainet.docs.samples
 
 // tag::imports[]
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.frontend.tokenizer.TextFrontEnds
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.GGMLQuantizationType
@@ -109,7 +109,7 @@ object GgufHandling {
             // The tensor's own shape, [rows, cols]. The default is the file's dimension list.
             weightForm = WeightForm(shape = WeightShapeOrientation.OUT_IN),
         )
-        loader.load<FP32, Float>(DefaultDataExecutionContext(), FP32::class) { name, tensor ->
+        loader.load<FP32, Float>(DataOnlyExecutionContext(), FP32::class) { name, tensor ->
             loaded[name] = tensor
         }
         return loaded

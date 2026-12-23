@@ -1,6 +1,6 @@
 package sk.ainet.index.turbovec
 
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -299,7 +299,7 @@ class TurboQuantIndexTest {
 
     @Test
     fun tensorOverloadsAgreeWithArrays() {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val (dim, n) = 64 to 50
         val vectors = lcgVectors(n, dim, 8uL)
         val q = lcgVectors(3, dim, 18uL)

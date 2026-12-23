@@ -5,7 +5,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
@@ -24,7 +24,7 @@ import sk.ainet.lang.types.FP32
 @Suppress("DEPRECATION")
 class ScalarQuantHelperParityTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun input(batch: Int, inputDim: Int, seed: Int): Tensor<FP32, Float> {
         val rng = Random(seed)

@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.backend.api.kernel.KernelRegistry
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.Q4_0BlockTensorData
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
@@ -72,7 +72,7 @@ class NativeQ8CanonicalWeightTransposedReproTest {
 
     private fun checkWeightTransposed(label: String, f: Format, rows: Int, inputDim: Int, outputDim: Int, seed: Int) {
         val bytes = canonicalBytes(f, outputDim, inputDim, seed)
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val wData = f.build(Shape(outputDim, inputDim), bytes)
         val wFlat = (wData as PackedBlockStorage).toFloatArray()
         val w = ctx.fromData(wData, FP32::class)

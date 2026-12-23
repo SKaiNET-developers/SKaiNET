@@ -2,7 +2,7 @@
 
 package sk.ainet.java
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -35,7 +35,7 @@ public object SKaiNET {
      */
     @JvmStatic
     public fun context(): ExecutionContext {
-        return sk.ainet.context.DirectCpuExecutionContext.create()
+        return sk.ainet.context.CpuExecutionContext.create()
     }
 
     /**
@@ -47,7 +47,7 @@ public object SKaiNET {
      */
     @JvmStatic
     public fun context(seed: Long): ExecutionContext {
-        return sk.ainet.context.DirectCpuExecutionContext.create(seed = seed)
+        return sk.ainet.context.CpuExecutionContext.create(seed = seed)
     }
 
     /**

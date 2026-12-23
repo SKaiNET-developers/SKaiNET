@@ -1,6 +1,6 @@
 package sk.ainet.exec.schedule
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.tensor.Shape
@@ -41,11 +41,11 @@ class SdpaScheduleParityTest {
 
     @Test
     fun scheduledAttentionIsBitIdenticalToSequential() {
-        val sequential = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val sequential = CpuExecutionContext(schedule = Schedule.Sequential)
         for ((seqQ, seqKV) in listOf(16 to 16, 8 to 64, 1 to 128, 64 to 64)) {
             for (causal in listOf(false, true)) for (withMask in listOf(false, true)) for (scale in listOf(0f, 0.25f)) {
                 val reversing = ReversingSchedule(parallelism = 3)
-                val scheduled = DirectCpuExecutionContext(schedule = reversing)
+                val scheduled = CpuExecutionContext(schedule = reversing)
                 val expected = sdpa(sequential, 2, 8, seqQ, seqKV, 32, causal, withMask, scale)
                 val actual = sdpa(scheduled, 2, 8, seqQ, seqKV, 32, causal, withMask, scale)
                 assertContentEquals(expected, actual, "seqQ=$seqQ seqKV=$seqKV causal=$causal mask=$withMask scale=$scale")
@@ -56,7 +56,7 @@ class SdpaScheduleParityTest {
     @Test
     fun largeCallsRouteTheirUnitsThroughTheSchedule() {
         val reversing = ReversingSchedule(parallelism = 3)
-        val ctx = DirectCpuExecutionContext(schedule = reversing)
+        val ctx = CpuExecutionContext(schedule = reversing)
         sdpa(ctx, 2, 8, 64, 64, 32, causal = true, withMask = false, scale = 0f)   // 2*8*64*64*32*2 = 8.4M > threshold
         assertEquals(3, reversing.ranges.size, "16 units on parallelism 3 → 3 ranges")
         assertEquals(16, reversing.ranges.sumOf { (s, e) -> e - s }, "ranges cover every (batch, head) unit")
@@ -66,7 +66,7 @@ class SdpaScheduleParityTest {
     @Test
     fun tinyCallsStayOnTheCaller() {
         val reversing = ReversingSchedule(parallelism = 3)
-        val ctx = DirectCpuExecutionContext(schedule = reversing)
+        val ctx = CpuExecutionContext(schedule = reversing)
         sdpa(ctx, 1, 8, 1, 64, 128, causal = false, withMask = false, scale = 0f)   // a decode step: 131k MACs
         assertTrue(reversing.ranges.isEmpty(), "below SDPA_PARALLEL_MIN_WORK no region is opened")
     }

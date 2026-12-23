@@ -1,6 +1,6 @@
 package sk.ainet.sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.forwardScope
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.StorageFloatTensorData
@@ -20,7 +20,7 @@ class ScopedCreationOpsParityTest {
 
     @Test
     fun opsOnSlabBackedTensorsMatchAmbient() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val aVals = FloatArray(6) { (it + 1).toFloat() }        // 2×3
         val bVals = FloatArray(12) { (it % 5 - 2).toFloat() }   // 3×4
 

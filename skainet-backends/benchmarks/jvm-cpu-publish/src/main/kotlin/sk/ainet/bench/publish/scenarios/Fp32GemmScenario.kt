@@ -1,6 +1,6 @@
 package sk.ainet.bench.publish.scenarios
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -31,14 +31,14 @@ internal class Fp32GemmScenario(
     )
 
     private val dataFactory = DenseTensorDataFactory()
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
     private lateinit var a: VoidOpsTensor<FP32, Float>
     private lateinit var b: VoidOpsTensor<FP32, Float>
 
     override fun setup() {
         System.setProperty("skainet.cpu.vector.enabled", "true")
         System.setProperty("skainet.cpu.blas.enabled", "true")
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         val n = size
         val shape = Shape(n, n)
         val arrA = FloatArray(n * n) { ((it % 251) - 125).toFloat() / 127f }

@@ -3,7 +3,7 @@ package sk.ainet.exec.tensor.ops
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -13,7 +13,7 @@ import sk.ainet.lang.types.FP32
  * against the definition of the operation, read one element at a time from the input.
  */
 class NarrowUnfoldDenseTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val ops = ctx.ops
 
     private val shapes = listOf(Shape(7), Shape(3, 5), Shape(2, 3, 4), Shape(2, 3, 4, 5), Shape(1, 6, 1), Shape(4, 1))

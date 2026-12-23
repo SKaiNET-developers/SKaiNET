@@ -191,7 +191,7 @@ public final class sk/ainet/context/ContextDslKt {
 	public static synthetic fun data$default (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 }
 
-public final class sk/ainet/context/DefaultDataExecutionContext : sk/ainet/context/ExecutionContext {
+public final class sk/ainet/context/DataOnlyExecutionContext : sk/ainet/context/ExecutionContext {
 	public fun <init> ()V
 	public fun <init> (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;)V
 	public synthetic fun <init> (Lsk/ainet/lang/tensor/data/TensorDataFactory;Lsk/ainet/context/Phase;Lsk/ainet/lang/nn/hooks/ForwardHooks;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -377,7 +377,13 @@ public final class sk/ainet/context/Phase : java/lang/Enum {
 	public static fun values ()[Lsk/ainet/context/Phase;
 }
 
-public final class sk/ainet/context/PhaseOverridingExecutionContext : sk/ainet/context/ExecutionContext {
+public final class sk/ainet/context/PhaseScopesKt {
+	public static final fun eval (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun train (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun withPhase (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/Phase;)Lsk/ainet/context/ExecutionContext;
+}
+
+public final class sk/ainet/context/PhasedExecutionContext : sk/ainet/context/ExecutionContext {
 	public fun <init> (Lsk/ainet/context/ExecutionContext;Lsk/ainet/context/Phase;)V
 	public fun fromBooleanArray (Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromByteArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
@@ -414,11 +420,6 @@ public final class sk/ainet/context/PhaseOverridingExecutionContext : sk/ainet/c
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
 	public fun zeros (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
-}
-
-public final class sk/ainet/context/PhaseScopesKt {
-	public static final fun eval (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static final fun train (Lsk/ainet/context/ExecutionContext;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 
 public abstract interface class sk/ainet/context/ResettableExecutionObserver : sk/ainet/context/ExecutionObserver {
@@ -2813,7 +2814,7 @@ public final class sk/ainet/lang/nn/Cropping2d : sk/ainet/lang/nn/Module {
 	public final fun getTop ()I
 }
 
-public final class sk/ainet/lang/nn/DefaultNeuralNetworkExecutionContext : sk/ainet/lang/nn/NeuralNetworkExecutionContext {
+public final class sk/ainet/lang/nn/DefinitionContext : sk/ainet/context/ExecutionContext {
 	public fun <init> ()V
 	public fun <init> (Lsk/ainet/context/Phase;)V
 	public synthetic fun <init> (Lsk/ainet/context/Phase;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2852,6 +2853,10 @@ public final class sk/ainet/lang/nn/DefaultNeuralNetworkExecutionContext : sk/ai
 	public fun wrapFloatArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
 	public fun wrapIntArray (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
 	public fun zeros (Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
+}
+
+public final class sk/ainet/lang/nn/DefinitionContextKt {
+	public static final fun definition (Lkotlin/jvm/functions/Function2;)Lsk/ainet/lang/nn/Module;
 }
 
 public final class sk/ainet/lang/nn/DepthwiseSeparableConv2d : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
@@ -3192,45 +3197,6 @@ public abstract class sk/ainet/lang/nn/Module : sk/ainet/lang/nn/topology/Module
 
 public final class sk/ainet/lang/nn/ModuleExtensionsKt {
 	public static final fun invoke (Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
-}
-
-public abstract interface class sk/ainet/lang/nn/NeuralNetworkExecutionContext : sk/ainet/context/ExecutionContext {
-}
-
-public final class sk/ainet/lang/nn/NeuralNetworkExecutionContext$DefaultImpls {
-	public static fun fromBooleanArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;[Z)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromByteArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromData (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/data/TensorData;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromFloatArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromIntArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
-	public static fun fromLongArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;[J)Lsk/ainet/lang/tensor/Tensor;
-	public static fun full (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
-	public static fun getHooks (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/nn/hooks/ForwardHooks;
-	public static fun getInTraining (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Z
-	public static fun getMemoryScope (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/memory/Scope;
-	public static fun getMemoryTracker (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/tensor/storage/MemoryTracker;
-	public static fun getRandom (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lkotlin/random/Random;
-	public static fun getSchedule (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/context/schedule/Schedule;
-	public static fun getScratch (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/tensor/scratch/ScratchPool;
-	public static fun getSeed (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Ljava/lang/Long;
-	public static fun getTraceSink (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Lsk/ainet/lang/memory/trace/TraceSink;
-	public static fun isRecording (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;)Z
-	public static fun ones (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
-	public static fun placeholder (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
-	public static fun random (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Ljava/lang/String;)Lkotlin/random/Random;
-	public static fun registerObserver (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
-	public static fun unregisterObserver (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/context/ExecutionObserver;)V
-	public static fun withSchedule (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/context/schedule/Schedule;)Lsk/ainet/context/ExecutionContext;
-	public static fun withSeed (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;J)Lsk/ainet/context/ExecutionContext;
-	public static fun withTensorDataFactory (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/data/TensorDataFactory;)Lsk/ainet/context/ExecutionContext;
-	public static fun wrapByteArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[B)Lsk/ainet/lang/tensor/Tensor;
-	public static fun wrapFloatArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[F)Lsk/ainet/lang/tensor/Tensor;
-	public static fun wrapIntArray (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;[I)Lsk/ainet/lang/tensor/Tensor;
-	public static fun zeros (Lsk/ainet/lang/nn/NeuralNetworkExecutionContext;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;)Lsk/ainet/lang/tensor/Tensor;
-}
-
-public final class sk/ainet/lang/nn/NeuralNetworkExecutionContextKt {
-	public static final fun definition (Lkotlin/jvm/functions/Function2;)Lsk/ainet/lang/nn/Module;
 }
 
 public final class sk/ainet/lang/nn/PrecisionBoundary : sk/ainet/lang/nn/Module {

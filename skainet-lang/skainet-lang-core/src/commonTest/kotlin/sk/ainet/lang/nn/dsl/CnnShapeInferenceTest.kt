@@ -129,4 +129,4 @@ class CnnShapeInferenceTest {
     }
 }
 
-private val DefaultNetworkExecutionContext = sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext()
+private val DefaultNetworkExecutionContext = sk.ainet.lang.nn.DefinitionContext()

@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.activations
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.definition
 import sk.ainet.lang.nn.dsl.hardSigmoid
@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
  */
 class ComposedActivationsTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // The tolerances the suite states: 1e-5 absolute, 1e-5 relative for the values far out.
     private val atol = 1e-5f

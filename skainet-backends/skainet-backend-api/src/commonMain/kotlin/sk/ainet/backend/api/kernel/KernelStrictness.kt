@@ -17,7 +17,7 @@ package sk.ainet.backend.api.kernel
  * fall back; the call is a no-op when strict mode is off, preserving the
  * existing adaptive behaviour.
  *
- * Per-context strict mode (e.g. `DirectCpuExecutionContext.create(strict = true)`)
+ * Per-context strict mode (e.g. `CpuExecutionContext.create(strict = true)`)
  * is a follow-up that requires plumbing the flag through every
  * platform's `platformDefaultCpuOpsFactory`.
  */

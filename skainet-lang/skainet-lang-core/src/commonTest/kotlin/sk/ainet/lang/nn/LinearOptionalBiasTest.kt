@@ -12,7 +12,7 @@ import sk.ainet.lang.types.FP32
 /** Parameter registration for bias-less Linear layers (value behavior is covered in backend-cpu). */
 class LinearOptionalBiasTest {
 
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun weights(out: Int, inF: Int) =
         ctx.fromFloatArray<FP32, Float>(Shape(out, inF), FP32::class, FloatArray(out * inF) { 1f })

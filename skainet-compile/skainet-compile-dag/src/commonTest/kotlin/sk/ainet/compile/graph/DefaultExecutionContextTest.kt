@@ -36,7 +36,7 @@ class GraphExecutionDSLTest {
 
 
         // Create tensors exactly as specified in the issue
-        val ctx = DefaultGraphExecutionContext()
+        val ctx = RecordingExecutionContext()
         val a = data<FP32, Float>(ctx) {
             tensor<FP32, Float> {
                 shape(1) {

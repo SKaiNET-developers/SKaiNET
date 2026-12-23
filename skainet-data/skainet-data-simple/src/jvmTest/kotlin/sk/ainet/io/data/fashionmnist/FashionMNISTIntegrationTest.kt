@@ -1,7 +1,7 @@
 package sk.ainet.io.data.fashionmnist
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.data.fashionmnist.FashionMNISTConstants
 import sk.ainet.data.fashionmnist.FashionMNISTLoaderConfig
 import sk.ainet.data.fashionmnist.createFashionMNISTLoader
@@ -51,7 +51,7 @@ class FashionMNISTIntegrationTest {
         assertTrue(sample.className() in FashionMNISTConstants.CLASS_NAMES, "Class name should be valid")
 
         // Convert to an Int8 tensor with shape [1, 28, 28]
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val shape = Shape(1, FashionMNISTConstants.IMAGE_SIZE, FashionMNISTConstants.IMAGE_SIZE)
         val tensor = ctx.fromByteArray<Int8, Byte>(shape, Int8::class, sample.image)
 

@@ -8,7 +8,7 @@ import sk.ainet.tape.ExecutionTape
 import kotlin.random.Random
 
 /** The settings of [forkGraphExecutionContext]. Every one has a default. */
-public class GraphExecutionContextSettings internal constructor(phase: Phase) {
+public class RecordingSettings internal constructor(phase: Phase) {
     /**
      * The seed of the context's random numbers, such as for the initial weights of the models built
      * on it. `null`, the default, shares the random numbers of the context that is forked.
@@ -34,7 +34,7 @@ public class GraphExecutionContextSettings internal constructor(phase: Phase) {
  * training phase it records gradients, so it is the context to build and train a model on:
  *
  * ```kotlin
- * val cpu = DirectCpuExecutionContext()
+ * val cpu = CpuExecutionContext()
  * val ctx = cpu.forkGraphExecutionContext(phase = Phase.TRAIN) {
  *     seed = 42
  * }
@@ -43,15 +43,15 @@ public class GraphExecutionContextSettings internal constructor(phase: Phase) {
  * Keep this context to run the trained model.
  *
  * @param phase the phase of the new context; that of this context by default.
- * @param settings changes to the defaults, see [GraphExecutionContextSettings].
+ * @param settings changes to the defaults, see [RecordingSettings].
  */
 public fun ExecutionContext.forkGraphExecutionContext(
     phase: Phase = this.phase,
-    settings: GraphExecutionContextSettings.() -> Unit = {},
-): DefaultGraphExecutionContext {
-    val chosen = GraphExecutionContextSettings(phase).apply(settings)
+    settings: RecordingSettings.() -> Unit = {},
+): RecordingExecutionContext {
+    val chosen = RecordingSettings(phase).apply(settings)
     val graph = chosen.computeGraph
-    return DefaultGraphExecutionContext(
+    return RecordingExecutionContext(
         baseOps = ops,
         phase = phase,
         tensorDataFactory = tensorDataFactory,

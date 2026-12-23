@@ -3,7 +3,7 @@ package sk.ainet.compile.hlo.generate
 import kotlinx.coroutines.test.runTest
 import sk.ainet.compile.hlo.asInputStream
 import sk.ainet.compile.hlo.asReader
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.compute.Rgb2GrayScale
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.ops.VoidTensorOps
@@ -16,7 +16,7 @@ class HloGeneratorStreamTest {
 
     private fun generateModule() = HloGenerator.generateBlocking(
         model = Rgb2GrayScale(),
-        sampleInput = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        sampleInput = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
             .fromFloatArray<FP32, Float>(
                 shape = Shape(1, 3, 4, 4),
                 dtype = FP32::class,

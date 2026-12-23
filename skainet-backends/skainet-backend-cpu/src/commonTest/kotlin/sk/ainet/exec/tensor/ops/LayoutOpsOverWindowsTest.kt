@@ -1,6 +1,6 @@
 package sk.ainet.exec.tensor.ops
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.memory.Storage
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
  */
 class LayoutOpsOverWindowsTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val ops get() = ctx.ops
 
     private fun values(count: Int) = FloatArray(count) { it * 1.5f - 3f }

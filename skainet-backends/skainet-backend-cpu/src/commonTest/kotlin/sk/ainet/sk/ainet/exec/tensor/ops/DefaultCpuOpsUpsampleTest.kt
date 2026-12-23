@@ -2,7 +2,7 @@ package sk.ainet.sk.ainet.exec.tensor.ops
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.dsl.tensor
@@ -10,7 +10,7 @@ import sk.ainet.lang.tensor.ops.UpsampleMode
 import sk.ainet.lang.types.FP32
 
 class DefaultCpuOpsUpsampleTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val ops = ctx.ops
 
     @Test

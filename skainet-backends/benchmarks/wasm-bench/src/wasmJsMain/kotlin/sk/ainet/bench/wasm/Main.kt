@@ -1,6 +1,6 @@
 package sk.ainet.bench.wasm
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.wasm.WasmCpuOps
 import sk.ainet.exec.wasm.WasmKernels
 import sk.ainet.exec.wasm.WasmSimd
@@ -49,7 +49,7 @@ private fun pseudo(n: Int, seed: Int): FloatArray {
 
 /** Row-major Q8_0 blocks (fp16 scale + 32 int8), the GGUF layout, from dense rows. */
 @Suppress("UNCHECKED_CAST")
-private fun q8_0Weight(ctx: DirectCpuExecutionContext, n: Int, k: Int, seed: Int): Tensor<FP32, Float> {
+private fun q8_0Weight(ctx: CpuExecutionContext, n: Int, k: Int, seed: Int): Tensor<FP32, Float> {
     require(k % 32 == 0)
     val values = pseudo(n * k, seed)
     val blocksPerRow = k / 32
@@ -116,7 +116,7 @@ suspend fun main() {
 }
 
 private fun runPass(tier: String) {
-    val ctx = DirectCpuExecutionContext()
+    val ctx = CpuExecutionContext()
     println("[SKAINET_PERF_WASM] tier=$tier backend=${ctx.ops::class.simpleName} cases=${cases.size} features=${WasmKernels.features()}")
     runEngineScenarios(tier)
     for (case in cases) {
@@ -141,7 +141,7 @@ private fun runPass(tier: String) {
  *
  * `[SKAINET_PERF_WASM] tier=<tier> laya.chain m=150 n=2304 k=768 ops=matmulWt+gelu+mul+add+sum residentBudget=<bytes> ms=<median>`
  */
-private fun runChain(tier: String, ctx: DirectCpuExecutionContext) {
+private fun runChain(tier: String, ctx: CpuExecutionContext) {
     val m = 150; val n = 2304; val k = 768
     val x = ctx.fromFloatArray<FP32, Float>(Shape(m, k), FP32::class, pseudo(m * k, 3))
     val w = ctx.fromFloatArray<FP32, Float>(Shape(n, k), FP32::class, pseudo(n * k, 7))

@@ -2,7 +2,7 @@ package sk.ainet.exec.tensor.ops
 
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -13,7 +13,7 @@ import sk.ainet.lang.types.FP32
  * suite TS-019 of skainet-ground-truth; this test is about which element meets which.
  */
 class GeneralBroadcastTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun fill(size: Int, seed: Int) = FloatArray(size) { i -> (((i * 31 + seed * 17) % 23) - 11) / 11f + 2.5f }
 

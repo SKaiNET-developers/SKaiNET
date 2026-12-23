@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.mlp
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.model.dnn.mlp.SinusApproximator
 import sk.ainet.lang.nn.reflection.describe
 import sk.ainet.lang.tensor.Shape
@@ -12,7 +12,7 @@ class DescribeSinusApproximatorTest {
     @Test
     fun testSinusApproximatorShapes() {
         println("[DEBUG_LOG] Starting SinusApproximator to ComputeGraph conversion test")
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
 
 
         // Create the SinusApproximator model

@@ -7,7 +7,7 @@ import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.tensor.ops.platformDefaultCpuOpsFactory
 import sk.ainet.exec.tensor.ops.platformDefaultSchedule
 
-public class DirectCpuExecutionContext @kotlin.jvm.JvmOverloads constructor(
+public class CpuExecutionContext @kotlin.jvm.JvmOverloads constructor(
     override val executionStats: ExecutionStats = ExecutionStats(),
     override val phase: Phase = Phase.EVAL,
     private val _hooks: sk.ainet.lang.nn.hooks.ForwardHooks? = null,
@@ -36,32 +36,32 @@ public class DirectCpuExecutionContext @kotlin.jvm.JvmOverloads constructor(
 
     public companion object {
         /**
-         * Creates a new DirectCpuExecutionContext with sensible defaults.
+         * Creates a new CpuExecutionContext with sensible defaults.
          * This is the primary entry point for Java developers.
          *
          * @param phase The execution phase (EVAL or TRAIN). Defaults to EVAL.
-         * @return A new DirectCpuExecutionContext instance.
+         * @return A new CpuExecutionContext instance.
          */
         @kotlin.jvm.JvmStatic
         @kotlin.jvm.JvmOverloads
         public fun create(
             phase: Phase = Phase.EVAL,
-        ): DirectCpuExecutionContext = DirectCpuExecutionContext(phase = phase)
+        ): CpuExecutionContext = CpuExecutionContext(phase = phase)
 
         /**
-         * Creates a new DirectCpuExecutionContext whose random numbers follow from [seed]: the same
+         * Creates a new CpuExecutionContext whose random numbers follow from [seed]: the same
          * program builds the same initial weights on every run.
          *
          * @param seed The seed of the context's random numbers.
          * @param phase The execution phase (EVAL or TRAIN). Defaults to EVAL.
-         * @return A new DirectCpuExecutionContext instance.
+         * @return A new CpuExecutionContext instance.
          */
         @kotlin.jvm.JvmStatic
         @kotlin.jvm.JvmOverloads
         public fun create(
             seed: Long,
             phase: Phase = Phase.EVAL,
-        ): DirectCpuExecutionContext = DirectCpuExecutionContext(phase = phase)
+        ): CpuExecutionContext = CpuExecutionContext(phase = phase)
             .also { it.random = kotlin.random.Random(seed); it.seed = seed }
     }
     private val observerRegistry = ExecutionObserverRegistry()
@@ -89,12 +89,12 @@ public class DirectCpuExecutionContext @kotlin.jvm.JvmOverloads constructor(
 
     /** A sibling context whose cached ops allocate through [factory] (#1146). */
     override fun withTensorDataFactory(factory: TensorDataFactory): ExecutionContext =
-        DirectCpuExecutionContext(executionStats, phase, _hooks, factory, schedule = schedule).also { it.random = random; it.seed = seed }
+        CpuExecutionContext(executionStats, phase, _hooks, factory, schedule = schedule).also { it.random = random; it.seed = seed }
 
     /** A sibling context whose cached ops run under [schedule] (SKEEP-005). */
     override fun withSchedule(schedule: Schedule): ExecutionContext =
         if (schedule === this.schedule) this
-        else DirectCpuExecutionContext(executionStats, phase, _hooks, tensorDataFactory, schedule = schedule).also { it.random = random; it.seed = seed }
+        else CpuExecutionContext(executionStats, phase, _hooks, tensorDataFactory, schedule = schedule).also { it.random = random; it.seed = seed }
 
     /** The source of random numbers, such as for the initial weights of a model built on this context. */
     override var random: kotlin.random.Random = kotlin.random.Random.Default
@@ -105,7 +105,7 @@ public class DirectCpuExecutionContext @kotlin.jvm.JvmOverloads constructor(
         private set
 
     /** A sibling context whose random numbers follow from [seed]. */
-    override fun withSeed(seed: Long): DirectCpuExecutionContext =
-        DirectCpuExecutionContext(executionStats, phase, _hooks, tensorDataFactory, schedule = schedule)
+    override fun withSeed(seed: Long): CpuExecutionContext =
+        CpuExecutionContext(executionStats, phase, _hooks, tensorDataFactory, schedule = schedule)
             .also { it.random = kotlin.random.Random(seed); it.seed = seed }
 }

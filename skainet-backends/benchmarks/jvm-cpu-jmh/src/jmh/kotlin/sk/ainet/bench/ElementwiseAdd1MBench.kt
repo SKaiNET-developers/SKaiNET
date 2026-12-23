@@ -2,7 +2,7 @@ package sk.ainet.bench
 
 import org.openjdk.jmh.annotations.*
 import java.util.concurrent.TimeUnit
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -16,7 +16,7 @@ open class ElementwiseAdd1MBench {
     var vectorEnabled: String = "true"
 
     private val dataFactory = DenseTensorDataFactory()
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
 
     private lateinit var a: VoidOpsTensor<FP32, Float>
     private lateinit var b: VoidOpsTensor<FP32, Float>
@@ -26,7 +26,7 @@ open class ElementwiseAdd1MBench {
         // Toggle vector path via system property
         System.setProperty("skainet.cpu.vector.enabled", vectorEnabled)
         // Leave BLAS as-is for elementwise
-        ctx = DirectCpuExecutionContext()
+        ctx = CpuExecutionContext()
         val n = 1_000_000
         val shape = Shape(n)
         val arrA = FloatArray(n) { it.toFloat() * 0.5f }

@@ -2,7 +2,7 @@ package sk.ainet.io.onnx
 
 import onnx.ModelProto
 import pbandk.decodeFromByteArray
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
  */
 class OnnxOperatorsGroundTruthTest {
 
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext(phase = Phase.EVAL)
     private val ops = DefaultCpuOps(DenseTensorDataFactory())
 
     /**

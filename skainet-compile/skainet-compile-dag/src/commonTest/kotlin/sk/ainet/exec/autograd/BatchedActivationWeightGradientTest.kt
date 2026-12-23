@@ -3,7 +3,7 @@ package sk.ainet.exec.autograd
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOpsBase
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -46,7 +46,7 @@ class BatchedActivationWeightGradientTest {
     private fun stepped(inputShape: Shape): Stepped {
         val dataFactory = DenseTensorDataFactory()
         val ops = RecordingOps(dataFactory)
-        val ctx = DefaultGraphExecutionContext(
+        val ctx = RecordingExecutionContext(
             baseOps = ops,
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

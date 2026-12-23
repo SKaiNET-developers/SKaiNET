@@ -2,7 +2,7 @@ package sk.ainet.sk.ainet.exec.tensor.ops
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.execute.context.computation
 import sk.ainet.execute.context.dsl.tensor
 import sk.ainet.lang.tensor.Shape
@@ -22,7 +22,7 @@ class DefaultCpuOpsExecutionDslTest {
 
     @Test
     fun fp32_sameShape_ops_with_init() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         computation(ctx) {
             val a = tensor<FP32, Float> { shape(3) { init { idx -> (idx[0] + 1).toFloat() } } } // [1,2,3]
             val b = tensor<FP32, Float> { shape(3) { init { idx -> (idx[0] * 2 + 4).toFloat() } } } // [4,6,8]
@@ -54,7 +54,7 @@ class DefaultCpuOpsExecutionDslTest {
 
     @Test
     fun fp32_broadcast_scalar_vector_and_vector_matrix() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         computation(ctx) {
             // scalar (represented as shape(1)) times vector
             val scalar = tensor<FP32, Float> { shape(1) { ones() } } // [1]
@@ -89,7 +89,7 @@ class DefaultCpuOpsExecutionDslTest {
 
     @Test
     fun fp32_zeros_ones_full_mix() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         computation(ctx) {
             val zeros = tensor<FP32, Float> { shape(2, 2) { zeros() } }
             val ones = tensor<FP32, Float> { shape(2, 2) { ones() } }
@@ -127,7 +127,7 @@ class DefaultCpuOpsExecutionDslTest {
 
     @Test
     fun int32_sameShape_and_division_behavior() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         computation(ctx) {
             val a = tensor<Int32, Int> { shape(4) { init { i -> i[0] + 1 } } } // [1,2,3,4]
             val b = tensor<Int32, Int> { shape(4) { init { i -> (i[0] + 1) * 3 } } } // [3,6,9,12]
@@ -159,7 +159,7 @@ class DefaultCpuOpsExecutionDslTest {
 
     @Test
     fun int32_division_by_zero_yields_zero() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         computation(ctx) {
             val numerator = tensor<Int32, Int> { shape(3) { init { i -> (i[0] + 1) * 10 } } } // [10,20,30]
             val denom = tensor<Int32, Int> { shape(3) { init { i -> if (i[0] == 1) 0 else 2 } } } // [2,0,2]
@@ -173,7 +173,7 @@ class DefaultCpuOpsExecutionDslTest {
 
     @Test
     fun fp32_broadcast_vector_3_to_1_3_1_1_and_multiply() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         computation(ctx) {
             // Input x of shape (N=2, C=3, H=2, W=2), values depend only on channel: [1,2,3]
             val x = tensor<FP32, Float> {

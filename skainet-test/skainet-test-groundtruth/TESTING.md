@@ -213,7 +213,7 @@ A case can store gradients (`grad_result` and `grad_input_<i>`, see "Gradients" 
 3. what arrives at each input is compared with `grad_input_<i>`, with the tolerance `GRADIENT`.
 
 This needs a validator created with a `TrainingExecutionContext` whose tape computes gradients,
-for example a `DefaultGraphExecutionContext` of `skainet-compile-dag` with a
+for example a `RecordingExecutionContext` of `skainet-compile-dag` with a
 `DefaultGradientTape` (see `gradientContext()` in `GradientValidationTest`). A case without
 gradients is validated as before. Suites `TS-013` (scaled dot-product attention), `TS-018`
 (activations), `TS-015` (global and 1D pooling), `TS-016` (the losses MSLE and MAPE), `TS-017` (zero

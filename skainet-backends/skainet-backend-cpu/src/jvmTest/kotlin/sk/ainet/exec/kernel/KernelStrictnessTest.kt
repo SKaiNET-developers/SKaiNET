@@ -8,7 +8,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import sk.ainet.backend.api.kernel.KernelStrictness
 import sk.ainet.backend.api.kernel.NoSuchKernelException
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.dsl.tensor
 import sk.ainet.lang.types.FP32
@@ -83,7 +83,7 @@ class KernelStrictnessTest {
         // to ScalarMatmulKernel if registry is empty). Strict mode must
         // NOT break the happy path.
         System.setProperty(KernelStrictness.SYSTEM_PROPERTY, "true")
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val a = tensor<FP32, Float>(ctx, FP32::class) {
             tensor { shape(2, 3) { from(1f, 2f, 3f, 4f, 5f, 6f) } }
         }

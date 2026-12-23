@@ -1,7 +1,7 @@
 package sk.ainet.compile.hlo
 
 import sk.ainet.compile.opt.passes.BlockQuantMatmulFusionPass
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -70,7 +70,7 @@ class TorqBlockQuantGoldenTest {
     }
 
     private fun export(weight: PackedBlockStorage): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
         val x = ctx.fromFloatArray<FP32, Float>(Shape(1, K), FP32::class, FloatArray(K))
         @Suppress("UNCHECKED_CAST")
         val w = ctx.fromData(weight as TensorData<FP32, Float>, FP32::class)

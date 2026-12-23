@@ -4,7 +4,7 @@ import kotlin.math.exp
 import kotlin.math.tanh
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Gru
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -16,7 +16,7 @@ import sk.ainet.lang.types.FP32
  * (weight_hh path) and the update blend.
  */
 class GruTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun sigmoid(x: Float): Float = (1.0 / (1.0 + exp(-x.toDouble()))).toFloat()
 

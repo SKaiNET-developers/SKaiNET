@@ -1,6 +1,6 @@
 package sk.ainet.docs.samples
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -11,12 +11,12 @@ import sk.ainet.lang.types.FP32
  */
 object SoftmaxSample {
 
-    private fun row(ctx: DirectCpuExecutionContext, vararg values: Float): Tensor<FP32, Float> =
+    private fun row(ctx: CpuExecutionContext, vararg values: Float): Tensor<FP32, Float> =
         ctx.fromFloatArray(Shape(1, values.size), FP32::class, values)
 
     /** Probabilities of three classes. */
     // tag::probabilities[]
-    fun probabilities(ctx: DirectCpuExecutionContext): Tensor<FP32, Float> {
+    fun probabilities(ctx: CpuExecutionContext): Tensor<FP32, Float> {
         val logits = row(ctx, 2f, 1f, 0f)
 
         // [0.665, 0.245, 0.090]: the row sums to 1, and each step of 1 in a logit is a factor of e.
@@ -26,7 +26,7 @@ object SoftmaxSample {
 
     /** The logarithm of the probabilities when one class takes nearly all of the mass. */
     // tag::dominating[]
-    fun dominating(ctx: DirectCpuExecutionContext): Tensor<FP32, Float> {
+    fun dominating(ctx: CpuExecutionContext): Tensor<FP32, Float> {
         val logits = row(ctx, 9f, -9f, -9f)
 
         // [-3.05e-8, -18, -18]. The first entry is small but not 0:

@@ -4,7 +4,7 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.dsl.tensor
 import sk.ainet.lang.types.FP32
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.tensor.matmul
 import sk.ainet.lang.tensor.t
 import sk.ainet.lang.tensor.plus
@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FunctionalMultiInputModelTest {
-    private val ctx = DefaultNeuralNetworkExecutionContext()
+    private val ctx = DefinitionContext()
 
     private fun make(shape: Shape, fill: Float = 0f): Tensor<FP32, Float> =
         tensor(ctx, FP32::class) { tensor { shape(shape) { full(fill) } } }

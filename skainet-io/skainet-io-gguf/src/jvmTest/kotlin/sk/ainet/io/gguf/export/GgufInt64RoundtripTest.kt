@@ -4,7 +4,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.io.asSource
 import kotlinx.io.buffered
 import org.junit.Test
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.GGMLQuantizationType
 import sk.ainet.io.gguf.GgufParametersLoader
@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
  */
 class GgufInt64RoundtripTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     /** Integers no float holds, and the two ends of the range. */
     private val values = longArrayOf(9_007_199_254_740_993L, -9_007_199_254_740_993L, Long.MIN_VALUE, Long.MAX_VALUE, 0L, 16_777_217L)

@@ -2,7 +2,7 @@ package sk.ainet.exec.metrics
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.metrics.F1Score
 import sk.ainet.lang.nn.metrics.Precision
@@ -17,7 +17,7 @@ import sk.ainet.lang.types.Int32
  * metric tests only feed FP32, so this path had no test (found in the DARC review, #1235).
  */
 class MetricsFp16Test {
-    private val ctx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val ctx = CpuExecutionContext(phase = Phase.EVAL)
     private val scores = floatArrayOf(0.1f, 0.2f, 0.7f, 0.8f, 0.1f, 0.1f, 0.1f, 0.8f, 0.1f, 0.2f, 0.3f, 0.5f)
 
     @Test

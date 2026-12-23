@@ -2,7 +2,7 @@ package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.buffered
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.dequant.DequantOps
 import sk.ainet.lang.memory.plan.EncodingRequest
@@ -101,7 +101,7 @@ class DequantHeapUsageTest {
     fun `historical copy chain allocates roughly twice the FP32 total`() {
         val model = buildModel().filter { it.type != GGMLQuantizationType.F32 && it.type != GGMLQuantizationType.F16 }
         val fp32Total = model.sumOf { it.elementCount * 4L }
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
 
         // warm-up
         run {
@@ -192,7 +192,7 @@ class DequantHeapUsageTest {
         kotlinx.io.files.SystemFileSystem.source(kotlinx.io.files.Path(file.absolutePath)).buffered()
 
     private fun loadAll(file: File, form: WeightForm): Map<String, Tensor<FP32, Float>> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         val loaded = mutableMapOf<String, Tensor<FP32, Float>>()
         runBlocking {
             StreamingGgufParametersLoader(

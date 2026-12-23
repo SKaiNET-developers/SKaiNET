@@ -8,7 +8,7 @@ import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -29,11 +29,11 @@ import sk.ainet.lang.types.FP32
  */
 class PowLogBackwardTest {
 
-    private fun ctx(): DefaultGraphExecutionContext {
+    private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
         val cpuOps = DefaultCpuOps(dataFactory)
         val graph = DefaultComputeGraph()
-        return DefaultGraphExecutionContext(
+        return RecordingExecutionContext(
             baseOps = cpuOps,
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,
@@ -43,7 +43,7 @@ class PowLogBackwardTest {
         )
     }
 
-    private fun floatTensor(c: DefaultGraphExecutionContext, values: FloatArray): Tensor<FP32, Float> =
+    private fun floatTensor(c: RecordingExecutionContext, values: FloatArray): Tensor<FP32, Float> =
         c.fromFloatArray(Shape(values.size), FP32::class, values)
 
     private fun buf(t: Tensor<*, *>): FloatArray = (t.data as FloatArrayTensorData<*>).buffer
@@ -60,7 +60,7 @@ class PowLogBackwardTest {
         x0: FloatArray,
         eps: Float = 1e-3f,
         tol: Float = 1e-2f,
-        f: (DefaultGraphExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>,
+        f: (RecordingExecutionContext, Tensor<FP32, Float>) -> Tensor<FP32, Float>,
     ) {
         // 1. Compute analytic grad via the tape.
         val ctx = ctx()

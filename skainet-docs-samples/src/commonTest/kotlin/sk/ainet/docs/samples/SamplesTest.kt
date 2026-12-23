@@ -1,7 +1,7 @@
 package sk.ainet.docs.samples
 
 import kotlinx.coroutines.test.runTest
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.toBooleanArray
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -16,7 +16,7 @@ class SamplesTest {
 
     @Test
     fun tensorBasics_constructs_and_computes() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
 
         val one = TensorBasics.oneTensor(ctx)
         assertEquals(listOf(2, 2), one.shape.dimensions.toList())
@@ -72,7 +72,7 @@ class SamplesTest {
 
     @Test
     fun a_classifier_with_global_pooling_takes_images_of_any_size() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val model = PoolingSample.classifier(ctx)
         for (size in listOf(32, 20)) {
             val images = ctx.fromFloatArray<sk.ainet.lang.types.FP32, Float>(
@@ -117,7 +117,7 @@ class SamplesTest {
 
     @Test
     fun classification_metrics_match_the_documented_values() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
 
         assertEquals(0.5, ClassificationMetrics.macroPrecision(ctx), 1e-12)
         assertEquals(0.5, ClassificationMetrics.macroRecall(ctx), 1e-12)
@@ -138,7 +138,7 @@ class SamplesTest {
 
     @Test
     fun transposed_convolution_matches_the_documented_values() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
 
         val overlap = TransposedConvolution.overlap(ctx)
         assertEquals(listOf(1, 1, 3, 3), overlap.shape.dimensions.toList())
@@ -154,7 +154,7 @@ class SamplesTest {
 
     @Test
     fun softmax_and_log_softmax_match_the_documented_values() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
 
         val probabilities = SoftmaxSample.probabilities(ctx).data.copyToFloatArray()
         val documented = floatArrayOf(0.665f, 0.245f, 0.090f)
@@ -175,7 +175,7 @@ class SamplesTest {
 
     @Test
     fun boolean_masks_match_the_documented_values() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
 
         assertContentEquals(booleanArrayOf(true, true, true, false), BooleanMask.padding(ctx).toBooleanArray())
         assertContentEquals(booleanArrayOf(false, false, true, true, true), BooleanMask.fromNumbers(ctx))
@@ -185,7 +185,7 @@ class SamplesTest {
 
     @Test
     fun comparisons_and_logic_match_the_documented_values() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
 
         val comparisons = BooleanMask.comparisons(ctx)
         assertContentEquals(booleanArrayOf(true, false, false, false), comparisons.getValue("greater"))
@@ -202,7 +202,7 @@ class SamplesTest {
 
     @Test
     fun a_mask_with_minus_infinity_is_the_same_eagerly_and_in_stablehlo() {
-        val masked = BooleanMask.maskScoresEagerly(DirectCpuExecutionContext.create())
+        val masked = BooleanMask.maskScoresEagerly(CpuExecutionContext.create())
         assertContentEquals(floatArrayOf(0.5f, Float.NEGATIVE_INFINITY, 2f, Float.NEGATIVE_INFINITY), masked)
 
         val module = BooleanMask.maskScoresAsStableHlo()
@@ -213,7 +213,7 @@ class SamplesTest {
 
     @Test
     fun integers_are_exact_wrap_and_divide_as_documented() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
 
         val (floats, integers) = IntegerTensors.floatsAndIntegers(ctx)
         assertContentEquals(floatArrayOf(16_777_216f, 16_777_216f, 20_000_000f), floats)
@@ -229,7 +229,7 @@ class SamplesTest {
 
     @Test
     fun an_index_computation_is_the_same_eagerly_and_in_stablehlo() {
-        val positions = IntegerTensors.flatIndexEagerly(DirectCpuExecutionContext.create())
+        val positions = IntegerTensors.flatIndexEagerly(CpuExecutionContext.create())
         assertContentEquals(longArrayOf(7L, 20_000_001L, 5_000_000_000_003L), positions)
 
         val module = IntegerTensors.flatIndexAsStableHlo()

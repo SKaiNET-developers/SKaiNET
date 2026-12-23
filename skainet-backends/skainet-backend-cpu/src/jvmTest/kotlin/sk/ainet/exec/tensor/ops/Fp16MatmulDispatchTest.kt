@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.ScalarBf16MatmulKernel
 import sk.ainet.exec.kernel.ScalarFp16MatmulKernel
 import sk.ainet.lang.tensor.Shape
@@ -26,7 +26,7 @@ import sk.ainet.lang.types.Fp16Codec
  */
 class Fp16MatmulDispatchTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     /** binary16 carries 10 mantissa bits; accumulated error scales with `k`. */
     private val fp16TolPerK = 1.5e-3f

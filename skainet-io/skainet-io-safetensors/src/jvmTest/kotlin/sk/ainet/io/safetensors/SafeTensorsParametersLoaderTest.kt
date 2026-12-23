@@ -2,7 +2,7 @@ package sk.ainet.io.safetensors
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
@@ -204,7 +204,7 @@ class SafeTensorsParametersLoaderTest {
             mapOf("weights" to (listOf(2L, 2L) to expectedData))
         )
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loadedTensors = mutableMapOf<String, Tensor<FP32, Float>>()
 
         val loader = SafeTensorsParametersLoader(
@@ -242,7 +242,7 @@ class SafeTensorsParametersLoaderTest {
             )
         )
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loadedTensors = mutableMapOf<String, Tensor<FP32, Float>>()
 
         val loader = SafeTensorsParametersLoader(
@@ -282,7 +282,7 @@ class SafeTensorsParametersLoaderTest {
             )
         )
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val progressCalls = mutableListOf<Triple<Long, Long, String?>>()
 
         val loader = SafeTensorsParametersLoader(
@@ -308,7 +308,7 @@ class SafeTensorsParametersLoaderTest {
             mapOf("indices" to (listOf(2L, 3L) to expectedData))
         )
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loadedTensors = mutableMapOf<String, Tensor<Int32, Int>>()
 
         val loader = SafeTensorsParametersLoader(
@@ -336,7 +336,7 @@ class SafeTensorsParametersLoaderTest {
             mapOf("weights" to (listOf(4L) to expectedData))
         )
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loadedTensors = mutableMapOf<String, Tensor<FP32, Float>>()
 
         val loader = SafeTensorsParametersLoader(
@@ -376,7 +376,7 @@ class SafeTensorsParametersLoaderTest {
             out.write(headerBytes)
         }
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         var tensorCount = 0
 
         val loader = SafeTensorsParametersLoader(
@@ -416,7 +416,7 @@ class SafeTensorsParametersLoaderTest {
             out.write(dataBytes)
         }
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loadedTensors = mutableMapOf<String, Tensor<FP32, Float>>()
 
         val loader = SafeTensorsParametersLoader(

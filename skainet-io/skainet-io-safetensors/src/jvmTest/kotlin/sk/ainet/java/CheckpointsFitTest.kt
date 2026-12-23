@@ -3,7 +3,7 @@ package sk.ainet.java
 import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.loss.MSELoss
@@ -26,9 +26,9 @@ import kotlin.test.assertTrue
 /** A run saved from `TrainingLoop.fit` and continued with [Checkpoints]. It is called here as Java calls it. */
 class CheckpointsFitTest {
 
-    private val ctx: DefaultGraphExecutionContext = run {
+    private val ctx: RecordingExecutionContext = run {
         val dataFactory = DenseTensorDataFactory()
-        DefaultGraphExecutionContext(
+        RecordingExecutionContext(
             baseOps = DefaultCpuOps(dataFactory),
             phase = Phase.TRAIN,
             tensorDataFactory = dataFactory,

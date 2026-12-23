@@ -1,7 +1,7 @@
 package sk.ainet.compile.hlo
 
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -65,7 +65,7 @@ class FakeQuantizeIreeDumpTest {
     private fun <T : DType> case(
         dtype: KClass<T>, name: String, element: String, tolerance: Float, shape: Shape, values: FloatArray,
     ): Case {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = DirectCpuExecutionContext().ops)
+        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
         val x = ctx.fromFloatArray<T, Float>(shape = shape, dtype = dtype, data = values)
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
         val (tape, result) = ctx.record { ctx.ops.fakeQuantize(x, FakeQuantMode.I8_ABSMAX) }

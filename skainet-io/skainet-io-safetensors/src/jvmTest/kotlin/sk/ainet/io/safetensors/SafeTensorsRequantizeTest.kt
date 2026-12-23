@@ -3,7 +3,7 @@ package sk.ainet.io.safetensors
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.ByteArrayRandomAccessSource
 import sk.ainet.lang.memory.BlockOrder
 import sk.ainet.lang.memory.plan.EncodingRequest
@@ -33,7 +33,7 @@ import kotlin.test.assertTrue
  * no quantizer can honour.
  */
 class SafeTensorsRequantizeTest {
-    private val ctx = DefaultDataExecutionContext()
+    private val ctx = DataOnlyExecutionContext()
 
     private fun pseudo(n: Int, seed: Int): FloatArray {
         var s = seed

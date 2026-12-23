@@ -2,7 +2,7 @@ package sk.ainet.bench
 
 import org.openjdk.jmh.annotations.*
 import java.util.concurrent.TimeUnit
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.schedule.CoroutineSchedule
 import sk.ainet.lang.tensor.Shape
@@ -32,7 +32,7 @@ open class SdpaScheduleBench {
     var schedule: String = "hardware"
 
     private val dataFactory = DenseTensorDataFactory()
-    private lateinit var ctx: DirectCpuExecutionContext
+    private lateinit var ctx: CpuExecutionContext
     private lateinit var q: VoidOpsTensor<FP32, Float>
     private lateinit var k: VoidOpsTensor<FP32, Float>
     private lateinit var v: VoidOpsTensor<FP32, Float>
@@ -40,7 +40,7 @@ open class SdpaScheduleBench {
     @Setup(Level.Trial)
     fun setup() {
         val s: Schedule = if (schedule == "sequential") Schedule.Sequential else CoroutineSchedule.hardware()
-        ctx = DirectCpuExecutionContext(schedule = s)
+        ctx = CpuExecutionContext(schedule = s)
         val headDim = 128
         fun tensor(rows: Int, seed: Int): VoidOpsTensor<FP32, Float> {
             val arr = FloatArray(heads * rows * headDim) { ((it * 31 + seed) % 23 - 11) / 11f }

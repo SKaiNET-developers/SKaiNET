@@ -1,7 +1,7 @@
 package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.EncodingRequest
 import sk.ainet.lang.memory.plan.WeightForm
@@ -40,7 +40,7 @@ class TernaryWeightMemoryTest {
     }
 
     private fun load(file: File, form: WeightForm?): Tensor<FP32, Float> {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         var tensor: Tensor<FP32, Float>? = null
         runBlocking {
             StreamingGgufParametersLoader(

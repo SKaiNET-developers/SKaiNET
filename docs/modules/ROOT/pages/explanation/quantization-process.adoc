@@ -101,7 +101,7 @@ class ObservingExecutionContext(base: ExecutionContext, onMatmul: MatmulTap)
 
 // drive it:
 val ranges = CalibrationRanges()
-val ctx = ObservingExecutionContext(DirectCpuExecutionContext.create(), ranges::observe)
+val ctx = ObservingExecutionContext(CpuExecutionContext.create(), ranges::observe)
 for (input in representativeInputs) model.forward(input, ctx)   // fp32 eager, taps every matmul
 val scales = ranges.symmetricInt8Scales()                       // S = max|x| / 127 per tensor
 ----

@@ -1,7 +1,7 @@
 package sk.ainet.io.gguf
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.EncodingRequest
 import sk.ainet.lang.memory.plan.WeightForm
@@ -29,7 +29,7 @@ class WeightFormTraceTest {
     )
 
     private fun load(f: File, form: WeightForm?, sink: RecordingTraceSink) {
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         runBlocking {
             StreamingGgufParametersLoader(
                 sourceProvider = { JvmRandomAccessSource.open(f) },
@@ -123,7 +123,7 @@ class WeightFormTraceTest {
         // NoopTraceSink is the default, so a caller who never asked for a trace pays for none.
         val f = file()
         try {
-            val ctx = DefaultDataExecutionContext()
+            val ctx = DataOnlyExecutionContext()
             runBlocking {
                 StreamingGgufParametersLoader(sourceProvider = { JvmRandomAccessSource.open(f) })
                     .load<FP32, Float>(ctx, FP32::class) { _, _ -> }

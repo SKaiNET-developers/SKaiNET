@@ -5,7 +5,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.nn.layers.Dropout
 import sk.ainet.lang.tensor.Shape
@@ -18,10 +18,10 @@ import sk.ainet.lang.types.FP32
  */
 class DropoutMaskingTest {
 
-    private val trainCtx = DirectCpuExecutionContext(phase = Phase.TRAIN)
-    private val evalCtx = DirectCpuExecutionContext(phase = Phase.EVAL)
+    private val trainCtx = CpuExecutionContext(phase = Phase.TRAIN)
+    private val evalCtx = CpuExecutionContext(phase = Phase.EVAL)
 
-    private fun ones(n: Int, ctx: DirectCpuExecutionContext): Tensor<FP32, Float> =
+    private fun ones(n: Int, ctx: CpuExecutionContext): Tensor<FP32, Float> =
         ctx.fromFloatArray(Shape(n), FP32::class, FloatArray(n) { 1f })
 
     @Test

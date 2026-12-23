@@ -5,8 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import sk.ainet.context.train
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
-import sk.ainet.lang.nn.NeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 
@@ -17,7 +16,7 @@ import sk.ainet.lang.types.FP32
  */
 class DropoutTest {
 
-    private val ctx: NeuralNetworkExecutionContext = DefaultNeuralNetworkExecutionContext()
+    private val ctx: DefinitionContext = DefinitionContext()
 
     @Test
     fun p_zero_is_identity_in_training() {

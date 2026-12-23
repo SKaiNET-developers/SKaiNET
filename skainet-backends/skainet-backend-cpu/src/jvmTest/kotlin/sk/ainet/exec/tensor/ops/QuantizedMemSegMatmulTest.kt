@@ -430,7 +430,7 @@ class QuantizedMemSegMatmulTest {
 
     /**
      * Regression test for SKaiNET#991. Real attention-layer activations produced
-     * by [DirectCpuExecutionContext] wired with [MemorySegmentTensorDataFactory]
+     * by [CpuExecutionContext] wired with [MemorySegmentTensorDataFactory]
      * (the config every production caller uses — see KLlamaJava.loadGGUF in
      * SKaiNET-transformers) are `MemorySegmentTensorData`, not
      * `FloatArrayTensorData`. `chooseQuantizedMatmul` (this class) intentionally

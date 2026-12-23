@@ -6,7 +6,7 @@ import kotlin.math.ln
 import kotlin.math.ln1p
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 
@@ -18,7 +18,7 @@ import sk.ainet.lang.types.FP32
  */
 class LogSoftmaxDominantLogitTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // The values in question are around 1e-8, so the comparison is relative.
     private val rtol = 1e-5

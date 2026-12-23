@@ -35,7 +35,7 @@ import sk.ainet.lang.tensor.ops.ConvShapeUtils
 import sk.ainet.lang.tensor.ops.UpsampleMode
 import sk.ainet.lang.types.DType
 import sk.ainet.context.ExecutionContext
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.tensor.dsl.TensorCreationScope
 import sk.ainet.lang.nn.activations.Softmax
 import kotlin.random.Random
@@ -77,7 +77,7 @@ public annotation class NetworkDsl
 public inline fun <reified T : DType, V> sequential(
     content: NeuralNetworkDsl<T, V>.() -> Unit
 ): Module<T, V> =
-    NeuralNetworkDslImpl<T, V>(DefaultNeuralNetworkExecutionContext(), T::class)
+    NeuralNetworkDslImpl<T, V>(DefinitionContext(), T::class)
         .apply(content)
         .create()
 
@@ -102,7 +102,7 @@ public inline fun <reified T : DType, V> sequential(
     seed: Long,
     content: NeuralNetworkDsl<T, V>.() -> Unit
 ): Module<T, V> =
-    NeuralNetworkDslImpl<T, V>(DefaultNeuralNetworkExecutionContext(), T::class)
+    NeuralNetworkDslImpl<T, V>(DefinitionContext(), T::class)
         .seeded(seed)
         .apply(content)
         .create()

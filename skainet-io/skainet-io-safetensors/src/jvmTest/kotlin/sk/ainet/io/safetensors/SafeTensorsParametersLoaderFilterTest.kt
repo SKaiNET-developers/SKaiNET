@@ -2,7 +2,7 @@ package sk.ainet.io.safetensors
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
@@ -57,7 +57,7 @@ class SafeTensorsParametersLoaderFilterTest {
             onProgress = { _, total, _ -> totals += total },
             tensorFilter = { it.name == "weight" },
         )
-        loader.load<FP32, Float>(DirectCpuExecutionContext(), FP32::class) { name, t -> delivered[name] = t }
+        loader.load<FP32, Float>(CpuExecutionContext(), FP32::class) { name, t -> delivered[name] = t }
 
         assertEquals(setOf("weight"), delivered.keys)
         assertEquals(setOf(1L), totals, "progress total must reflect the filtered count")
@@ -70,7 +70,7 @@ class SafeTensorsParametersLoaderFilterTest {
         val file = mixedFile()
         val loader = SafeTensorsParametersLoader(sourceProvider = { JvmRandomAccessSource.open(file) })
         assertFailsWith<IllegalArgumentException> {
-            loader.load<FP32, Float>(DirectCpuExecutionContext(), FP32::class) { _, _ -> }
+            loader.load<FP32, Float>(CpuExecutionContext(), FP32::class) { _, _ -> }
         }
         Unit
     }
@@ -83,7 +83,7 @@ class SafeTensorsParametersLoaderFilterTest {
         SafeTensorsParametersLoader(
             sourceProvider = { JvmRandomAccessSource.open(file) },
             tensorFilter = { it.name == "positions" },
-        ).load<Int64, Long>(DirectCpuExecutionContext(), Int64::class) { name, t -> delivered[name] = t }
+        ).load<Int64, Long>(CpuExecutionContext(), Int64::class) { name, t -> delivered[name] = t }
         val positions = delivered.getValue("positions")
         assertEquals<Any>(Int64::class, positions.dtype)
         assertTrue(values.contentEquals(positions.toLongArray()))
@@ -96,7 +96,7 @@ class SafeTensorsParametersLoaderFilterTest {
         SafeTensorsParametersLoader(
             sourceProvider = { JvmRandomAccessSource.open(fits) },
             tensorFilter = { it.name == "positions" },
-        ).load<Int32, Int>(DirectCpuExecutionContext(), Int32::class) { _, t -> repeat(3) { delivered += t.data[it] } }
+        ).load<Int32, Int>(CpuExecutionContext(), Int32::class) { _, t -> repeat(3) { delivered += t.data[it] } }
         assertEquals(listOf(Int.MIN_VALUE, 0, Int.MAX_VALUE), delivered)
 
         // It was cut to 32 bits with a warning on the console before, and came out as another number.
@@ -105,7 +105,7 @@ class SafeTensorsParametersLoaderFilterTest {
             SafeTensorsParametersLoader(
                 sourceProvider = { JvmRandomAccessSource.open(tooLarge) },
                 tensorFilter = { it.name == "positions" },
-            ).load<Int32, Int>(DirectCpuExecutionContext(), Int32::class) { _, _ -> }
+            ).load<Int32, Int>(CpuExecutionContext(), Int32::class) { _, _ -> }
         }
         assertTrue("2147483648" in error.message.orEmpty() && "Int64" in error.message.orEmpty(), error.message)
     }
@@ -118,7 +118,7 @@ class SafeTensorsParametersLoaderFilterTest {
             sourceProvider = { JvmRandomAccessSource.open(file) },
             policy = DTypePolicy.Any,
             tensorFilter = { it.name != "positions" },
-        ).load<FP32, Float>(DirectCpuExecutionContext(), FP32::class) { name, _ -> delivered += name }
+        ).load<FP32, Float>(CpuExecutionContext(), FP32::class) { name, _ -> delivered += name }
         assertEquals(listOf("weight"), delivered)
     }
 }

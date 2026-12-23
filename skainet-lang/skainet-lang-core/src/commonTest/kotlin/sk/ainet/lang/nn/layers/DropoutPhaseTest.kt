@@ -3,13 +3,13 @@ package sk.ainet.lang.nn.layers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import sk.ainet.context.*
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.tensor.Shape
 
 class DropoutPhaseTest {
 
-    private val base = DefaultNeuralNetworkExecutionContext()
+    private val base = DefinitionContext()
 
     @Test
     fun dropout_identity_in_eval_phase_with_ctx() {

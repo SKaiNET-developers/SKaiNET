@@ -7,7 +7,7 @@ import sk.ainet.lang.tensor.VoidOpsTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.execute.context.computation
 import sk.ainet.execute.context.dsl.tensor
@@ -45,9 +45,9 @@ class DefaultCpuOpsElementwiseTest {
 
     @Test
     fun context_add_fp32_sameShape() {
-        // Simulate an exec context: use DirectCpuExecutionContext and the tensor DSL
+        // Simulate an exec context: use CpuExecutionContext and the tensor DSL
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
 
         // dsl for execution context
         computation(ctx) {
