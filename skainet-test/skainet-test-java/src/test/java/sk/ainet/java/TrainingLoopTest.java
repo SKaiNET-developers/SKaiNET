@@ -13,6 +13,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -97,6 +104,56 @@ class TrainingLoopTest {
         List<EpochReport> stopped = newLoop().fit(data, data, 2000, 3);
         assertTrue(stopped.size() < 2000, "ended after " + stopped.size() + " epochs");
         assertNotNull(stopped.get(stopped.size() - 1).getStoppedBy());
+    }
+
+    @Test
+    void fitAsyncGivesTheHistoryOfFit() throws Exception {
+        TrainingLoop blocking = newLoop();
+        TrainingLoop background = newLoop();
+        // Both loops start from the same weights.
+        background.restore(blocking.checkpoint(0));
+
+        List<Integer> seen = new CopyOnWriteArrayList<>();
+        List<EpochReport> history = background.fitAsync(data, 10, report -> seen.add(report.getEpoch()))
+                .get(60, TimeUnit.SECONDS);
+
+        assertEquals(losses(blocking.fit(data, 10)), losses(history));
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), seen);
+
+        List<EpochReport> stopped = newLoop().fitAsync(data, data, 2000, 3, 1, null).get(60, TimeUnit.SECONDS);
+        assertTrue(stopped.size() < 2000, "ended after " + stopped.size() + " epochs");
+        assertNotNull(stopped.get(stopped.size() - 1).getStoppedBy());
+    }
+
+    @Test
+    void cancellingFitAsyncEndsTheRunAndTheLoopCanTrainOn() throws Exception {
+        TrainingLoop loop = newLoop();
+        CountDownLatch started = new CountDownLatch(1);
+        AtomicInteger epochs = new AtomicInteger();
+        CompletableFuture<List<EpochReport>> training = loop.fitAsync(data, Integer.MAX_VALUE, report -> {
+            epochs.incrementAndGet();
+            started.countDown();
+        });
+
+        assertTrue(started.await(60, TimeUnit.SECONDS));
+        training.cancel(true);
+        assertThrows(CancellationException.class, training::get);
+
+        // The run has ended: no further epoch is reported.
+        Thread.sleep(200);
+        int afterCancel = epochs.get();
+        Thread.sleep(200);
+        assertEquals(afterCancel, epochs.get());
+        assertEquals(3, loop.fit(data, 3).size());
+    }
+
+    @Test
+    void anExceptionInOnEpochCompletesTheFutureWithIt() {
+        CompletableFuture<List<EpochReport>> training = newLoop().fitAsync(data, 5, report -> {
+            throw new IllegalStateException("stop here");
+        });
+        ExecutionException error = assertThrows(ExecutionException.class, () -> training.get(60, TimeUnit.SECONDS));
+        assertEquals("stop here", error.getCause().getMessage());
     }
 
     @Test

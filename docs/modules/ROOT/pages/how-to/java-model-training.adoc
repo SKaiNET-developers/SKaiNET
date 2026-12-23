@@ -295,6 +295,29 @@ the optimizer is refused with an `IllegalArgumentException` that lists every pro
 model without its optimizer. xref:how-to/save-and-resume-training.adoc[Save and resume a training run]
 explains what is in the file and what is not saved.
 
+=== Training in the background with `.fitAsync()`
+
+In an app with a user interface, `fitAsync()` is `fit()` that returns at once. It gives a
+`CompletableFuture++<++List++<++EpochReport++>>++`, calls you back after every epoch, and ends the run when
+the future is cancelled:
+
+[source,java]
+----
+CompletableFuture<List<EpochReport>> training = loop.fitAsync(
+    () -> trainBatches.iterator(),
+    50,   // epoch limit
+    report -> SwingUtilities.invokeLater(() -> chart.add(report.getEpoch(), report.getLoss()))
+);
+
+cancelButton.addActionListener(event -> training.cancel(true));
+training.thenAccept(history -> System.out.println("done after " + history.size() + " epochs"));
+----
+
+A cancelled run ends after the training step that is running, so the model is in a consistent state and
+the same loop can train on or be saved. The callback runs on the training thread; hand the report to the
+thread of your user interface as above. The long form
+`fitAsync(train, validation, epochs, patience, firstEpoch, onEpoch)` has the parameters of the long `fit()`.
+
 === Async Training with `.trainAsync()`
 
 `trainAsync()` runs the training loop on a virtual thread and returns a `CompletableFuture++<++TrainingResult++>++`:

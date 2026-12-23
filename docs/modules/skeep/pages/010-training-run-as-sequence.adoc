@@ -93,7 +93,8 @@ weights, learning-rate policies, progress display) inherits the shape decided he
 * A `fit` method with a parameter for every policy.
 * Restoring the best weights. It needs a snapshot of the parameters and is a follow-up
   (see Open Questions).
-* A `Flow` or any coroutine API. See Proposed Design, "Sequence, not Flow".
+* A `Flow` or any coroutine API. See Proposed Design, "Sequence, not Flow". _Amended in
+  December 2026: the run is also a flow, see "Amendment: the run as a flow"._
 * Metrics computed during the training steps. `trainStep` does not expose the predictions.
 * Shuffling and batching. They belong to the data set.
 
@@ -225,6 +226,52 @@ Training is synchronous in SKaiNET, `skainet-lang-core` has no coroutines depend
 `Sequence` with the `sequence { }` builder is in the standard library on every target. A `Flow`
 would add a dependency and a suspension point to every step for no gain today. An adapter
 (`asFlow()`) is one line in user code and can become API when asynchronous training exists.
+
+=== Amendment: the run as a flow
+
+_Added in December 2026 with
+https://github.com/SKaiNET-developers/SKaiNET/issues/1682[#1682]. It replaces the conclusion of
+"Sequence, not Flow"; the sequence API is unchanged._
+
+The use case the sequence does not serve is training beside a user interface. `epochs` trains a
+whole epoch before it returns, and a coroutine can't suspend in between; on JS and Wasm, where
+training shares one thread with the page, the page does not react until the epoch is over. Two
+samples worked around it with `steps`, a `yield()` per step and their own epoch bookkeeping.
+
+The run is therefore a flow as well, in `skainet-lang-core`:
+
+[cols="2,3",options="header"]
+|===
+| Function | What it gives
+
+| `run.epochFlow(ctx, train, validation, metrics, firstEpoch)`
+| The reports of `epochs`, giving way after every training step and every validation batch.
+
+| `run.stepFlow(ctx, train, firstEpoch)`
+| The reports of `steps`, giving way after every step.
+
+| `Flow<StepReport>.epochs(validate)`
+| Epochs from steps; `validate` may suspend.
+
+| `Flow<R>.stopWhen`, `Flow<R>.untilNoImprovement`
+| The operators of the sequence, with the same rules.
+
+| `run.evaluateYielding(ctx, data, metrics)`
+| `evaluate` that gives way after every batch.
+|===
+
+Cancelling the collecting coroutine ends the run after the step that is running. Both forms use
+one implementation of the epoch bookkeeping and of the patience, so the reports are equal; a test
+holds the flow to the sequence.
+
+*The dependency.* `skainet-lang-core` now has `kotlinx-coroutines-core` as an API dependency. The
+alternative was a module of its own for the flow. It was not taken: the CPU backend, the io
+modules and `skainet-lang-dag` depend on coroutines already, so a program that runs a model has
+them on its classpath, and an API that is found where the training API is serves its user better
+than a core without the dependency.
+
+*Java.* `TrainingLoop.fitAsync(...)` returns a `CompletableFuture<List<EpochReport>>`, calls a
+`Consumer<EpochReport>` after every epoch, and ends the run when the future is cancelled.
 
 === Java
 

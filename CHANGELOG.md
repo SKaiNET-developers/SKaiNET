@@ -4,6 +4,17 @@
 
 ### Added
 
+- **The training run as a flow, for apps with a user interface** (`skainet-lang-core`, #1682):
+  `run.epochFlow(ctx, train, validation)` gives the reports of `run.epochs(...)` as a `Flow` and gives way after
+  every training step and every validation batch, so a chart, a progress bar and a cancel button keep working while
+  a model trains; in a browser, where training shares one thread with the page, the page stays responsive.
+  Cancelling the collecting coroutine ends the run after the step that is running. With it come
+  `run.stepFlow(...)`, `Flow<StepReport>.epochs { }` with a block that may suspend, `stopWhen` and
+  `untilNoImprovement` for a flow, and `run.evaluateYielding(...)`. From Java,
+  `TrainingLoop.fitAsync(...)` returns a `CompletableFuture<List<EpochReport>>`, reports every epoch to a
+  `Consumer`, and ends the run when the future is cancelled. `skainet-lang-core` now depends on
+  `kotlinx-coroutines-core` (API); SKEEP-010 has an amendment that says why. The how-to page "Train a model and
+  decide when to stop" has the section "Training beside a user interface".
 - **Tutorial "Train MNIST in five minutes"** (docs): a new Kotlin project of three files that downloads MNIST, trains
   a `784 -> 128 -> 10` network for two epochs and reaches 96 % test accuracy. The page gives the whole build file and
   the whole `Main.kt`; its blocks are parts of `MnistFiveMinutes.kt` in `skainet-docs-samples`, which the build
