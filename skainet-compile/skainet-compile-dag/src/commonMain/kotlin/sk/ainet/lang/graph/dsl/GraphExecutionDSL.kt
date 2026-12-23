@@ -4,7 +4,7 @@ import sk.ainet.context.ContextDsl
 import sk.ainet.context.ContextDslItem
 import sk.ainet.lang.graph.ComputeGraph
 import sk.ainet.tape.ExecutionTape
-import sk.ainet.lang.graph.exec.GraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.DefaultComputeGraph
 
@@ -22,7 +22,7 @@ public interface GraphDslItem
 
 
 /**
- * Creates a graph execution context and executes the given block within it.
+ * Executes the given block within a recording context and records it on a tape of that context.
  * Similar to the network context pattern but for graph execution.
  *
  * Usage:
@@ -31,8 +31,8 @@ public interface GraphDslItem
  * }
  */
 public fun <V, R> compileGraphExec(
-    graphExecutionContext: GraphExecutionContext,
-    block: GraphExecContextDsl.(executionContext: GraphExecutionContext) -> R
+    graphExecutionContext: RecordingExecutionContext,
+    block: GraphExecContextDsl.(executionContext: RecordingExecutionContext) -> R
 ): GraphExecutionResult<R> {
     // Manually manage tape via factory to avoid platform reflection
     val tape = graphExecutionContext.createTapeFactory(graphExecutionContext)
@@ -61,5 +61,5 @@ public interface GraphExecContextDsl : ContextDslItem {
 
 }
 
-public class GraphExecContextDslImpl(private val graphExecutionContext: GraphExecutionContext) : GraphExecContextDsl {
+public class GraphExecContextDslImpl(private val graphExecutionContext: RecordingExecutionContext) : GraphExecContextDsl {
 }

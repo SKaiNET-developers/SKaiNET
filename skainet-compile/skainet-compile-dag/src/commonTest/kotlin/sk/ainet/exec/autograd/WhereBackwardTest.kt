@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import sk.ainet.context.Phase
 import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultExecutionTape
@@ -18,9 +17,11 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
 import sk.ainet.lang.tensor.toBooleanArray
 import sk.ainet.lang.tensor.withRequiresGrad
-import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.graph.recording
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * `where` on the gradient tape and in a recorded graph (#1705): the gradient goes to the branch
@@ -33,14 +34,7 @@ class WhereBackwardTest {
 
     private fun graphCtx(): RecordingExecutionContext {
         val graph = DefaultComputeGraph()
-        return RecordingExecutionContext(
-            baseOps = DefaultCpuOps(dataFactory),
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = GraphSink(graph),
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
     }
 
     private fun RecordingExecutionContext.floats(shape: Shape, vararg values: Float): Tensor<FP32, Float> =
@@ -120,7 +114,7 @@ class WhereBackwardTest {
 
     @Test
     fun recorded_boolean_operations_replay_to_the_eager_values() {
-        val ctx = RecordingExecutionContext.tape(DefaultCpuOps(dataFactory))
+        val ctx = CpuExecutionContext(tensorDataFactory = dataFactory).recording()
         val x = ctx.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(-2f, -1f, 0f, 1f, 2f, 3f))
         val low = ctx.fromFloatArray<FP32, Float>(Shape(), FP32::class, floatArrayOf(-1f))
         val high = ctx.fromFloatArray<FP32, Float>(Shape(3), FP32::class, floatArrayOf(0f, 2f, 2f))

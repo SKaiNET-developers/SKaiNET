@@ -5,7 +5,6 @@ import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.FakeQuantMode
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +19,7 @@ class FakeQuantizeTapeToHloTest {
 
     @Test
     fun traced_fakeQuantize_is_one_node_named_after_the_method_with_the_mode_name() {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val x = ctx.fromFloatArray<FP32, Float>(shape = Shape(2, 4), dtype = FP32::class, data = FloatArray(8))
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
         val (tape, _) = ctx.record { ctx.ops.fakeQuantize(x, FakeQuantMode.I8_ABSMAX) }
@@ -33,7 +32,7 @@ class FakeQuantizeTapeToHloTest {
 
     @Test
     fun traced_fakeQuantize_exports() {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val x = ctx.fromFloatArray<FP32, Float>(shape = Shape(2, 4), dtype = FP32::class, data = FloatArray(8))
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
         val (tape, _) = ctx.record { ctx.ops.fakeQuantize(x, FakeQuantMode.I8_ABSMAX) }

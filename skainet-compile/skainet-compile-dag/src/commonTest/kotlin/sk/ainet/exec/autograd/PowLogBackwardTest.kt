@@ -4,8 +4,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.RecordingExecutionContext
@@ -18,8 +16,9 @@ import sk.ainet.lang.tensor.log
 import sk.ainet.lang.tensor.log2
 import sk.ainet.lang.tensor.log10
 import sk.ainet.lang.tensor.withRequiresGrad
-import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * Tier C parity tests — every new backward formula compared to
@@ -31,16 +30,8 @@ class PowLogBackwardTest {
 
     private fun ctx(): RecordingExecutionContext {
         val dataFactory = DenseTensorDataFactory()
-        val cpuOps = DefaultCpuOps(dataFactory)
         val graph = DefaultComputeGraph()
-        return RecordingExecutionContext(
-            baseOps = cpuOps,
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = GraphSink(graph),
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
     }
 
     private fun floatTensor(c: RecordingExecutionContext, values: FloatArray): Tensor<FP32, Float> =

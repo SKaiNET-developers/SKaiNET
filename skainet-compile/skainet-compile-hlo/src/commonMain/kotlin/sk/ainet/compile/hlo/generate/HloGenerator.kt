@@ -6,7 +6,6 @@ import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.model.Model
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.operators.bind
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.types.DType
 
@@ -56,7 +55,7 @@ public object HloGenerator {
          */
         packedConstants: sk.ainet.lang.trace.PackedConstantHandling = sk.ainet.lang.trace.PackedConstantHandling.FAIL,
     ): StableHloModule {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val traceInput = sampleInput.bind(ctx)
 
         // Capture the rebound sample input's tensor ref ID so we can mark it as a function argument.

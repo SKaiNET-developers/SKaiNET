@@ -13,6 +13,7 @@ import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
 import java.io.File
 import kotlin.test.Test
+import sk.ainet.lang.graph.recording
 
 /**
  * Writes one StableHLO module per shape op of #1395–#1397 to `HLO_IREE_DUMP_DIR`, plus
@@ -85,7 +86,7 @@ class ShapeCoverageIreeDumpTest {
         make: (RecordingExecutionContext, Shape) -> Pair<Tensor<T, V>, String>,
         body: (TensorOps, Tensor<T, V>) -> Tensor<T, V>
     ): Case {
-        val ctx = RecordingExecutionContext.tape(baseOps = CpuExecutionContext().ops)
+        val ctx = CpuExecutionContext().recording()
         val (x, inputValues) = make(ctx, shape)
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
         val (tape, result) = ctx.record { body(ctx.ops, x) }

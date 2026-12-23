@@ -56,7 +56,7 @@ public fun <T : Any> exportModelToJson(
     // Bridge this context's tape to the global Execution.tapeStack so callers using
     // Execution.recordingOps(baseOps) will record into the same tape.
     // Use a functional baseOps for tracing so relu/sigmoid/etc. execute and produce traces
-    val ctx = RecordingExecutionContext.tape(baseOps = sk.ainet.lang.tensor.ops.VoidTensorOps())
+    val ctx = RecordingExecutionContext.symbolic()
     val (tape, _) = ctx.record {
         // Push the current tape into the global stack for the duration of forwardPass
         val globalStack = sk.ainet.tape.Execution.tapeStack

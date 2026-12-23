@@ -3,8 +3,6 @@ package sk.ainet.exec.autograd
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import sk.ainet.context.Phase
-import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.lang.graph.DefaultComputeGraph
 import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.RecordingExecutionContext
@@ -14,8 +12,9 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.matmul
 import sk.ainet.lang.tensor.relu
 import sk.ainet.lang.tensor.withRequiresGrad
-import sk.ainet.lang.trace.GraphSink
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.context.CpuExecutionContext
 
 /**
  * End-to-end Tier D check: one SGD step on a tiny CNN exercises every
@@ -39,16 +38,8 @@ class CnnTrainingStepTest {
 
     private fun trainCtx(): RecordingExecutionContext {
         val dataFactory = sk.ainet.lang.tensor.data.DenseTensorDataFactory()
-        val cpuOps = DefaultCpuOps(dataFactory)
         val graph = DefaultComputeGraph()
-        return RecordingExecutionContext(
-            baseOps = cpuOps,
-            phase = Phase.TRAIN,
-            tensorDataFactory = dataFactory,
-            createTapeFactory = { _ -> DefaultGradientTape(true) },
-            computeGraph = graph,
-            baseSink = GraphSink(graph),
-        )
+        return CpuExecutionContext(tensorDataFactory = dataFactory).forTraining { computeGraph = graph }
     }
 
     @Test

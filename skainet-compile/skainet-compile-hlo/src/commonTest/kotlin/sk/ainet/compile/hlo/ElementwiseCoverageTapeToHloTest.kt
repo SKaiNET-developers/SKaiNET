@@ -5,7 +5,6 @@ import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.TensorOps
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -80,7 +79,7 @@ class ElementwiseCoverageTapeToHloTest {
         name: String,
         body: (TensorOps, Tensor<FP32, Float>) -> Tensor<FP32, Float>
     ): String {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val x = ctx.fromFloatArray<FP32, Float>(shape = Shape(2, 4), dtype = FP32::class, data = FloatArray(2 * 4))
         val xRefId = ctx.session.refOf(x as Tensor<*, *>).id
 

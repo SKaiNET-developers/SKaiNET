@@ -5,7 +5,6 @@ import sk.ainet.lang.tape.toComputeGraph
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.TensorOps
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -73,7 +72,7 @@ class BooleanOperationsTapeToHloTest {
         shapeB: Shape,
         body: (TensorOps, Tensor<FP32, Float>, Tensor<FP32, Float>) -> Tensor<*, *>,
     ): String {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val a = ctx.fromFloatArray<FP32, Float>(shape = shapeA, dtype = FP32::class, data = FloatArray(shapeA.volume))
         val b = ctx.fromFloatArray<FP32, Float>(shape = shapeB, dtype = FP32::class, data = FloatArray(shapeB.volume))
         val ids = listOf(a, b).map { ctx.session.refOf(it as Tensor<*, *>).id }.toSet()

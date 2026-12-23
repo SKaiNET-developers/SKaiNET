@@ -20,7 +20,7 @@ import sk.ainet.tape.ExecutionTape
  */
 class NestedRecordTest {
     private val cpu = CpuExecutionContext()
-    private val ctx = RecordingExecutionContext.tape(cpu.ops)
+    private val ctx = cpu.recording()
     private val x: Tensor<FP32, Float> =
         cpu.fromFloatArray(Shape(2, 3), FP32::class, floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f))
 

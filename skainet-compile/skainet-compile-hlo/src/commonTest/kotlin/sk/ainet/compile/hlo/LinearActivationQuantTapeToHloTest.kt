@@ -8,7 +8,6 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.BitNetB158TensorData
 import sk.ainet.lang.tensor.data.BitNetPlanesTensorData
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.trace.PackedConstantHandling
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
@@ -28,7 +27,7 @@ class LinearActivationQuantTapeToHloTest {
     private fun ternaryValues(): FloatArray = FloatArray(out * inF) { ((it * 7 + 1) % 3 - 1) * 0.25f }
 
     private fun operations(weight: (Shape) -> TensorData<FP32, Float>?): Pair<List<String>, String> {
-        val ctx = RecordingExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val shape = Shape(out, inF)
         val packed = weight(shape)
         val w = if (packed != null) ctx.fromData(packed, FP32::class)

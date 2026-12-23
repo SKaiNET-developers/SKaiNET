@@ -19,7 +19,7 @@ class EagerVsRecordingOnesAddTest {
 
     @Test
     fun eager_add_two_ones_vectors_has_no_recording() {
-        val ctx = RecordingExecutionContext()
+        val ctx = RecordingExecutionContext.symbolic()
 
         val a = createOnesVec5(ctx)
         val b = createOnesVec5(ctx)
@@ -37,7 +37,7 @@ class EagerVsRecordingOnesAddTest {
 
     @Test
     fun recording_add_two_ones_vectors_records_to_tape() {
-        val ctx = RecordingExecutionContext()
+        val ctx = RecordingExecutionContext.symbolic()
 
         val a = createOnesVec5(ctx)
         val b = createOnesVec5(ctx)
