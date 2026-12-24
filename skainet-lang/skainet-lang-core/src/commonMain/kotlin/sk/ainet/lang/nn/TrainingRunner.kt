@@ -28,6 +28,22 @@ public fun <T : DType, V> trainStep(
     ctx: ExecutionContext,
     x: Tensor<T, V>,
     y: Tensor<out DType, *>,
+): Tensor<T, V> = trainStepObserved(model, loss, optimizer, ctx, x, y, afterBackward = null, afterUpdate = null)
+
+/**
+ * [trainStep] with two moments to look at the model: [afterBackward], when the gradients of this step are on
+ * the parameters and the update has not happened, and [afterUpdate], when it has and the gradients are still
+ * there. After the step the gradients are cleared, so nothing outside the step can see them.
+ */
+internal fun <T : DType, V> trainStepObserved(
+    model: Module<T, V>,
+    loss: Loss,
+    optimizer: Optimizer,
+    ctx: ExecutionContext,
+    x: Tensor<T, V>,
+    y: Tensor<out DType, *>,
+    afterBackward: (() -> Unit)?,
+    afterUpdate: (() -> Unit)?,
 ): Tensor<T, V> {
     require(ctx is TrainingExecutionContext) { 
         "Training requires a TrainingExecutionContext to record gradients. " +
@@ -52,7 +68,9 @@ public fun <T : DType, V> trainStep(
     )
 
     // 3. Optimizer step & zero grad
+    afterBackward?.invoke()
     optimizer.step(ctx)
+    afterUpdate?.invoke()
     optimizer.zeroGrad()
 
     // 4. Release what the context recorded for this step (#1527)

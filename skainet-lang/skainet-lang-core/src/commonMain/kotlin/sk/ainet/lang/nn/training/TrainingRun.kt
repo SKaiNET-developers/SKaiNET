@@ -43,11 +43,34 @@ public fun <T : DType, V> TrainingRunner<T, V>.steps(
     return stepsFrom(firstEpoch, ctx, data)
 }
 
+/**
+ * This run, step by step, with what [watch] sees of the model in [StepReport.watched]:
+ *
+ * ```kotlin
+ * run.steps(ctx, data, Watch(model.select(".block"), every = 10))
+ *     .stopWhen("a value is not finite") { report -> report.watched.any { !it.isFinite } }
+ *     .forEach { report -> report.watched.forEach { println("${it.name} ${it.gradients}") } }
+ * ```
+ *
+ * A step that is not watched costs what it costs without a watch.
+ */
+public fun <T : DType, V> TrainingRunner<T, V>.steps(
+    ctx: ExecutionContext,
+    data: Iterable<Batch<T, V>>,
+    watch: Watch,
+    firstEpoch: Int = 1,
+): Sequence<StepReport> {
+    require(firstEpoch >= 1) { "firstEpoch must be at least 1, found $firstEpoch" }
+    return stepsFrom(firstEpoch, ctx, data, watch)
+}
+
 private fun <T : DType, V> TrainingRunner<T, V>.stepsFrom(
     firstEpoch: Int,
     ctx: ExecutionContext,
     data: Iterable<Batch<T, V>>,
+    watch: Watch? = null,
 ): Sequence<StepReport> = sequence {
+    var taken = 0L
     var epoch = firstEpoch - 1
     while (true) {
         epoch++
@@ -57,8 +80,15 @@ private fun <T : DType, V> TrainingRunner<T, V>.stepsFrom(
         while (batches.hasNext()) {
             val (x, y) = batches.next()
             step++
-            val loss = scalarOf(step(ctx, x, y))
-            yield(StepReport(epoch, step, loss, endsEpoch = !batches.hasNext()))
+            val watching = if (watch != null && taken % watch.every == 0L) WatchedStep(watch) else null
+            taken++
+            val loss = scalarOf(
+                if (watching == null) step(ctx, x, y)
+                else sk.ainet.lang.nn.trainStepObserved(
+                    model, this@stepsFrom.loss, optimizer, ctx, x, y, watching::afterBackward, watching::afterUpdate,
+                ),
+            )
+            yield(StepReport(epoch, step, loss, endsEpoch = !batches.hasNext(), watched = watching?.result() ?: emptyList()))
         }
     }
 }.constrainOnce()
