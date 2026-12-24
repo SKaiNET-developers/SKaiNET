@@ -2,12 +2,12 @@ package sk.ainet.lang.utils.table
 
 
 // DSL entry point
-public fun table(block: Table.() -> Unit): Table {
+internal fun table(block: Table.() -> Unit): Table {
     return Table().apply(block)
 }
 
 // The Table DSL class
-public class Table {
+internal class Table {
     // A cell style configuration object
     public val cellStyle: CellStyle = CellStyle()
 
@@ -98,7 +98,7 @@ public class Table {
 }
 
 // A simple header container allowing multiple header rows.
-public class Header {
+internal class Header {
     public val rows: MutableList<Row> = mutableListOf<Row>()
 
     public fun row(block: Row.() -> Unit): Unit {
@@ -107,7 +107,7 @@ public class Header {
 }
 
 // Represents a row in the table.
-public class Row {
+internal class Row {
     public val cells: MutableList<Cell> = mutableListOf<Cell>()
 
     // Adds a cell to the row.
@@ -117,9 +117,9 @@ public class Row {
 }
 
 // Represents a cell containing text.
-public class Cell(public val content: String)
+internal class Cell(public val content: String)
 
 // A configuration class for cell style options.
-public class CellStyle {
+internal class CellStyle {
     public var border: Boolean = false
 }

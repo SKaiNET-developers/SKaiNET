@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Removed
+
+- **API that nothing outside `skainet-lang-core` used** (first step of the API review for the beta, #1820). Removed
+  without a deprecation, as every change before the first beta:
+  - `QuantizedMatmul`, `TernaryMatmul` and the extensions `matmulQ8_0`, `matmulQ4_K`, `matmulTernary`, deprecated
+    since SKEEP-003. `ctx.ops.matmul(input, weight)` chooses the kernel for a packed weight from its view. The
+    scalar loops live on as a reference in the tests of `skainet-backend-cpu`.
+  - The packages `sk.ainet.benchmark` and `sk.ainet.lang.tensor.benchmark`: a benchmark DSL that nothing ran,
+    tests included. The benchmarks of the project are the JMH and Wasm harnesses under `skainet-backends/benchmarks`.
+  - `sk.ainet.lang.utils.table`, the text table behind `Module.describe`, is internal now.
+
 ### Changed
 
 - **Breaking: `MLP` is `Sequential`, `ActivationsWrapperModule` is `Activation`, and `pprint()` is removed**

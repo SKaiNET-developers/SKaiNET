@@ -32,7 +32,7 @@ xref:explanation/perf/turboquant-kv-compression.adoc[the TurboQuant codec].
 | *Yes.* Activation ranges are data-dependent and must be measured.
 
 | In the codebase
-| The packed kernels behind `ops.matmul`, TurboQuant. `QuantizedMatmul` is a deprecated scalar helper over the same weights.
+| The packed kernels behind `ops.matmul`, TurboQuant.
 | Calibration in the framework; int8 emission in the target backend codegen.
 |===
 
@@ -130,16 +130,14 @@ op1          0.124454215   0.004852055   0.063222170   15.805685   0.616211    8
 activation*, so `Sb` is a genuine calibrated scale — which is why the calibrator records it for
 every matmul rather than assuming operand two is a weight.
 
-== Why `QuantizedMatmul` is not the activation-int8 op
+== Why the packed-weight matmul is not the activation-int8 op
 
-A natural question: can the existing `QuantizedMatmul` carry this? No — and the reason is worth
+A natural question: can `ops.matmul` with a packed weight carry this? No — and the reason is worth
 stating, because it shapes where the int8 emission has to live.
-(`QuantizedMatmul` is deprecated in favour of `ops.matmul` with a packed weight; what follows holds
-for that path as well.)
 
-* **It is weight-only and eager.** `QuantizedMatmul` dequant-fuses `Q8_0`/`Q4_K` *weight* blocks
-  against **fp32 activations** and returns a materialised fp32 tensor. It never records into the
-  tape, so it produces no int8 graph for a backend to lower.
+* **It is weight-only and eager.** The packed kernels dequant-fuse `Q8_0`/`Q4_K` *weight* blocks
+  against **fp32 activations** and return a materialised fp32 tensor. That is no int8 graph for a
+  backend to lower.
 * **The tape can't express the pattern either.** `TensorOps.matmul` is *dtype-homogeneous* —
   `matmul(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V>`. There is no `i8 × i8 → i32`
   accumulation form, and there is no `round` primitive (only `clamp` / `convert` / `sign`). So the

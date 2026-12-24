@@ -1,4 +1,4 @@
-package sk.ainet.lang.tensor.ops
+package sk.ainet.exec.tensor.ops.reference
 
 import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
