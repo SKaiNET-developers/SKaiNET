@@ -77,6 +77,9 @@
 
 ### Fixed
 
+- **CI pulls the Node and the Python base image from `mirror.gcr.io`** (#1680). The public registry of AWS answered
+  the runners of GitHub with `toomanyrequests: Data limit exceeded`, which failed the docs build and the
+  ground-truth job. The digests are the same, so the images are the same.
 - **A context wrapper passes on everything it does not change, and a rebuilt wrapper keeps what it changed**
   (`skainet-lang-core`): the context of `train(ctx) { }`, `eval(ctx) { }` and `withPhase` did not pass on
   `scratch` and `memoryTracker`, and ignored `withTensorDataFactory`. `withSeed` on the context of

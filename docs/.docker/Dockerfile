@@ -16,7 +16,7 @@
 # Node >= 22: @skainet/antora-site-search runs its indexer as Kotlin/Wasm in-process
 # at build time, which needs the wasm GC Node 22 enables by default.
 # The official node:22-alpine, not from Docker Hub: see ci/images.lock.yaml.
-FROM public.ecr.aws/docker/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+FROM mirror.gcr.io/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 
 LABEL org.opencontainers.image.title="markup-antora" \
       org.opencontainers.image.description="Universal Antora site generator with offline Mermaid (mermaid-cli), offline search (lunr), pre-baked UI bundle + MathJax. No Kroki, no CDN." \
