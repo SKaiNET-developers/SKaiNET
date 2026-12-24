@@ -53,15 +53,17 @@ public fun <T : DType, V> TrainingRunner<T, V>.epochFlow(
  *
  * @param data the batches of one epoch; must not be empty
  * @param firstEpoch the number of the first epoch; `restored.epoch + 1` for a run that continues
+ * @param watch what to report of the model in [StepReport.watched], for a live view of the run; `null` for nothing
  */
 public fun <T : DType, V> TrainingRunner<T, V>.stepFlow(
     ctx: ExecutionContext,
     data: Iterable<Batch<T, V>>,
     firstEpoch: Int = 1,
+    watch: Watch? = null,
 ): Flow<StepReport> {
     require(firstEpoch >= 1) { "firstEpoch must be at least 1, found $firstEpoch" }
     return flow {
-        for (report in steps(ctx, data, firstEpoch)) {
+        for (report in if (watch == null) steps(ctx, data, firstEpoch) else steps(ctx, data, watch, firstEpoch)) {
             emit(report)
             yield()
         }

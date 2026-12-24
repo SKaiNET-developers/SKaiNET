@@ -25,6 +25,8 @@ public data class StepReport(
     /** Whether this was the last batch of the epoch. */
     val endsEpoch: Boolean,
     override val stoppedBy: String? = null,
+    /** What a [Watch] saw in this step: one entry for each watched parameter. Empty on a step that is not watched. */
+    val watched: List<WatchedParameter> = emptyList(),
 ) : TrainingReport<StepReport> {
     override fun stopped(reason: String): StepReport = copy(stoppedBy = reason)
 }

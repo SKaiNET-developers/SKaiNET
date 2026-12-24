@@ -15,6 +15,15 @@
 
 ### Added
 
+- **A training run reports what the model looks like, for a live view** (`skainet-lang-core`, #1826):
+  `run.stepFlow(ctx, data, watch = Watch(model.select(".block"), every = 10))` and
+  `run.steps(ctx, data, watch)` fill the new `StepReport.watched` with one `WatchedParameter` for each parameter
+  of the chosen layers: the statistics of its gradient (the one the update of the step used), of its weights
+  after the update, and the update ratio, which is the size of the change divided by the size of the parameter.
+  `histogramBuckets` adds a histogram of both. `Watch.all(model)` watches every layer with parameters. A report
+  holds numbers and no tensor. `stopWhen("a value is not finite") { r -> r.watched.any { !it.isFinite } }` ends a
+  run at the step where it goes wrong. Gradients could not be seen from outside a step before: the step clears
+  them before it reports. A step that is not watched costs what it cost.
 - **`tensor.histogram(buckets)`** (`skainet-lang-core`, #1826): the values of a tensor counted into buckets of
   equal width, as `numpy.histogram` does: `edges` and `counts` to draw, and the counts of values that are not a
   number, infinite, or outside a given `range`. `println(histogram)` prints one line with a bar for each bucket.
