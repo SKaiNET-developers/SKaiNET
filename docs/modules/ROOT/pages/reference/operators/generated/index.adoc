@@ -1,6 +1,6 @@
 = SKaiNET Operators Reference
 
-Generated from version `0.70.0` on 2026-12-23
+Generated from version `1.0.0-beta01` on 2026-12-24
 
 == Operators by Modality
 
