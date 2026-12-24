@@ -5691,6 +5691,34 @@ public final class sk/ainet/lang/tensor/TensorSlicingExtensionsKt {
 	public static final fun sliceView (Lsk/ainet/lang/tensor/Tensor;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 }
 
+public final class sk/ainet/lang/tensor/TensorStats {
+	public fun <init> (JDDDDJJ)V
+	public final fun component1 ()J
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()D
+	public final fun component6 ()J
+	public final fun component7 ()J
+	public final fun copy (JDDDDJJ)Lsk/ainet/lang/tensor/TensorStats;
+	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/TensorStats;JDDDDJJILjava/lang/Object;)Lsk/ainet/lang/tensor/TensorStats;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()J
+	public final fun getInfiniteCount ()J
+	public final fun getMax ()D
+	public final fun getMean ()D
+	public final fun getMin ()D
+	public final fun getNanCount ()J
+	public final fun getStd ()D
+	public fun hashCode ()I
+	public final fun isFinite ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/TensorStatsKt {
+	public static final fun stats (Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/TensorStats;
+}
+
 public final class sk/ainet/lang/tensor/TesnorExtKt {
 	public static final fun isMatrix (Lsk/ainet/lang/tensor/Tensor;)Z
 	public static final fun isScalar (Lsk/ainet/lang/tensor/Tensor;)Z

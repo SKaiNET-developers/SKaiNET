@@ -15,6 +15,10 @@
 
 ### Added
 
+- **`tensor.stats()`** (`skainet-lang-core`, #1822): minimum, maximum, mean and standard deviation of a tensor,
+  and how many of its values are not a number or infinite. `stats().isFinite` answers the first question when a
+  loss turns to NaN. It prints as one line: `count=8 min=2.0000 max=9.0000 mean=5.0000 std=2.0000`. It reads
+  every element, so it is a call of its own and not part of `toString()`.
 - **Reference page "Stability levels and project status"** (docs, #1820): the two scales that say how mature
   something is. A project status for a repository (official, incubator, research, obsolete) with the conditions for
   entering the incubator and for leaving it, and a stability level for a module or API (experimental, alpha, beta,

@@ -64,7 +64,7 @@ public fun Tensor<*, *>.pretty(options: TensorPrintOptions = TensorPrintOptions.
     return if (options.header) "$header\n$body" else body
 }
 
-private val FLOATING_TYPES = setOf("FP16", "BF16", "FP32", "FP64")
+internal val FLOATING_TYPES: Set<String> = setOf("FP16", "BF16", "FP32", "FP64")
 
 /** The indices of one dimension that are printed; `-1` stands for the gap. */
 private fun shownIndices(size: Int, shorten: Boolean, edge: Int): IntArray =
@@ -142,8 +142,17 @@ private class TensorBody(private val tensor: Tensor<*, *>, private val dims: Int
     }
 }
 
+/** [values] as text, in the one format a tensor would print them in. */
+internal fun formatFloats(values: List<Double>, precision: Int): List<String> {
+    // All decimals are kept: these are single numbers in a line of text, not a column.
+    val format = FloatFormat.of(values, precision).withAllDecimals()
+    return values.map { format.text(it) }
+}
+
 /** One number format for all printed values of a tensor, chosen as NumPy chooses it. */
 private class FloatFormat(private val scientific: Boolean, private val decimals: Int, private val precision: Int) {
+
+    fun withAllDecimals(): FloatFormat = FloatFormat(scientific, precision, precision)
 
     fun text(v: Double): String = when {
         v.isNaN() -> "nan"
