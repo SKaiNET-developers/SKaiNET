@@ -10,6 +10,22 @@
   stable) with what each promises, how a level is shown (module table, opt-in annotation, API dump, version name),
   the deprecation cycle and the release names of the beta line (`1.0.0-beta01`). The scales follow JetBrains; the
   page lists what is the same and what differs. SKaiNET-labs is an incubator project under these rules.
+- **Explanation page "How broadcasting works"** (docs, `skainet-docs-samples`): how an elementwise operation on
+  tensors of different shapes is computed. The shape rule, strides that are 0 where an operand broadcasts, the walk
+  over the rows of the result with one offset per operand, the loops for the equal, one-value and bias cases, the
+  paths of `Int64`, `Bool` and the other element types, the gradient summed back to the shape of the operand, and
+  `stablehlo.broadcast_in_dim` in the compiled form. With a figure for light and dark themes. The examples are
+  compiled and run by `skainet-docs-samples` (`Broadcasting.kt`), and a test keeps the StableHLO module on the page
+  in step with the converter.
+### Fixed
+
+- **A context wrapper passes on everything it does not change, and a rebuilt wrapper keeps what it changed**
+  (`skainet-lang-core`): the context of `train(ctx) { }`, `eval(ctx) { }` and `withPhase` did not pass on
+  `scratch` and `memoryTracker`, and ignored `withTensorDataFactory`. `withSeed` on the context of
+  `withSchedule { }` gave a context without the schedule, and `withSeed`, `withSchedule` and
+  `withTensorDataFactory` on the context of `forwardScope { }` gave one without the scope.
+  `PhasedExecutionContext` now delegates to its base, so a member added to `ExecutionContext` is passed on
+  without a change here, and a test walks every wrapper of the core.
 
 ## [0.70.0] - 2026-12-24
 

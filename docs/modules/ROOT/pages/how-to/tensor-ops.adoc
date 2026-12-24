@@ -36,6 +36,9 @@ right-aligned rules. A per-column bias of shape `[1, 3]` adds across every row o
 include::example$kotlin/sk/ainet/docs/samples/TensorBasics.kt[tag=broadcast]
 ----
 
+Which shapes fit, and how the result is computed without copying an operand to the larger
+shape, is explained in xref:explanation/broadcasting.adoc[How broadcasting works].
+
 == Constructing the inputs
 
 For completeness, the tensors above are built with the data DSL — one tensor, or

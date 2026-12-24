@@ -1,0 +1,267 @@
+= How broadcasting works
+:description: How SKaiNET computes an elementwise operation on tensors of different shapes: the shape rule, zero strides, the walk over the rows with two offsets, the paths by element type and platform, the gradient, and the StableHLO form.
+
+`factors * sharedRows` is one expression, and its two operands need not have the same shape.
+Where one of them has a dimension of size 1, its values are used again along that dimension.
+This is *broadcasting*. This page explains how SKaiNET computes it: which shapes fit, why
+no operand is ever copied to the larger shape, and how the loop finds the inputs of the next row.
+
+The code on this page is compiled and run by `skainet-docs-samples` (`Broadcasting.kt`).
+To use broadcasting, see xref:how-to/tensor-ops.adoc#_broadcasting[Apply tensor operations].
+
+== Six rows
+
+Take two groups of measurements. Each group has the same three rows of four readings, but
+every row has its own scale factor: 2, 3 and 4 in the first group, 5, 6 and 7 in the second.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Broadcasting.kt[tag=multiply]
+----
+
+`*` runs on the execution context in scope, here the CPU context
+(xref:explanation/data-operations-context.adoc[Data, operations and the execution context]).
+
+The last dimension of `factors` is 1, so one factor scales all four columns of a row. The first
+dimension of `sharedRows` is 1, so both groups read the same three rows. The result has the
+shape `[2, 3, 4]`, and its element at group `g`, row `r`, column `c` is
+`factors[g, r, 0] * sharedRows[0, r, c]`.
+
+image::broadcast-row-offsets-light.svg["Six factors in two groups of three each scale one row of four values; both groups read the same three rows. Beside each row of the result stands the offset where it starts in A and in B. Between the third and the fourth row, A goes from 2 to 3 and B returns from 8 to 0.",role=only-light]
+image::broadcast-row-offsets-dark.svg["Six factors in two groups of three each scale one row of four values; both groups read the same three rows. Beside each row of the result stands the offset where it starts in A and in B. Between the third and the fourth row, A goes from 2 to 3 and B returns from 8 to 0.",role=only-dark]
+
+Neither operand holds 24 values. `factors` holds 6 and `sharedRows` holds 12, and the operation
+does not make a copy of 24 for either of them. Only the result is allocated.
+
+== Which shapes fit
+
+The two shapes are aligned at the right. A dimension that one shape does not have counts as 1.
+In every position the two sizes must be equal, or one of them must be 1; the result takes the
+other one.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Broadcasting.kt[tag=shape-rule]
+----
+
+This is the rule of NumPy and PyTorch, so a model moved from one of them keeps its shapes. The
+function above is a copy for reading; the library's is `DefaultCpuOps.broadcastShapes`. Some
+pairs:
+
+[cols="2,2,2,4",options="header"]
+|===
+| `a` | `b` | Result | Why
+
+| `[2, 3]` | `[1, 3]` | `[2, 3]` | A bias: one row added to every row.
+| `[2, 3]` | `[3]` | `[2, 3]` | The same; `[3]` counts as `[1, 3]`.
+| `[2, 3, 1]` | `[1, 3, 4]` | `[2, 3, 4]` | Both operands broadcast, as above.
+| `[3, 1]` | `[4]` | `[3, 4]` | Every pair of one value of `a` and one of `b`.
+| `[2, 3]` | `[4]` | error | 3 against 4, and neither is 1.
+|===
+
+A size of 0 against 1 gives 0, not 1: the result is a tensor without elements.
+
+Shapes that do not fit are an error, not a guess:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Broadcasting.kt[tag=mismatch]
+----
+
+== An operand that stays in place
+
+A dense tensor is one array in row-major order. A *stride* says how far to move in that array
+when an index grows by one. For `sharedRows`, of shape `[1, 3, 4]`, the next column is 1
+element further and the next row is 4 elements further.
+
+Broadcasting needs one more idea: for a dimension an operand broadcasts over, the stride is 0.
+The index of the result grows, and the operand does not move. So the strides are computed
+against the shape of the result, not against the operand's own shape:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Broadcasting.kt[tag=strides]
+----
+
+For the six rows:
+
+[cols="2,2,5",options="header"]
+|===
+| Operand | Strides | Meaning
+
+| `factors`, `[2, 3, 1]` | `[3, 1, 0]` | Next group: 3 further. Next row: 1 further. Next column: stay.
+| `sharedRows`, `[1, 3, 4]` | `[0, 4, 1]` | Next group: stay. Next row: 4 further. Next column: 1 further.
+|===
+
+The zero stride is all there is to "using a value again". The same idea makes a transposed or
+narrowed tensor a view and not a copy: see
+xref:explanation/virtual-tensors.adoc[Virtual tensors].
+
+== Finding the next row
+
+With the strides, the element for any index of the result can be found: multiply every index
+by its stride and add. Doing this for each of the 24 elements costs more than the 24
+multiplications it serves. SKaiNET does it for none of them.
+
+The last dimension is one tight loop. Within a row each operand either moves by 1 or stays, so
+the loop body is the operation and two array reads. What is left is to find where the *next
+row* starts in each operand, and for that the loop keeps two offsets, `aOff` and `bOff`, and
+changes them as a mileage counter changes its digits:
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Broadcasting.kt[tag=walk]
+----
+
+After a row, the innermost index of the rows grows by one and each offset grows by its stride.
+When that index runs out, the offsets go back by the whole dimension, the index returns to 0,
+and the dimension to the left takes the carry.
+
+Follow the step from the third row to the fourth, where the second group begins. The row index
+goes from 2 to 3 and there are only three rows. `aOff` was 2: plus 1 for the row, minus 3 for
+the wrap, plus 3 for the group, and it is 3, where the factor 5 is. `bOff` was 8: plus 4, minus
+12, plus 0, and it is 0. The second group reads the first row of `sharedRows` again, and nothing
+was computed from the output position 12 to get there.
+
+For the six rows the function returns `(0, 0)`, `(1, 4)`, `(2, 8)`, `(3, 0)`, `(4, 4)`, `(5, 8)`:
+the two columns at the right of the figure.
+
+One index array serves the whole call. Nothing is allocated per row and nothing per element,
+which matters most where rows are short: a result of 4096 rows of 17 values does the
+bookkeeping 4096 times.
+
+`rowOffsets` is the walk of `DefaultCpuOps.floatBinaryFast` without the arithmetic. In the
+library the inner loop is
+
+[source,kotlin]
+----
+for (i in 0 until outLast) out[o + i] = op(ab[aOff + i * aStep], bb[bOff + i * bStep])
+----
+
+where `aStep` and `bStep` are the strides of the last dimension, 0 or 1. The function is
+`inline`, so `op` is the multiplication itself and not a call through a function object.
+
+== Not every pair of shapes needs the walk
+
+Most elementwise operations in a network are simpler than the six rows, and the simple cases
+have loops of their own. For two dense FP32 tensors the cases are tried in this order:
+
+[cols="2,3,4",options="header"]
+|===
+| Case | Example | Loop
+
+| Equal shapes | `[2, 3] + [2, 3]` | One loop over both arrays.
+| One value | `[2, 3] * [1]` | One loop; the value is read once.
+| Bias | `[8, 16, 64] + [64]` | One loop per row over the same bias.
+| Anything else | `[2, 3, 1] * [1, 3, 4]` | The walk with two offsets.
+|===
+
+The first three need no offsets to keep, so they are checked first. The walk takes every pair
+that is left: a 1 in the middle of a shape, a 1 at the end, both operands broadcasting.
+
+On the JVM the first three cases run on the Vector API (`DefaultCpuOpsJvm.vectorFloatBinary`),
+several floats in one instruction, and a general broadcast falls through to the walk in
+common code. The same holds for the Accelerate backend on Apple platforms and for the SIMD
+kernels in the browser: each takes the equal, one-value and bias cases, and hands everything
+else to `DefaultCpuOps`. A general broadcast therefore gives the same result on every platform,
+because it is the same loop.
+
+== Other element types
+
+The rule for the shapes is one function for all types. The loops differ.
+
+`Int64`:: The same cases and the same walk over a `LongArray` (`longBinaryFast`). ONNX graphs
+compute shapes with `Int64` tensors, so this path is on the way of every imported model.
+
+`Bool`, comparisons and `where`:: These have up to three operands, and `where` has operands of
+two types. They cut the result into *runs* (`BroadcastRuns`). A run is the longest tail of dimensions over which
+no operand changes between "moves by 1" and "stays". Equal shapes are one run; a tensor against
+one value is one run; `[3, 1, 4]` against `[2, 1]` is six runs of four. A kernel then gets
+plain arrays and a length, with no index arithmetic inside. The starts of the runs are computed
+once per call. See xref:explanation/booleans.adoc[Booleans, masks and comparisons].
+
+Other types:: An operand that is not dense FP32 or `Int64` on the heap, for example `Int8` or
+a tensor in a packed format, takes the general path `elementwise`. It maps the index of every
+element of the result to an index of each operand and reads one value at a time. It is correct
+for every type and layout, and slow. Until issue #1639 a general FP32 broadcast took this path
+as well; the walk above replaced it there.
+
+`matmul` uses the same idea one level up. Its leading dimensions broadcast, the last two are
+multiplied, and the offset of each matrix in a batch comes from strides in which a broadcast
+dimension is 0.
+
+== The gradient
+
+In the forward direction a value of a small operand is read several times. In the backward
+direction every one of those reads sends a gradient back, and they add up. So the gradient of
+an operand is the upstream gradient *summed* over the dimensions the operand was broadcast
+over, which brings it back to the operand's own shape.
+
+For the six rows the upstream gradient has the shape `[2, 3, 4]`. The gradient of `factors` is
+summed over the last dimension and has the shape `[2, 3, 1]`; the gradient of `sharedRows` is
+summed over the first and has the shape `[1, 3, 4]`. The tape does this for every elementwise
+operation (`matchShape` in `DefaultExecutionTape`): first it sums away leading dimensions the
+operand does not have, then it sums each dimension where the operand has size 1 and keeps that
+dimension.
+
+== Compiled to StableHLO
+
+On a tape nothing is computed; the calls are recorded with their shapes
+(xref:explanation/eager-execution.adoc[Eager execution] explains the two modes). The shape of
+the result is found by the same rule, without any data.
+
+[source,kotlin]
+----
+include::example$kotlin/sk/ainet/docs/samples/Broadcasting.kt[tag=stablehlo]
+----
+
+StableHLO does not broadcast by itself: `stablehlo.multiply` takes two operands of one shape.
+So the converter writes the broadcast as an operation of its own, `stablehlo.broadcast_in_dim`,
+in front of the multiplication, once for every operand whose shape is not the shape of the
+result:
+
+// tag::stablehlo-module[]
+[source,mlir]
+----
+module {
+  func.func @multiply_rows(%arg0: tensor<2x3x1xf32>, %arg1: tensor<1x3x4xf32>) -> (tensor<2x3x4xf32>) {
+    // input n1_input: t0 : tensor<2x3x1xf32>
+    // input n2_input: t1 : tensor<1x3x4xf32>
+    %v0 = stablehlo.broadcast_in_dim %arg0, dims = [0, 1, 2] : (tensor<2x3x1xf32>) -> tensor<2x3x4xf32>
+    %v1 = stablehlo.broadcast_in_dim %arg1, dims = [0, 1, 2] : (tensor<1x3x4xf32>) -> tensor<2x3x4xf32>
+    %v2 = stablehlo.multiply %v0, %v1 : tensor<2x3x4xf32>
+    return %v2 : tensor<2x3x4xf32>
+  }
+}
+----
+// end::stablehlo-module[]
+
+`dims` says which dimension of the result each dimension of the operand goes to. The alignment
+at the right is written out here: an operand of rank 1 against a result of rank 3 gets
+`dims = [2]`.
+
+This does not mean the compiled code copies the operand. `broadcast_in_dim` states what is
+meant, and the compiler behind it, for example IREE, fuses it into the loop of the
+multiplication. What the eager backend does with zero strides, the compiler does when it
+generates the loop.
+
+== The same loop elsewhere
+
+The walk with two offsets is not specific to Kotlin. The Java tensor library Reckoning took it
+over from `DefaultCpuOps` for its FP32 multiply
+(https://github.com/edwardcapriolo/reckoning/pull/262[Reckoning pull request 262]), in place of
+a loop that built an array of coordinates for every row. The arithmetic of the two versions is
+the same; only the way to the next row changed. Measured for that change, for 4096 rows of 17
+values (shapes `[1, 32, 128, 1]` and `[1, 1, 128, 17]`): a call 4.51 times as fast on an Intel
+Core i7-9750H and 2.50 times as fast on macOS ARM64, with about 128 KiB less allocated per
+call, and no difference for one row of 4096 values, where there is no next row to find. These
+are measurements of that Java method, not of SKaiNET.
+
+== See also
+
+* xref:how-to/tensor-ops.adoc[Apply tensor operations]: broadcasting in use.
+* xref:explanation/virtual-tensors.adoc[Virtual tensors]: strides and views.
+* xref:explanation/eager-execution.adoc[Eager execution: backends and kernels]: where
+  `DefaultCpuOps` and its platform subclasses stand.
+* xref:explanation/booleans.adoc[Booleans, masks and comparisons]: the operations that walk in
+  runs.

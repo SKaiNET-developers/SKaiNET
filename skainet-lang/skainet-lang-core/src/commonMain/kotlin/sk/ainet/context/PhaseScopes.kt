@@ -10,20 +10,17 @@ package sk.ainet.context
 public class PhasedExecutionContext(
     private val base: ExecutionContext,
     override val phase: Phase
-) : ExecutionContext {
-    override val ops: sk.ainet.lang.tensor.ops.TensorOps get() = base.ops
-    override val tensorDataFactory: sk.ainet.lang.tensor.data.TensorDataFactory get() = base.tensorDataFactory
-    override val observers: ExecutionObserverRegistry get() = base.observers
-    override val hooks: sk.ainet.lang.nn.hooks.ForwardHooks? get() = base.hooks
-    override val memoryInfo: MemoryInfo get() = base.memoryInfo
-    override val executionStats: ExecutionStats get() = base.executionStats
-    override val random: kotlin.random.Random get() = base.random
-    override val seed: Long? get() = base.seed
-    override fun random(name: String): kotlin.random.Random = base.random(name)
-    override val schedule: sk.ainet.context.schedule.Schedule get() = base.schedule
-    override val isRecording: Boolean get() = base.isRecording
-    override val memoryScope: sk.ainet.lang.memory.Scope get() = base.memoryScope
-    override val traceSink: sk.ainet.lang.memory.trace.TraceSink get() = base.traceSink
+) : ExecutionContext by base {
+    // Not delegated to base: it follows from the phase of this context.
+    override val inTraining: Boolean get() = phase == Phase.TRAIN
+
+    override fun withSeed(seed: Long): ExecutionContext = PhasedExecutionContext(base.withSeed(seed), phase)
+
+    override fun withSchedule(schedule: sk.ainet.context.schedule.Schedule): ExecutionContext =
+        PhasedExecutionContext(base.withSchedule(schedule), phase)
+
+    override fun withTensorDataFactory(factory: sk.ainet.lang.tensor.data.TensorDataFactory): ExecutionContext =
+        PhasedExecutionContext(base.withTensorDataFactory(factory), phase)
 }
 
 /**
