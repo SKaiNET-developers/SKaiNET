@@ -69,6 +69,9 @@ public class Lstm<T : DType, V> @kotlin.jvm.JvmOverloads constructor(
     public val trainable: Boolean = true,
 ) : Module<T, V>(), ModuleParameters<T, V> {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("in" to inputSize, "hidden" to hiddenSize)
+
     init {
         require(inputSize > 0) { "Lstm($name): inputSize must be positive, was $inputSize" }
         require(hiddenSize > 0) { "Lstm($name): hiddenSize must be positive, was $hiddenSize" }

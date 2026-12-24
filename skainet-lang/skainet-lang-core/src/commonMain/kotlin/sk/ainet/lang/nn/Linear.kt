@@ -33,13 +33,16 @@ import sk.ainet.lang.nn.topology.weights
  */
 
 public open class Linear<T : DType, V> @kotlin.jvm.JvmOverloads constructor(
-    inFeatures: Int,
-    outFeatures: Int,
+    public val inFeatures: Int,
+    public val outFeatures: Int,
     override val name: String = "Linear",
     initWeights: Tensor<T, V>,
     initBias: Tensor<T, V>? = null,
     public val trainable: Boolean = true
 ) : Module<T, V>(), ModuleParameters<T, V> {
+
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("in" to inFeatures, "out" to outFeatures, "bias" to (params.size > 1))
 
     init {
         // Validate weights shape: expected [outFeatures, inFeatures]

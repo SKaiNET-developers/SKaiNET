@@ -40,6 +40,9 @@ public class Conv1d<T : DType, V>(
     public val trainable: Boolean = true
 ) : Module<T, V>(), ModuleParameters<T, V> {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("in" to inChannels, "out" to outChannels, "kernel" to kernelSize, "stride" to stride, "padding" to padding, "dilation" to dilation, "groups" to groups, "bias" to bias)
+
     init {
         require(inChannels > 0) { "inChannels must be positive" }
         require(outChannels > 0) { "outChannels must be positive" }

@@ -43,6 +43,9 @@ public class Dropout<T : DType, V>(
     private val random: Random = Random.Default,
 ) : Module<T, V>() {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("p" to p)
+
     init {
         require(p >= 0f) { "Dropout($name): p must be >= 0, was $p" }
         require(p < 1f) { "Dropout($name): p must be < 1 to avoid division by zero, was $p" }

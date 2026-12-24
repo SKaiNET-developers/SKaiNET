@@ -53,7 +53,7 @@ public class Summary<T : DType, V>(private val ctx: ExecutionContext) {
         // For leaf modules (modules with parameters OR modules that transform shapes), create a summary
         if ((module is ModuleParameters<*, *> && module.params.isNotEmpty()) || module.modules.isEmpty()) {
             try {
-                // Create a dummy input tensor using VoidOpsTensor for shape inference
+                // A zero input of the current shape, for shape inference
                 val inputTensorData = dataFactory.zeros<T, V>(currentShape, dtypeClass)
                 val inputTensor: Tensor<T, V> = DataTensor(inputTensorData, dtypeClass)
 

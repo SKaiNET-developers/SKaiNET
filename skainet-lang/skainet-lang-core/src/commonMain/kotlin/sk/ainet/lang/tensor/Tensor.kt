@@ -154,4 +154,7 @@ public class DataTensor<T : DType, V>(
     override val gradState: GradState<T, V> = GradState(),
 ) : Tensor<T, V>, TensorIdBearer {
     override var id: TensorId? = null
+
+    /** Type, shape and a preview of the values: see [pretty]. */
+    override fun toString(): String = pretty()
 }

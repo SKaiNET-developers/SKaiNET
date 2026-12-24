@@ -130,6 +130,9 @@ private class SlicedTensor<T : DType, V>(
     override val data: TensorData<T, V> = SlicedTensorData.of(source.data, slices)
     override val dtype: KClass<T> = source.dtype
     override val gradState: GradState<T, V> = source.gradState
+
+    /** Type, shape and a preview of the values: see [pretty]. */
+    override fun toString(): String = pretty()
 }
 
 /** Every element of this tensor copied into a new tensor that shares nothing with it but gradient state. */

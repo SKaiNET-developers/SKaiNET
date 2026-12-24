@@ -2716,6 +2716,7 @@ public final class sk/ainet/lang/nn/AvgPool2d : sk/ainet/lang/nn/Module {
 	public fun <init> (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;)V
 	public synthetic fun <init> (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public final fun getCountIncludePad ()Z
 	public final fun getKernelSize ()Lkotlin/Pair;
 	public fun getModules ()Ljava/util/List;
@@ -2741,6 +2742,7 @@ public final class sk/ainet/lang/nn/Conv1d : sk/ainet/lang/nn/Module, sk/ainet/l
 	public fun <init> (IIIIIIIZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Z)V
 	public synthetic fun <init> (IIIIIIIZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public final fun getBias ()Z
 	public final fun getDilation ()I
 	public final fun getGroups ()I
@@ -2768,6 +2770,7 @@ public final class sk/ainet/lang/nn/Conv2d : sk/ainet/lang/nn/Module, sk/ainet/l
 	public fun <init> (IILkotlin/Pair;Lkotlin/Pair;Lsk/ainet/lang/tensor/Tensor;)V
 	public fun <init> (IILkotlin/Pair;Lsk/ainet/lang/tensor/Tensor;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public final fun getBias ()Z
 	public final fun getDilation ()Lkotlin/Pair;
 	public final fun getGroups ()I
@@ -2787,6 +2790,7 @@ public final class sk/ainet/lang/nn/Conv3d : sk/ainet/lang/nn/Module, sk/ainet/l
 	public fun <init> (IILkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;IZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Z)V
 	public synthetic fun <init> (IILkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;IZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public final fun getBias ()Z
 	public final fun getDilation ()Lkotlin/Triple;
 	public final fun getGroups ()I
@@ -2936,6 +2940,7 @@ public final class sk/ainet/lang/nn/DilatedConvInfo {
 public abstract class sk/ainet/lang/nn/DualModule : sk/ainet/lang/nn/topology/ModuleNode {
 	public fun <init> ()V
 	public abstract fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getChildren ()Ljava/util/List;
 	public fun getId ()Ljava/lang/String;
 	public abstract fun getModules ()Ljava/util/List;
@@ -2955,6 +2960,7 @@ public final class sk/ainet/lang/nn/Flatten : sk/ainet/lang/nn/Module {
 	public fun <init> ()V
 	public fun <init> (IILjava/lang/String;)V
 	public synthetic fun <init> (IILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 }
@@ -3083,6 +3089,7 @@ public final class sk/ainet/lang/nn/Gru : sk/ainet/lang/nn/Module, sk/ainet/lang
 	public fun <init> (IILjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Z)V
 	public synthetic fun <init> (IILjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (IILsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)V
+	public fun getAttributes ()Ljava/util/Map;
 	public final fun getHiddenSize ()I
 	public final fun getInputSize ()I
 	public fun getModules ()Ljava/util/List;
@@ -3116,8 +3123,11 @@ public class sk/ainet/lang/nn/Linear : sk/ainet/lang/nn/Module, sk/ainet/lang/nn
 	public fun <init> (IILjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Z)V
 	public synthetic fun <init> (IILjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (IILsk/ainet/lang/tensor/Tensor;)V
+	public fun getAttributes ()Ljava/util/Map;
+	public final fun getInFeatures ()I
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
+	public final fun getOutFeatures ()I
 	public fun getParams ()Ljava/util/List;
 	public final fun getTrainable ()Z
 	protected fun onForward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
@@ -3128,6 +3138,7 @@ public final class sk/ainet/lang/nn/Lstm : sk/ainet/lang/nn/Module, sk/ainet/lan
 	public fun <init> (IILjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Z)V
 	public synthetic fun <init> (IILjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (IILsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)V
+	public fun getAttributes ()Ljava/util/Map;
 	public final fun getHiddenSize ()I
 	public final fun getInputSize ()I
 	public fun getModules ()Ljava/util/List;
@@ -3162,6 +3173,7 @@ public final class sk/ainet/lang/nn/MaxPool2d : sk/ainet/lang/nn/Module {
 	public fun <init> (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;)V
 	public synthetic fun <init> (Lkotlin/Pair;Lkotlin/Pair;Lkotlin/Pair;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public final fun getKernelSize ()Lkotlin/Pair;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
@@ -3184,6 +3196,7 @@ public final class sk/ainet/lang/nn/MaxPool3d : sk/ainet/lang/nn/Module {
 public abstract class sk/ainet/lang/nn/Module : sk/ainet/lang/nn/topology/ModuleNode {
 	public fun <init> ()V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getChildren ()Ljava/util/List;
 	public fun getId ()Ljava/lang/String;
 	public abstract fun getModules ()Ljava/util/List;
@@ -3193,6 +3206,7 @@ public abstract class sk/ainet/lang/nn/Module : sk/ainet/lang/nn/topology/Module
 	public fun getRoles ()Ljava/util/Set;
 	protected fun onForward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
 	public fun setPath (Ljava/lang/String;)V
+	public fun toString ()Ljava/lang/String;
 	public fun trainableParameters ()Ljava/util/List;
 	public final fun zeroGrad ()V
 }
@@ -3321,6 +3335,7 @@ public final class sk/ainet/lang/nn/Upsample2d : sk/ainet/lang/nn/Module {
 	public synthetic fun <init> (Lkotlin/Pair;Lsk/ainet/lang/tensor/ops/UpsampleMode;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
 	public final fun getAlignCorners ()Z
+	public fun getAttributes ()Ljava/util/Map;
 	public final fun getMode ()Lsk/ainet/lang/tensor/ops/UpsampleMode;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
@@ -3391,6 +3406,7 @@ public final class sk/ainet/lang/nn/activations/LeakyReLU : sk/ainet/lang/nn/Mod
 	public fun <init> (FLjava/lang/String;)V
 	public synthetic fun <init> (FLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public final fun getNegativeSlope ()F
@@ -3475,6 +3491,7 @@ public final class sk/ainet/lang/nn/activations/Softmax : sk/ainet/lang/nn/Modul
 	public fun <init> (ILjava/lang/String;)V
 	public synthetic fun <init> (ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 }
@@ -4277,6 +4294,7 @@ public final class sk/ainet/lang/nn/layers/Dropout : sk/ainet/lang/nn/Module {
 	public fun <init> (FZLjava/lang/String;Lkotlin/random/Random;)V
 	public synthetic fun <init> (FZLjava/lang/String;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public final fun getP ()F
@@ -4536,6 +4554,7 @@ public final class sk/ainet/lang/nn/normalization/BatchNormalization : sk/ainet/
 	public synthetic fun <init> (IDDZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/reflect/KClass;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun eval ()V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getBuffers ()Ljava/util/List;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
@@ -4548,6 +4567,7 @@ public final class sk/ainet/lang/nn/normalization/GroupNormalization : sk/ainet/
 	public fun <init> (IIDZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/reflect/KClass;)V
 	public synthetic fun <init> (IIDZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/reflect/KClass;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/List;
@@ -4558,6 +4578,7 @@ public final class sk/ainet/lang/nn/normalization/LayerNormalization : sk/ainet/
 	public fun <init> ([IDZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/reflect/KClass;)V
 	public synthetic fun <init> ([IDZLjava/lang/String;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lkotlin/reflect/KClass;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/List;
@@ -4819,6 +4840,11 @@ public final class sk/ainet/lang/nn/reflection/ModelSummaryKt {
 	public static synthetic fun describe$default (Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/tensor/Shape;Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;IILjava/lang/Object;)Ljava/lang/String;
 }
 
+public final class sk/ainet/lang/nn/reflection/ModuleSummaryKt {
+	public static final fun summary (Lsk/ainet/lang/nn/topology/ModuleNode;Lsk/ainet/lang/nn/reflection/SummaryOptions;)Ljava/lang/String;
+	public static synthetic fun summary$default (Lsk/ainet/lang/nn/topology/ModuleNode;Lsk/ainet/lang/nn/reflection/SummaryOptions;ILjava/lang/Object;)Ljava/lang/String;
+}
+
 public final class sk/ainet/lang/nn/reflection/NodeSummary {
 	public fun <init> (Ljava/lang/String;Lsk/ainet/lang/tensor/Shape;Lsk/ainet/lang/tensor/Shape;J)V
 	public final fun component1 ()Ljava/lang/String;
@@ -4842,6 +4868,23 @@ public final class sk/ainet/lang/nn/reflection/Summary {
 	public final fun printSummary (Ljava/util/List;)Ljava/lang/String;
 	public final fun summary (Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;I)Ljava/util/List;
 	public static synthetic fun summary$default (Lsk/ainet/lang/nn/reflection/Summary;Lsk/ainet/lang/nn/Module;Lsk/ainet/lang/tensor/Shape;Lkotlin/reflect/KClass;IILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class sk/ainet/lang/nn/reflection/SummaryOptions {
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/Integer;Z)V
+	public synthetic fun <init> (ZLjava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Z
+	public final fun copy (ZLjava/lang/Integer;Z)Lsk/ainet/lang/nn/reflection/SummaryOptions;
+	public static synthetic fun copy$default (Lsk/ainet/lang/nn/reflection/SummaryOptions;ZLjava/lang/Integer;ZILjava/lang/Object;)Lsk/ainet/lang/nn/reflection/SummaryOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFold ()Z
+	public final fun getMaxDepth ()Ljava/lang/Integer;
+	public final fun getParameters ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class sk/ainet/lang/nn/topology/DeclaredParameterData : sk/ainet/lang/tensor/data/TensorData {
@@ -4883,6 +4926,7 @@ public abstract interface class sk/ainet/lang/nn/topology/ModuleBuffers {
 }
 
 public abstract interface class sk/ainet/lang/nn/topology/ModuleNode {
+	public fun getAttributes ()Ljava/util/Map;
 	public abstract fun getChildren ()Ljava/util/List;
 	public abstract fun getId ()Ljava/lang/String;
 	public abstract fun getName ()Ljava/lang/String;
@@ -4893,11 +4937,13 @@ public abstract interface class sk/ainet/lang/nn/topology/ModuleNode {
 }
 
 public final class sk/ainet/lang/nn/topology/ModuleNode$DefaultImpls {
+	public static fun getAttributes (Lsk/ainet/lang/nn/topology/ModuleNode;)Ljava/util/Map;
 	public static fun getRoles (Lsk/ainet/lang/nn/topology/ModuleNode;)Ljava/util/Set;
 }
 
 public abstract class sk/ainet/lang/nn/topology/ModuleNodeAdapter : sk/ainet/lang/nn/topology/ModuleNode {
 	public fun <init> ()V
+	public fun getAttributes ()Ljava/util/Map;
 	public fun getPath ()Ljava/lang/String;
 	public fun getRoles ()Ljava/util/Set;
 	public fun setPath (Ljava/lang/String;)V
@@ -5232,6 +5278,7 @@ public final class sk/ainet/lang/tensor/DataTensor : sk/ainet/lang/tensor/Tensor
 	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
 	public fun getVolume ()I
 	public fun setId (Lsk/ainet/lang/tensor/TensorId;)V
+	public fun toString ()Ljava/lang/String;
 	public fun zeroGrad ()V
 }
 
@@ -5597,6 +5644,38 @@ public final class sk/ainet/lang/tensor/TensorId$Companion {
 public abstract interface class sk/ainet/lang/tensor/TensorIdBearer {
 	public abstract fun getId ()Lsk/ainet/lang/tensor/TensorId;
 	public abstract fun setId (Lsk/ainet/lang/tensor/TensorId;)V
+}
+
+public final class sk/ainet/lang/tensor/TensorPrintOptions {
+	public static final field Companion Lsk/ainet/lang/tensor/TensorPrintOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (IIIIZ)V
+	public synthetic fun <init> (IIIIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun copy (IIIIZ)Lsk/ainet/lang/tensor/TensorPrintOptions;
+	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/TensorPrintOptions;IIIIZILjava/lang/Object;)Lsk/ainet/lang/tensor/TensorPrintOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEdgeItems ()I
+	public final fun getHeader ()Z
+	public final fun getLineWidth ()I
+	public final fun getPrecision ()I
+	public final fun getThreshold ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/TensorPrintOptions$Companion {
+	public final fun getDefault ()Lsk/ainet/lang/tensor/TensorPrintOptions;
+	public final fun setDefault (Lsk/ainet/lang/tensor/TensorPrintOptions;)V
+}
+
+public final class sk/ainet/lang/tensor/TensorPrintingKt {
+	public static final fun pretty (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/TensorPrintOptions;)Ljava/lang/String;
+	public static synthetic fun pretty$default (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/TensorPrintOptions;ILjava/lang/Object;)Ljava/lang/String;
 }
 
 public final class sk/ainet/lang/tensor/TensorSliceBuilder {
