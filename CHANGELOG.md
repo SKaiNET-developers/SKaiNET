@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Reference page "Stability levels and project status"** (docs, #1820): the two scales that say how mature
+  something is. A project status for a repository (official, incubator, research, obsolete) with the conditions for
+  entering the incubator and for leaving it, and a stability level for a module or API (experimental, alpha, beta,
+  stable) with what each promises, how a level is shown (module table, opt-in annotation, API dump, version name),
+  the deprecation cycle and the release names of the beta line (`1.0.0-beta01`). The scales follow JetBrains; the
+  page lists what is the same and what differs. SKaiNET-labs is an incubator project under these rules.
+
 ## [0.70.0] - 2026-12-24
 
 Headline: **the execution context decides what runs.** A tensor no longer carries operations: it is data, type,

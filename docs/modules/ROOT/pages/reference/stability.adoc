@@ -1,0 +1,311 @@
+= Stability levels and project status
+:description: The two scales SKaiNET uses to say how mature something is: a project status for a repository (official, incubator, research, obsolete) and a stability level for a module or API (experimental, alpha, beta, stable), with the rules for each, the badges, and how they follow JetBrains.
+
+SKaiNET says how mature something is on two scales. They answer different questions and are
+shown by different badges.
+
+[cols="1,2,2",options="header"]
+|===
+| Scale | Question | Applies to
+
+| *Project status*
+| Who stands behind this, and is it part of the product?
+| A repository, or a project in a repository.
+
+| *Stability level*
+| How much may change under my code?
+| A module, or one API in a module.
+|===
+
+A project can be official and still have an alpha module. An incubator project can contain
+code that has not changed for a year. Neither scale says anything about the other.
+
+Both scales are taken from JetBrains, who use them for Kotlin and for their open source
+projects; <<jetbrains>> lists what is the same and what differs. The rules were set in
+https://github.com/SKaiNET-developers/SKaiNET/issues/1820[issue 1820].
+
+== Project status
+
+Every repository of the SKaiNET organisation has one status.
+
+[cols="1,3,3",options="header"]
+|===
+| Status | What it means | What you can expect
+
+| *Official*
+| Part of SKaiNET. Released, documented and maintained by the maintainers.
+| Releases with a changelog, a security policy, answers to issues. Its modules carry a
+stability level.
+
+| *Incubator*
+| Belongs to SKaiNET, but is not mature enough to be official: experimental, without a
+release, or with tests or documentation missing.
+| It is provided as it is. No release, no compatibility between two commits, no support. It
+may be removed.
+
+| *Research*
+| Work that looks for an answer, not for a product: a measurement, a comparison, a paper.
+| The result and the way to reproduce it. The code is not meant to be depended on.
+
+| *Obsolete*
+| Discontinued or replaced. Kept to be read.
+| Nothing. The README names what replaced it.
+|===
+
+Today:
+
+[cols="2,1,3",options="header"]
+|===
+| Repository | Status | Note
+
+| https://github.com/SKaiNET-developers/SKaiNET[SKaiNET] (Core)
+| Official
+| This repository.
+
+| https://github.com/SKaiNET-developers/SKaiNET-transformers[SKaiNET-transformers]
+| Official
+| Released together with Core, under the same version.
+
+| https://github.com/SKaiNET-developers/SKaiNET-labs[SKaiNET-labs]
+| Incubator
+| Experiments and applied projects, each in its own directory.
+|===
+
+=== What an incubator project must have
+
+"Incubator" is a status with conditions, not a place for anything. A project in
+SKaiNET-labs, or a repository of its own with this status, has:
+
+. *An owner.* One named person who answers for it.
+. *A README that says what it is.* What works, what is measured, what is not promised, and
+the status badge at the top.
+. *Results that can be reproduced.* Every number has the command that produces it and the
+hardware it was measured on. A result nobody can repeat is not a result.
+. *A build of its own.* It depends on published SKaiNET artifacts, not on a checkout of Core,
+and it has a licence file.
+. *No place in the Core BOM.* An application that uses `sk.ainet:skainet-bom` never gets
+incubator code by accident.
+
+It does not need a stable API, full documentation or support on every platform. That is
+the difference from official.
+
+=== Leaving the incubator
+
+A project becomes official, in Core or as a repository of its own, when all of this holds:
+
+. *Someone uses it.* An application, a board or a model that needs it, named in the
+proposal. Code without a user stays in the incubator however good it is.
+. *It is checked.* Its numbers agree with a reference: a suite of `skainet-ground-truth`, or,
+where no reference exists, a written statement of how it is checked instead.
+. *It is documented.* At least one tutorial or how-to guide and its reference.
+. *Its API is recorded.* An API dump that the build checks (see <<how-shown>>).
+. *It builds in CI* on every platform it claims.
+. *A maintainer takes it on.* The owner, or somebody who accepts it in a review.
+
+The move itself goes through the xref:contributing/darc-workflow.adoc[DARC workflow]: an
+issue that documents the six points, then the pull request.
+
+The way back is also open. An official module that has lost its user or its checks moves to
+the incubator, with a `Removed` entry in the changelog that names its last published
+coordinate. `skainet-compile-c` went this way after 0.68.0: its generated code compiled and
+still returned wrong scores, and no board was waiting for it.
+
+A project that is given up becomes obsolete. It is not deleted.
+
+== Stability level
+
+A module of an official project, and where needed a single API in it, has one of four levels.
+
+[cols="1,3,3,2",options="header"]
+|===
+| Level | What it means | What may change | Use it for
+
+| *Experimental*
+| An idea that is being tried.
+| Anything, at any time, without notice. It may disappear.
+| Trying it out. Not for code you want to keep.
+
+| *Alpha*
+| We are finding out whether it should become part of the product.
+| Breaking changes are expected. If the answer is no, it is removed or moved to the incubator.
+| Prototypes, and feedback to us.
+
+| *Beta*
+| You can use it. Its design is settled as far as we know.
+| Changes are still possible, also because of your feedback. A change that breaks code comes
+with a deprecation warning one release before.
+| Applications, if you can update when a warning appears.
+
+| *Stable*
+| Done.
+| Nothing that breaks compiled code or source inside a major version. Removal only in a new
+major version, after a deprecation.
+| Everything.
+|===
+
+Experimental, alpha and beta together are called *pre-stable*.
+
+=== Rules
+
+. *New is experimental.* A new module or API starts as experimental, if nothing else is said.
+. *A level is not a date.* Beta does not say when stable comes, or how much will change
+before then.
+. *The whole can be more stable than a part.* A beta module can contain an experimental
+function. The function is marked, see <<how-shown>>.
+. *The promise is about three things.* Binary compatibility: code compiled against the old
+version runs with the new one. Source compatibility: code written against the old version
+compiles against the new one. Behaviour: the same call gives the same result, within the
+tolerance that the documentation states. A beta or stable level covers all three.
+. *Numbers may get more exact.* A result that moves closer to the reference is not a
+breaking change. A result that moves away from it is a bug.
+. *A level only goes up by decision.* A module is moved to the next level in a pull request
+that changes the table of levels and says why. It can go down the same way.
+
+[#how-shown]
+=== How a level is shown
+
+In the documentation:: A table of the published modules with the level of each, on this
+page, from the first beta release on.
+
+In the code:: A pre-stable API inside a beta or stable module is marked with an opt-in
+annotation. Code that uses it gets a compiler warning until it says `@OptIn(...)`, so nobody
+depends on it without knowing.
+
+In the build:: A beta or stable module has an API dump in its `api` directory, written by
+the binary compatibility validator. The build compares the code with it and fails on a
+difference, so an API cannot change by accident. Changing the dump is a visible line in a
+pull request.
+
+In the version:: See <<versions>>.
+
+=== Deprecation
+
+An API of a beta or stable module is not removed at once. It is first marked `@Deprecated`
+with the replacement, so the IDE can rewrite the call.
+
+[cols="1,3",options="header"]
+|===
+| Level | Way out
+
+| Beta
+| A warning in at least one beta release. The next one may remove it.
+
+| Stable
+| A warning for at least one minor release, then an error for at least one more. Removal in
+the next major version.
+|===
+
+The opt-in annotation is for new API. It is not used to take back an API that was already
+beta or stable; that is what `@Deprecated` is for.
+
+[#versions]
+== Versions and release names
+
+The version of a release is one name for all modules of Core. The levels of the modules are
+what differs.
+
+[cols="2,3",options="header"]
+|===
+| Version | Meaning
+
+| `0.x.y`
+| Before the first beta. Every module is pre-stable and no level is promised. A minor release
+may break source and binary compatibility; the changelog says where.
+
+| `1.0.0-beta01`, `-beta02`, ...
+| The beta line. The modules named as beta keep the beta promise from one beta to the next.
+
+| `1.0.0-rc01`, ...
+| Release candidate. No API change is planned any more; only fixes.
+
+| `1.0.0`
+| The modules named as stable keep the stable promise until `2.0.0`.
+|===
+
+The number in a pre-release name has two digits, so that `beta10` sorts after `beta09` as
+text. Gradle and Maven both order `beta` before `rc`, and both before the release without a
+suffix, so a version range such as `1.0.+` does not pick a beta once `1.0.0` exists.
+
+== Where SKaiNET is today
+
+Core is at `{skainet_version}`: a `0.x` version, so by the table above every module is
+pre-stable. The modules have no levels yet. The first beta, `1.0.0-beta01`, is being prepared
+in https://github.com/SKaiNET-developers/SKaiNET/issues/1820[issue 1820], which holds the
+proposed level of every module and the list of what must be true before the tag. The opt-in
+annotation for experimental API is part of that work and does not exist yet. Fourteen modules
+already have an API dump that the build checks.
+
+== Badges
+
+A repository shows its project status at the top of its README, linked to this page:
+
+[source,markdown]
+----
+[![SKaiNET incubator project](https://img.shields.io/badge/SKaiNET-incubator-orange)](https://skainet-developers.github.io/SKaiNET/skainet/reference/stability.html#_project_status)
+----
+
+[cols="1,3",options="header"]
+|===
+| Status | Badge image
+
+| Official | `\https://img.shields.io/badge/SKaiNET-official-blue`
+| Incubator | `\https://img.shields.io/badge/SKaiNET-incubator-orange`
+| Research | `\https://img.shields.io/badge/SKaiNET-research-purple`
+| Obsolete | `\https://img.shields.io/badge/SKaiNET-obsolete-lightgrey`
+|===
+
+From the first beta on, an official repository also shows the stability of its release:
+`\https://img.shields.io/badge/stability-beta-yellow`, with `experimental`, `alpha` or
+`stable` in place of `beta`.
+
+The badges of JetBrains (`jb.gg/badges/incubator.svg`) are not used. They say "JetBrains
+incubator", and SKaiNET is not a JetBrains project.
+
+[#jetbrains]
+== How this follows JetBrains
+
+[cols="2,3,3",options="header"]
+|===
+| Topic | JetBrains | SKaiNET
+
+| Two scales
+| A project badge and, for Kotlin projects, a separate stability badge.
+| The same.
+
+| Project statuses
+| Official, team, incubator, research, obsolete.
+| Without "team": that status is for work of employees outside their product, and SKaiNET
+has no such line to draw.
+
+| Incubator
+| "Considered experimental, not mature enough, or lacking in some manner", "provided as is".
+| The same meaning, plus written conditions for entering and for leaving. JetBrains
+publishes no such process.
+
+| Stability levels
+| Experimental, alpha, beta, stable, for components of Kotlin.
+| The same four, with the same meaning, for modules of SKaiNET.
+
+| New components
+| "By default, all new components have Experimental status."
+| The same.
+
+| Marking in code
+| Opt-in annotations such as `@ExperimentalCoroutinesApi`; all public API that is not stable
+is marked.
+| The same mechanism, one annotation.
+
+| Checking the API
+| Binary compatibility validator: `apiDump` and `apiCheck`.
+| The same tool.
+
+| Deprecation
+| Warning, then error, then hidden; removal only in a major release.
+| The same order for stable. A shorter one for beta.
+|===
+
+Sources: https://github.com/JetBrains#jetbrains-on-github[JetBrains on GitHub],
+https://kotlinlang.org/docs/components-stability.html[Stability of Kotlin components],
+https://kotlinlang.org/docs/api-guidelines-backward-compatibility.html[Backward compatibility guidelines for library authors],
+https://github.com/Kotlin/kotlinx.coroutines/blob/master/docs/topics/compatibility.md[kotlinx.coroutines compatibility],
+https://kotlinlang.org/docs/kotlin-evolution-principles.html[Kotlin evolution principles].
