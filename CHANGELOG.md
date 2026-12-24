@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: `MLP` is `Sequential`, `ActivationsWrapperModule` is `Activation`, and `pprint()` is removed**
+  (`skainet-lang-core`, #1822): the class that `sequential { }` and `stage { }` build holds any layers, not only
+  those of a multilayer perceptron, and is now called what it is. `Activation` has a new optional `function`
+  that names the function for `summary()` and `toString()`; the Java `SequentialModelBuilder` sets it, so its
+  layers print as `Activation(function=relu)`. `Tensor.pprint()` and `TensorData.pprint()` printed every element
+  unaligned; use `tensor.pretty()`, or `println(tensor)`. To print every element of a large tensor:
+  `tensor.pretty(TensorPrintOptions(threshold = Int.MAX_VALUE))`. There are no deprecated aliases. The name of
+  the root of a `sequential { }` model stays `MLP`, so tensor names in saved checkpoints do not change.
+
 ### Added
 
 - **`println(tensor)` shows the values, and `model.summary()` shows the model** (`skainet-lang-core`, #1822): a tensor

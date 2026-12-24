@@ -3356,9 +3356,13 @@ public final class sk/ainet/lang/nn/ZeroPadding2d : sk/ainet/lang/nn/Module {
 	public final fun getTop ()I
 }
 
-public final class sk/ainet/lang/nn/activations/ActivationsWrapperModule : sk/ainet/lang/nn/Module {
+public final class sk/ainet/lang/nn/activations/Activation : sk/ainet/lang/nn/Module {
 	public fun <init> (Lkotlin/jvm/functions/Function2;Ljava/lang/String;)V
+	public fun <init> (Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getAttributes ()Ljava/util/Map;
+	public final fun getFunction ()Ljava/lang/String;
 	public fun getModules ()Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 }
@@ -4904,16 +4908,6 @@ public final class sk/ainet/lang/nn/topology/DeclaredParameterKt {
 	public static final fun isDeclaredOnly (Lsk/ainet/lang/nn/topology/ModuleParameter;)Z
 }
 
-public final class sk/ainet/lang/nn/topology/MLP : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
-	public fun <init> ([Lsk/ainet/lang/nn/Module;Ljava/lang/String;)V
-	public synthetic fun <init> ([Lsk/ainet/lang/nn/Module;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
-	public fun getModules ()Ljava/util/List;
-	public fun getName ()Ljava/lang/String;
-	public fun getParams ()Ljava/util/List;
-	public fun getRoles ()Ljava/util/Set;
-}
-
 public abstract interface class sk/ainet/lang/nn/topology/ModuleBuffer {
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun getShape ()Lsk/ainet/lang/tensor/Shape;
@@ -5033,6 +5027,16 @@ public final class sk/ainet/lang/nn/topology/SelectedLayer {
 public final class sk/ainet/lang/nn/topology/SelectionKt {
 	public static final fun select (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;)Ljava/util/List;
 	public static final fun selectOrEmpty (Lsk/ainet/lang/nn/topology/ModuleNode;Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class sk/ainet/lang/nn/topology/Sequential : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
+	public fun <init> ([Lsk/ainet/lang/nn/Module;Ljava/lang/String;)V
+	public synthetic fun <init> ([Lsk/ainet/lang/nn/Module;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun forward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun getParams ()Ljava/util/List;
+	public fun getRoles ()Ljava/util/Set;
 }
 
 public final class sk/ainet/lang/nn/topology/TensorIdAssignment {
@@ -5370,10 +5374,6 @@ public final class sk/ainet/lang/tensor/PoolingKt {
 	public static synthetic fun maxPool1d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;IIIILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
 	public static final fun maxPool3d (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;)Lsk/ainet/lang/tensor/Tensor;
 	public static synthetic fun maxPool3d$default (Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;Lkotlin/Triple;Lkotlin/Triple;Lkotlin/Triple;ILjava/lang/Object;)Lsk/ainet/lang/tensor/Tensor;
-}
-
-public final class sk/ainet/lang/tensor/PprintKt {
-	public static final fun pprint (Lsk/ainet/lang/tensor/Tensor;)Ljava/lang/String;
 }
 
 public class sk/ainet/lang/tensor/RandomRotationBenchmark {
@@ -6271,10 +6271,6 @@ public final class sk/ainet/lang/tensor/data/NarrowFloatTensorDataKt {
 public final class sk/ainet/lang/tensor/data/PackedBlockTensorDataKt {
 	public static final fun packedBlockTensorData (Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/Shape;[BLsk/ainet/lang/memory/BlockOrder;I)Lsk/ainet/lang/tensor/data/TensorData;
 	public static synthetic fun packedBlockTensorData$default (Lsk/ainet/lang/tensor/storage/TensorEncoding;Lsk/ainet/lang/tensor/Shape;[BLsk/ainet/lang/memory/BlockOrder;IILjava/lang/Object;)Lsk/ainet/lang/tensor/data/TensorData;
-}
-
-public final class sk/ainet/lang/tensor/data/PprintKt {
-	public static final fun pprint (Lsk/ainet/lang/tensor/data/TensorData;)Ljava/lang/String;
 }
 
 public final class sk/ainet/lang/tensor/data/Q4_0BlockTensorData : sk/ainet/lang/tensor/data/Q4_0TensorData, sk/ainet/lang/tensor/storage/PackedBlockStorage {

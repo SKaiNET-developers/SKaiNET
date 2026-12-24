@@ -1,7 +1,7 @@
 package sk.ainet.lang.nn.dsl
 
 import sk.ainet.lang.nn.topology.requireRoleNames
-import sk.ainet.lang.nn.activations.ActivationsWrapperModule
+import sk.ainet.lang.nn.activations.Activation
 import sk.ainet.lang.nn.AvgPool1d
 import sk.ainet.lang.nn.AvgPool2d
 import sk.ainet.lang.nn.GlobalAvgPool2d
@@ -28,7 +28,7 @@ import sk.ainet.lang.nn.Upsample2d
 import sk.ainet.lang.nn.normalization.BatchNormalization
 import sk.ainet.lang.nn.normalization.GroupNormalization
 import sk.ainet.lang.nn.normalization.LayerNormalization
-import sk.ainet.lang.nn.topology.MLP
+import sk.ainet.lang.nn.topology.Sequential
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.ConvShapeUtils
@@ -966,7 +966,7 @@ public class DenseImpl<T : DType, V>(
         val modules = mutableListOf<Module<T, V>>()
         modules += linear
         if (activationSet) {
-            modules += ActivationsWrapperModule(_activation, getDefaultName("$id-activation", "activation", 0))
+            modules += Activation(_activation, getDefaultName("$id-activation", "activation", 0))
         }
         return modules
     }
@@ -1505,7 +1505,7 @@ public class StageImpl<T : DType, V>(
 
     public fun create(): Module<T, V> {
         requireUniqueNames(id, modules)
-        return MLP(*modules.toTypedArray(), name = id)
+        return Sequential(*modules.toTypedArray(), name = id)
     }
 
     override fun input(inputSize: Int, id: String, requiresGrad: Boolean) {
@@ -1590,7 +1590,7 @@ public class StageImpl<T : DType, V>(
     }
 
     override fun activation(id: String, activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>) {
-        modules += ActivationsWrapperModule(activation, getDefaultName(id, "activation", modules.size))
+        modules += Activation(activation, getDefaultName(id, "activation", modules.size))
     }
 
     override fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit) {
@@ -1617,7 +1617,7 @@ public class StageImpl<T : DType, V>(
         stageImpl.content()
         lastDimension = stageImpl.lastDimension
         currentShape = stageImpl.currentShape?.copyOf()
-        modules += stageImpl.create().also { (it as MLP<T, V>).roles = roles.toSet() }
+        modules += stageImpl.create().also { (it as Sequential<T, V>).roles = roles.toSet() }
     }
 
     override fun <TLayer : DType> dense(
@@ -1640,7 +1640,7 @@ public class StageImpl<T : DType, V>(
         impl.seed = seeds.of(path + impl.id)
         impl.content()
         val innerModules = impl.create()
-        val inner = if (innerModules.size == 1) innerModules[0] else MLP(*innerModules.toTypedArray(), name = layerName)
+        val inner = if (innerModules.size == 1) innerModules[0] else Sequential(*innerModules.toTypedArray(), name = layerName)
         modules += PrecisionBoundary(
             name = layerName,
             inner = inner,
@@ -2039,7 +2039,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
 
     internal fun create(name: String): Module<T, V> {
         requireUniqueNames(name, modules)
-        return MLP(*modules.toTypedArray(), name = name)
+        return Sequential(*modules.toTypedArray(), name = name)
     }
 
     override fun input(inputSize: Int, id: String, requiresGrad: Boolean) {
@@ -2125,7 +2125,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
     }
 
     override fun activation(id: String, activation: context(ExecutionContext) (Tensor<T, V>) -> Tensor<T, V>) {
-        modules += ActivationsWrapperModule(activation, getDefaultName(id, "activation", modules.size))
+        modules += Activation(activation, getDefaultName(id, "activation", modules.size))
     }
 
     override fun sequential(content: NeuralNetworkDsl<T, V>.() -> Unit) {
@@ -2152,7 +2152,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
         stageImpl.content()
         lastDimension = stageImpl.lastDimension
         currentShape = stageImpl.currentShape?.copyOf()
-        modules += stageImpl.create().also { (it as MLP<T, V>).roles = roles.toSet() }
+        modules += stageImpl.create().also { (it as Sequential<T, V>).roles = roles.toSet() }
     }
 
     override fun <TLayer : DType> dense(
@@ -2175,7 +2175,7 @@ public class NeuralNetworkDslImpl<T : DType, V>(
         impl.seed = seeds.of(path + impl.id)
         impl.content()
         val innerModules = impl.create()
-        val inner = if (innerModules.size == 1) innerModules[0] else MLP(*innerModules.toTypedArray(), name = layerName)
+        val inner = if (innerModules.size == 1) innerModules[0] else Sequential(*innerModules.toTypedArray(), name = layerName)
         modules += PrecisionBoundary(
             name = layerName,
             inner = inner,
@@ -2587,5 +2587,5 @@ public class NetworkBuilder<T : DType, V> {
         return this
     }
 
-    public fun build(): Module<T, V> = MLP(*modules.toTypedArray(), name = ROOT_NAME)
+    public fun build(): Module<T, V> = Sequential(*modules.toTypedArray(), name = ROOT_NAME)
 }

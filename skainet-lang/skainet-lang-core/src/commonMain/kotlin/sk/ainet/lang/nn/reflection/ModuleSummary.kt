@@ -20,9 +20,9 @@ public data class SummaryOptions(
  * It reads the model as it is built; no input and no forward pass are needed.
  *
  * ```
- * MLP(
+ * Sequential(
  *   (linear-1): Linear(in=4, out=8, bias=true)  40
- *   (blocks): MLP(
+ *   (blocks): Sequential(
  *     (linear-0 .. linear-2): 3 x Linear(in=8, out=8, bias=true)  72 each
  *   )  216
  *   (linear-4): Linear(in=8, out=2, bias=true)  18

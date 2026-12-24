@@ -8,7 +8,7 @@ import sk.ainet.lang.nn.definition
 import sk.ainet.lang.model.dnn.mlp.pretrained.SinusApproximatorWandB
 import sk.ainet.lang.nn.network
 import sk.ainet.lang.tensor.dsl.tensor
-import sk.ainet.lang.tensor.pprint
+import sk.ainet.lang.tensor.pretty
 import sk.ainet.lang.tensor.relu
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.nn.Module
@@ -120,7 +120,7 @@ class SinusApproximatorTest {
             }
             val model = createModel(ctx)
             val result = model.forward(inputTensor, ctx)
-            //print(result.pprint())
+            //print(result.pretty())
             result.data[0,0]
         }
     }
@@ -143,7 +143,7 @@ class SinusApproximatorTest {
                 }
 
                 val result = model_.forward(inputTensor, ctx)
-                print(result.pprint())
+                print(result.pretty())
                 result.data[0,0]
             }
         }

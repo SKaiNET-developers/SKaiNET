@@ -2,7 +2,7 @@ package sk.ainet.lang.nn.reflection
 
 import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Linear
-import sk.ainet.lang.nn.topology.MLP
+import sk.ainet.lang.nn.topology.Sequential
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseTensorDataFactory
@@ -82,7 +82,7 @@ class ModelSummaryTest {
             initBias = createTensor(Shape(intArrayOf(2)))
         )
         
-        val mlp = MLP<FP32, Float>(layer1, layer2, layer3, name = "TestMLP")
+        val mlp = Sequential<FP32, Float>(layer1, layer2, layer3, name = "TestMLP")
         
         // Test the summary
         val summary = Summary<FP32, Float>(ctx)

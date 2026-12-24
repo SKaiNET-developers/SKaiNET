@@ -2,7 +2,7 @@ package sk.ainet.lang.tensor.dsl
 
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.pprint
+import sk.ainet.lang.tensor.pretty
 import sk.ainet.lang.tensor.sliceView
 import sk.ainet.lang.types.Int32
 import kotlin.test.Test
@@ -42,7 +42,7 @@ class ImageNormalizationTest {
                 segment { at(0) }
                 segment { all() }
                 segment { all() }
-            }.pprint()
+            }.pretty()
 
             val green = intImage.sliceView {
                 // BCHW: select batch 0, channel 1 (G)
@@ -50,7 +50,7 @@ class ImageNormalizationTest {
                 segment { at(1) }
                 segment { all() }
                 segment { all() }
-            }.pprint()
+            }.pretty()
 
             val blue = intImage.sliceView {
                 // BCHW: select batch 0, channel 2 (B)
@@ -58,7 +58,7 @@ class ImageNormalizationTest {
                 segment { at(2) }
                 segment { all() }
                 segment { all() }
-            }.pprint()
+            }.pretty()
 
             assertNotNull(intImage)
             assertEquals(Shape(1, 3, 2, 3), intImage.shape)
