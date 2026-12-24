@@ -3,7 +3,7 @@ package sk.ainet.lang.nn.hooks
 import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
-import sk.ainet.lang.nn.topology.MLP
+import sk.ainet.lang.nn.topology.Sequential
 import sk.ainet.lang.nn.topology.ModuleNode
 import sk.ainet.lang.nn.topology.bindPaths
 import sk.ainet.lang.tensor.Shape
@@ -24,7 +24,7 @@ class ForwardHooksTest {
             ctx.fromFloatArray(input.shape, FP32::class, FloatArray(input.shape.volume) { input.data.copyToFloatArray()[it] + amount })
     }
 
-    private fun net() = MLP<FP32, Float>(Add("a", 1f), Add("b", 10f), Add("c", 100f), name = "net")
+    private fun net() = Sequential<FP32, Float>(Add("a", 1f), Add("b", 10f), Add("c", 100f), name = "net")
 
     private fun ExecutionContext.vector(vararg values: Float): Tensor<FP32, Float> =
         fromFloatArray(Shape(values.size), FP32::class, values)
@@ -91,7 +91,7 @@ class ForwardHooksTest {
 
     @Test
     fun a_module_is_matched_by_its_bound_path() {
-        val model = MLP<FP32, Float>(MLP(Add("a", 1f), name = "first"), MLP(Add("a", 1f), name = "second"), name = "net")
+        val model = Sequential<FP32, Float>(Sequential(Add("a", 1f), name = "first"), Sequential(Add("a", 1f), name = "second"), name = "net")
         bindPaths(model, base = "")
         lateinit var ctx: ExecutionContext
         ctx = DataOnlyExecutionContext(_hooks = object : InterveningForwardHooks {

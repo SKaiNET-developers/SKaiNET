@@ -2,7 +2,7 @@ package sk.ainet.lang.tensor.ops
 
 import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.pprint
+import sk.ainet.lang.tensor.pretty
 import sk.ainet.lang.types.Int8
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +28,7 @@ class UnsqueezePprintInt8Test {
         assertEquals(4.toByte(), (u.data[0, 0, 1, 1]))
 
         // pprint for rank>2 falls back to toString(); ensure not all zeros by spot checking contains "0"
-        val printed = u.pprint()
+        val printed = u.pretty()
         // At least some of our non-zero byte values should appear in the print string
         val has1or2 = printed.contains("1") || printed.contains("2") || printed.contains("3") || printed.contains("4")
         assertTrue(has1or2, "pprint output should reflect non-zero contents: $printed")

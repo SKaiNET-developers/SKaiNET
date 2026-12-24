@@ -6,7 +6,11 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
 
 
-public class MLP<T : DType, V>(vararg modules: Module<T, V>, override val name: String = "FeedForwardNetwork") :
+/**
+ * Layers that run one after the other: the output of one is the input of the next. `sequential { }` and
+ * `stage { }` of the model DSL build it.
+ */
+public class Sequential<T : DType, V>(vararg modules: Module<T, V>, override val name: String = "FeedForwardNetwork") :
     Module<T, V>(), ModuleParameters<T, V> {
     private val modulesList = modules.toList()
 

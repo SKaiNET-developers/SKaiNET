@@ -12,7 +12,7 @@ import sk.ainet.exec.tensor.ops.DefaultCpuOps
 import sk.ainet.execute.context.computation
 import sk.ainet.execute.context.dsl.tensor
 import sk.ainet.lang.tensor.plus
-import sk.ainet.lang.tensor.pprint
+import sk.ainet.lang.tensor.pretty
 
 class DefaultCpuOpsElementwiseTest {
     private val dataFactory = DenseTensorDataFactory()
@@ -64,11 +64,11 @@ class DefaultCpuOpsElementwiseTest {
 
                     }
                 }
-                println(a.pprint())
+                println(a.pretty())
                 println("+")
-                println(b.pprint())
+                println(b.pretty())
                 val c = a + b
-                println(c.pprint())
+                println(c.pretty())
                 // Broadcasting: (1) + (1,1,1) => (2,2,2)
                 assertEquals(Shape(3), c.shape)
                 assertEquals(FP32::class, c.dtype)

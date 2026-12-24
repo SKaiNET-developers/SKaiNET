@@ -3,7 +3,7 @@ package sk.ainet.lang.nn.hooks
 import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
-import sk.ainet.lang.nn.topology.MLP
+import sk.ainet.lang.nn.topology.Sequential
 import sk.ainet.lang.nn.topology.bindPaths
 import sk.ainet.lang.nn.topology.select
 import sk.ainet.lang.tensor.Shape
@@ -27,7 +27,7 @@ class ForwardHooksDslTest {
 
     /** net = first(a +1, b +10), second(a +100), with paths bound: first/a, first/b, second/a. */
     private fun net(): Module<FP32, Float> =
-        MLP<FP32, Float>(MLP(Add("a", 1f), Add("b", 10f), name = "first"), MLP(Add("a", 100f), name = "second"), name = "net")
+        Sequential<FP32, Float>(Sequential(Add("a", 1f), Add("b", 10f), name = "first"), Sequential(Add("a", 100f), name = "second"), name = "net")
             .also { bindPaths(it, base = "") }
 
     private val factory = DataOnlyExecutionContext()
@@ -109,14 +109,14 @@ class ForwardHooksDslTest {
 
     @Test
     fun without_bound_paths_a_rule_matches_the_module_name() {
-        val model = MLP<FP32, Float>(Add("a", 1f), Add("b", 10f), name = "net")
+        val model = Sequential<FP32, Float>(Add("a", 1f), Add("b", 10f), name = "net")
         val ctx = DataOnlyExecutionContext(_hooks = forwardHooks<FP32, Float> { replace("a") { vector(0f) } })
         assertContentEquals(floatArrayOf(10f), model.forward(vector(1f), ctx).data.copyToFloatArray())
     }
 
     /** The same net as [net], without bound paths. */
     private fun unbound(): Module<FP32, Float> =
-        MLP<FP32, Float>(MLP(Add("a", 1f), Add("b", 10f), name = "first"), MLP(Add("a", 100f), name = "second"), name = "net")
+        Sequential<FP32, Float>(Sequential(Add("a", 1f), Add("b", 10f), name = "first"), Sequential(Add("a", 100f), name = "second"), name = "net")
 
     @Test
     fun a_selection_is_observed_and_replaced_without_bound_paths() {

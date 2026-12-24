@@ -3,7 +3,7 @@ package sk.ainet.io.weights
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Linear
 import sk.ainet.lang.nn.Module
-import sk.ainet.lang.nn.topology.MLP
+import sk.ainet.lang.nn.topology.Sequential
 import sk.ainet.lang.nn.topology.parameterIds
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -29,8 +29,8 @@ class WeightMapperOrderTest {
     private val scale = floatArrayOf(2f, 0f, 0f, 1f)
     private val swap = floatArrayOf(0f, 1f, 1f, 0f)
 
-    private fun model(first: String = "alpha", second: String = "beta"): MLP<FP32, Float> =
-        MLP(Linear(2, 2, first, matrix(0f, 0f, 0f, 0f)), Linear(2, 2, second, matrix(0f, 0f, 0f, 0f)))
+    private fun model(first: String = "alpha", second: String = "beta"): Sequential<FP32, Float> =
+        Sequential(Linear(2, 2, first, matrix(0f, 0f, 0f, 0f)), Linear(2, 2, second, matrix(0f, 0f, 0f, 0f)))
 
     private fun weight(name: String, values: FloatArray) = WeightTensor(name, listOf(2, 2), matrix(*values))
 
@@ -100,7 +100,7 @@ class WeightMapperOrderTest {
         val wide = WeightTensor("w_17", listOf(3, 2), cpu.fromFloatArray<FP32, Float>(Shape(3, 2), FP32::class, floatArrayOf(1f, 0f, 0f, 1f, 1f, 1f)))
         val narrow = WeightTensor("w_4", listOf(2, 3), cpu.fromFloatArray<FP32, Float>(Shape(2, 3), FP32::class, floatArrayOf(0f, 0f, 1f, 1f, 0f, 0f)))
         for (tensors in orders(listOf(wide, narrow))) {
-            val model = MLP(Linear(2, 3, "up", zeros(3, 2)), Linear(3, 2, "down", zeros(2, 3)))
+            val model = Sequential(Linear(2, 3, "up", zeros(3, 2)), Linear(3, 2, "down", zeros(2, 3)))
             val result = WeightMapper.applyWeights(model, tensors)
             WeightMapper.validateAllParametersMapped(result)
             // [1, 3] -> [1, 3, 4] -> [4, 1]
@@ -154,7 +154,7 @@ class WeightMapperOrderTest {
 
     @Test
     fun aMissingTensorIsStillReportedAsMissing() {
-        val model = MLP(Linear(2, 2, "alpha", matrix(0f, 0f, 0f, 0f)), Linear(2, 3, "gamma", cpu.fromFloatArray(Shape(3, 2), FP32::class, FloatArray(6))))
+        val model = Sequential(Linear(2, 2, "alpha", matrix(0f, 0f, 0f, 0f)), Linear(2, 3, "gamma", cpu.fromFloatArray(Shape(3, 2), FP32::class, FloatArray(6))))
         val result = WeightMapper.applyWeights(model, listOf(weight("alpha.weight", scale)))
         assertEquals(1, result.mapped)
         assertTrue(result.ambiguousParams.isEmpty())
@@ -163,7 +163,7 @@ class WeightMapperOrderTest {
     }
 
     /** `alpha` and `beta` under one layer `model.0`, as a module path `.../model.0/alpha`. */
-    private fun modelUnderOneLayer(): MLP<FP32, Float> = MLP(
+    private fun modelUnderOneLayer(): Sequential<FP32, Float> = Sequential(
         Linear(2, 2, "alpha", matrix(0f, 0f, 0f, 0f)),
         Linear(2, 2, "beta", matrix(0f, 0f, 0f, 0f)),
         name = "model.0",
@@ -194,9 +194,9 @@ class WeightMapperOrderTest {
     fun theSameParameterNameUnderTwoModelPathsIsToldApartByThePath() {
         // conv.weight twice: the name alone does not single out a tensor, the layer does.
         for (tensors in orders(listOf(weight("model.0.conv.weight", scale), weight("model.1.conv.weight", swap)))) {
-            val model = MLP(
-                MLP(Linear(2, 2, "conv", matrix(0f, 0f, 0f, 0f)), name = "model.0"),
-                MLP(Linear(2, 2, "conv", matrix(0f, 0f, 0f, 0f)), name = "model.1"),
+            val model = Sequential(
+                Sequential(Linear(2, 2, "conv", matrix(0f, 0f, 0f, 0f)), name = "model.0"),
+                Sequential(Linear(2, 2, "conv", matrix(0f, 0f, 0f, 0f)), name = "model.1"),
             )
             WeightMapper.validateAllParametersMapped(WeightMapper.applyWeights(model, tensors))
             assertEquals(listOf(3f, 2f), evaluate(model), "order ${tensors.map { it.name }}")
@@ -215,9 +215,9 @@ class WeightMapperOrderTest {
     @Test
     fun noOrderOfTheTensorsChangesTheResult() {
         fun layer(name: String) = Linear<FP32, Float>(2, 2, name, matrix(0f, 0f, 0f, 0f))
-        fun build() = MLP(
-            MLP(layer("alpha"), layer("beta"), name = "model.0"),
-            MLP(layer("conv"), name = "model.1"),
+        fun build() = Sequential(
+            Sequential(layer("alpha"), layer("beta"), name = "model.0"),
+            Sequential(layer("conv"), name = "model.1"),
             layer("gamma"),
             layer("delta"),
         )
@@ -249,7 +249,7 @@ class WeightMapperOrderTest {
     @Test
     fun tensorsNamedByTheTensorIdsOfTheModelGoToTheirParametersInEveryOrder() {
         fun layer(name: String) = Linear<FP32, Float>(2, 2, name, matrix(0f, 0f, 0f, 0f))
-        fun build() = MLP(MLP(layer("a"), layer("b"), name = "encoder"), MLP(layer("a"), layer("b"), name = "decoder"), name = "net")
+        fun build() = Sequential(Sequential(layer("a"), layer("b"), name = "encoder"), Sequential(layer("a"), layer("b"), name = "decoder"), name = "net")
         val ids = build().parameterIds().map { it.first.canonical }
         assertEquals(listOf("net.encoder.a.weight", "net.encoder.b.weight", "net.decoder.a.weight", "net.decoder.b.weight"), ids)
 
@@ -280,7 +280,7 @@ class WeightMapperOrderTest {
     @Test
     fun aLayerUsedTwiceIsOneParameter() {
         val shared = Linear<FP32, Float>(2, 2, "shared", matrix(0f, 0f, 0f, 0f))
-        val model = MLP(shared, shared)
+        val model = Sequential(shared, shared)
         val result = WeightMapper.applyWeights(model, listOf(weight("shared.weight", scale)))
         assertEquals(1, result.total)
         WeightMapper.validateAllParametersMapped(result)

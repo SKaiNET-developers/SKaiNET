@@ -10,7 +10,7 @@ import sk.ainet.lang.tensor.plus
 import sk.ainet.lang.tensor.minus
 import sk.ainet.lang.tensor.times
 import sk.ainet.lang.tensor.div
-import sk.ainet.lang.tensor.pprint
+import sk.ainet.lang.tensor.pretty
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
 
@@ -74,12 +74,12 @@ class DefaultCpuOpsExecutionDslTest {
                     shape(2, 3) { init { (it[0] * 3 + it[1] + 1).toFloat() } }
                 } // [[1,2,3],[4,5,6]]
                 val addVec = tensor<FP32, Float> { shape(3) { init { i -> (10 - i[0]).toFloat() } } } // [10,9,8]
-                println(mat.pprint())
+                println(mat.pretty())
                 println("+")
-                println(addVec.pprint())
+                println(addVec.pretty())
                 val r2 = mat + addVec
                 println("=")
-                println(r2.pprint())
+                println(r2.pretty())
                 // Row 0 -> [11,11,11], Row 1 -> [14,14,14]
                 assertFloatEquals(11f, r2.data[0, 0])
                 assertFloatEquals(11f, r2.data[0, 1])

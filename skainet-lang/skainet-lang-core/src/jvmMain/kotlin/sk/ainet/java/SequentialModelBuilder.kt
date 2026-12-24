@@ -2,9 +2,9 @@ package sk.ainet.java
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.*
-import sk.ainet.lang.nn.activations.ActivationsWrapperModule
+import sk.ainet.lang.nn.activations.Activation
 import sk.ainet.lang.nn.activations.Softmax
-import sk.ainet.lang.nn.topology.MLP
+import sk.ainet.lang.nn.topology.Sequential
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.gelu
@@ -75,26 +75,26 @@ public class SequentialModelBuilder @JvmOverloads constructor(
 
     /** Adds a ReLU activation. */
     public fun relu(): SequentialModelBuilder {
-        layers.add(ActivationsWrapperModule({ tensor -> tensor.relu() }, "relu"))
+        layers.add(Activation({ tensor -> tensor.relu() }, "relu", "relu"))
         return this
     }
 
     /** Adds a Sigmoid activation. */
     public fun sigmoid(): SequentialModelBuilder {
-        layers.add(ActivationsWrapperModule({ tensor -> tensor.sigmoid() }, "sigmoid"))
+        layers.add(Activation({ tensor -> tensor.sigmoid() }, "sigmoid", "sigmoid"))
         return this
     }
 
     /** Adds a SiLU (Swish) activation. */
     public fun silu(): SequentialModelBuilder {
-        layers.add(ActivationsWrapperModule({ tensor -> tensor.silu() }, "silu"))
+        layers.add(Activation({ tensor -> tensor.silu() }, "silu", "silu"))
         return this
     }
 
     /** Adds a GELU activation; `approximate = false` selects the exact erf form. */
     @JvmOverloads
     public fun gelu(approximate: Boolean = true): SequentialModelBuilder {
-        layers.add(ActivationsWrapperModule({ tensor -> tensor.gelu(approximate) }, "gelu"))
+        layers.add(Activation({ tensor -> tensor.gelu(approximate) }, "gelu", "gelu"))
         return this
     }
 
@@ -120,6 +120,6 @@ public class SequentialModelBuilder @JvmOverloads constructor(
     @Suppress("UNCHECKED_CAST")
     public fun build(): Module<DType, Any?> {
         require(layers.isNotEmpty()) { "Model must have at least one layer" }
-        return MLP(*layers.toTypedArray(), name = "sequential")
+        return Sequential(*layers.toTypedArray(), name = "sequential")
     }
 }
