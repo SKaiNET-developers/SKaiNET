@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta01] - 2026-12-24
+
+Headline: **the first beta of SKaiNET Core.** Thirteen modules carry a promise from here on: a change that breaks
+your code is announced by a deprecation warning one beta release before. Two opt-in annotations say what the
+promise does not cover. Since 0.70.0 a tensor prints its values, a model prints its summary, a tensor gives its
+statistics and a histogram, and a training run can report gradients, weights and the update ratio of chosen
+layers while it runs. This release still has breaking changes against 0.70.0: `MLP` is `Sequential`,
+`ActivationsWrapperModule` is `Activation`, `pprint()` is removed, and API that nothing used is gone.
+
 ### Beta
 
 This is the first beta of SKaiNET Core. **What beta promises:** in a module named as beta, a change that breaks
