@@ -8,7 +8,7 @@
   something is. A project status for a repository (official, incubator, research, obsolete) with the conditions for
   entering the incubator and for leaving it, and a stability level for a module or API (experimental, alpha, beta,
   stable) with what each promises, how a level is shown (module table, opt-in annotation, API dump, version name),
-  the deprecation cycle and the release names of the beta line (`1.0.0-beta01`). The scales follow JetBrains; the
+  the deprecation cycle and the versions of the beta line (from `0.95.0`). The scales follow JetBrains; the
   page lists what is the same and what differs. SKaiNET-labs is an incubator project under these rules.
 - **Explanation page "How broadcasting works"** (docs, `skainet-docs-samples`): how an elementwise operation on
   tensors of different shapes is computed. The shape rule, strides that are 0 where an operand broadcasts, the walk
