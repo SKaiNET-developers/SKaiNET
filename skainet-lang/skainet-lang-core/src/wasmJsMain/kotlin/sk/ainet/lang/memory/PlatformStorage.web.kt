@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.trace.TraceSink
 import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.tensor.storage.MemoryDomain
@@ -11,6 +12,7 @@ import sk.ainet.lang.tensor.storage.MemoryDomain
  * kernels instead of crossing the boundary per op. This module cannot depend on that backend, so
  * the binding is a hook, exactly like the ops override in `skainet-backend-cpu`.
  */
+@InternalSkainetApi
 public fun interface OffHeapAllocator {
     /** Allocate [bytes] zeroed bytes off the Kotlin heap, owned by a scope of kind [scope]. */
     public fun allocate(bytes: Long, scope: ScopeKind, origin: TensorId?, sink: TraceSink): Storage
@@ -30,6 +32,7 @@ public fun interface OffHeapAllocator {
  * heap into the backend's memory and [supports] says so, so the planner can place activations
  * there. Files arrive through fetch/range requests into heap slabs, so [mapFile] is unsupported.
  */
+@InternalSkainetApi
 public actual object PlatformStorage {
     /**
      * The off-heap binding, or `null` for the heap fallback. Set by `WasmSimd.install()`, cleared

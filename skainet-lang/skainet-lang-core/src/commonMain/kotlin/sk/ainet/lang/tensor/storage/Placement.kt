@@ -1,5 +1,6 @@
 package sk.ainet.lang.tensor.storage
 
+import sk.ainet.InternalSkainetApi
 /**
  * High-level placement descriptor: where a tensor lives and how the runtime
  * should manage it.
@@ -11,12 +12,14 @@ package sk.ainet.lang.tensor.storage
  * scope decision (`sk.ainet.lang.memory.ScopeKind`), and how a weight is
  * staged at load is a resolver decision (`WeightForm.WeightResidency`).
  */
+@InternalSkainetApi
 public data class Placement(
     val device: DeviceKind = DeviceKind.CPU,
     val domain: MemoryDomain = MemoryDomain.HOST_HEAP,
     val requirement: Requirement = Requirement.PREFERRED,
     val fallback: DeviceKind = DeviceKind.CPU
 ) {
+    @InternalSkainetApi
     public companion object {
         /** Default CPU heap placement for mutable runtime buffers. */
         public val CPU_HEAP: Placement = Placement(
@@ -42,6 +45,7 @@ public data class Placement(
     }
 }
 
+@InternalSkainetApi
 public enum class DeviceKind {
     AUTO,
     CPU,
@@ -49,6 +53,7 @@ public enum class DeviceKind {
     NPU
 }
 
+@InternalSkainetApi
 public enum class MemoryDomain {
     /** Standard JVM / native heap allocation. */
     HOST_HEAP,
@@ -64,6 +69,7 @@ public enum class MemoryDomain {
     DEVICE_LOCAL
 }
 
+@InternalSkainetApi
 public enum class Requirement {
     /** Best-effort: fall back to [Placement.fallback] if unavailable. */
     PREFERRED,

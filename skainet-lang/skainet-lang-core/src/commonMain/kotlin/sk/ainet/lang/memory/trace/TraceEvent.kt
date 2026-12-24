@@ -1,5 +1,7 @@
 package sk.ainet.lang.memory.trace
 
+import sk.ainet.ExperimentalSkainetApi
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.Format
 import sk.ainet.lang.memory.ScopeKind
 import sk.ainet.lang.tensor.TensorId
@@ -13,16 +15,20 @@ import sk.ainet.lang.tensor.TensorId
  * Events are small value objects; [timeNanos] is a monotonic timestamp in nanoseconds
  * ([TraceClock.nowNanos]), comparable only within one process.
  */
+@ExperimentalSkainetApi
 public sealed interface TraceEvent {
     public val timeNanos: Long
 
     /** A phase opened: `load`, `compile`, `prefill`, `decode` (with [step]), `sample`, or a module span like `layers[3].attn`. */
+    @ExperimentalSkainetApi
     public data class PhaseBegin(val phase: String, val step: Int? = null, val attributes: Map<String, String> = emptyMap(), override val timeNanos: Long = TraceClock.nowNanos()) : TraceEvent
 
     /** The matching phase closed; [durationNanos] is filled by [TraceSink.phase]. */
+    @ExperimentalSkainetApi
     public data class PhaseEnd(val phase: String, val step: Int? = null, val durationNanos: Long = 0L, override val timeNanos: Long = TraceClock.nowNanos()) : TraceEvent
 
     /** A kernel ran: which op, which registered kernel (the `KernelKey` string once M1 has it), on which tensors, how many bytes it touched. */
+    @ExperimentalSkainetApi
     public data class KernelRun(
         val op: String,
         val kernel: String,
@@ -42,6 +48,7 @@ public sealed interface TraceEvent {
      * afterwards and [bytesBefore] the size before, so "why is this model 3 GB" has an answer in
      * the trace: the two differ by exactly what the conversion cost.
      */
+    @ExperimentalSkainetApi
     public data class AdapterInserted(
         val kind: String,
         val from: Format,
@@ -58,6 +65,7 @@ public sealed interface TraceEvent {
     }
 
     /** A storage was allocated. [site] is the allocation site in debug mode, [origin] the TensorId it backs. */
+    @ExperimentalSkainetApi
     public data class Allocation(
         val storageId: Long,
         val scope: ScopeKind,
@@ -68,18 +76,22 @@ public sealed interface TraceEvent {
     ) : TraceEvent
 
     /** A storage was freed / closed. */
+    @ExperimentalSkainetApi
     public data class Free(val storageId: Long, val scope: ScopeKind, val bytes: Long, override val timeNanos: Long = TraceClock.nowNanos()) : TraceEvent
 
     /** A `Forward` (or other) scope was reset: how many bytes were live before and after. */
+    @ExperimentalSkainetApi
     public data class ScopeReset(val scope: ScopeKind, val liveBytesBefore: Long, val liveBytesAfter: Long, override val timeNanos: Long = TraceClock.nowNanos()) : TraceEvent
 
     /** A platform counter sample (RSS, page faults, heap, direct memory …). */
+    @ExperimentalSkainetApi
     public data class Counter(val name: String, val value: Long, val unit: String = "bytes", override val timeNanos: Long = TraceClock.nowNanos()) : TraceEvent
 
     /**
      * A schedule was requested that this context or target cannot honour (SKEEP-005); [effective]
      * is what runs instead. Doctrine: a downgrade is visible, never a silent approximation.
      */
+    @ExperimentalSkainetApi
     public data class ScheduleDowngraded(
         val requested: String,
         val effective: String,
@@ -88,6 +100,7 @@ public sealed interface TraceEvent {
     ) : TraceEvent
 
     /** A parallel region ran: [elements] split into [tasks] on [schedule] for [op]. */
+    @ExperimentalSkainetApi
     public data class ScheduleRegion(
         val op: String,
         val schedule: String,
@@ -98,6 +111,7 @@ public sealed interface TraceEvent {
     ) : TraceEvent
 
     /** A memory plan was computed (M0 `MemoryPlan`): the plan-vs-actual check (#1030) compares this with the allocation events. */
+    @ExperimentalSkainetApi
     public data class Plan(
         val model: String,
         val ctx: Int,
@@ -116,6 +130,7 @@ public sealed interface TraceEvent {
 }
 
 /** Monotonic clock for trace timestamps (`kotlin.time.TimeSource.Monotonic`). */
+@InternalSkainetApi
 public object TraceClock {
     private val start = kotlin.time.TimeSource.Monotonic.markNow()
     public fun nowNanos(): Long = start.elapsedNow().inWholeNanoseconds

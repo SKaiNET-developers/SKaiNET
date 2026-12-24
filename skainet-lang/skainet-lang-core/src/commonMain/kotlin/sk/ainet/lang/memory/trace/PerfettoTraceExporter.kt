@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory.trace
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.ScopeKind
 
 /**
@@ -17,6 +18,7 @@ import sk.ainet.lang.memory.ScopeKind
  *
  * Timestamps are microseconds (Perfetto's unit) derived from the events' nanosecond clock.
  */
+@InternalSkainetApi
 public object PerfettoTraceExporter {
 
     private const val PID: Int = 1

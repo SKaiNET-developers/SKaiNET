@@ -1,9 +1,11 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.Int8
 
 /** Where an encoding keeps the scale that turns a stored code back into a value. */
+@InternalSkainetApi
 public enum class ScalePlacement {
     /** No scale in the bytes — the codes *are* the values, or the scale lives outside the buffer. */
     NONE,
@@ -33,6 +35,7 @@ public enum class ScalePlacement {
  * @property activation the format a kernel is expected to quantize the *other* operand to
  *   (`W1.58A8` → `Format(Int8, Dense(1))`), or `null` when the kernel consumes floats.
  */
+@InternalSkainetApi
 public data class BlockSpec(
     val blockSize: Int,
     val bytesPerBlock: Int,
@@ -50,6 +53,7 @@ public data class BlockSpec(
     public val amortisedBitsPerElement: Double
         get() = if (isPerTensor) bitsPerElement else bytesPerBlock * 8.0 / blockSize
 
+    @InternalSkainetApi
     public companion object {
         /** [blockSize] value meaning "the whole tensor is one block". */
         public const val PER_TENSOR_BLOCK: Int = 0
@@ -71,6 +75,7 @@ public data class BlockSpec(
  * ([TernaryCodec]), the fixture generators and `EncodingSpecTest` all read it, so a wrong constant
  * fails a test rather than silently mis-decoding a file.
  */
+@InternalSkainetApi
 public val TensorEncoding.blockSpec: BlockSpec?
     get() = when (this) {
         is TensorEncoding.Dense -> null
@@ -104,6 +109,7 @@ public val TensorEncoding.blockSpec: BlockSpec?
     }
 
 /** True when this encoding stores ternary values (`-1, 0, +1`) — the M2 kernel family. */
+@InternalSkainetApi
 public val TensorEncoding.isTernary: Boolean
     get() = this == TensorEncoding.TQ1_0 || this == TensorEncoding.TQ2_0 ||
         this == TensorEncoding.TernaryPacked || this == TensorEncoding.BITNET_B1_58

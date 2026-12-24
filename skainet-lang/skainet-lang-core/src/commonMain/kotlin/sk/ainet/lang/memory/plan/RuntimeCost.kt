@@ -1,6 +1,8 @@
 package sk.ainet.lang.memory.plan
 
+import sk.ainet.InternalSkainetApi
 /** How long a [RuntimeCost] is held. */
+@InternalSkainetApi
 public enum class CostScope {
     /** Allocated once and held as long as the model is loaded: a cache, a state buffer. */
     MODEL,
@@ -15,6 +17,7 @@ public enum class CostScope {
  * The planner does not know what the bytes are for. [section] and [detail] are the two label
  * columns of the plan table, for example `"kv cache"` and `"fp32 @ ctx 4096"`.
  */
+@InternalSkainetApi
 public data class RuntimeCost(
     val section: String,
     val detail: String,
@@ -32,6 +35,7 @@ public data class RuntimeCost(
  * that depends on the architecture and on choices the caller makes, such as the kind of cache.
  * A caller that knows passes a [RuntimeCostModel] in [PlanInput.runtime].
  */
+@InternalSkainetApi
 public interface RuntimeCostModel {
     /**
      * The costs at context length [ctx]. The planner calls this more than once, for example with
@@ -54,6 +58,7 @@ public interface RuntimeCostModel {
  * @property hint what the user does to get it, used as the suggestion text (`"--kv turboquant"`)
  * @property model the costs of the variant
  */
+@InternalSkainetApi
 public class RuntimeCostAlternative(
     public val label: String,
     public val hint: String,

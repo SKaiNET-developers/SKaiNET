@@ -11,8 +11,10 @@ import sk.ainet.lang.types.DType
 import sk.ainet.lang.utils.table.table
 
 
+@sk.ainet.ExperimentalSkainetApi
 public data class NodeSummary(val name: String, val input: Shape, val output: Shape, val params: Long)
 
+@sk.ainet.ExperimentalSkainetApi
 public class Summary<T : DType, V>(private val ctx: ExecutionContext) {
 
     public val nodes: MutableList<NodeSummary> = mutableListOf<NodeSummary>()
@@ -154,6 +156,7 @@ public class Summary<T : DType, V>(private val ctx: ExecutionContext) {
         }.toString()
 }
 
+@sk.ainet.ExperimentalSkainetApi
 public fun <T : DType, V> Module<T, V>.describe(
     input: Shape,
     ctx: ExecutionContext,

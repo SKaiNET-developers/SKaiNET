@@ -2,6 +2,7 @@
 
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -42,6 +43,7 @@ import platform.posix.sysconf
  * (SKEEP-003 §4.8.3). Alignment: `malloc` gives 16 bytes on every supported platform, which is what
  * NEON wants; 64-byte alignment for AMX-class paths is a follow-up with `posix_memalign`.
  */
+@InternalSkainetApi
 public class NativeMallocStorage private constructor(
     override val id: StorageId,
     private val ptr: CPointer<ByteVar>,
@@ -77,6 +79,7 @@ public class NativeMallocStorage private constructor(
 
     override fun onClose() { if (owner is Owner.Owned) free(ptr) }
 
+    @InternalSkainetApi
     public companion object {
         public fun allocate(bytes: Long, scope: ScopeKind = ScopeKind.AMBIENT, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): NativeMallocStorage {
             require(bytes >= 0) { "bytes must be >= 0" }
@@ -94,6 +97,7 @@ public class NativeMallocStorage private constructor(
 }
 
 /** Kotlin/Native binding of [Storage.Mapped]: `mmap(2)` of a file region, read-only, `munmap` on close. */
+@InternalSkainetApi
 public class NativeMappedStorage private constructor(
     override val id: StorageId,
     public val path: String,
@@ -131,6 +135,7 @@ public class NativeMappedStorage private constructor(
 
     override fun onClose() { if (owner is Owner.Owned) munmap(base, mappedLength.convert()) }
 
+    @InternalSkainetApi
     public companion object {
         /**
          * Maps `[fileOffset, fileOffset + length)` of the file at [path] read-only.

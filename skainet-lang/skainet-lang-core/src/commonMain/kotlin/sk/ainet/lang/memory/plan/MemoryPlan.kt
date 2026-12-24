@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory.plan
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.AllocationSpec
 import sk.ainet.lang.memory.Format
 import sk.ainet.lang.tensor.TensorId
@@ -8,6 +9,7 @@ import sk.ainet.lang.tensor.TensorId
  * One weight tensor as the planner sees it — shape and format only, never bytes (SKEEP-003 §8 item 1,
  * PRD M0-F1). [id] is the [TensorId] the checkpoint's `NameMap` produced, `null` when unmapped.
  */
+@InternalSkainetApi
 public data class PlanTensor(
     val name: String,
     val id: TensorId?,
@@ -58,6 +60,7 @@ public data class PlanTensor(
  * from [runtime], supplied by the library that builds the network. Without it the plan is weights
  * and heap headroom.
  */
+@InternalSkainetApi
 public data class PlanInput(
     val modelName: String,
     val architecture: String,
@@ -80,7 +83,9 @@ public data class PlanInput(
  * Memory budget the plan is checked against (decision #11): an explicit number of bytes, or
  * `available − reserve` for a platform.
  */
+@InternalSkainetApi
 public data class Budget(val bytes: Long, val description: String) {
+    @InternalSkainetApi
     public companion object {
         /** Reserve the OS/app needs on Android and desktop JVMs (decision #11). */
         public const val RESERVE_ANDROID_JVM: Long = 700L * MiB
@@ -100,6 +105,7 @@ public data class Budget(val bytes: Long, val description: String) {
  * A [mapped] line is file-backed page cache — resident in RSS but evictable, and **not** charged
  * against the heap [Budget] (#1189: a mapped 1 GB model runs under a 256 MB ART cap).
  */
+@InternalSkainetApi
 public data class PlanLine(
     val section: String,
     val detail: String,
@@ -109,6 +115,7 @@ public data class PlanLine(
 )
 
 /** A concrete way to make a plan fit, with the bytes it saves. */
+@InternalSkainetApi
 public data class Suggestion(val text: String, val savesBytes: Long)
 
 /**
@@ -116,6 +123,7 @@ public data class Suggestion(val text: String, val savesBytes: Long)
  * heap headroom, totalled against a [Budget]. Pure arithmetic over [PlanInput]; nothing is
  * allocated (PRD M0-F1..F3). Milestone M1's plan-vs-actual check compares it with real allocations.
  */
+@InternalSkainetApi
 public data class MemoryPlan(
     val input: PlanInput,
     val weightsBytes: Long,
@@ -267,6 +275,7 @@ public data class MemoryPlan(
 }
 
 /** The arithmetic behind [MemoryPlan]. */
+@InternalSkainetApi
 public object MemoryPlans {
 
     /** Fixed heap headroom the JVM/ART runtime needs besides tensors (decision #11 profile). */

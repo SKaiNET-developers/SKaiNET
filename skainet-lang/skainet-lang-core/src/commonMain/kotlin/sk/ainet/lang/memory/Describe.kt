@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.Tensor
 
 /**
@@ -9,6 +10,7 @@ import sk.ainet.lang.tensor.Tensor
  *
  * Example: `model.layers.blk.3.attn.q_proj.weight · Float32/Q4_K · [2048, 2048] · Q4_KBlockTensorData · — · scope — · storage —`
  */
+@InternalSkainetApi
 public fun Tensor<*, *>.describe(): String = buildString {
     append(id?.canonical ?: "—"); append(SEP)
     append(formatOrNull?.toString() ?: "?"); append(SEP)
@@ -25,6 +27,7 @@ public fun Tensor<*, *>.describe(): String = buildString {
  *
  * Example: `model.blk.3.q_proj.weight · Float32/Q4_K · [2048, 2048] · Mapped/Owned · — · scope MODEL · storage #17`
  */
+@InternalSkainetApi
 public fun TensorView.describe(): String = buildString {
     append(id?.canonical ?: "—"); append(SEP)
     append(format.toString()); append(SEP)

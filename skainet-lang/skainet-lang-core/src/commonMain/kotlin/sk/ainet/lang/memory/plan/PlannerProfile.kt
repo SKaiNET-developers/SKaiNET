@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory.plan
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.storage.MemoryDomain
 
 /**
@@ -21,6 +22,7 @@ import sk.ainet.lang.tensor.storage.MemoryDomain
  * @property strict turn those warnings into failures
  * @property weightsMapped weights are expected to load through `WeightResidency.MAPPED`
  */
+@InternalSkainetApi
 public data class PlannerProfile(
     val name: String,
     val reserveBytes: Long,
@@ -99,6 +101,7 @@ public data class PlannerProfile(
     /** This profile with [strict] on — what a CI run or an acceptance test uses. */
     public fun strict(): PlannerProfile = copy(name = "$name (strict)", strict = true)
 
+    @InternalSkainetApi
     public companion object {
         /** Off-heap threshold from decision #11: below this, a heap array is cheaper than a mapping. */
         public const val OFF_HEAP_THRESHOLD: Long = 256L * 1024
@@ -194,9 +197,11 @@ private fun percent(fraction: Double): String {
 }
 
 /** How bad a dequantization share is under a profile. */
+@InternalSkainetApi
 public enum class DequantSeverity { OK, WARN, ERROR }
 
 /** The verdict of [PlannerProfile.checkDequant]. */
+@InternalSkainetApi
 public data class DequantVerdict(
     val profile: PlannerProfile,
     val share: Double,
@@ -210,6 +215,7 @@ public data class DequantVerdict(
 }
 
 /** A [MemoryPlan] made under a [PlannerProfile], with what the profile decided along the way. */
+@InternalSkainetApi
 public data class ProfiledPlan(
     val profile: PlannerProfile,
     val plan: MemoryPlan,

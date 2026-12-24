@@ -2,6 +2,7 @@
 
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.trace.NoopTraceSink
 import sk.ainet.lang.memory.trace.TraceEvent
 import sk.ainet.lang.memory.trace.TraceSink
@@ -16,10 +17,12 @@ import kotlin.jvm.JvmInline
  * debugger keys on. One `TensorId` maps to many storage ids over time (a `Forward` scope is
  * recycled every step); one storage may back many `TensorId`s (views, KV ring).
  */
+@InternalSkainetApi
 @JvmInline
 public value class StorageId(public val value: Long) {
     override fun toString(): String = "#$value"
 
+    @InternalSkainetApi
     public companion object {
         private val counter = AtomicLong(1L)
         /** The next id; thread-safe. */
@@ -33,18 +36,23 @@ public value class StorageId(public val value: Long) {
  * [Alias] keeps its parent alive and cannot free or resize, [Owned] storage is freed exactly once,
  * by its scope.
  */
+@InternalSkainetApi
 public sealed interface Owner {
     /** We allocated the bytes; the scope of [scope] kind frees them. */
+    @InternalSkainetApi
     public data class Owned(val scope: ScopeKind) : Owner
     /** The caller's array / buffer / segment / mmap; we never free it. [external] identifies the lender for debugging. */
+    @InternalSkainetApi
     public data class Borrowed(val external: Any? = null) : Owner
     /** A view's storage reference: a strong reference to [parent]; mutability delegated. */
+    @InternalSkainetApi
     public class Alias(public val parent: Storage) : Owner {
         override fun toString(): String = "Alias(parent=${parent.id})"
     }
 }
 
 /** Thrown on any access to a storage after its scope or the storage itself was closed (SKEEP-003 rule 2). */
+@InternalSkainetApi
 public class StorageClosedException(
     public val storageId: StorageId,
     public val origin: TensorId?,
@@ -62,6 +70,7 @@ public class StorageClosedException(
  * is released (forgotten) but never freed; every access after close throws
  * [StorageClosedException] carrying the id and origin — not a JVM crash, not silent corruption.
  */
+@InternalSkainetApi
 public sealed class Storage : AutoCloseable {
     public abstract val id: StorageId
     public abstract val sizeBytes: Long
@@ -145,6 +154,7 @@ public sealed class Storage : AutoCloseable {
      * Kernels unwrap once per call (`floats` / `ints` / `bytes` + [arrayOffset]) — the Phase-2 spike
      * showed per-element access through a view is the slow path by design.
      */
+    @InternalSkainetApi
     public class Heap private constructor(
         override val id: StorageId,
         public val floats: FloatArray?,
@@ -192,6 +202,7 @@ public sealed class Storage : AutoCloseable {
             src.copyInto(b, start, srcOffset, srcOffset + length)
         }
 
+        @InternalSkainetApi
         public companion object {
             private fun create(floats: FloatArray?, ints: IntArray?, bytes: ByteArray?, offset: Int, count: Int, owner: Owner, origin: TensorId?, sink: TraceSink, mutable: Boolean, longs: LongArray? = null): Heap {
                 val eb = if (bytes != null) 1 else if (longs != null) 8 else 4
@@ -228,11 +239,14 @@ public sealed class Storage : AutoCloseable {
     }
 
     /** Off-heap storage (`MemorySegment` / direct buffer / `malloc`): bound per platform in #1019/#1020. */
+    @InternalSkainetApi
     public abstract class OffHeap : Storage() { override val domain: MemoryDomain get() = MemoryDomain.HOST_OFFHEAP }
 
     /** A mapped file region (`FileChannel.map` / `mmap`): bound per platform in #1019/#1020. */
+    @InternalSkainetApi
     public abstract class Mapped : Storage() { override val domain: MemoryDomain get() = MemoryDomain.MMAP_FILE }
 
     /** An accelerator buffer — placeholder until a device backend is scheduled (PRD non-goal). */
+    @InternalSkainetApi
     public abstract class Device : Storage() { override val domain: MemoryDomain get() = MemoryDomain.DEVICE_LOCAL }
 }

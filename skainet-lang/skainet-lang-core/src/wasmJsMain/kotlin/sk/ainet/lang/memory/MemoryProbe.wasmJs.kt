@@ -2,6 +2,7 @@
 
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import kotlin.wasm.unsafe.wasmMemory
 
 /**
@@ -18,6 +19,7 @@ import kotlin.wasm.unsafe.wasmMemory
  * The sum is what a tab is charged for this model. Page faults are not observable in a browser,
  * so the fault counters stay `null`, as the common contract allows.
  */
+@InternalSkainetApi
 public actual object MemoryProbe {
 
     /** JS heap in use (when the engine reports it) + this module's linear memory + off-heap bytes held. */

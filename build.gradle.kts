@@ -79,6 +79,12 @@ subprojects {
         "This project requires JDK 21+, but found ${JavaVersion.current()}"
     }
 
+    // The modules of this repository share the API marked @InternalSkainetApi, and their tests and
+    // samples may use what is marked @ExperimentalSkainetApi. A consumer gets a warning for both.
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask::class.java).configureEach {
+        compilerOptions.optIn.addAll("sk.ainet.InternalSkainetApi", "sk.ainet.ExperimentalSkainetApi")
+    }
+
     // Kotlin Multiplatform projects – set jvmTarget on every JVM-like target
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         extensions.findByType(org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension::class.java)?.apply {

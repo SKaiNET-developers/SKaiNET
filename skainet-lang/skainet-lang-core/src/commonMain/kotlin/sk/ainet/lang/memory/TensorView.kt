@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.TensorId
 import sk.ainet.lang.memory.trace.NoopTraceSink
@@ -21,6 +22,7 @@ import sk.ainet.lang.types.FP32
  * reference path; a production kernel unwraps the storage once per call
  * ([Storage.Heap.floats] / `SegmentStorage.segment()`), as the Phase-2 spike (#1016) requires.
  */
+@InternalSkainetApi
 public class TensorView(
     public val shape: Shape,
     public val format: Format,
@@ -352,6 +354,7 @@ public class TensorView(
 
     override fun toString(): String = "TensorView(${id?.canonical ?: "—"}, $format, $shape, $layout, ${storage.id})"
 
+    @InternalSkainetApi
     public companion object {
         /**
          * A view of [format] over [storage] that holds a tensor's bytes the way a model file has
@@ -426,6 +429,7 @@ public class TensorView(
  * Decodes one block of a packed encoding out of a [Storage] — the bridge between the block formats
  * (`PackedBlockStorage` implementations today, `Encoding` descriptors in M2) and [TensorView].
  */
+@InternalSkainetApi
 public interface BlockDecoder {
     public val blockSize: Int
     public val bytesPerBlock: Int
@@ -452,6 +456,7 @@ public interface BlockDecoder {
  * is what keeps rule 4 true across a relayout: `get()` on a prepacked view returns the same value
  * it returned before (#973).
  */
+@InternalSkainetApi
 public class RelayoutedBlockDecoder(
     private val delegate: BlockDecoder,
     private val rows: Int,
@@ -482,6 +487,7 @@ public class RelayoutedBlockDecoder(
 }
 
 /** A [BlockDecoder] backed by an existing [PackedBlockStorage] implementation (the M1 bridge). */
+@InternalSkainetApi
 public class PackedBlockDecoder(private val packed: PackedBlockStorage) : BlockDecoder {
     override val blockSize: Int get() = packed.blockSize
     override val bytesPerBlock: Int get() = (packed.physicalBytes / maxOf(packed.blockCount, 1)).toInt()
@@ -494,6 +500,7 @@ public class PackedBlockDecoder(private val packed: PackedBlockStorage) : BlockD
  * Decoder for 16-bit narrow floats (FP16 / BF16) held two bytes per element — the "block" is one
  * element, so a narrow-float view decodes element by element through its [codec].
  */
+@InternalSkainetApi
 public class NarrowFloatDecoder(private val codec: sk.ainet.lang.types.NarrowFloatCodec) : BlockDecoder {
     override val blockSize: Int get() = 1
     override val bytesPerBlock: Int get() = codec.bytesPerElement
