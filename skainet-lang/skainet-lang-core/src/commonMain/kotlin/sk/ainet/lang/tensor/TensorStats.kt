@@ -61,23 +61,30 @@ public fun Tensor<*, *>.stats(): TensorStats {
         for (v in values) if (v.isFinite()) { val d = v - mean; squares += d * d }
         return acc.result(squares)
     }
-    val collected = DoubleArray(volume.toInt())
-    val index = IntArray(dims.size)
-    for (flat in 0 until volume.toInt()) {
-        var rem = flat
-        for (d in dims.size - 1 downTo 0) { index[d] = rem % dims[d]; rem /= dims[d] }
-        val v = when (val element = data.get(*index)) {
-            is Number -> element.toDouble()
-            is Boolean -> if (element) 1.0 else 0.0
-            else -> Double.NaN
-        }
-        collected[flat] = v
-        acc.add(v)
-    }
+    val collected = elementsAsDoubles()
+    for (v in collected) acc.add(v)
     val mean = acc.mean()
     var squares = 0.0
     for (v in collected) if (v.isFinite()) { val d = v - mean; squares += d * d }
     return acc.result(squares)
+}
+
+/** Every element as a double, in row-major order, read one by one: for the types without a bulk read. */
+internal fun Tensor<*, *>.elementsAsDoubles(): DoubleArray {
+    val dims = shape.dimensions
+    val volume = dims.fold(1L) { a, d -> a * d }.toInt()
+    val out = DoubleArray(volume)
+    val index = IntArray(dims.size)
+    for (flat in 0 until volume) {
+        var rem = flat
+        for (d in dims.size - 1 downTo 0) { index[d] = rem % dims[d]; rem /= dims[d] }
+        out[flat] = when (val element = data.get(*index)) {
+            is Number -> element.toDouble()
+            is Boolean -> if (element) 1.0 else 0.0
+            else -> Double.NaN
+        }
+    }
+    return out
 }
 
 private class StatsAccumulator {

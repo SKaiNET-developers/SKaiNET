@@ -5618,6 +5618,25 @@ public abstract interface class sk/ainet/lang/tensor/TensorFactory {
 	public abstract fun zeros (Lsk/ainet/lang/tensor/Shape;)Lsk/ainet/lang/tensor/Tensor;
 }
 
+public final class sk/ainet/lang/tensor/TensorHistogram {
+	public fun <init> ([D[JJJJ)V
+	public final fun getBuckets ()I
+	public final fun getCounts ()[J
+	public final fun getEdges ()[D
+	public final fun getInfiniteCount ()J
+	public final fun getNanCount ()J
+	public final fun getOutsideCount ()J
+	public final fun getTotal ()J
+	public final fun render (I)Ljava/lang/String;
+	public static synthetic fun render$default (Lsk/ainet/lang/tensor/TensorHistogram;IILjava/lang/Object;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/TensorHistogramKt {
+	public static final fun histogram (Lsk/ainet/lang/tensor/Tensor;ILkotlin/ranges/ClosedFloatingPointRange;)Lsk/ainet/lang/tensor/TensorHistogram;
+	public static synthetic fun histogram$default (Lsk/ainet/lang/tensor/Tensor;ILkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/Object;)Lsk/ainet/lang/tensor/TensorHistogram;
+}
+
 public final class sk/ainet/lang/tensor/TensorId {
 	public static final field Companion Lsk/ainet/lang/tensor/TensorId$Companion;
 	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
