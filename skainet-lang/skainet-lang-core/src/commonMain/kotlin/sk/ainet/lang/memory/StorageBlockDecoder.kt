@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.storage.PackedBlockStorage
 import sk.ainet.lang.tensor.data.packedBlockTensorData
@@ -15,6 +16,7 @@ import sk.ainet.lang.tensor.storage.TensorEncoding
  *
  * One instance holds one scratch block, so it must not decode from two threads at once.
  */
+@InternalSkainetApi
 public class StorageBlockDecoder private constructor(
     override val blockSize: Int,
     override val bytesPerBlock: Int,
@@ -27,6 +29,7 @@ public class StorageBlockDecoder private constructor(
         oneBlock.dequantizeBlock(0, out, outOffset)
     }
 
+    @InternalSkainetApi
     public companion object {
         /** A decoder for [encoding], or `null` when it is not one of the GGML block formats. */
         public fun orNull(encoding: TensorEncoding): StorageBlockDecoder? {

@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory.plan
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.blockSpec
 import sk.ainet.lang.tensor.storage.TensorEncoding
 
@@ -15,6 +16,7 @@ import sk.ainet.lang.tensor.storage.TensorEncoding
  * [PlannerProfile] and the two are used together, while the backend modules are downstream. The
  * registry-backed implementation is over there, where the providers are.
  */
+@InternalSkainetApi
 public interface KernelCapabilities {
 
     /**
@@ -35,6 +37,7 @@ public interface KernelCapabilities {
     public fun wantsKernelFeedOrder(encoding: TensorEncoding): Boolean =
         encoding.blockSpec != null && canFeedMatmul(encoding)
 
+    @InternalSkainetApi
     public companion object {
 
         /** A target with dense kernels and nothing else — the conservative assumption. */

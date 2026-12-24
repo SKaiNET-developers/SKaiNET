@@ -1,5 +1,6 @@
 package sk.ainet.lang.tensor.scratch
 
+import sk.ainet.InternalSkainetApi
 /**
  * Pool of reusable [FloatArray] scratch buffers, scoped to a single forward
  * (or backward) pass.
@@ -31,6 +32,7 @@ package sk.ainet.lang.tensor.scratch
  * Single-threaded by intent: one forward pass at a time per pool.
  * Concurrent forwards must use separate pools.
  */
+@InternalSkainetApi
 public interface ScratchPool {
     /**
      * Acquire a [FloatArray] with at least [minSize] elements. Contents are
@@ -56,6 +58,7 @@ public interface ScratchPool {
     public fun stats(): ScratchStats
 }
 
+@InternalSkainetApi
 public data class ScratchStats(
     val acquireCount: Long,
     val cacheHits: Long,
@@ -69,6 +72,7 @@ public data class ScratchStats(
  * [sk.ainet.context.ExecutionContext.scratch] when no pooling is configured —
  * preserves pre-pool behavior bit-for-bit.
  */
+@InternalSkainetApi
 public object NoopScratchPool : ScratchPool {
     override fun acquireFloat(minSize: Int): FloatArray = FloatArray(minSize)
     override fun acquireFloatZeroed(minSize: Int): FloatArray = FloatArray(minSize)
@@ -89,6 +93,7 @@ public object NoopScratchPool : ScratchPool {
  * fragmentation at 2× per buffer with no hash-map churn — strictly better
  * than a free-list-by-exact-size for these access patterns.
  */
+@InternalSkainetApi
 public class SizeClassedScratchPool(
     private val maxBuffersPerClass: Int = 8
 ) : ScratchPool {
@@ -151,6 +156,7 @@ public class SizeClassedScratchPool(
         if (cache.size < maxBuffersPerClass) cache.addLast(buf)
     }
 
+    @InternalSkainetApi
     public companion object {
         public const val MIN_SIZE: Int = 64
         public const val LOG_MIN_SIZE: Int = 6

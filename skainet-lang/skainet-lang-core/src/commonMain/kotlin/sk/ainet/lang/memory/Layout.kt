@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.Shape
 
 /**
@@ -18,6 +19,7 @@ import sk.ainet.lang.tensor.Shape
  * makes it knowable from the value instead of guessed from the type: a kernel declares the order it
  * reads, and the dispatcher inserts a visible relayout when the two disagree.
  */
+@InternalSkainetApi
 public enum class BlockOrder {
     /** `o * blocksPerRow + b` — canonical, as stored in a file. */
     ROW_MAJOR,
@@ -47,6 +49,7 @@ public enum class BlockOrder {
  *   [BlockOrder.ROW_MAJOR]: what a file holds. A buffer in kernel feed order says so here instead
  *   of leaving the next reader to guess (#973).
  */
+@InternalSkainetApi
 public class Layout(
     public val shape: Shape,
     public val strides: IntArray,
@@ -177,6 +180,7 @@ public class Layout(
         return h
     }
 
+    @InternalSkainetApi
     public companion object {
         /** Row-major strides of [shape], in elements. */
         public fun rowMajorStrides(shape: Shape): IntArray {

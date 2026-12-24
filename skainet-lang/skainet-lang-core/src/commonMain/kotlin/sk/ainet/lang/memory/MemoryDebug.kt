@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.TensorId
 
 /**
@@ -12,6 +13,7 @@ import sk.ainet.lang.tensor.TensorId
  * per allocation; on, it keeps a bounded ledger of live storages plus hooks a debugger or a test
  * can break on.
  */
+@InternalSkainetApi
 public object MemoryDebug {
 
     /** Environment variable and system property that enable debug mode. */
@@ -25,6 +27,7 @@ public object MemoryDebug {
     public val isEnabled: Boolean get() = overrideEnabled ?: platformMemoryDebugEnabled()
 
     /** What a storage's ledger entry remembers. */
+    @InternalSkainetApi
     public data class Entry(
         val storageId: StorageId,
         val scope: ScopeKind,
@@ -61,6 +64,7 @@ public object MemoryDebug {
      * Each such read decodes a whole block to return one value, so thousands of them mean a loop
      * that should take the packed kernel or `materialize()` once.
      */
+    @InternalSkainetApi
     public data class PackedElementReads(
         val storageId: StorageId,
         val origin: TensorId?,

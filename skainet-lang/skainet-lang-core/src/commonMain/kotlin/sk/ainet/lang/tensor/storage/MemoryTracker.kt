@@ -1,5 +1,6 @@
 package sk.ainet.lang.tensor.storage
 
+import sk.ainet.InternalSkainetApi
 /**
  * Tracks memory allocation events and reports aggregate statistics
  * across the tensor views recorded with it.
@@ -8,6 +9,7 @@ package sk.ainet.lang.tensor.storage
  * of current memory usage. This is primarily for debugging and regression
  * testing (e.g., "assert no unexpected copies in this inference pass").
  */
+@InternalSkainetApi
 public class MemoryTracker {
 
     private val entries = mutableListOf<TrackedEntry>()
@@ -110,16 +112,19 @@ public class MemoryTracker {
 }
 
 /** Per-source copy statistics: how many copies a code path produced and their total volume. */
+@InternalSkainetApi
 public data class CopySourceStat(
     val count: Long,
     val bytes: Long
 )
 
+@InternalSkainetApi
 public data class TrackedEntry(
     val name: String,
     val report: StorageMemoryReport
 )
 
+@InternalSkainetApi
 public data class AggregateMemoryReport(
     val tensorCount: Int,
     val totalLogicalBytes: Long,

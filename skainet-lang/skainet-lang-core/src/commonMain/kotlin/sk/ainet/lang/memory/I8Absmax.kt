@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.trace.NoopTraceSink
 import sk.ainet.lang.memory.trace.TraceEvent
 import sk.ainet.lang.memory.trace.TraceSink
@@ -23,6 +24,7 @@ import kotlin.math.roundToInt
  * Byte layout of a `[rows, cols]` activation: `rows * cols` codes, row-major, then `rows`
  * little-endian FP32 scales. `value ≈ code * scale(row)`.
  */
+@InternalSkainetApi
 public object I8Absmax {
 
     /** The activation format: int8 values, per-token absmax scale. */

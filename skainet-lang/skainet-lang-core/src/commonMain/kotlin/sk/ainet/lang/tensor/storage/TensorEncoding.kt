@@ -1,5 +1,6 @@
 package sk.ainet.lang.tensor.storage
 
+import sk.ainet.InternalSkainetApi
 /**
  * Physical storage encoding — how tensor data is laid out in memory.
  *
@@ -11,6 +12,7 @@ package sk.ainet.lang.tensor.storage
  * Encodings are sealed so that pattern-matching in loaders and backends is
  * exhaustive and compiler-checked.
  */
+@InternalSkainetApi
 public sealed interface TensorEncoding {
 
     /** Human-readable name for diagnostics and memory reports. */
@@ -23,12 +25,14 @@ public sealed interface TensorEncoding {
     public fun physicalBytes(elementCount: Long): Long?
 
     /** Dense element-per-slot layout. One element occupies a fixed number of bytes. */
+    @InternalSkainetApi
     public data class Dense(val bytesPerElement: Int) : TensorEncoding {
         override val name: String get() = "Dense(${bytesPerElement}B)"
         override fun physicalBytes(elementCount: Long): Long = elementCount * bytesPerElement
     }
 
     /** GGML Q4_K block quantization: 256 elements per 144-byte block. */
+    @InternalSkainetApi
     public data object Q4_K : TensorEncoding {
         public const val BLOCK_SIZE: Int = 256
         public const val BYTES_PER_BLOCK: Int = 144
@@ -41,6 +45,7 @@ public sealed interface TensorEncoding {
     }
 
     /** GGML Q5_K block quantization: 256 elements per 176-byte block. */
+    @InternalSkainetApi
     public data object Q5_K : TensorEncoding {
         public const val BLOCK_SIZE: Int = 256
         public const val BYTES_PER_BLOCK: Int = 176
@@ -53,6 +58,7 @@ public sealed interface TensorEncoding {
     }
 
     /** GGML Q6_K block quantization: 256 elements per 210-byte block. */
+    @InternalSkainetApi
     public data object Q6_K : TensorEncoding {
         public const val BLOCK_SIZE: Int = 256
         public const val BYTES_PER_BLOCK: Int = 210
@@ -65,6 +71,7 @@ public sealed interface TensorEncoding {
     }
 
     /** GGML Q4_0 block quantization: 32 elements per 18-byte block. */
+    @InternalSkainetApi
     public data object Q4_0 : TensorEncoding {
         public const val BLOCK_SIZE: Int = 32
         public const val BYTES_PER_BLOCK: Int = 18
@@ -77,6 +84,7 @@ public sealed interface TensorEncoding {
     }
 
     /** GGML Q8_0 block quantization: 32 elements per 34-byte block. */
+    @InternalSkainetApi
     public data object Q8_0 : TensorEncoding {
         public const val BLOCK_SIZE: Int = 32
         public const val BYTES_PER_BLOCK: Int = 34
@@ -89,6 +97,7 @@ public sealed interface TensorEncoding {
     }
 
     /** GGML Q5_0 block quantization: 32 elements per 22-byte block. */
+    @InternalSkainetApi
     public data object Q5_0 : TensorEncoding {
         public const val BLOCK_SIZE: Int = 32
         public const val BYTES_PER_BLOCK: Int = 22
@@ -101,6 +110,7 @@ public sealed interface TensorEncoding {
     }
 
     /** GGML Q5_1 block quantization: 32 elements per 24-byte block. */
+    @InternalSkainetApi
     public data object Q5_1 : TensorEncoding {
         public const val BLOCK_SIZE: Int = 32
         public const val BYTES_PER_BLOCK: Int = 24
@@ -121,6 +131,7 @@ public sealed interface TensorEncoding {
      * and interleaves its elements 32 apart. Use [TQ1_0]/[TQ2_0] for GGUF bytes and this encoding
      * for tensors SKaiNET packs itself.
      */
+    @InternalSkainetApi
     public data object TernaryPacked : TensorEncoding {
         override val name: String get() = "Ternary"
         override fun physicalBytes(elementCount: Long): Long =
@@ -137,6 +148,7 @@ public sealed interface TensorEncoding {
      * four `qh` bytes elements `240 + n*4 + j` — decoded by
      * [sk.ainet.lang.memory.TernaryCodec.decodeTq1_0].
      */
+    @InternalSkainetApi
     public data object TQ1_0 : TensorEncoding {
         public const val BLOCK_SIZE: Int = 256
         public const val BYTES_PER_BLOCK: Int = 54
@@ -154,6 +166,7 @@ public sealed interface TensorEncoding {
      * ones: byte `j + m` of a 32-byte chunk carries element `chunk*128 + l*32 + m` in bit pair `l`
      * (`dequantize_row_tq2_0`) — see [sk.ainet.lang.memory.TernaryCodec.decodeTq2_0].
      */
+    @InternalSkainetApi
     public data object TQ2_0 : TensorEncoding {
         public const val BLOCK_SIZE: Int = 256
         public const val BYTES_PER_BLOCK: Int = 66
@@ -174,6 +187,7 @@ public sealed interface TensorEncoding {
      * this is the in-memory form the ternary kernels consume, whose activations are int8
      * (`W1.58A8` — see [sk.ainet.lang.memory.blockSpec] and its `activation` hint).
      */
+    @InternalSkainetApi
     public data object BITNET_B1_58 : TensorEncoding {
         /** Bytes of per-tensor scale appended after the packed codes. */
         public const val SCALE_BYTES: Int = 4
@@ -201,6 +215,7 @@ public sealed interface TensorEncoding {
      * candidates with planes 4–7 (NeoGPU's two-stage lm_head). [physicalBytes] is `null` — the
      * layout depends on the row count, not just the element count.
      */
+    @InternalSkainetApi
     public data object BITNET_PLANES : TensorEncoding {
         /** Number of trit planes. */
         public const val PLANES: Int = 8
@@ -233,6 +248,7 @@ public sealed interface TensorEncoding {
      * @param bitsPerElement Number of bits per quantized code (2, 3, 4, or 8)
      * @param blockSize Number of elements per block (must be power of 2, typically 64 or 128)
      */
+    @InternalSkainetApi
     public data class TurboQuantPolar(
         val bitsPerElement: Int = 4,
         val blockSize: Int = 128
@@ -271,6 +287,7 @@ public sealed interface TensorEncoding {
      * @param residualBits Bits for the QJL residual (typically 1 or 2)
      * @param blockSize Elements per block
      */
+    @InternalSkainetApi
     public data class TurboQuantPolarQjl(
         val bitsPerElement: Int = 4,
         val residualBits: Int = 1,
@@ -316,6 +333,7 @@ public sealed interface TensorEncoding {
      * the view's shape, which is where it belongs. [physicalBytes] is therefore `null` — the byte
      * count needs the row length, and [sk.ainet.lang.memory.I8Absmax.bytesFor] computes it.
      */
+    @InternalSkainetApi
     public data object DENSE_I8_ABSMAX : TensorEncoding {
         /** Largest magnitude an int8 code may take; the scale is `absmax / this`. */
         public const val CODE_RANGE: Int = 127
@@ -328,6 +346,7 @@ public sealed interface TensorEncoding {
      * Opaque / unknown encoding. Used as a fallback for formats the runtime
      * cannot yet interpret but still wants to carry through without error.
      */
+    @InternalSkainetApi
     public data class Opaque(override val name: String, val rawBytes: Long) : TensorEncoding {
         override fun physicalBytes(elementCount: Long): Long = rawBytes
     }

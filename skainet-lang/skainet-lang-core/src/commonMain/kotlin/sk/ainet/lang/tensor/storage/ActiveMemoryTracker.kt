@@ -1,5 +1,6 @@
 package sk.ainet.lang.tensor.storage
 
+import sk.ainet.InternalSkainetApi
 import kotlin.concurrent.Volatile
 
 /**
@@ -17,6 +18,7 @@ import kotlin.concurrent.Volatile
  * per execution context (instead of a process-wide hook) is part of the
  * storage-model discussion in SKEEP-003.
  */
+@InternalSkainetApi
 public object ActiveMemoryTracker {
     @Volatile
     public var current: MemoryTracker? = null

@@ -1,12 +1,13 @@
 package sk.ainet.lang.memory.trace
 
-
+import sk.ainet.InternalSkainetApi
 /**
  * Where [TraceEvent]s go. Disabled by default ([NoopTraceSink]) — emitting costs one `isEnabled`
  * check — and opt-in per `ExecutionContext` (`traceSink`). Implementations: [RecordingTraceSink]
  * (ring buffer, tests and the debugger), [CompositeTraceSink], and the exporters of M1 slice #1025
  * (Perfetto JSON, JFR, `android.os.Trace`).
  */
+@InternalSkainetApi
 public interface TraceSink {
     /** `false` for a sink that drops everything; producers check it before building an event. */
     public val isEnabled: Boolean get() = true
@@ -15,6 +16,7 @@ public interface TraceSink {
 }
 
 /** The default: nothing is recorded, nothing is allocated. */
+@InternalSkainetApi
 public object NoopTraceSink : TraceSink {
     override val isEnabled: Boolean get() = false
     override fun emit(event: TraceEvent) {}
@@ -24,6 +26,7 @@ public object NoopTraceSink : TraceSink {
  * Keeps the last [capacity] events in a ring buffer. The debugger, tests and the plan-vs-actual
  * check read [events]; [clear] starts over. Not thread-safe by design (one sink per context).
  */
+@InternalSkainetApi
 public class RecordingTraceSink(public val capacity: Int = DEFAULT_CAPACITY) : TraceSink {
     init { require(capacity > 0) { "capacity must be > 0" } }
 
@@ -47,10 +50,12 @@ public class RecordingTraceSink(public val capacity: Int = DEFAULT_CAPACITY) : T
 
     public fun clear() { buffer.clear(); dropped = 0L; emitted = 0L }
 
+    @InternalSkainetApi
     public companion object { public const val DEFAULT_CAPACITY: Int = 65_536 }
 }
 
 /** Fan-out to several sinks; enabled if any of them is. */
+@InternalSkainetApi
 public class CompositeTraceSink(private val sinks: List<TraceSink>) : TraceSink {
     public constructor(vararg sinks: TraceSink) : this(sinks.toList())
     override val isEnabled: Boolean get() = sinks.any { it.isEnabled }
@@ -61,6 +66,7 @@ public class CompositeTraceSink(private val sinks: List<TraceSink>) : TraceSink 
  * Run [block] inside a phase span: emits [TraceEvent.PhaseBegin], then [TraceEvent.PhaseEnd] with
  * the measured duration (also on exception). No events and no allocation when the sink is disabled.
  */
+@InternalSkainetApi
 public inline fun <T> TraceSink.phase(name: String, step: Int? = null, attributes: Map<String, String> = emptyMap(), block: () -> T): T {
     if (!isEnabled) return block()
     val t0 = TraceClock.nowNanos()
@@ -74,6 +80,7 @@ public inline fun <T> TraceSink.phase(name: String, step: Int? = null, attribute
 }
 
 /** Time [block] as a kernel run of [op] on [kernel]; the returned value is the kernel's result. */
+@InternalSkainetApi
 public inline fun <T> TraceSink.kernel(
     op: String,
     kernel: String,

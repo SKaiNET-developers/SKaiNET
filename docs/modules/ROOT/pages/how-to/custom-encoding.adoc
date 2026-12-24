@@ -12,6 +12,15 @@ The example format is invented: one sign bit per weight and one FP32 scale per b
 weights, which is 2 bits per weight. The code is compiled and run in CI from
 `skainet-docs-samples` (`CustomEncoding.kt`).
 
+[NOTE]
+====
+`BlockDecoder`, `Storage` and the other types of this guide are marked `@InternalSkainetApi`: the
+modules of SKaiNET share them, and the compatibility promise of a beta or stable release does not
+cover them. Your module opts in once, in its build file, with
+`compilerOptions.optIn.add("sk.ainet.InternalSkainetApi")`, and follows a change when one comes. See
+xref:reference/stability.adoc#how-shown[how a level is shown].
+====
+
 == Name the format
 
 `TensorEncoding` is a sealed interface, so code outside the library cannot add a member to it. The

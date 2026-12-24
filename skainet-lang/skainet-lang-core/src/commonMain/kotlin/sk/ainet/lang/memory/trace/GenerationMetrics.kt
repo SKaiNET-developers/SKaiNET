@@ -1,7 +1,8 @@
 package sk.ainet.lang.memory.trace
 
-
+import sk.ainet.InternalSkainetApi
 /** Time spent inside one module span, and how often it ran (the per-layer breakdown). */
+@InternalSkainetApi
 public data class ModuleCost(val path: String, val nanos: Long, val calls: Int) {
     public val averageNanos: Long get() = if (calls == 0) 0L else nanos / calls
 }
@@ -20,6 +21,7 @@ public data class ModuleCost(val path: String, val nanos: Long, val calls: Int) 
  * @property peakBytesPerSecond the device's peak memory bandwidth, if known; only then is
  *   [bandwidthUtilization] computable.
  */
+@InternalSkainetApi
 public data class GenerationMetrics(
     val prefillTokens: Int = 0,
     val prefillNanos: Long = 0L,
@@ -107,6 +109,7 @@ public data class GenerationMetrics(
 
     private fun rate(value: Double?, unit: String): String = value?.let { " (${fmt(it)} $unit)" } ?: ""
 
+    @InternalSkainetApi
     public companion object {
         private fun perSecond(count: Double, nanos: Long): Double? =
             if (nanos <= 0L) null else count * 1_000_000_000.0 / nanos

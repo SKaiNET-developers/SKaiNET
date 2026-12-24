@@ -1,6 +1,6 @@
 package sk.ainet.lang.memory.plan
 
-
+import sk.ainet.InternalSkainetApi
 /**
  * What a device has to offer, as **two pools** rather than one (SKEEP-002, #1038).
  *
@@ -18,6 +18,7 @@ package sk.ainet.lang.memory.plan
  * @property heapMaxBytes the managed-heap cap (`Runtime.maxMemory()`)
  * @property heapUsedBytes managed heap in use right now
  */
+@InternalSkainetApi
 public data class DeviceMemory(
     val totalRamBytes: Long,
     val availableRamBytes: Long,
@@ -41,6 +42,7 @@ public data class DeviceMemory(
     public val usableRamBytes: Long
         get() = (availableRamBytes - maxOf(lowMemoryThresholdBytes, RAM_RESERVE_FLOOR)).coerceAtLeast(0L)
 
+    @InternalSkainetApi
     public companion object {
         /** Reserve when the device reports no low-memory threshold. */
         public const val RAM_RESERVE_FLOOR: Long = 128L * MiB
@@ -48,6 +50,7 @@ public data class DeviceMemory(
 }
 
 /** One resource pool of a [DeviceFit]: what the plan needs from it, and what it has. */
+@InternalSkainetApi
 public data class PoolFit(val name: String, val neededBytes: Long, val budgetBytes: Long) {
     public val fits: Boolean get() = neededBytes <= budgetBytes
     /** Bytes left over (negative when it does not fit). */
@@ -61,6 +64,7 @@ public data class PoolFit(val name: String, val neededBytes: Long, val budgetByt
  * @property weightsMapped whether the weights are loaded through `WeightResidency.MAPPED`, i.e. from
  *   file-backed pages that never count against the managed heap.
  */
+@InternalSkainetApi
 public data class DeviceFit(
     val plan: MemoryPlan,
     val device: DeviceMemory,
@@ -109,6 +113,7 @@ public data class DeviceFit(
  *
  * @param weightsMapped weights come from file-backed pages (`WeightResidency.MAPPED`)
  */
+@InternalSkainetApi
 public fun MemoryPlan.fitOn(device: DeviceMemory, weightsMapped: Boolean): DeviceFit {
     val heapNeeded = modelScopeBytes + stepScopeBytes + headroomBytes + if (weightsMapped) 0L else weightsBytes
     val heap = PoolFit("managed heap", heapNeeded, device.heapFreeBytes)

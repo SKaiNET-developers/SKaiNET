@@ -2,6 +2,7 @@
 
 package sk.ainet.lang.tensor.storage
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.Shape
 
 /**
@@ -10,6 +11,7 @@ import sk.ainet.lang.tensor.Shape
  * Used for regression testing (assert no unexpected copies), on-device
  * memory budgeting, and debug reporting.
  */
+@InternalSkainetApi
 public data class StorageMemoryReport(
     val shape: Shape,
     val dtype: sk.ainet.lang.types.DType,
@@ -46,6 +48,7 @@ public data class StorageMemoryReport(
  * for it, [BORROWED] when someone else's array or storage is behind it, [FILE_BACKED] for a mapped
  * file and [DEVICE_RESIDENT] for device memory.
  */
+@InternalSkainetApi
 public enum class Ownership {
     OWNED,
     BORROWED,

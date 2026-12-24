@@ -15,6 +15,14 @@
 
 ### Changed
 
+- **Two opt-in annotations say what the compatibility promise of the beta does not cover** (`skainet-lang-core`,
+  #1820). `@InternalSkainetApi` marks the API that the modules of SKaiNET share: `sk.ainet.lang.memory`,
+  `.memory.plan`, `.memory.trace`, `sk.ainet.lang.tensor.storage` and `sk.ainet.lang.tensor.scratch`.
+  `@ExperimentalSkainetApi` marks API that is meant for users and not settled; the first one is
+  `Module.describe`, which `summary(input)` will replace (#1822). **What you see:** a compiler warning where your
+  code uses one of them, and nothing else: no call changes. A library on top of SKaiNET that uses the shared API,
+  such as a backend or a loader, adds `compilerOptions.optIn.add("sk.ainet.InternalSkainetApi")` to its build.
+  The API dump of `skainet-lang-core` no longer lists what is marked internal: 722 to 552 public types.
 - **Breaking: `MLP` is `Sequential`, `ActivationsWrapperModule` is `Activation`, and `pprint()` is removed**
   (`skainet-lang-core`, #1822): the class that `sequential { }` and `stage { }` build holds any layers, not only
   those of a multilayer perceptron, and is now called what it is. `Activation` has a new optional `function`

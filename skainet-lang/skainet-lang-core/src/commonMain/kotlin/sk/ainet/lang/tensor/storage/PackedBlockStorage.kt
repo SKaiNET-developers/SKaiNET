@@ -2,6 +2,7 @@
 
 package sk.ainet.lang.tensor.storage
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.Shape
 
 /**
@@ -15,6 +16,7 @@ import sk.ainet.lang.tensor.Shape
  * Individual formats still expose format-specific accessors (sub-block
  * scales, code extraction, etc.) through their own sub-interfaces.
  */
+@InternalSkainetApi
 public interface PackedBlockStorage {
 
     /** The logical shape of the tensor (element count, not block count). */

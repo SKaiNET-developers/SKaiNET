@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.data.roundHalfAwayFromZero
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.Fp16Codec
@@ -22,6 +23,7 @@ import kotlin.math.round
  *
  * Both round-trip exactly for ternary input: `decode(encode(v)) == v * fp16(amax)`.
  */
+@InternalSkainetApi
 public object TernaryCodec {
 
     /** Powers of three, as `dequantize_row_tq1_0`'s `pow3` table. */
@@ -390,6 +392,7 @@ public object TernaryCodec {
  * the descriptor-driven path a `TensorView` over `TQ1_0`/`TQ2_0`/BitNet bytes decodes through
  * (SKEEP-003 §4.4: `get()` decodes, never a raw byte).
  */
+@InternalSkainetApi
 public class TernaryBlockDecoder private constructor(
     private val encoding: TensorEncoding,
     override val blockSize: Int,

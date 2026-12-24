@@ -169,8 +169,37 @@ page, from the first beta release on.
 
 In the code:: A pre-stable API inside a beta or stable module is marked with an opt-in
 annotation. Code that uses it gets a compiler warning until it says `@OptIn(...)`, so nobody
-depends on it without knowing.
+depends on it without knowing. There are two, both in `skainet-lang-core`:
++
+[cols="2,3,3",options="header"]
+|===
+| Annotation | Marks | Who uses it
 
+| `@ExperimentalSkainetApi`
+| API that is meant for you and is not settled: it may change or disappear in any release.
+| Anybody who accepts that, one declaration at a time: `@OptIn(ExperimentalSkainetApi::class)`.
+
+| `@InternalSkainetApi`
+| API that is public because the modules of SKaiNET share it: storage and views
+(`sk.ainet.lang.memory`), memory planning (`.memory.plan`), tracing (`.memory.trace`), encodings
+and placement (`sk.ainet.lang.tensor.storage`) and scratch buffers (`sk.ainet.lang.tensor.scratch`).
+| A library built on SKaiNET, such as a backend, a model loader or an encoding of its own. It
+opts in for the whole module and follows a change when one comes.
+|===
++
+For a whole module, in its build file:
++
+[source,kotlin]
+----
+kotlin {
+    compilerOptions {
+        optIn.add("sk.ainet.InternalSkainetApi")
+    }
+}
+----
++
+What is marked `@InternalSkainetApi` is left out of the API dump, so the dump of a module is
+what the promise covers.
 In the build:: A beta or stable module has an API dump in its `api` directory, written by
 the binary compatibility validator. The build compares the code with it and fails on a
 difference, so an API cannot change by accident. Changing the dump is a visible line in a
@@ -233,7 +262,7 @@ Core is at `{skainet_version}`: a `0.x` version, so by the table above every mod
 pre-stable. The modules have no levels yet. The first beta, `1.0.0-beta01`, is planned
 in https://github.com/SKaiNET-developers/SKaiNET/issues/1820[issue 1820], which holds the
 proposed level of every module and the list of what must be true before the tag. The opt-in
-annotation for experimental API is part of that work and does not exist yet. Fourteen modules
+annotations exist from the release after 0.70.0 on. Fourteen modules
 already have an API dump that the build checks.
 
 == Badges

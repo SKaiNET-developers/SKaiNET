@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.DType
@@ -13,6 +14,7 @@ import sk.ainet.lang.types.DType
  *
  * `Format` is pure metadata: it owns no bytes and carries no shape.
  */
+@InternalSkainetApi
 public data class Format(val dtype: DType, val encoding: TensorEncoding) {
 
     /** True when the bytes are the dtype's own dense representation (no block packing). */
@@ -24,6 +26,7 @@ public data class Format(val dtype: DType, val encoding: TensorEncoding) {
     /** `Float32/Q4_K`, `Float32/Dense(4B)` — the form the `toString()` renderer prints. */
     override fun toString(): String = "${dtype.name}/${encoding.name}"
 
+    @InternalSkainetApi
     public companion object {
         /** The dense format of [dtype] at its own width (`Dense(dtype.sizeInBytes)`). */
         public fun dense(dtype: DType): Format = Format(dtype, TensorEncoding.Dense(dtype.sizeInBytes))
@@ -37,11 +40,13 @@ public data class Format(val dtype: DType, val encoding: TensorEncoding) {
  *
  * @throws IllegalStateException if [Tensor.dtype] is not a concrete dtype class (e.g. `DType::class`)
  */
+@InternalSkainetApi
 public val Tensor<*, *>.format: Format
     get() = formatOrNull
         ?: throw IllegalStateException("Tensor.dtype ${this.dtype} is not a concrete DType witness; cannot derive a Format")
 
 /** The [Format] of this tensor, or `null` if its dtype witness is not a concrete dtype class. */
+@InternalSkainetApi
 public val Tensor<*, *>.formatOrNull: Format?
     get() {
         val dt = DType.fromWitnessOrNull(this.dtype) ?: return null

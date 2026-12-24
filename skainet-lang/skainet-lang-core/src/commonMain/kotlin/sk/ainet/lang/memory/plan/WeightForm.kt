@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory.plan
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.storage.TensorEncoding
 import sk.ainet.lang.types.DType
 
@@ -38,6 +39,7 @@ import sk.ainet.lang.types.DType
  * @property shape which way round the dimensions are labelled
  * @property residency whether the bytes live on the heap or in file-backed pages
  */
+@InternalSkainetApi
 public data class WeightForm(
     val encoding: EncodingRequest = EncodingRequest.KeepAsStored,
     val order: WeightByteOrder = WeightByteOrder.AS_STORED,
@@ -51,6 +53,7 @@ public data class WeightForm(
             shape == WeightShapeOrientation.AS_STORED &&
             residency == WeightResidency.HEAP
 
+    @InternalSkainetApi
     public companion object {
         /** What every loader did before #1109: the file's bytes, its order, on the heap. */
         public val AS_STORED_ON_HEAP: WeightForm = WeightForm()
@@ -58,9 +61,11 @@ public data class WeightForm(
 }
 
 /** What the loaded bytes should encode. */
+@InternalSkainetApi
 public sealed interface EncodingRequest {
 
     /** Whatever the file holds, untouched. The default, and the only one that costs nothing. */
+    @InternalSkainetApi
     public data object KeepAsStored : EncodingRequest
 
     /**
@@ -71,6 +76,7 @@ public sealed interface EncodingRequest {
      * roughly eight times its size as FP32. That is why a resolver that chooses this should be able
      * to say so before the load rather than after the OOM.
      */
+    @InternalSkainetApi
     public data class DequantizeTo(val dtype: DType) : EncodingRequest
 
     /**
@@ -80,6 +86,7 @@ public sealed interface EncodingRequest {
      * so it is lossy, and it is only ever right when the target's kernels want a format the file
      * does not carry.
      */
+    @InternalSkainetApi
     public data class RequantizeTo(val encoding: TensorEncoding) : EncodingRequest
 }
 
@@ -91,6 +98,7 @@ public sealed interface EncodingRequest {
  * kernel feed order hold the same blocks in different physical positions, and they coincide only at
  * one block per row (#973, #968).
  */
+@InternalSkainetApi
 public enum class WeightByteOrder {
 
     /** The file's own order — canonical row-major blocks, as every GGUF-shaped producer writes. */
@@ -114,6 +122,7 @@ public enum class WeightByteOrder {
  * changing its block order moves every block and leaves the shape alone. A weight can need either,
  * both, or neither.
  */
+@InternalSkainetApi
 public enum class WeightShapeOrientation {
 
     /** The file's own order, unreversed — GGUF `ne`, so `[in, out]` for a 2-D weight. */
@@ -129,6 +138,7 @@ public enum class WeightShapeOrientation {
 }
 
 /** Where a weight's bytes live. The loader-side spelling of `StagingPolicy` (#1037). */
+@InternalSkainetApi
 public enum class WeightResidency {
 
     /** Read onto the managed heap. The historical behaviour, and the only option in a browser. */

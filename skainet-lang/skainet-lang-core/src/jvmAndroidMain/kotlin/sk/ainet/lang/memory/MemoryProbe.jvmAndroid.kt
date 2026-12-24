@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import java.io.File
 
 /**
@@ -11,6 +12,7 @@ import java.io.File
  *
  * Returns `null` off Linux (macOS, Windows), where these files do not exist.
  */
+@InternalSkainetApi
 public actual object MemoryProbe {
 
     private val pageSize: Long = 4096L

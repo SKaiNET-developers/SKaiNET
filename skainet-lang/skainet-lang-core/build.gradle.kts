@@ -111,6 +111,11 @@ tasks.matching { it.name.startsWith("dokka") }.configureEach {
     dependsOn("kspCommonMainKotlinMetadata")
 }
 
+// What is marked @InternalSkainetApi is not part of the compatibility promise, so it is not in the API dump.
+apiValidation {
+    nonPublicMarkers.add("sk.ainet.InternalSkainetApi")
+}
+
 benchmark {
     targets {
         register("jvm")

@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.refTo
 import kotlinx.cinterop.toKString
@@ -11,6 +12,7 @@ import platform.posix.fopen
  * Kotlin/Native on Linux: the same `/proc/self` files the JVM actual reads. On a platform without
  * them (macOS, iOS) `fopen` fails and every value is `null`, which is the honest answer.
  */
+@InternalSkainetApi
 @OptIn(ExperimentalForeignApi::class)
 public actual object MemoryProbe {
 

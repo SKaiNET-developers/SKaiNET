@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory.trace
 
+import sk.ainet.InternalSkainetApi
 import android.os.Trace
 
 /**
@@ -13,6 +14,7 @@ import android.os.Trace
  * Section names are truncated to `android.os.Trace`'s limit (127 characters), and tracing is only
  * enabled while the OS is capturing, so a shipping build pays one boolean check per event.
  */
+@InternalSkainetApi
 public class AndroidTraceSink : TraceSink {
 
     override val isEnabled: Boolean get() = Trace.isEnabled()

@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.storage.MemoryDomain
 
@@ -8,6 +9,7 @@ import sk.ainet.lang.tensor.storage.MemoryDomain
  * allocates and frees — arrives with milestone M1; this enum is its `kind`, declared now so that
  * memory plans and allocation specs can name the lifetime without depending on the allocator.
  */
+@InternalSkainetApi
 public enum class ScopeKind {
     /** Lives until the model is closed: weights, KV-cache backing, embedding tables. */
     MODEL,
@@ -32,6 +34,7 @@ public enum class ScopeKind {
  * @property mutable whether the bytes may be written after allocation
  * @property alignment required byte alignment of the start of the buffer (SIMD kernels want 16–64)
  */
+@InternalSkainetApi
 public data class AllocationSpec(
     val format: Format,
     val elementCount: Long,
@@ -55,6 +58,7 @@ public data class AllocationSpec(
     val bytes: Long
         get() = bytesOrNull ?: throw IllegalStateException("Encoding ${format.encoding.name} cannot compute a byte size for $elementCount elements")
 
+    @InternalSkainetApi
     public companion object {
         /** 64 bytes: satisfies AVX-512 / NEON / cache-line alignment for every current kernel. */
         public const val DEFAULT_ALIGNMENT: Int = 64

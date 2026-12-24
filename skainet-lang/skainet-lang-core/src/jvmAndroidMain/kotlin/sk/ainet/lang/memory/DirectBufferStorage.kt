@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.trace.NoopTraceSink
 import sk.ainet.lang.memory.trace.TraceEvent
 import sk.ainet.lang.memory.trace.TraceSink
@@ -17,6 +18,7 @@ import java.nio.file.StandardOpenOption
  * the buffer becomes unreachable (direct buffers have no explicit free on Android); [close] marks
  * the storage dead so no late access can see it. Use [SegmentStorage] where FFM is available.
  */
+@InternalSkainetApi
 public class DirectBufferStorage private constructor(
     override val id: StorageId,
     private val buf: ByteBuffer,
@@ -55,6 +57,7 @@ public class DirectBufferStorage private constructor(
         d.put(src, srcOffset, length)
     }
 
+    @InternalSkainetApi
     public companion object {
         /** Allocate [bytes] zeroed direct bytes owned by a scope of kind [scope]. */
         public fun allocate(bytes: Int, scope: ScopeKind = ScopeKind.AMBIENT, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): DirectBufferStorage {
@@ -75,6 +78,7 @@ public class DirectBufferStorage private constructor(
  * — weights outside ART entirely (SKEEP-002 / #921). Unmapped when the buffer becomes unreachable;
  * [close] marks the storage dead.
  */
+@InternalSkainetApi
 public class MappedBufferStorage private constructor(
     override val id: StorageId,
     public val path: Path,
@@ -113,6 +117,7 @@ public class MappedBufferStorage private constructor(
         d.put(src, srcOffset, length)
     }
 
+    @InternalSkainetApi
     public companion object {
         /** Map `[fileOffset, fileOffset + length)` of [path] read-only (length ≤ 2 GB per buffer). */
         public fun map(path: Path, fileOffset: Long, length: Long, scope: ScopeKind = ScopeKind.MODEL, origin: TensorId? = null, sink: TraceSink = NoopTraceSink): MappedBufferStorage {

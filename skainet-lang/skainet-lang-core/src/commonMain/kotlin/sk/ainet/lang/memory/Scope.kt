@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory
 
+import sk.ainet.InternalSkainetApi
 import sk.ainet.lang.memory.trace.NoopTraceSink
 import sk.ainet.lang.memory.trace.TraceEvent
 import sk.ainet.lang.memory.trace.TraceSink
@@ -17,6 +18,7 @@ import sk.ainet.lang.tensor.storage.MemoryDomain
  * model-lifetime arena (tens of GB pinned) and per-call arenas (leak per matmul). A `Forward`
  * scope matches the forward-pass lifetime; a `Model` scope the model's.
  */
+@InternalSkainetApi
 public sealed interface Scope : AutoCloseable {
     public val kind: ScopeKind
     /** Bytes currently owned and alive in this scope. */
@@ -31,6 +33,7 @@ public sealed interface Scope : AutoCloseable {
     public fun allocateFloats(count: Int, origin: TensorId? = null): Storage.Heap
 
     /** The GC-managed default: nothing is tracked, nothing is freed explicitly; [close] and [liveBytes] are no-ops. */
+    @InternalSkainetApi
     public object Ambient : Scope {
         override val kind: ScopeKind get() = ScopeKind.AMBIENT
         override val liveBytes: Long get() = 0L
@@ -47,6 +50,7 @@ public sealed interface Scope : AutoCloseable {
  * (deterministic: the JVM unmaps the file, native `free`s/`munmap`s). Idiomatic use:
  * `ModelScope().use { model -> … }`.
  */
+@InternalSkainetApi
 public class ModelScope(override val sink: TraceSink = NoopTraceSink, public val name: String = "model") : Scope {
     override val kind: ScopeKind get() = ScopeKind.MODEL
     private val owned = ArrayList<Storage>()
@@ -105,6 +109,7 @@ public class ModelScope(override val sink: TraceSink = NoopTraceSink, public val
  * in [overflowBytes] so the planner can resize the slab). Outputs that must outlive the step are
  * copied out with [retain].
  */
+@InternalSkainetApi
 public class ForwardScope(
     public val slabFloats: Int,
     override val sink: TraceSink = NoopTraceSink,
