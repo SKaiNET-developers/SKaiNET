@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [1.0.0-beta01] - 2026-12-24
+## [1.0.0-beta01] - 2026-12-25
 
 Headline: **the first beta of SKaiNET Core.** Thirteen modules carry a promise from here on: a change that breaks
 your code is announced by a deprecation warning one beta release before. Two opt-in annotations say what the
