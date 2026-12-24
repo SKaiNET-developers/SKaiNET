@@ -248,4 +248,38 @@ class SamplesTest {
         assertTrue("tensor<3xi64>" in module, module)
         assertTrue("f32" !in module, module)
     }
+
+    @Test
+    fun broadcasting_multiplies_six_rows_and_walks_them_by_offsets() {
+        val ctx = CpuExecutionContext.create()
+
+        val out = Broadcasting.multiplyRows(ctx)
+        assertEquals(listOf(2, 3, 4), out.shape.dimensions.toList())
+        assertContentEquals(
+            floatArrayOf(
+                2f, 4f, 6f, 8f, 6f, 12f, 18f, 24f, 4f, 12f, 20f, 28f,
+                5f, 10f, 15f, 20f, 12f, 24f, 36f, 48f, 7f, 21f, 35f, 49f,
+            ),
+            out.data.copyToFloatArray(),
+        )
+
+        assertEquals("Shapes [2, 3] and [4] cannot be broadcasted", Broadcasting.mismatch(ctx))
+
+        val a = intArrayOf(2, 3, 1)
+        val b = intArrayOf(1, 3, 4)
+        val outDims = Broadcasting.broadcastShape(a, b)
+        assertContentEquals(intArrayOf(2, 3, 4), outDims)
+        assertContentEquals(intArrayOf(3, 4), Broadcasting.broadcastShape(intArrayOf(3, 1), intArrayOf(4)))
+        assertContentEquals(intArrayOf(3, 1, 0), Broadcasting.broadcastStrides(a, outDims))
+        assertContentEquals(intArrayOf(0, 4, 1), Broadcasting.broadcastStrides(b, outDims))
+        // Between the third row and the fourth, A goes on from 2 to 3 and B returns from 8 to 0.
+        assertEquals(
+            listOf(0 to 0, 1 to 4, 2 to 8, 3 to 0, 4 to 4, 5 to 8),
+            Broadcasting.rowOffsets(a, b),
+        )
+
+        val module = Broadcasting.multiplyRowsAsStableHlo()
+        assertTrue("stablehlo.broadcast_in_dim" in module, module)
+        assertTrue("stablehlo.multiply" in module, module)
+    }
 }
