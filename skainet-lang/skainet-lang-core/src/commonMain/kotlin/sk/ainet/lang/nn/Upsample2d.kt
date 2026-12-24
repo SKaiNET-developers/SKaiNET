@@ -18,6 +18,9 @@ public class Upsample2d<T : DType, V>(
     override val name: String = "Upsample2d",
 ) : Module<T, V>() {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("scale" to scale, "mode" to mode)
+
     init {
         require(scale.first > 0 && scale.second > 0) { "Upsample2d scale factors must be positive" }
         require(mode == UpsampleMode.Nearest || !alignCorners) {

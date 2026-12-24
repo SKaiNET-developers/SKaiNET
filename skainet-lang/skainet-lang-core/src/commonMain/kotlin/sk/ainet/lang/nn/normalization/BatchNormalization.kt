@@ -40,6 +40,9 @@ public class BatchNormalization<T : DType, V>(
     private val dtype: KClass<T>? = null,
 ) : Module<T, V>(), ModuleParameters<T, V>, ModuleBuffers<T, V> {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("features" to numFeatures, "eps" to eps, "momentum" to momentum, "affine" to affine)
+
     // Running statistics for inference mode
     private var runningMean: Tensor<T, V>? = null
     private var runningVar: Tensor<T, V>? = null

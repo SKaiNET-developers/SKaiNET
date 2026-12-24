@@ -37,6 +37,9 @@ public class LayerNormalization<T : DType, V>(
     private val dtype: KClass<T>? = null,
 ) : Module<T, V>(), ModuleParameters<T, V> {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("shape" to normalizedShape.toList(), "eps" to eps, "affine" to elementwiseAffine)
+
     override val params: List<ModuleParameter<T, V>> = if (elementwiseAffine) {
         listOf(
             ModuleParameter.WeightParameter("$name.weight", initGamma ?: createOnesParameter()),

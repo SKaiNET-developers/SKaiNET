@@ -10,6 +10,17 @@
   stable) with what each promises, how a level is shown (module table, opt-in annotation, API dump, version name),
   the deprecation cycle and the release names of the beta line (`1.0.0-beta01`). The scales follow JetBrains; the
   page lists what is the same and what differs. SKaiNET-labs is an incubator project under these rules.
+- **`println(tensor)` shows the values, and `model.summary()` shows the model** (`skainet-lang-core`, #1822): a tensor
+  prints its type and shape and then its values in aligned columns, as NumPy and PyTorch do. A tensor with more
+  than 1,000 elements shows its edges only, so a weight with millions of values prints in a few lines and reads
+  only those. `tensor.pretty(TensorPrintOptions(precision, threshold, edgeItems, lineWidth, header))` sets the
+  form for one call and `TensorPrintOptions.default` for all. Before, `println(tensor)` printed a class name and
+  an address. `model.summary()` prints the tree of layers with each layer's settings and parameter count, folds
+  layers built alike into one line (`3 x Linear(in=8, out=8, bias=true)`) and ends with the totals; it needs no
+  input shape and no forward pass. A layer names its settings with the new `ModuleNode.attributes`; `Linear`
+  (which now has `inFeatures` and `outFeatures` as properties), the convolutions, the normalizations, `Dropout`,
+  `Flatten`, the 2-D pools, `Upsample2d`, `Lstm`, `Gru`, `LeakyReLU` and `Softmax` do. `toString()` of a module
+  is one line with type, name and settings.
 - **Explanation page "How broadcasting works"** (docs, `skainet-docs-samples`): how an elementwise operation on
   tensors of different shapes is computed. The shape rule, strides that are 0 where an operand broadcasts, the walk
   over the rows of the result with one offset per operand, the loops for the equal, one-value and bias cases, the

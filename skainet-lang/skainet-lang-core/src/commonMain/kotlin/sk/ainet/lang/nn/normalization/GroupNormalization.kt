@@ -39,6 +39,9 @@ public class GroupNormalization<T : DType, V>(
     private val dtype: KClass<T>? = null,
 ) : Module<T, V>(), ModuleParameters<T, V> {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("groups" to numGroups, "channels" to numChannels, "eps" to eps, "affine" to affine)
+
     init {
         require(numChannels % numGroups == 0) {
             "Number of channels ($numChannels) must be divisible by number of groups ($numGroups)"

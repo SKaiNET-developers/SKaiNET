@@ -15,6 +15,9 @@ public class Flatten<T : DType, V>(
     private val endDim: Int = -1,
     override val name: String = "Flatten"
 ) : Module<T, V>() {
+
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("start" to startDim, "end" to endDim)
     override val modules: List<Module<T, V>>
         get() = emptyList()
 

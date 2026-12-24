@@ -36,6 +36,9 @@ public abstract class Module<T : DType, V> : ModuleNode {
             else -> emptyList()
         }
 
+    /** One line: type, name and [attributes]; for a container the number of layers and parameters. See `summary()`. */
+    override fun toString(): String = sk.ainet.lang.nn.reflection.oneLine(this)
+
     /**
      * Collect all trainable parameters for this module and its subtree.
      * Trainable is defined by ModuleParameter.requiresGrad flag.

@@ -31,6 +31,14 @@ public interface ModuleNode {
      * loading weights.
      */
     public val roles: Set<String> get() = emptySet()
+
+    /**
+     * What sets this layer apart from another of its type, in the order a summary prints it: `in=640, out=1024,
+     * bias=false` for a linear layer. Empty for a container and for a layer without settings.
+     *
+     * A layer class overrides it next to the properties it names. `summary()` and `toString()` print it.
+     */
+    public val attributes: Map<String, Any?> get() = emptyMap()
 }
 
 /** The role of every normalization layer of this library. */

@@ -25,6 +25,9 @@ public class AvgPool2d<T : DType, V>(
     override val name: String = "AvgPool2d",
 ) : Module<T, V>() {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("kernel" to kernelSize, "stride" to stride, "padding" to padding)
+
     init {
         require(kernelSize.first > 0 && kernelSize.second > 0) { "kernelSize must be positive" }
         require(stride.first > 0 && stride.second > 0) { "stride must be positive" }

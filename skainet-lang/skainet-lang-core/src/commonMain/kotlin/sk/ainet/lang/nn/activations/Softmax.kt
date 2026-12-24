@@ -7,6 +7,9 @@ import sk.ainet.lang.tensor.softmax
 import sk.ainet.lang.types.DType
 
 public class Softmax<T : DType, V>(private val dimension: Int, override val name: String = "Softmax") : Module<T, V>() {
+
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("dim" to dimension)
     override val modules: List<Module<T, V>>
         get() = emptyList()
 
