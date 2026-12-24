@@ -258,14 +258,50 @@ The number in a pre-release name has two digits, so that `beta10` sorts after `b
 text. Gradle and Maven both order `beta` before `rc`, and both before the release without a
 suffix, so a version range such as `1.0.+` does not pick a beta once `1.0.0` exists.
 
-== Where SKaiNET is today
+[#levels]
+== The levels of the modules
 
-Core is at `{skainet_version}`: a `0.x` version, so by the table above every module is
-pre-stable. The modules have no levels yet. The first beta, `1.0.0-beta01`, is planned
-in https://github.com/SKaiNET-developers/SKaiNET/issues/1820[issue 1820], which holds the
-proposed level of every module and the list of what must be true before the tag. The opt-in
-annotations exist from the release after 0.70.0 on. Fourteen modules
-already have an API dump that the build checks.
+These are the levels from `1.0.0-beta01` on. Every release before it is a `0.x` version, where
+every module is pre-stable and no level is promised.
+
+[cols="1,3,3",options="header"]
+|===
+| Level | Modules | Why
+
+| *Beta*
+| `skainet-lang-core`, `skainet-lang-models`, `skainet-lang-dag`, `skainet-backend-cpu`,
+`skainet-compile-core`, `skainet-compile-dag`, `skainet-compile-hlo`, `skainet-compile-opt`,
+`skainet-io-core`, `skainet-pipeline`, `skainet-frontend-core`, `skainet-frontend-text`,
+`skainet-model-identity`
+| The build checks an API dump of each, so its API cannot change by accident.
+
+| *Alpha*
+| `skainet-backend-api`, `skainet-io-gguf`, `skainet-io-onnx`, `skainet-io-safetensors`,
+`skainet-data-api`, `skainet-data-source`, `skainet-data-transform`, `skainet-data-simple`
+| Used and tested, and meant to become beta. They have no API dump yet, so nothing checks the
+promise; they move up one by one when they get one.
+
+| *Alpha*
+| `skainet-backend-wasm-simd`, `skainet-backend-jni-cpu`, `skainet-backend-native-cpu`,
+`skainet-io-iree-params`, `skainet-compile-json`, `skainet-index-turbovec`
+| New, or bound to one platform.
+
+| No level
+| `skainet-bom`, `skainet-test-groundtruth`, `skainet-test-java`, the applications under
+`skainet-apps`, the KSP modules
+| Tools and tests, not API for an application.
+|===
+
+Inside a beta module, what is marked `@ExperimentalSkainetApi` or `@InternalSkainetApi` is not
+covered by the promise; see <<how-shown>>. In `skainet-lang-core` that is the storage, memory
+planning, tracing and scratch packages, and `Module.describe`.
+
+The libraries on top of Core, such as SKaiNET-transformers, decide their own levels. A beta of Core
+does not make them beta.
+
+What is planned to change before `1.0.0` is listed under the beta headline of the
+https://github.com/SKaiNET-developers/SKaiNET/blob/develop/CHANGELOG.md[changelog]. The work is tracked
+in https://github.com/SKaiNET-developers/SKaiNET/issues/1820[issue 1820].
 
 == Badges
 

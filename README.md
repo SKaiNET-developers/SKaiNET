@@ -3,6 +3,7 @@
 [![REUSE status](https://api.reuse.software/badge/github.com/SKaiNET-developers/SKaiNET)](https://api.reuse.software/badge/github.com/SKaiNET-developers/SKaiNET)
 [![OpenSSF Scorecard Score](https://api.scorecard.dev/projects/github.com/SKaiNET-developers/SKaiNET/badge)](https://scorecard.dev/viewer/?uri=github.com/SKaiNET-developers/SKaiNET)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14004/badge)](https://www.bestpractices.dev/projects/14004)
+[![Stability: beta](https://img.shields.io/badge/stability-beta-yellow)](https://skainet-developers.github.io/SKaiNET/skainet/reference/stability.html)
 
 
 <img src="docs/modules/ROOT/images/SKaiNET-logo.png" alt="SKaiNET logo" width="150">
@@ -135,6 +136,22 @@ StreamingGGUFReader.open(source).use { reader ->
 > **More examples:** [SKaiNET-examples](https://github.com/SKaiNET-developers/SKaiNET-examples) | [SKaiNET-notebook](https://github.com/SKaiNET-developers/SKaiNET-notebook)
 
 ---
+
+## Stability
+
+SKaiNET Core is in **beta** from `1.0.0-beta01` on. For the modules named as beta that means: you can build on
+them, and a change that breaks your code comes with a deprecation warning one release before.
+
+- **Beta:** the language and model modules, the CPU backend, the compiler modules, `skainet-io-core`, the
+  pipeline, the frontends and model identity.
+- **Alpha:** the model loaders (GGUF, ONNX, SafeTensors), the data modules and the platform backends. They work
+  and are tested; their API may still change.
+- Inside a beta module, API marked `@ExperimentalSkainetApi` or `@InternalSkainetApi` is outside the promise. The
+  compiler tells you when you use it.
+
+A build tool does not pick a beta by itself: ask for it by its full version, `1.0.0-beta01`. The
+[stability page](https://skainet-developers.github.io/SKaiNET/skainet/reference/stability.html) has the level of
+every module and the rules.
 
 ## Ecosystem
 

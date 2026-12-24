@@ -1,7 +1,7 @@
 = SKEEP-014: Tensors without operations
 :description: SKaiNET proposal to remove the reference to operations from a tensor. A tensor is data, type, shape and gradient state; which operations run is decided by the execution context in scope and by nothing else. Operators such as a + b take the context from the scope through Kotlin context parameters.
 
-Status: Accepted +
+Status: Implemented (0.70.0) +
 Audience: SKaiNET maintainers and contributors; authors of libraries on top of SKaiNET; every user who writes `a + b` +
 Created: 2026-12-23 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1812[#1812] +
@@ -305,9 +305,13 @@ Code that forgets the scope does not compile; there is no way to run on the wron
 
 == Open Questions
 
-. *A scope for tests.* Whether the test utilities offer a shorter form than `context(ctx) { }` around a
-  test body.
-. *Top-level convenience.* Whether `ctx { a + b }`, an `invoke` on the context, is worth a second spelling.
+None. The two that were open when 0.70.0 was released were closed on 2026-12-24, before the first beta,
+both in favour of what 0.70.0 does:
+
+. *A scope for tests.* No shorter form than `context(ctx) { }` around a test body. One spelling is easier
+  to read in a test than two.
+. *Top-level convenience.* No `ctx { a + b }`. An `invoke` on the context would be a second spelling of the
+  same thing, and it can be added later without breaking anything; taking it back could not.
 
 == Related Work
 

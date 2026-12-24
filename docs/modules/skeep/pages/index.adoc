@@ -164,6 +164,6 @@ Every proposal should include:
 | Execution context naming: every context is named by its role (backend, recording, wrapper, no calculation), and `forTraining`, `forExport` and `recording` create a recording context from the context that calculates
 
 | xref:skeep:014-tensors-without-operations.adoc[SKEEP-014]
-| Accepted
+| Implemented
 | Tensors without operations — a tensor is data, type, shape and gradient state; the execution context in scope decides which operations run, and `a + b` takes it through a context parameter
 |===

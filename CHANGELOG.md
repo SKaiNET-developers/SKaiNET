@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### Beta
+
+This is the first beta of SKaiNET Core. **What beta promises:** in a module named as beta, a change that breaks
+your code is announced by a deprecation warning at least one beta release before. The promise covers source,
+binary and behaviour (the same call gives the same result, within the documented tolerance).
+
+- **Beta:** `skainet-lang-core`, `skainet-lang-models`, `skainet-lang-dag`, `skainet-backend-cpu`,
+  `skainet-compile-core`, `-dag`, `-hlo`, `-opt`, `skainet-io-core`, `skainet-pipeline`, `skainet-frontend-core`,
+  `-text`, `skainet-model-identity`. The build checks an API dump of each.
+- **Alpha:** every other published module, the loaders for GGUF, ONNX and SafeTensors included. They move to
+  beta when they have an API dump.
+- **Outside the promise, inside a beta module:** what is marked `@InternalSkainetApi` or
+  `@ExperimentalSkainetApi`.
+- **How to get it:** by its full version. A version range or an update bot does not choose a pre-release.
+
+**Planned before 1.0.0**, each with a deprecation first where it changes a beta API:
+
+- `model.summary(input)` with the input and output shape of every layer replaces `Module.describe` (#1822).
+- The Java entry point and the how-to page for the watch of a training run; the outputs of layers in the
+  watch (#1826).
+- API dumps for the alpha modules that are meant to become beta.
+- The classes of the network DSL that end in `Impl` leave the public API.
+
 ### Removed
 
 - **API that nothing outside `skainet-lang-core` used** (first step of the API review for the beta, #1820). Removed
