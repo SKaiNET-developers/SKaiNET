@@ -812,6 +812,262 @@ public final class sk/ainet/java/TrainingResult {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class sk/ainet/lang/memory/trace/RecordingTraceSink : sk/ainet/lang/memory/trace/TraceSink {
+	public static final field Companion Lsk/ainet/lang/memory/trace/RecordingTraceSink$Companion;
+	public static final field DEFAULT_CAPACITY I
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clear ()V
+	public fun emit (Lsk/ainet/lang/memory/trace/TraceEvent;)V
+	public final fun events ()Ljava/util/List;
+	public final fun getCapacity ()I
+	public final fun getDropped ()J
+	public final fun getEmitted ()J
+	public fun isEnabled ()Z
+}
+
+public final class sk/ainet/lang/memory/trace/RecordingTraceSink$Companion {
+}
+
+public abstract interface class sk/ainet/lang/memory/trace/TraceEvent {
+	public abstract fun getTimeNanos ()J
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$AdapterInserted : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Ljava/lang/String;Lsk/ainet/lang/memory/Format;Lsk/ainet/lang/memory/Format;JLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/ScopeKind;JJ)V
+	public synthetic fun <init> (Ljava/lang/String;Lsk/ainet/lang/memory/Format;Lsk/ainet/lang/memory/Format;JLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/ScopeKind;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lsk/ainet/lang/memory/Format;
+	public final fun component3 ()Lsk/ainet/lang/memory/Format;
+	public final fun component4 ()J
+	public final fun component5 ()Lsk/ainet/lang/tensor/TensorId;
+	public final fun component6 ()Lsk/ainet/lang/memory/ScopeKind;
+	public final fun component7 ()J
+	public final fun component8 ()J
+	public final fun copy (Ljava/lang/String;Lsk/ainet/lang/memory/Format;Lsk/ainet/lang/memory/Format;JLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/ScopeKind;JJ)Lsk/ainet/lang/memory/trace/TraceEvent$AdapterInserted;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$AdapterInserted;Ljava/lang/String;Lsk/ainet/lang/memory/Format;Lsk/ainet/lang/memory/Format;JLsk/ainet/lang/tensor/TensorId;Lsk/ainet/lang/memory/ScopeKind;JJILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$AdapterInserted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()J
+	public final fun getBytesBefore ()J
+	public final fun getBytesDelta ()J
+	public final fun getFrom ()Lsk/ainet/lang/memory/Format;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getScope ()Lsk/ainet/lang/memory/ScopeKind;
+	public final fun getTarget ()Lsk/ainet/lang/tensor/TensorId;
+	public fun getTimeNanos ()J
+	public final fun getTo ()Lsk/ainet/lang/memory/Format;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$Allocation : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (JLsk/ainet/lang/memory/ScopeKind;JLsk/ainet/lang/tensor/TensorId;Ljava/lang/String;J)V
+	public synthetic fun <init> (JLsk/ainet/lang/memory/ScopeKind;JLsk/ainet/lang/tensor/TensorId;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Lsk/ainet/lang/memory/ScopeKind;
+	public final fun component3 ()J
+	public final fun component4 ()Lsk/ainet/lang/tensor/TensorId;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()J
+	public final fun copy (JLsk/ainet/lang/memory/ScopeKind;JLsk/ainet/lang/tensor/TensorId;Ljava/lang/String;J)Lsk/ainet/lang/memory/trace/TraceEvent$Allocation;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$Allocation;JLsk/ainet/lang/memory/ScopeKind;JLsk/ainet/lang/tensor/TensorId;Ljava/lang/String;JILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$Allocation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()J
+	public final fun getOrigin ()Lsk/ainet/lang/tensor/TensorId;
+	public final fun getScope ()Lsk/ainet/lang/memory/ScopeKind;
+	public final fun getSite ()Ljava/lang/String;
+	public final fun getStorageId ()J
+	public fun getTimeNanos ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$Counter : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Ljava/lang/String;JLjava/lang/String;J)V
+	public synthetic fun <init> (Ljava/lang/String;JLjava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()J
+	public final fun copy (Ljava/lang/String;JLjava/lang/String;J)Lsk/ainet/lang/memory/trace/TraceEvent$Counter;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$Counter;Ljava/lang/String;JLjava/lang/String;JILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$Counter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun getTimeNanos ()J
+	public final fun getUnit ()Ljava/lang/String;
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$Free : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (JLsk/ainet/lang/memory/ScopeKind;JJ)V
+	public synthetic fun <init> (JLsk/ainet/lang/memory/ScopeKind;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Lsk/ainet/lang/memory/ScopeKind;
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun copy (JLsk/ainet/lang/memory/ScopeKind;JJ)Lsk/ainet/lang/memory/trace/TraceEvent$Free;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$Free;JLsk/ainet/lang/memory/ScopeKind;JJILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$Free;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()J
+	public final fun getScope ()Lsk/ainet/lang/memory/ScopeKind;
+	public final fun getStorageId ()J
+	public fun getTimeNanos ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$KernelRun : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/tensor/TensorId;JJJJ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/tensor/TensorId;JJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Lsk/ainet/lang/tensor/TensorId;
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()J
+	public final fun component8 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/tensor/TensorId;JJJJ)Lsk/ainet/lang/memory/trace/TraceEvent$KernelRun;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$KernelRun;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lsk/ainet/lang/tensor/TensorId;JJJJILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$KernelRun;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytesRead ()J
+	public final fun getBytesWritten ()J
+	public final fun getDurationNanos ()J
+	public final fun getInputs ()Ljava/util/List;
+	public final fun getKernel ()Ljava/lang/String;
+	public final fun getOp ()Ljava/lang/String;
+	public final fun getOutput ()Lsk/ainet/lang/tensor/TensorId;
+	public fun getTimeNanos ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$PhaseBegin : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;J)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;J)Lsk/ainet/lang/memory/trace/TraceEvent$PhaseBegin;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$PhaseBegin;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;JILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$PhaseBegin;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getPhase ()Ljava/lang/String;
+	public final fun getStep ()Ljava/lang/Integer;
+	public fun getTimeNanos ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$PhaseEnd : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;JJ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;JJ)Lsk/ainet/lang/memory/trace/TraceEvent$PhaseEnd;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$PhaseEnd;Ljava/lang/String;Ljava/lang/Integer;JJILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$PhaseEnd;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDurationNanos ()J
+	public final fun getPhase ()Ljava/lang/String;
+	public final fun getStep ()Ljava/lang/Integer;
+	public fun getTimeNanos ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$Plan : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Ljava/lang/String;IJJJJLjava/lang/Long;Ljava/lang/Boolean;J)V
+	public synthetic fun <init> (Ljava/lang/String;IJJJJLjava/lang/Long;Ljava/lang/Boolean;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()Ljava/lang/Long;
+	public final fun component8 ()Ljava/lang/Boolean;
+	public final fun component9 ()J
+	public final fun copy (Ljava/lang/String;IJJJJLjava/lang/Long;Ljava/lang/Boolean;J)Lsk/ainet/lang/memory/trace/TraceEvent$Plan;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$Plan;Ljava/lang/String;IJJJJLjava/lang/Long;Ljava/lang/Boolean;JILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$Plan;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBudgetBytes ()Ljava/lang/Long;
+	public final fun getCtx ()I
+	public final fun getFits ()Ljava/lang/Boolean;
+	public final fun getHeadroomBytes ()J
+	public final fun getModel ()Ljava/lang/String;
+	public final fun getModelScopeBytes ()J
+	public final fun getStepScopeBytes ()J
+	public fun getTimeNanos ()J
+	public final fun getTotalBytes ()J
+	public final fun getWeightsBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$ScheduleDowngraded : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)Lsk/ainet/lang/memory/trace/TraceEvent$ScheduleDowngraded;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$ScheduleDowngraded;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$ScheduleDowngraded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEffective ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getRequested ()Ljava/lang/String;
+	public fun getTimeNanos ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$ScheduleRegion : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;IIJJ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IIJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;IIJJ)Lsk/ainet/lang/memory/trace/TraceEvent$ScheduleRegion;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$ScheduleRegion;Ljava/lang/String;Ljava/lang/String;IIJJILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$ScheduleRegion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDurationNanos ()J
+	public final fun getElements ()I
+	public final fun getOp ()Ljava/lang/String;
+	public final fun getSchedule ()Ljava/lang/String;
+	public final fun getTasks ()I
+	public fun getTimeNanos ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/memory/trace/TraceEvent$ScopeReset : sk/ainet/lang/memory/trace/TraceEvent {
+	public fun <init> (Lsk/ainet/lang/memory/ScopeKind;JJJ)V
+	public synthetic fun <init> (Lsk/ainet/lang/memory/ScopeKind;JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lsk/ainet/lang/memory/ScopeKind;
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun copy (Lsk/ainet/lang/memory/ScopeKind;JJJ)Lsk/ainet/lang/memory/trace/TraceEvent$ScopeReset;
+	public static synthetic fun copy$default (Lsk/ainet/lang/memory/trace/TraceEvent$ScopeReset;Lsk/ainet/lang/memory/ScopeKind;JJJILjava/lang/Object;)Lsk/ainet/lang/memory/trace/TraceEvent$ScopeReset;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLiveBytesAfter ()J
+	public final fun getLiveBytesBefore ()J
+	public final fun getScope ()Lsk/ainet/lang/memory/ScopeKind;
+	public fun getTimeNanos ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class sk/ainet/lang/nn/AvgPool1d : sk/ainet/lang/nn/Module {
 	public fun <init> (IIIZLjava/lang/String;)V
 	public synthetic fun <init> (IIIZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -6512,6 +6768,226 @@ public final class sk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig$Companio
 	public static synthetic fun polarOnly$default (Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig$Companion;IIILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
 	public final fun polarPlusQjl (III)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
 	public static synthetic fun polarPlusQjl$default (Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig$Companion;IIIILjava/lang/Object;)Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
+}
+
+public final class sk/ainet/lang/tensor/storage/MemoryTracker {
+	public fun <init> ()V
+	public final fun clear ()V
+	public final fun record (Ljava/lang/String;Lsk/ainet/lang/memory/TensorView;)V
+	public final fun recordCopy (Ljava/lang/String;J)V
+	public final fun report ()Lsk/ainet/lang/tensor/storage/AggregateMemoryReport;
+}
+
+public abstract interface class sk/ainet/lang/tensor/storage/TensorEncoding {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun physicalBytes (J)Ljava/lang/Long;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$BITNET_B1_58 : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$BITNET_B1_58;
+	public static final field SCALE_BYTES I
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$BITNET_PLANES : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$BITNET_PLANES;
+	public static final field PLANES I
+	public static final field ROW_SCALE_BYTES I
+	public final fun bufferBytes (II)I
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public final fun planeStrideBytes (II)I
+	public final fun rowScalesByteOffset (II)I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$DENSE_I8_ABSMAX : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field CODE_RANGE I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$DENSE_I8_ABSMAX;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Dense : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lsk/ainet/lang/tensor/storage/TensorEncoding$Dense;
+	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/storage/TensorEncoding$Dense;IILjava/lang/Object;)Lsk/ainet/lang/tensor/storage/TensorEncoding$Dense;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytesPerElement ()I
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Opaque : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public fun <init> (Ljava/lang/String;J)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun copy (Ljava/lang/String;J)Lsk/ainet/lang/tensor/storage/TensorEncoding$Opaque;
+	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/storage/TensorEncoding$Opaque;Ljava/lang/String;JILjava/lang/Object;)Lsk/ainet/lang/tensor/storage/TensorEncoding$Opaque;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public final fun getRawBytes ()J
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Q4_0 : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$Q4_0;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Q4_K : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$Q4_K;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Q5_0 : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$Q5_0;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Q5_1 : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$Q5_1;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Q5_K : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$Q5_K;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Q6_K : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$Q6_K;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$Q8_0 : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$Q8_0;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$TQ1_0 : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$TQ1_0;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$TQ2_0 : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field BLOCK_SIZE I
+	public static final field BYTES_PER_BLOCK I
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$TQ2_0;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$TernaryPacked : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public static final field INSTANCE Lsk/ainet/lang/tensor/storage/TensorEncoding$TernaryPacked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$TurboQuantPolar : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public fun <init> ()V
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lsk/ainet/lang/tensor/storage/TensorEncoding$TurboQuantPolar;
+	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/storage/TensorEncoding$TurboQuantPolar;IIILjava/lang/Object;)Lsk/ainet/lang/tensor/storage/TensorEncoding$TurboQuantPolar;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitsPerElement ()I
+	public final fun getBlockSize ()I
+	public fun getName ()Ljava/lang/String;
+	public final fun getNumGroups ()I
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/tensor/storage/TensorEncoding$TurboQuantPolarQjl : sk/ainet/lang/tensor/storage/TensorEncoding {
+	public fun <init> ()V
+	public fun <init> (III)V
+	public synthetic fun <init> (IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy (III)Lsk/ainet/lang/tensor/storage/TensorEncoding$TurboQuantPolarQjl;
+	public static synthetic fun copy$default (Lsk/ainet/lang/tensor/storage/TensorEncoding$TurboQuantPolarQjl;IIIILjava/lang/Object;)Lsk/ainet/lang/tensor/storage/TensorEncoding$TurboQuantPolarQjl;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitsPerElement ()I
+	public final fun getBlockSize ()I
+	public fun getName ()Ljava/lang/String;
+	public final fun getNumGroups ()I
+	public final fun getResidualBits ()I
+	public fun hashCode ()I
+	public fun physicalBytes (J)Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class sk/ainet/lang/trace/CompositeSink : sk/ainet/lang/trace/OpSink {

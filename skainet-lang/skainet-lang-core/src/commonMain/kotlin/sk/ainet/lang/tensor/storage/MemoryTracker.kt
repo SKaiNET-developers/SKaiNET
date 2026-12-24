@@ -1,5 +1,6 @@
 package sk.ainet.lang.tensor.storage
 
+import sk.ainet.ExperimentalSkainetApi
 import sk.ainet.InternalSkainetApi
 /**
  * Tracks memory allocation events and reports aggregate statistics
@@ -9,7 +10,7 @@ import sk.ainet.InternalSkainetApi
  * of current memory usage. This is primarily for debugging and regression
  * testing (e.g., "assert no unexpected copies in this inference pass").
  */
-@InternalSkainetApi
+@ExperimentalSkainetApi
 public class MemoryTracker {
 
     private val entries = mutableListOf<TrackedEntry>()

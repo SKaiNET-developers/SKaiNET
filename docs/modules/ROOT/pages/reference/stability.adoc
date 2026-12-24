@@ -177,6 +177,8 @@ depends on it without knowing. There are two, both in `skainet-lang-core`:
 
 | `@ExperimentalSkainetApi`
 | API that is meant for you and is not settled: it may change or disappear in any release.
+Today: `Module.describe`, the names of weight encodings (`TensorEncoding`), `MemoryTracker`, and the
+trace events of a run (`TraceEvent`, `RecordingTraceSink`).
 | Anybody who accepts that, one declaration at a time: `@OptIn(ExperimentalSkainetApi::class)`.
 
 | `@InternalSkainetApi`

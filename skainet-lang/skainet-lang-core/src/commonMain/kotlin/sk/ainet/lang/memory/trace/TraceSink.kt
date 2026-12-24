@@ -1,5 +1,6 @@
 package sk.ainet.lang.memory.trace
 
+import sk.ainet.ExperimentalSkainetApi
 import sk.ainet.InternalSkainetApi
 /**
  * Where [TraceEvent]s go. Disabled by default ([NoopTraceSink]) — emitting costs one `isEnabled`
@@ -26,7 +27,7 @@ public object NoopTraceSink : TraceSink {
  * Keeps the last [capacity] events in a ring buffer. The debugger, tests and the plan-vs-actual
  * check read [events]; [clear] starts over. Not thread-safe by design (one sink per context).
  */
-@InternalSkainetApi
+@ExperimentalSkainetApi
 public class RecordingTraceSink(public val capacity: Int = DEFAULT_CAPACITY) : TraceSink {
     init { require(capacity > 0) { "capacity must be > 0" } }
 
@@ -50,7 +51,7 @@ public class RecordingTraceSink(public val capacity: Int = DEFAULT_CAPACITY) : T
 
     public fun clear() { buffer.clear(); dropped = 0L; emitted = 0L }
 
-    @InternalSkainetApi
+    @ExperimentalSkainetApi
     public companion object { public const val DEFAULT_CAPACITY: Int = 65_536 }
 }
 
