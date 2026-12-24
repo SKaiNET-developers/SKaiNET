@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-24
+
+Headline: **the execution context decides what runs.** A tensor no longer carries operations: it is data, type,
+shape, id and gradient state, and `a + b` runs on the context in scope, through a Kotlin context parameter. The
+execution contexts are named by role: `CpuExecutionContext` calculates, `RecordingExecutionContext` records, and
+`cpu.forTraining()`, `cpu.forExport()` and `cpu.recording()` create a recording context from a backend context.
+The training run is also a `Flow`, so an app with a user interface stays responsive while a model trains, and Java
+gets `TrainingLoop.fitAsync(...)`. On Android the JNI provider carries the fused FP32 kernels for softmax,
+normalization, attention, convolution and GELU. `Int32` tensors compute on their arrays. The docs have the tutorial
+"Train MNIST in five minutes" and the explanation pages "Execution contexts", "Data, operations and the execution
+context" and "Integer tensors".
+**This release has breaking changes, without a deprecation release**: the context classes have new names and the
+old entry points are gone, `Tensor.ops`, `bind(ctx)` and `withOps` are removed, `optimizer.step()` takes the
+context, the Java functions of `TensorJavaOps` take the context as first argument, and `skainet-lang-core` depends
+on `kotlinx-coroutines-core`. The entries below give the migration.
+
 ### Changed
 
 - **Breaking: the execution contexts are named by role, and verbs create a recording context** (`skainet-lang-core`,

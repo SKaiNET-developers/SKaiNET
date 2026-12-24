@@ -56,7 +56,7 @@ xref:tutorials/ternary-getting-started.adoc[]. The IREE-facing counterpart
 https://github.com/SKaiNET-developers/SKaiNET-IREE-tools[SKaiNET-IREE-tools]
 — a deliberate boundary (§9): IREE/StableHLO-target-specific conversion does
 not belong in core, which stays target-neutral.
-* *Compile layer* — `RecordingExecution` records ops to a tape, then
+* *Compile layer* — `RecordingExecutionContext` records ops to a tape, then
 lowers to StableHLO / IREE bytecode in `skainet-compile-*` modules.
 * *Backend layer* — `BackendProvider` dispatches `TensorOps` calls
 to a concrete implementation (the CPU backend today). Inside a
@@ -140,7 +140,7 @@ implementations as the user invokes them. Used during development,
 testing, and on-device inference paths where AOT compilation is
 impractical (debug builds, dynamic graphs). This is the path the
 0.21.0 SIMD work targets.
-* *Recorded execution* — `RecordingExecution` builds an op tape,
+* *Recorded execution* — `RecordingExecutionContext` builds an op tape,
 which `HloGenerator` lowers to StableHLO MLIR. IREE compiles the
 MLIR to a portable bytecode for production deployment.
 
@@ -611,6 +611,10 @@ writes down what happens, for gradients, export or inspection. Wrappers (`withSe
 `forwardScope`, `withPhase`) add one answer each. The schedule, the memory scope and the trace sink named
 below are members of the context.
 See xref:explanation/execution-contexts.adoc[].
+* *A tensor is data.* A `Tensor` holds values, an element type, a shape, an id and the state of its gradient,
+and no operations. The operators and the tensor functions run on the execution context in scope, so `a + b`
+gives a result on a backend context, a tape entry on a training context and a graph node on an export context.
+See xref:explanation/data-operations-context.adoc[].
 +
 image::execution-context-layers-light.svg["A backend context in the middle, a recording context around it, and wrappers around both. Each layer has one name pattern and its own verbs.",role=only-light]
 +
@@ -674,6 +678,8 @@ consumers of it.
 | `KernelDispatch.mappedServableEncodings()` derived, cross-checked against `StorageCapabilities.MAPPED_SERVABLE_DEFAULT` (#1193) | 2026-08 | Two independently hand-maintained lists of which encodings serve from mapped storage had nothing checking they agreed. `skainet-lang-core` still can't depend on `skainet-backend-api` to derive the constant directly, so a guard test (`KernelSupportMatrixTest`) asserts the two match instead — drift now fails CI.
 | IREE-facing GGUF → `.irpa` conversion lives in a separate `SKaiNET-IREE-tools` repo, not `skainet-io-*` (#1207) | 2026-08 | `skainet-lang-core` is already an architectural grey zone with StableHLO; adding XLA- or IREE-target-specific conversion on top would blur it further. A standalone converter (deliberately duplicating GGUF/I2_S format logic rather than depending on core) keeps core target-neutral and lets target-specific tooling evolve independently.
 | A native decode kernel for BitNet.cpp's grouped I2_S layouts (`GROUP_128`/`GROUP_64`) considered and explicitly not built (#1205, closed) | 2026-08 | `I2sAotConverter` reaches the same zero-copy mmap path by converting a file once, ahead of time, for a fraction of the ongoing cost of maintaining a third SIMD decode variant across every backend. Revisit only if a workload genuinely can't tolerate an AOT step.
+| Execution contexts named by role; verbs create a recording context (SKEEP-013, #1808) | 2026-12 | `DefaultGraphExecutionContext` was needed for training and its name said "graph"; it had seven ways to be created and calculated nothing without arguments. A class name now says whether a context calculates, records, wraps or does not calculate, and `forTraining()`, `forExport()` and `recording()` state the purpose.
+| A tensor has no operations; the context in scope decides what runs (SKEEP-014, #1812) | 2026-12 | With operations on the tensor, the left operand chose them: with tensors from two contexts `a + b` was recorded and `b + a` silently was not. Operators take the context from the scope through a Kotlin context parameter.
 |===
 
 == 10. Quality requirements

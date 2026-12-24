@@ -4,19 +4,20 @@ This document provides technical instructions for AI agents and developers on us
 
 == 1. Fundamental Architecture: Tensor Composition
 
-Unlike traditional libraries where a Tensor is a monolithic object, SKaiNET adopts a *compositional architecture*. A `Tensor++<++T, V++>++` is composed of two primary components:
+Unlike traditional libraries where a Tensor is a monolithic object, SKaiNET keeps three things apart:
 
 [arabic]
-. *`TensorData++<++T, V++>++`*: Handles multi-dimensional storage, memory layout, indexing, and type-safe element access.
-. *`TensorOps`*: Encapsulates mathematical algorithms and transformations (CPU, GPU, etc.).
+. *`Tensor++<++T, V++>++`* is data: a `TensorData++<++T, V++>++` (storage, memory layout, indexing, type-safe element access), an element type, a shape, an id and the state of its gradient. A tensor does not compute.
+. *`TensorOps`* holds the mathematical algorithms and transformations. A backend implements it.
+. *`ExecutionContext`* holds the operations and everything else about a run. The context in scope decides which operations run.
 
-This separation allows for high flexibility, such as switching execution backends without changing the data representation.
+This separation lets the same tensors and the same model run on another backend, be recorded for gradients, or be exported, without a change to the data.
+See xref:explanation/data-operations-context.adoc[Data, operations and the execution context].
 
 [source,kotlin]
 ----
 interface Tensor<T : DType, V> {
     val data: TensorData<T, V>
-    val ops: TensorOps
     val dtype: KClass<T>
     val shape: Shape
 }
@@ -28,7 +29,7 @@ SKaiNET provides a powerful Type-Safe DSL for tensor creation. It ensures that t
 
 === Creation with `ExecutionContext`
 
-Tensors are always created within an `ExecutionContext`, which provides the necessary `TensorOps` and `TensorDataFactory`.
+Tensors are created through an `ExecutionContext`, which provides the `TensorDataFactory` that stores their values. The operations are not part of the tensor: they come from the context in scope when you compute.
 
 [source,kotlin]
 ----
