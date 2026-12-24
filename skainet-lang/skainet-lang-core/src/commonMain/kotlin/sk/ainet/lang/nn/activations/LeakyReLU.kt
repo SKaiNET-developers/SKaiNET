@@ -25,6 +25,9 @@ public class LeakyReLU<T : DType, V>(
     override val name: String = "LeakyReLU"
 ) : Module<T, V>() {
 
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("slope" to negativeSlope)
+
     init {
         require(negativeSlope >= 0f) { "negativeSlope must be non-negative, got $negativeSlope" }
     }

@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`println(tensor)` shows the values, and `model.summary()` shows the model** (`skainet-lang-core`): a tensor
+  prints its type and shape and then its values in aligned columns, as NumPy and PyTorch do. A tensor with more
+  than 1,000 elements shows its edges only, so a weight with millions of values prints in a few lines and reads
+  only those. `tensor.pretty(TensorPrintOptions(precision, threshold, edgeItems, lineWidth, header))` sets the
+  form for one call and `TensorPrintOptions.default` for all. Before, `println(tensor)` printed a class name and
+  an address. `model.summary()` prints the tree of layers with each layer's settings and parameter count, folds
+  layers built alike into one line (`3 x Linear(in=8, out=8, bias=true)`) and ends with the totals; it needs no
+  input shape and no forward pass. A layer names its settings with the new `ModuleNode.attributes`; `Linear`
+  (which now has `inFeatures` and `outFeatures` as properties), the convolutions, the normalizations, `Dropout`,
+  `Flatten`, the 2-D pools, `Upsample2d`, `Lstm`, `Gru`, `LeakyReLU` and `Softmax` do. `toString()` of a module
+  is one line with type, name and settings.
+
 ### Fixed
 
 - **A context wrapper passes on everything it does not change, and a rebuilt wrapper keeps what it changed**

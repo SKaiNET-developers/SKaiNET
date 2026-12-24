@@ -21,6 +21,9 @@ public class MaxPool2d<T : DType, V> @kotlin.jvm.JvmOverloads constructor(
     public val padding: Pair<Int, Int> = 0 to 0,
     override val name: String = "MaxPool2d",
 ) : Module<T, V>() {
+
+    override val attributes: Map<String, Any?>
+        get() = linkedMapOf("kernel" to kernelSize, "stride" to stride, "padding" to padding)
     
     init {
         require(kernelSize.first > 0 && kernelSize.second > 0) { "kernelSize must be positive" }
