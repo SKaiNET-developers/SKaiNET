@@ -202,18 +202,19 @@ beta or stable; that is what `@Deprecated` is for.
 == Versions and release names
 
 The version of a release is one name for all modules of Core. The levels of the modules are
-what differs. Versions follow https://semver.org[Semantic Versioning].
+what differs. Versions follow https://semver.org[Semantic Versioning], where a name after
+the hyphen marks a pre-release that sorts before the release itself.
 
 [cols="2,3",options="header"]
 |===
 | Version | Meaning
 
-| below `0.95.0`
+| `0.x.y`
 | Before the first beta. Every module is pre-stable and no level is promised. A minor release
 may break source and binary compatibility; the changelog says where.
 
-| `0.95.0` and the `0.x` releases after it
-| The beta line. The modules named as beta keep the beta promise from one release to the next.
+| `1.0.0-beta01`, `-beta02`, ...
+| The beta line. The modules named as beta keep the beta promise from one beta to the next.
 
 | `1.0.0-rc01`, ...
 | Release candidate. No API change is planned any more; only fixes.
@@ -222,18 +223,14 @@ may break source and binary compatibility; the changelog says where.
 | The modules named as stable keep the stable promise until `2.0.0`.
 |===
 
-Semantic Versioning promises nothing for a version that starts with 0: "anything may change
-at any time". So the number `0.95.0` does not say beta by itself. The promise of the beta
-line comes from this page and from the table of levels, and the stability badge shows it.
-
-The beta line has plain version numbers and not names such as `1.0.0-beta01` for a practical
-reason. Build tools and update bots treat a version with a suffix as a pre-release and skip
-it, and a beta is meant to be used.
+The number in a pre-release name has two digits, so that `beta10` sorts after `beta09` as
+text. Gradle and Maven both order `beta` before `rc`, and both before the release without a
+suffix, so a version range such as `1.0.+` does not pick a beta once `1.0.0` exists.
 
 == Where SKaiNET is today
 
 Core is at `{skainet_version}`: a `0.x` version, so by the table above every module is
-pre-stable. The modules have no levels yet. The first beta, `0.95.0`, is being prepared
+pre-stable. The modules have no levels yet. The first beta, `1.0.0-beta01`, is planned
 in https://github.com/SKaiNET-developers/SKaiNET/issues/1820[issue 1820], which holds the
 proposed level of every module and the list of what must be true before the tag. The opt-in
 annotation for experimental API is part of that work and does not exist yet. Fourteen modules
