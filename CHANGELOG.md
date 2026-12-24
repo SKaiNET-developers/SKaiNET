@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A context wrapper passes on everything it does not change, and a rebuilt wrapper keeps what it changed**
+  (`skainet-lang-core`): the context of `train(ctx) { }`, `eval(ctx) { }` and `withPhase` did not pass on
+  `scratch` and `memoryTracker`, and ignored `withTensorDataFactory`. `withSeed` on the context of
+  `withSchedule { }` gave a context without the schedule, and `withSeed`, `withSchedule` and
+  `withTensorDataFactory` on the context of `forwardScope { }` gave one without the scope.
+  `PhasedExecutionContext` now delegates to its base, so a member added to `ExecutionContext` is passed on
+  without a change here, and a test walks every wrapper of the core.
+
 ## [0.70.0] - 2026-12-24
 
 Headline: **the execution context decides what runs.** A tensor no longer carries operations: it is data, type,
