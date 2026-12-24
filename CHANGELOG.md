@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Explanation page "How broadcasting works"** (docs, `skainet-docs-samples`): how an elementwise operation on
+  tensors of different shapes is computed. The shape rule, strides that are 0 where an operand broadcasts, the walk
+  over the rows of the result with one offset per operand, the loops for the equal, one-value and bias cases, the
+  paths of `Int64`, `Bool` and the other element types, the gradient summed back to the shape of the operand, and
+  `stablehlo.broadcast_in_dim` in the compiled form. With a figure for light and dark themes. The examples are
+  compiled and run by `skainet-docs-samples` (`Broadcasting.kt`), and a test keeps the StableHLO module on the page
+  in step with the converter.
+
 ## [0.70.0] - 2026-12-24
 
 Headline: **the execution context decides what runs.** A tensor no longer carries operations: it is data, type,
