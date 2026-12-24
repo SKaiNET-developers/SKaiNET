@@ -12,16 +12,15 @@ import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.data.Ternary2BitTensorData
-import sk.ainet.lang.tensor.ops.QuantizedMatmul
-import sk.ainet.lang.tensor.ops.TernaryMatmul
+import sk.ainet.exec.tensor.ops.reference.QuantizedMatmul
+import sk.ainet.exec.tensor.ops.reference.TernaryMatmul
 import sk.ainet.lang.types.FP32
 
 /**
- * `ops.matmul` with a packed right-hand operand gives what the deprecated scalar helpers
+ * `ops.matmul` with a packed right-hand operand gives what the scalar reference helpers
  * ([QuantizedMatmul], [TernaryMatmul]) compute from the same bytes (SKEEP-003, #1507). This is
  * what lets `matmulAutoDispatch` call `ops.matmul` instead of checking the weight's class.
  */
-@Suppress("DEPRECATION")
 class ScalarQuantHelperParityTest {
 
     private val ctx = CpuExecutionContext()

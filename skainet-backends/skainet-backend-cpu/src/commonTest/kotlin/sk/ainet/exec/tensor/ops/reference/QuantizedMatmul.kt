@@ -1,4 +1,4 @@
-package sk.ainet.lang.tensor.ops
+package sk.ainet.exec.tensor.ops.reference
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
@@ -20,16 +20,13 @@ import sk.ainet.lang.types.FP32
  *
  * These kernels maintain numerical accuracy within acceptable tolerance compared
  * to full dequant + FP32 matmul (typically ≤1e-4 relative error).
+
  *
- * Deprecated (SKEEP-003, #1507): `ops.matmul` chooses the kernel for a packed weight from the
- * weight's view, for every encoding and storage kind. These helpers are scalar, know two formats
- * and are typed on the data interfaces.
+ * A reference for tests (SKEEP-003, #1507): `ops.matmul` chooses the kernel for a packed weight from the
+ * weight's view. These scalar loops know a few formats and are what the kernels are held to. They were public
+ * API of `skainet-lang-core` until 0.70.0.
  */
-@Deprecated(
-    "ops.matmul(input, weight) chooses the kernel for a packed weight from its view; these scalar helpers know two formats",
-    ReplaceWith("ctx.ops.matmul(input, weight)"),
-)
-public object QuantizedMatmul {
+internal object QuantizedMatmul {
 
     /**
      * Matrix multiplication with Q8_0 quantized weights.
@@ -235,8 +232,7 @@ public object QuantizedMatmul {
  * Extension function for Q8_0 matmul.
  */
 @Suppress("DEPRECATION")
-@Deprecated("ops.matmul(input, weight) chooses the kernel for a packed weight from its view")
-public fun Tensor<FP32, Float>.matmulQ8_0(
+internal fun Tensor<FP32, Float>.matmulQ8_0(
     weights: Q8_0TensorData,
     ctx: ExecutionContext
 ): Tensor<FP32, Float> = QuantizedMatmul.matmulQ8_0(this, weights, ctx)
@@ -245,8 +241,7 @@ public fun Tensor<FP32, Float>.matmulQ8_0(
  * Extension function for Q4_K matmul.
  */
 @Suppress("DEPRECATION")
-@Deprecated("ops.matmul(input, weight) chooses the kernel for a packed weight from its view")
-public fun Tensor<FP32, Float>.matmulQ4_K(
+internal fun Tensor<FP32, Float>.matmulQ4_K(
     weights: Q4_KTensorData,
     ctx: ExecutionContext
 ): Tensor<FP32, Float> = QuantizedMatmul.matmulQ4_K(this, weights, ctx)

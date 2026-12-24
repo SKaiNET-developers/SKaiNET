@@ -1,4 +1,4 @@
-package sk.ainet.lang.tensor.ops
+package sk.ainet.exec.tensor.ops.reference
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
@@ -21,15 +21,13 @@ import sk.ainet.lang.types.FP32
  *
  * This avoids all floating-point multiplications, replacing them with
  * conditional additions/subtractions based on the ternary weight value.
+
  *
- * Deprecated (SKEEP-003, #1507): `ops.matmul` reads a ternary weight through its view. This helper
- * reads the weight one element at a time and is typed on the data interface.
+ * A reference for tests (SKEEP-003, #1507): `ops.matmul` chooses the kernel for a packed weight from the
+ * weight's view. These scalar loops know a few formats and are what the kernels are held to. They were public
+ * API of `skainet-lang-core` until 0.70.0.
  */
-@Deprecated(
-    "ops.matmul(input, weight) reads a ternary weight through its view; this helper is scalar and typed on the data interface",
-    ReplaceWith("ctx.ops.matmul(input, weight)"),
-)
-public object TernaryMatmul {
+internal object TernaryMatmul {
 
     /**
      * Perform matrix multiplication with ternary weights.
@@ -135,8 +133,7 @@ public object TernaryMatmul {
  * Use this when you know the weight is ternary-quantized.
  */
 @Suppress("DEPRECATION")
-@Deprecated("ops.matmul(input, weight) reads a ternary weight through its view")
-public fun Tensor<FP32, Float>.matmulTernary(
+internal fun Tensor<FP32, Float>.matmulTernary(
     weights: TernaryTensorData,
     ctx: ExecutionContext
 ): Tensor<FP32, Float> = TernaryMatmul.matmul(this, weights, ctx)
