@@ -6,7 +6,7 @@
 images:
   # docs/.docker/Dockerfile
   - original: docker.io/library/node:22-alpine
-    image: public.ecr.aws/docker/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+    image: mirror.gcr.io/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 
   # The builder that docker/setup-buildx-action starts in docs.yml
   - original: docker.io/moby/buildkit:v0.35.2
@@ -14,4 +14,4 @@ images:
 
   # pytorch/Dockerfile and llamacpp/Dockerfile in SKaiNET-developers/skainet-ground-truth
   - original: docker.io/library/python:3.12.1-slim
-    image: public.ecr.aws/docker/library/python@sha256:a64ac5be6928c6a94f00b16e09cdf3ba3edd44452d10ffa4516a58004873573e
+    image: mirror.gcr.io/library/python@sha256:a64ac5be6928c6a94f00b16e09cdf3ba3edd44452d10ffa4516a58004873573e
