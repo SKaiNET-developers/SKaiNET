@@ -12,7 +12,7 @@ authors:
     orcid: https://orcid.org/0009-0006-7981-4075
   - name: SKaiNET-developers contributors
     website: https://github.com/SKaiNET-developers
-version: "0.70.0"
+version: "1.0.0-beta01"
 date-released: "2026-12-24"
 license: MIT
 repository-code: https://github.com/SKaiNET-developers/SKaiNET
