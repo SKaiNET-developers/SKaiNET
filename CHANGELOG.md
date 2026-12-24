@@ -15,6 +15,9 @@
 
 ### Added
 
+- **`tensor.histogram(buckets)`** (`skainet-lang-core`, #1826): the values of a tensor counted into buckets of
+  equal width, as `numpy.histogram` does: `edges` and `counts` to draw, and the counts of values that are not a
+  number, infinite, or outside a given `range`. `println(histogram)` prints one line with a bar for each bucket.
 - **`tensor.stats()`** (`skainet-lang-core`, #1822): minimum, maximum, mean and standard deviation of a tensor,
   and how many of its values are not a number or infinite. `stats().isFinite` answers the first question when a
   loss turns to NaN. It prints as one line: `count=8 min=2.0000 max=9.0000 mean=5.0000 std=2.0000`. It reads
