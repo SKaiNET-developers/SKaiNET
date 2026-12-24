@@ -17,6 +17,7 @@
   `stablehlo.broadcast_in_dim` in the compiled form. With a figure for light and dark themes. The examples are
   compiled and run by `skainet-docs-samples` (`Broadcasting.kt`), and a test keeps the StableHLO module on the page
   in step with the converter.
+
 ### Fixed
 
 - **A context wrapper passes on everything it does not change, and a rebuilt wrapper keeps what it changed**
