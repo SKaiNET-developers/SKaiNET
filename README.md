@@ -357,8 +357,10 @@ says which, and the changelog has the details.
 
 - **Q1 2026**: Comprehensive documentation ✅
 - **Q2 2026**: TurboQuant KV-cache compression ✅ (shipped in 0.18.0); Qwen/LLaMA tokenizers ✅ (shipped in 0.20.0)
-- **Q3 2026**: Missing ML features: metrics, optimizers, and training utilities. 
-- **Q4 2026**: On-Device AI, small LLMs improvements
+- **Q3 2026**: Missing ML features: metrics, optimizers, and training utilities ✅
+- **Q4 2026**: On-Device AI, small LLMs improvements ✅ (shown at conferences as
+  [HomeEvenSmarter](https://github.com/michalharakal/2026-11-MLCon-app/tree/main/HomeEvenSmarter): a voice pipeline
+  with speech recognition and a language model, both running on the phone); first beta of Core ✅ (1.0.0-beta01)
 - **Q1 2027**: Focus on the JVM
 - **Q2 2027**: Focus on Apple Silicon
 
