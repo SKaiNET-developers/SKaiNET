@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The architecture diagram shows the context deciding what runs** (docs, README). It no longer shows
+  `ctx.ops.matmul(x, w)` and an `ExecutionContext` that hands out `TensorOps`: the code panel builds up from a tensor
+  expression in `context(ctx) { }` to a model to a training run, the tensor is shown as data without operations,
+  and each execution box names the context that gives it.
+
 ## [1.0.0-beta01] - 2026-12-25
 
 Headline: **the first beta of SKaiNET Core.** Thirteen modules carry a promise from here on: a change that breaks
