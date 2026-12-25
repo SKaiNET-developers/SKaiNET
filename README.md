@@ -102,13 +102,12 @@ val model = sequential<FP32, Float> {
 
 ```kotlin
 val ctx = CpuExecutionContext()
-val a = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(1f, 2f, 3f, 4f))
-val b = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(5f, 6f, 7f, 8f))
 
 // A tensor is data. The context in scope decides which operations run.
-val d = context(ctx) {
-    val c = a.matmul(b)
-    c.relu()
+val d = data<FP32, Float>(ctx) {
+    val a = tensor { shape(2, 2) { from(1f, 2f, 3f, 4f) } }
+    val b = tensor { shape(2, 2) { from(5f, 6f, 7f, 8f) } }
+    context(ctx) { a.matmul(b).relu() }
 }
 ```
 
@@ -358,8 +357,12 @@ says which, and the changelog has the details.
 
 - **Q1 2026**: Comprehensive documentation ✅
 - **Q2 2026**: TurboQuant KV-cache compression ✅ (shipped in 0.18.0); Qwen/LLaMA tokenizers ✅ (shipped in 0.20.0)
-- **Q3 2026**: Missing ML features: metrics, optimizers, and training utilities. 
-- **Q4 2026**: On-Device AI, small LLMs improvements
+- **Q3 2026**: Missing ML features: metrics, optimizers, and training utilities ✅
+- **Q4 2026**: On-Device AI, small LLMs improvements ✅ (shown at conferences as
+  [HomeEvenSmarter](https://github.com/michalharakal/2026-11-MLCon-app/tree/main/HomeEvenSmarter): a voice pipeline
+  with speech recognition and a language model, both running on the phone); first beta of Core ✅ (1.0.0-beta01)
+- **Q1 2027**: Focus on the JVM
+- **Q2 2027**: Focus on Apple Silicon
 
 ---
 

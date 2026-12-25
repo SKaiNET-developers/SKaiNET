@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1680" height="964" viewBox="0 0 1680 964"
      role="img" aria-labelledby="core-title core-desc" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif">
   <title id="core-title">SKaiNET Core architecture</title>
-  <desc id="core-desc">The Kotlin DSL and direct tensor calls share the TensorOps interface supplied by an ExecutionContext. Eager backends compute tensors immediately. Recorded operations can become a ComputeGraph for graph execution, optimization or StableHLO export. Core also provides model I/O, datasets and training.</desc>
+  <desc id="core-desc">A tensor is data and has no operations. A tensor expression, a model written in the Kotlin DSL and a training run all run on the ExecutionContext in scope, and the context decides what happens: a CpuExecutionContext calculates the result immediately, a recording context records the operations. Recorded operations can become a ComputeGraph for graph execution, optimization or StableHLO export. Core also provides model I/O, datasets and training.</desc>
   <defs>
     <linearGradient id="core-fill" x1="0" y1="0" x2="0.75" y2="1">
       <stop stop-color="#23224e"/>
@@ -40,39 +40,48 @@
   </g>
 
   <g id="authoring">
-    <title>Two ways to write a computation in Kotlin</title>
+    <title>From a tensor expression to a model to a training run, all in Kotlin</title>
     <rect x="48" y="120" width="444" height="590" rx="23" fill="url(#core-fill)"/>
     <g class="icon" stroke="#c6a9ff" transform="translate(85 158)">
       <path d="M11 0 0 10 11 20M32 0 43 10 32 20M26 -5 17 25"/>
     </g>
     <text class="light" font-weight="700" font-size="30" x="153" y="179">Kotlin DSL</text>
-    <g id="sequential-model">
-      <text class="source" style="font-size:20.5px" x="86" y="248"><tspan class="kw">val</tspan> model =</text>
-      <text class="source" style="font-size:20.5px" x="111" y="286"><tspan class="call">sequential</tspan>&lt;FP32, Float&gt; {</text>
-      <text class="source" style="font-size:20.5px" x="136" y="324"><tspan class="call">input</tspan>(<tspan class="value">784</tspan>)</text>
-      <text class="source" style="font-size:20.5px" x="136" y="362"><tspan class="call">dense</tspan>(<tspan class="value">128</tspan>)</text>
-      <text class="source" style="font-size:20.5px" x="136" y="400"><tspan class="call">activation</tspan> { it.<tspan class="call">relu</tspan>() }</text>
-      <text class="source" style="font-size:20.5px" x="136" y="438"><tspan class="call">dense</tspan>(<tspan class="value">10</tspan>)</text>
-      <text class="source" style="font-size:20.5px" x="111" y="476">}</text>
-    </g>
-    <path d="M86 523H454" stroke="#495b84" stroke-width="2"/>
-    <text class="label" x="86" y="573" style="fill:#d3dcf5">DIRECT TENSOR CALLS</text>
+    <text class="label" x="86" y="218" style="fill:#d3dcf5">1 · TENSOR EXPRESSION</text>
     <g id="op-example">
-      <text class="source" style="font-size:20.5px" x="86" y="621"><tspan class="kw">val</tspan> z = ctx.ops.<tspan class="call">matmul</tspan>(x, w)</text>
-      <text class="source" style="font-size:20.5px" x="86" y="663"><tspan class="kw">val</tspan> y = ctx.ops.<tspan class="call">relu</tspan>(z)</text>
+      <text class="source" style="font-size:17px" x="86" y="246"><tspan class="call">context</tspan>(ctx) {</text>
+      <text class="source" style="font-size:17px" x="111" y="272"><tspan class="kw">val</tspan> y = (a + b).<tspan class="call">relu</tspan>()</text>
+      <text class="source" style="font-size:17px" x="86" y="298">}</text>
+    </g>
+    <path d="M86 314H454" stroke="#495b84" stroke-width="2"/>
+    <text class="label" x="86" y="342" style="fill:#d3dcf5">2 · MODEL</text>
+    <g id="sequential-model">
+      <text class="source" style="font-size:17px" x="86" y="370"><tspan class="kw">val</tspan> model = <tspan class="call">sequential</tspan>&lt;FP32, Float&gt; {</text>
+      <text class="source" style="font-size:17px" x="111" y="396"><tspan class="call">input</tspan>(<tspan class="value">784</tspan>)</text>
+      <text class="source" style="font-size:17px" x="111" y="422"><tspan class="call">dense</tspan>(<tspan class="value">128</tspan>)</text>
+      <text class="source" style="font-size:17px" x="111" y="448"><tspan class="call">activation</tspan> { it.<tspan class="call">relu</tspan>() }</text>
+      <text class="source" style="font-size:17px" x="111" y="474"><tspan class="call">dense</tspan>(<tspan class="value">10</tspan>)</text>
+      <text class="source" style="font-size:17px" x="86" y="500">}</text>
+    </g>
+    <path d="M86 516H454" stroke="#495b84" stroke-width="2"/>
+    <text class="label" x="86" y="544" style="fill:#d3dcf5">3 · TRAINING</text>
+    <g id="training-example">
+      <text class="source" style="font-size:17px" x="86" y="572"><tspan class="kw">val</tspan> run = <tspan class="call">training</tspan>&lt;FP32, Float&gt; {</text>
+      <text class="source" style="font-size:17px" x="111" y="598"><tspan class="call">model</tspan> { model }</text>
+      <text class="source" style="font-size:17px" x="111" y="624"><tspan class="call">loss</tspan> { CrossEntropyLoss() }</text>
+      <text class="source" style="font-size:17px" x="111" y="650"><tspan class="call">optimizer</tspan> { adam(lr = <tspan class="value">0.001</tspan>) }</text>
+      <text class="source" style="font-size:17px" x="86" y="676">}</text>
     </g>
   </g>
 
   <g id="shared-api">
-    <title>ExecutionContext.ops supplies the TensorOps implementation</title>
+    <title>The execution context in scope decides what runs; a tensor carries no operations</title>
     <path d="M492 185H561" class="blue" marker-end="url(#arrow)"/>
     <rect x="568" y="120" width="1064" height="130" rx="20" fill="#f3f7fc" stroke="#bdcde2" stroke-width="2"/>
     <text class="name" x="608" y="175">ExecutionContext</text>
-    <text class="detail" x="608" y="213">Memory scope, phase and operations</text>
-    <path d="M1034 185H1110" class="blue" marker-end="url(#arrow)"/>
-    <text x="1071" y="167" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="19" style="fill:#285da6">.ops</text>
-    <text class="name" x="1151" y="175">TensorOps</text>
-    <text class="detail" x="1151" y="213">Shared tensor operation interface</text>
+    <text class="detail" x="608" y="213">The context in scope decides what runs</text>
+    <path d="M1106 146V224" stroke="#bdcde2" stroke-width="2"/>
+    <text class="name" x="1151" y="175">Tensor</text>
+    <text class="detail" x="1151" y="213">Data, type and shape. No operations.</text>
   </g>
 
   <g id="eager-execution">
@@ -81,6 +90,7 @@
     <rect x="680" y="282" width="952" height="176" rx="20" fill="#f3efff" stroke="#c9bbf0" stroke-width="2"/>
     <path class="icon" stroke="#7047bc" transform="translate(716 304) scale(.71)" d="M27 0 1 32H19L15 53 42 21H24Z"/>
     <text class="name" x="764" y="334" style="fill:#553998">Eager execution</text>
+    <text font-family="Menlo, Consolas, monospace" font-size="19.5" x="1596" y="332" text-anchor="end" style="fill:#553998">CpuExecutionContext()</text>
     <text class="step" x="716" y="389">Backend</text>
     <text class="detail" x="716" y="426">Run the operation</text>
     <path class="purple" d="M932 381H994" marker-end="url(#eager-arrow)"/>
@@ -103,6 +113,7 @@
       </g>
     </g>
     <text class="name" x="767" y="544" style="fill:#224f91">Graph recording and export</text>
+    <text font-family="Menlo, Consolas, monospace" font-size="19.5" x="1596" y="542" text-anchor="end" style="fill:#224f91">cpu.forTraining() · cpu.forExport()</text>
     <text class="step" x="716" y="600">ExecutionTape</text>
     <text class="detail" x="716" y="637">Record operations</text>
     <path class="blue" d="M935 592H994" marker-end="url(#arrow)"/>
