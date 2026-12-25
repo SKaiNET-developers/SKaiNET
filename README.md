@@ -359,6 +359,8 @@ says which, and the changelog has the details.
 - **Q2 2026**: TurboQuant KV-cache compression ✅ (shipped in 0.18.0); Qwen/LLaMA tokenizers ✅ (shipped in 0.20.0)
 - **Q3 2026**: Missing ML features: metrics, optimizers, and training utilities. 
 - **Q4 2026**: On-Device AI, small LLMs improvements
+- **Q1 2027**: Focus on the JVM
+- **Q2 2027**: Focus on Apple Silicon
 
 ---
 
