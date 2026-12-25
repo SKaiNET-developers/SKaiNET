@@ -102,13 +102,12 @@ val model = sequential<FP32, Float> {
 
 ```kotlin
 val ctx = CpuExecutionContext()
-val a = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(1f, 2f, 3f, 4f))
-val b = ctx.fromFloatArray<FP32, Float>(Shape(2, 2), FP32::class, floatArrayOf(5f, 6f, 7f, 8f))
 
 // A tensor is data. The context in scope decides which operations run.
-val d = context(ctx) {
-    val c = a.matmul(b)
-    c.relu()
+val d = data<FP32, Float>(ctx) {
+    val a = tensor { shape(2, 2) { from(1f, 2f, 3f, 4f) } }
+    val b = tensor { shape(2, 2) { from(5f, 6f, 7f, 8f) } }
+    context(ctx) { a.matmul(b).relu() }
 }
 ```
 
