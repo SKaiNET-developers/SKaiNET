@@ -48,6 +48,15 @@ public interface TensorCreationScope<T : DType, V> {
     public val shape: Shape
     public val dtype: KClass<T>
 
+    /**
+     * The source of random numbers that [randn], [uniform] and [randomInit] use when none is given.
+     *
+     * In a `weights { }` or `bias { }` block of a model it follows the seed of the model, or of
+     * the context when the model has none, so an explicit `randn(std = 0.1f)` gives the same
+     * values on every run with the same seed. Elsewhere it is [Random.Default].
+     */
+    public val defaultRandom: Random get() = Random.Default
+
     // Basic fills
     public fun zeros(): Tensor<T, V> = executionContext.zeros(shape, dtype)
     public fun ones(): Tensor<T, V> = executionContext.ones(shape, dtype)
@@ -74,7 +83,7 @@ public interface TensorCreationScope<T : DType, V> {
         return executionContext.fromData(data, dtype)
     }
 
-    public fun randomInit(generator: (random: Random) -> V, random: Random = Random.Default): Tensor<T, V> {
+    public fun randomInit(generator: (random: Random) -> V, random: Random = defaultRandom): Tensor<T, V> {
         val data = executionContext.tensorDataFactory.randomInit(shape, dtype, generator, random)
         return executionContext.fromData(data, dtype)
     }
@@ -83,7 +92,7 @@ public interface TensorCreationScope<T : DType, V> {
     public fun random(initBlock: (Shape) -> Tensor<T, V>): Tensor<T, V> = initBlock(shape)
 
     // Distributions
-    public fun randn(mean: Float = 0.0f, std: Float = 1.0f, random: Random = Random.Default): Tensor<T, V> {
+    public fun randn(mean: Float = 0.0f, std: Float = 1.0f, random: Random = defaultRandom): Tensor<T, V> {
         val data = executionContext.tensorDataFactory.randn<T, V>(shape, dtype, mean, std, random)
         return executionContext.fromData(data, dtype)
     }
@@ -91,13 +100,13 @@ public interface TensorCreationScope<T : DType, V> {
     /**
      * Create tensor with normal distribution (legacy name)
      */
-    public fun randN(mean: Float = 0.0f, std: Float = 1.0f, random: Random = Random.Default): Tensor<T, V> =
+    public fun randN(mean: Float = 0.0f, std: Float = 1.0f, random: Random = defaultRandom): Tensor<T, V> =
         randn(mean, std, random)
 
     /**
      * Create tensor with uniform distribution
      */
-    public fun uniform(min: Float = 0.0f, max: Float = 1.0f, random: Random = Random.Default): Tensor<T, V> {
+    public fun uniform(min: Float = 0.0f, max: Float = 1.0f, random: Random = defaultRandom): Tensor<T, V> {
         val data = executionContext.tensorDataFactory.uniform<T, V>(shape, dtype, min, max, random)
         return executionContext.fromData(data, dtype)
     }

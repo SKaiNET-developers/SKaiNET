@@ -1920,6 +1920,7 @@ public final class sk/ainet/lang/nn/dsl/BiasScope$DefaultImpls {
 	public static fun fromIntList (Lsk/ainet/lang/nn/dsl/BiasScope;Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromList (Lsk/ainet/lang/nn/dsl/BiasScope;Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun full (Lsk/ainet/lang/nn/dsl/BiasScope;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static fun getDefaultRandom (Lsk/ainet/lang/nn/dsl/BiasScope;)Lkotlin/random/Random;
 	public static fun init (Lsk/ainet/lang/nn/dsl/BiasScope;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun ones (Lsk/ainet/lang/nn/dsl/BiasScope;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun randN (Lsk/ainet/lang/nn/dsl/BiasScope;FFLkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
@@ -1939,6 +1940,7 @@ public final class sk/ainet/lang/nn/dsl/BiasScopeImpl : sk/ainet/lang/nn/dsl/Bia
 	public fun fromIntList (Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromList (Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getDefaultRandom ()Lkotlin/random/Random;
 	public fun getDtype ()Lkotlin/reflect/KClass;
 	public fun getExecutionContext ()Lsk/ainet/context/ExecutionContext;
 	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
@@ -2563,6 +2565,7 @@ public final class sk/ainet/lang/nn/dsl/WeightsScope$DefaultImpls {
 	public static fun fromIntList (Lsk/ainet/lang/nn/dsl/WeightsScope;Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromList (Lsk/ainet/lang/nn/dsl/WeightsScope;Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun full (Lsk/ainet/lang/nn/dsl/WeightsScope;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static fun getDefaultRandom (Lsk/ainet/lang/nn/dsl/WeightsScope;)Lkotlin/random/Random;
 	public static fun init (Lsk/ainet/lang/nn/dsl/WeightsScope;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun ones (Lsk/ainet/lang/nn/dsl/WeightsScope;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun randN (Lsk/ainet/lang/nn/dsl/WeightsScope;FFLkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
@@ -2582,6 +2585,7 @@ public final class sk/ainet/lang/nn/dsl/WeightsScopeImpl : sk/ainet/lang/nn/dsl/
 	public fun fromIntList (Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromList (Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getDefaultRandom ()Lkotlin/random/Random;
 	public fun getDtype ()Lkotlin/reflect/KClass;
 	public fun getExecutionContext ()Lsk/ainet/context/ExecutionContext;
 	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
@@ -5627,6 +5631,7 @@ public abstract interface class sk/ainet/lang/tensor/dsl/TensorCreationScope {
 	public fun fromIntList (Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromList (Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getDefaultRandom ()Lkotlin/random/Random;
 	public abstract fun getDtype ()Lkotlin/reflect/KClass;
 	public abstract fun getExecutionContext ()Lsk/ainet/context/ExecutionContext;
 	public abstract fun getShape ()Lsk/ainet/lang/tensor/Shape;
@@ -5652,6 +5657,7 @@ public final class sk/ainet/lang/tensor/dsl/TensorCreationScope$DefaultImpls {
 	public static fun fromIntList (Lsk/ainet/lang/tensor/dsl/TensorCreationScope;Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun fromList (Lsk/ainet/lang/tensor/dsl/TensorCreationScope;Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun full (Lsk/ainet/lang/tensor/dsl/TensorCreationScope;Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public static fun getDefaultRandom (Lsk/ainet/lang/tensor/dsl/TensorCreationScope;)Lkotlin/random/Random;
 	public static fun init (Lsk/ainet/lang/tensor/dsl/TensorCreationScope;Lkotlin/jvm/functions/Function1;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun ones (Lsk/ainet/lang/tensor/dsl/TensorCreationScope;)Lsk/ainet/lang/tensor/Tensor;
 	public static fun randN (Lsk/ainet/lang/tensor/dsl/TensorCreationScope;FFLkotlin/random/Random;)Lsk/ainet/lang/tensor/Tensor;
@@ -5675,6 +5681,7 @@ public final class sk/ainet/lang/tensor/dsl/TensorCreationScopeImpl : sk/ainet/l
 	public fun fromIntList (Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public fun fromList (Ljava/util/List;)Lsk/ainet/lang/tensor/Tensor;
 	public fun full (Ljava/lang/Number;)Lsk/ainet/lang/tensor/Tensor;
+	public fun getDefaultRandom ()Lkotlin/random/Random;
 	public fun getDtype ()Lkotlin/reflect/KClass;
 	public fun getExecutionContext ()Lsk/ainet/context/ExecutionContext;
 	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
