@@ -24,7 +24,8 @@ class NativeQuantMatmulX86LaneTest {
     private class Format(val name: String, val symbol: String, val blockSize: Int, val bytesPerBlock: Int, val scalesAt: IntArray)
 
     private val q4k = Format("Q4_K", "skainet_q4k_matmul", 256, 144, intArrayOf(0, 2))
-    private val formats = listOf(q4k)
+    private val q6k = Format("Q6_K", "skainet_q6k_matmul", 256, 210, intArrayOf(208))
+    private val formats = listOf(q4k, q6k)
 
     /** Only the AVX2 lane promises equal bits for both orders; the others may differ by rounding. */
     private val avx2Expected: Boolean =
@@ -95,6 +96,19 @@ class NativeQuantMatmulX86LaneTest {
                 }
             }
             dIn * (half(w, at) * dot - half(w, at + 2) * mins)
+        }
+        q6k -> {
+            val (q8, dIn) = quantize(x, xFrom)
+            var dot = 0L
+            for (i in 0 until 256) {
+                val half = i / 128
+                val part = i % 128 / 32
+                val low = u(w[at + half * 64 + part % 2 * 32 + i % 32])
+                val high = u(w[at + 128 + half * 32 + i % 32]) shr (2 * part) and 0x03
+                val code = ((if (part < 2) low and 0x0F else low shr 4) or (high shl 4)) - 32
+                dot += w[at + 192 + i / 16].toInt() * code * q8[i]
+            }
+            dIn * half(w, at + 208) * dot
         }
         else -> error("no model of ${f.name}")
     }
