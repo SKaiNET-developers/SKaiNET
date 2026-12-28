@@ -255,3 +255,30 @@ tasks.register<Copy>("bundleDokkaIntoSite") {
     from(layout.buildDirectory.dir("dokka/html"))
     into(layout.projectDirectory.dir("docs/build/site/api"))
 }
+
+// Two libraries with the same Android namespace cannot be in one app: the manifest merger refuses
+// them (#1841). A module is built alone, so only a look at all build files finds a pair.
+val checkAndroidNamespaces by tasks.registering {
+    group = "verification"
+    description = "Fails when two modules declare the same Android namespace."
+    val buildFiles = fileTree(rootDir) {
+        include("**/build.gradle.kts")
+        exclude("**/build/**", "**/.gradle/**", "**/node_modules/**")
+    }
+    inputs.files(buildFiles)
+    val root = rootDir
+    doLast {
+        val declaration = Regex("""^\s*namespace\s*=\s*"([^"]+)"""", RegexOption.MULTILINE)
+        val modulesOf = sortedMapOf<String, MutableList<String>>()
+        for (file in buildFiles.files.sortedBy { it.path }) {
+            for (match in declaration.findAll(file.readText())) {
+                modulesOf.getOrPut(match.groupValues[1]) { mutableListOf() } += file.parentFile.relativeTo(root).path
+            }
+        }
+        val shared = modulesOf.filterValues { it.size > 1 }
+        check(shared.isEmpty()) {
+            "Android namespaces must be unique, but these are shared:\n" +
+                shared.entries.joinToString("\n") { (namespace, modules) -> "  $namespace: ${modules.joinToString()}" }
+        }
+    }
+}

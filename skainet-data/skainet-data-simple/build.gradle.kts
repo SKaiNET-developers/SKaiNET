@@ -20,7 +20,7 @@ kotlin {
     }
 
     android {
-        namespace = "sk.ainet.core.api"
+        namespace = "sk.ainet.data.simple"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions {
@@ -53,8 +53,9 @@ kotlin {
         }
         val commonMain by getting {
             dependencies {
-                implementation(project(":skainet-lang:skainet-lang-core"))
-                implementation(project(":skainet-data:skainet-data-api"))
+                // api: MNISTDataset extends Dataset, returns DataBatch and takes an ExecutionContext.
+                api(project(":skainet-lang:skainet-lang-core"))
+                api(project(":skainet-data:skainet-data-api"))
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.ktor.client.core)
                 implementation(libs.kotlinx.coroutines)
