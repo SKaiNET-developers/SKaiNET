@@ -196,7 +196,7 @@ jobs:
           ./gradlew --no-daemon --stacktrace \
             -Dorg.gradle.caching=true \
             -Dorg.gradle.configuration-cache=true \
-            assemble
+            assemble checkAndroidNamespaces
 
       - name: Memory info (on failure or cancellation)
         if: failure() || cancelled()

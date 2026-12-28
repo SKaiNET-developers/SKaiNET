@@ -25,6 +25,14 @@
 
 ### Fixed
 
+- **An Android app can use `skainet-data-simple`** (#1841). The module declared the Android namespace of
+  `skainet-data-api`, `sk.ainet.core.api`, and the manifest merger refuses two libraries with one namespace, so
+  an app with the MNIST loader did not build. The namespace is now `sk.ainet.data.simple`. The new task
+  `checkAndroidNamespaces` fails when two modules share a namespace, and CI runs it.
+- **`skainet-data-simple` passes on `skainet-data-api` and `skainet-lang-core`** (#1844). Its public API uses their
+  types (`MNISTDataset` extends `Dataset`), but they were `implementation` dependencies, so code that used
+  `MNISTDataset` did not compile until the build named `skainet-data-api` too.
+
 - **SKaiNET-transformers builds against a local engine again** (`-PuseLocalSkainet=true`). This build now includes its
   `build-logic` inside `pluginManagement`, so its convention plugins no longer replace the published
   `sk.ainet.multiplatform` in a build that includes this one.
