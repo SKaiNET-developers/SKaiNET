@@ -25,6 +25,12 @@
 
 ### Fixed
 
+- **A failed dataset download in a browser says why** (#1842). `MNIST.loadTrain()` with its default addresses
+  cannot work in a page: the server sends no `Access-Control-Allow-Origin` header, and the browser reports only
+  "Failed to fetch". The MNIST and Fashion-MNIST loaders for Kotlin/JS and Kotlin/Wasm now name the address,
+  the usual cause and the way out. The data-sources tutorial and the documentation of `MNIST` show the
+  configuration with files served by the page itself.
+
 - **SKaiNET-transformers builds against a local engine again** (`-PuseLocalSkainet=true`). This build now includes its
   `build-logic` inside `pluginManagement`, so its convention plugins no longer replace the published
   `sk.ainet.multiplatform` in a build that includes this one.
