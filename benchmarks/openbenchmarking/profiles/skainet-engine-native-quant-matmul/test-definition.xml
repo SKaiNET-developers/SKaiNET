@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<PhoronixTestSuite>
+    <TestInformation>
+        <Title>SKaiNET Engine native Q4_K, Q6_K and Q8_0 Matmul</Title>
+        <AppVersion>1.0.0</AppVersion>
+        <Description>F32 input x packed weight matrix-vector multiply in GGUF file order through KernelDispatch on the native (FFM) kernels, the path a mapped GGUF model decodes with. The --provider option selects format and threads. Higher is better.</Description>
+        <ResultScale>GOP/s</ResultScale>
+        <Proportion>HIB</Proportion>
+        <TimesToRun>1</TimesToRun>
+    </TestInformation>
+    <TestProfile>
+        <Version>1.0.0</Version>
+        <SupportedPlatforms>Linux, MacOSX</SupportedPlatforms>
+        <SoftwareType>Benchmark</SoftwareType>
+        <TestType>Processor</TestType>
+        <License>Free</License>
+        <Status>Unverified</Status>
+        <Maintainer>SKaiNET Developers</Maintainer>
+    </TestProfile>
+    <TestSettings>
+        <Default>
+            <Arguments>--provider native-q4_k-4t</Arguments>
+        </Default>
+        <Option>
+            <DisplayName>Kernel Provider</DisplayName>
+            <Identifier>provider</Identifier>
+            <Menu>
+                <Entry>
+                    <Name>Q4_K, 1 thread</Name>
+                    <Value>--provider native-q4_k-1t</Value>
+                </Entry>
+                <Entry>
+                    <Name>Q4_K, 4 threads</Name>
+                    <Value>--provider native-q4_k-4t</Value>
+                </Entry>
+                <Entry>
+                    <Name>Q6_K, 1 thread</Name>
+                    <Value>--provider native-q6_k-1t</Value>
+                </Entry>
+                <Entry>
+                    <Name>Q6_K, 4 threads</Name>
+                    <Value>--provider native-q6_k-4t</Value>
+                </Entry>
+                <Entry>
+                    <Name>Q8_0, 1 thread</Name>
+                    <Value>--provider native-q8_0-1t</Value>
+                </Entry>
+                <Entry>
+                    <Name>Q8_0, 4 threads</Name>
+                    <Value>--provider native-q8_0-4t</Value>
+                </Entry>
+            </Menu>
+        </Option>
+    </TestSettings>
+</PhoronixTestSuite>

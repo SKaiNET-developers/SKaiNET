@@ -38,6 +38,7 @@ microbench tests under `skainet-backends/skainet-backend-native-cpu`:
 | engine-kernel-matmul    | Direct `Fp32MatmulKernel` (scalar vs panama-vector)         | GFLOPS        | higher is better
 | engine-bf16-matmul      | `Bf16MatmulKernel` F32 × BF16-packed matmul (scalar vs panama-vector) | GFLOPS | higher is better
 | engine-q8-matmul        | `Q8_0MatmulKernel` F32 × Q8_0-packed matvec (scalar vs panama-vector) | GOP/s | higher is better
+| engine-native-quant-matmul | Q4_K, Q6_K and Q8_0 weights in GGUF file order through `KernelDispatch` on the native kernels, one or four threads (provider `native-<format>-<1 or 4>t`) | GOP/s | higher is better
 | engine-elementwise-add  | `ctx.ops.add` on 1M FP32 elements                           | M elements/s  | higher is better
 | engine-reductions-sum   | `ctx.ops.sum` on 1M FP32 elements                           | M elements/s  | higher is better
 | engine-reductions-mean  | `ctx.ops.mean` on 1M FP32 elements                          | M elements/s  | higher is better
