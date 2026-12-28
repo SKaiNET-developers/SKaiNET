@@ -304,6 +304,9 @@ static inline __m128 skainet_q6k_block_add_avx2(
     const int16_t* q8_sums,
     float di
 ) {
+    /* See q4k_matmul.c. */
+    for (int i = 0; i < Q6K_BYTES_PER_BLOCK; i += 64) _mm_prefetch((const char*) block + 2048 + i, _MM_HINT_T0);
+
     const __m128i scales = _mm_loadu_si128((const __m128i*) (block + Q6K_SCALES_OFFSET));
     const __m256i nibble = _mm256_set1_epi8(0x0F);
     const __m256i high2 = _mm256_set1_epi8(0x30);
