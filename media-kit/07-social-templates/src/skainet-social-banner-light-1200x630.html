@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKaiNET social banner — light 1200×630</title>
+<style>
+
+@font-face { font-family: 'Orbitron'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Orbitron/Orbitron-VariableFont_wght.ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Fira Code'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Fira Code/FiraCode-VariableFont_wght.ttf'); font-weight: 300 700; }
+:root {
+  --ui-red: #DC2626;
+  --glow: #EF4444;
+  --logo-red: #C33A32;
+  --dark: #0A0B0D;
+  --dark-surface: #0F1114;
+  --dark-card: #121418;
+  --dark-line: #262B31;
+  --light: #FAFAFA;
+  --surface: #F1F5F9;
+  --ink: #0F172A;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --on-dark: #F2F2F2;
+  --on-dark-muted: #94A3B8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { overflow: hidden; }
+img { display: block; }
+
+html, body { width: 1200px; height: 630px; background: var(--light); }
+.card {
+  position: relative; width: 1200px; height: 630px; overflow: hidden;
+  background: var(--light); color: var(--ink);
+  padding: 58px 72px 52px 80px;
+  display: flex; flex-direction: column;
+}
+.card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--ui-red);
+}
+.top { display: flex; justify-content: space-between; align-items: center; }
+.logo { height: 74px; width: auto; }
+.badge {
+  font-family: 'Fira Code', monospace; font-size: 15px; letter-spacing: 0.08em;
+  color: var(--ui-red); border: 1.5px solid #FECACA; background: #FEF2F2;
+  border-radius: 999px; padding: 8px 14px;
+}
+h1 {
+  margin-top: 52px;
+  font-family: 'Orbitron', sans-serif; font-weight: 650;
+  font-size: 52px; line-height: 1.16; letter-spacing: 0.015em;
+  color: var(--ink); max-width: 1000px;
+}
+.rule { width: 88px; height: 5px; background: var(--ui-red); margin-top: 26px; border-radius: 3px; }
+.sub {
+  margin-top: 22px;
+  font-family: 'Inter', sans-serif; font-size: 24px; line-height: 1.42;
+  color: #334155; max-width: 860px;
+}
+.bottom {
+  margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end;
+  border-top: 1px solid var(--line); padding-top: 22px;
+}
+.platforms {
+  font-family: 'Inter', sans-serif; font-size: 17px; color: var(--muted); letter-spacing: 0.01em;
+}
+.platforms b { color: var(--ink); font-weight: 600; }
+.links { font-family: 'Fira Code', monospace; font-size: 16px; color: var(--ink); text-align: right; line-height: 1.45; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <img class="logo" src="../../01-logos/skainet-logo-light-bg.png" alt="SKaiNET">
+      <div class="badge">OPEN SOURCE · MIT</div>
+    </div>
+    <h1>Deep learning framework<br>for Kotlin Multiplatform</h1>
+    <div class="rule"></div>
+    <p class="sub">Local AI, practical for developers — simple to build with, multiplatform by design.</p>
+    <div class="bottom">
+      <div class="platforms"><b>JVM · Android · iOS · macOS · Linux · Wasm · WASI</b></div>
+      <div class="links">skainet.sk<br>github.com/SKaiNET-developers</div>
+    </div>
+  </div>
+</body>
+</html>

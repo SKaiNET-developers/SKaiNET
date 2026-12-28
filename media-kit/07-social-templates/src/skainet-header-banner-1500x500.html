@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKaiNET header banner 1500×500</title>
+<style>
+
+@font-face { font-family: 'Orbitron'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Orbitron/Orbitron-VariableFont_wght.ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Fira Code'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Fira Code/FiraCode-VariableFont_wght.ttf'); font-weight: 300 700; }
+:root {
+  --ui-red: #DC2626;
+  --glow: #EF4444;
+  --logo-red: #C33A32;
+  --dark: #0A0B0D;
+  --dark-surface: #0F1114;
+  --dark-card: #121418;
+  --dark-line: #262B31;
+  --light: #FAFAFA;
+  --surface: #F1F5F9;
+  --ink: #0F172A;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --on-dark: #F2F2F2;
+  --on-dark-muted: #94A3B8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { overflow: hidden; }
+img { display: block; }
+
+html, body { width: 1500px; height: 500px; background: var(--dark); }
+.card {
+  position: relative; width: 1500px; height: 500px; overflow: hidden;
+  background:
+    radial-gradient(ellipse 780px 420px at 1280px 40px, rgba(239,68,68,0.24), transparent 64%),
+    radial-gradient(ellipse 500px 340px at 80px 520px, rgba(195,58,50,0.14), transparent 62%),
+    var(--dark);
+  color: var(--on-dark);
+  padding: 0 88px;
+  display: flex; align-items: center; gap: 64px;
+}
+.card::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: var(--ui-red);
+}
+.logo { height: 118px; width: auto; flex: 0 0 auto; }
+.divider { width: 1px; height: 210px; background: var(--dark-line); flex: 0 0 auto; }
+.copy { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h1 {
+  font-family: 'Orbitron', sans-serif; font-weight: 650;
+  font-size: 42px; line-height: 1.2; letter-spacing: 0.015em; color: #FFFFFF;
+}
+.sub {
+  font-family: 'Inter', sans-serif; font-size: 22px; color: #CBD5E1; line-height: 1.35;
+}
+.links {
+  margin-top: 8px;
+  font-family: 'Fira Code', monospace; font-size: 20px; color: #F8FAFC;
+}
+.links span { color: var(--glow); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="logo" src="../../01-logos/skainet-logo-dark-bg.png" alt="SKaiNET">
+    <div class="divider"></div>
+    <div class="copy">
+      <h1>Deep learning framework<br>for Kotlin Multiplatform</h1>
+      <p class="sub">On-device AI, written in Kotlin.</p>
+      <div class="links">skainet.sk <span>·</span> github.com/SKaiNET-developers</div>
+    </div>
+  </div>
+</body>
+</html>

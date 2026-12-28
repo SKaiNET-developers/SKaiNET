@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKaiNET — Fact Sheet</title>
+<style>
+@font-face { font-family: 'Orbitron'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Orbitron/Orbitron-VariableFont_wght.ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Fira Code'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Fira Code/FiraCode-VariableFont_wght.ttf'); font-weight: 300 700; }
+
+:root {
+  --logo-red: #C33A32;
+  --ui-red: #DC2626;
+  --ink: #0F172A;
+  --ink-2: #1E293B;
+  --muted: #64748B;
+  --bg: #FAFAFA;
+  --surface: #F1F5F9;
+  --line: #E2E8F0;
+  --dark: #0A0B0D;
+  --dark-card: #121418;
+  --dark-line: #262B31;
+  --dark-text: #F2F2F2;
+  --dark-muted: #94A3B8;
+}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 210mm; height: 297mm; }
+body { font-family: 'Inter', sans-serif; color: var(--ink); background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 9.5mm 13.5mm 9mm; display: flex; flex-direction: column; overflow: hidden; }
+
+header { display: flex; justify-content: space-between; align-items: center; border-bottom: 0.6mm solid var(--ui-red); padding-bottom: 3mm; }
+header img.logo { height: 11.5mm; width: auto; display: block; }
+header .meta { text-align: right; font-size: 8pt; color: var(--muted); line-height: 1.4; }
+header .meta b { display: block; font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 10pt; letter-spacing: 0.16em; color: var(--ink); }
+
+/* snapshot strip */
+.snapshot { margin-top: 3.5mm; background: var(--dark); color: var(--dark-text); border-radius: 2.2mm; padding: 3.2mm 4.8mm; display: flex; align-items: center; justify-content: space-between; gap: 4mm; }
+.kpis { display: grid; grid-template-columns: repeat(4, auto); gap: 6.5mm; align-items: baseline; }
+.kpi { display: flex; align-items: baseline; gap: 1.8mm; }
+.kpi .num { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 13pt; color: var(--dark-text); letter-spacing: 0.04em; }
+.kpi .lbl { font-size: 7.4pt; color: var(--dark-muted); white-space: nowrap; }
+.snap-tag { font-family: 'Fira Code', monospace; font-size: 7pt; background: var(--dark-card); border: 0.25mm solid var(--dark-line); color: #D9D9D9; padding: 1mm 2.2mm; border-radius: 1.4mm; white-space: nowrap; }
+.snap-tag b { color: #FCA5A5; font-weight: 500; }
+
+h2 { font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 8.4pt; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); margin: 0 0 2mm; display: flex; align-items: center; gap: 2.5mm; }
+h2::after { content: ''; flex: 1; height: 0.25mm; background: var(--line); }
+section { margin-top: 5mm; }
+
+code { font-family: 'Fira Code', monospace; font-size: 7.3pt; white-space: nowrap; background: var(--surface); padding: 0.15mm 1mm; border-radius: 0.9mm; color: var(--ink); }
+
+/* top two-column */
+.top-grid { display: grid; grid-template-columns: 1.24fr 0.76fr; gap: 4.5mm; align-items: start; }
+
+.facts-wrap { border: 0.25mm solid var(--line); border-radius: 2mm; overflow: hidden; }
+.facts { width: 100%; border-collapse: collapse; font-size: 7.7pt; }
+.facts tr { border-bottom: 0.2mm solid var(--line); }
+.facts tr:last-child { border-bottom: none; }
+.facts th { text-align: left; font-weight: 600; color: var(--ink); background: var(--bg); padding: 1.8mm 2.6mm; width: 30%; vertical-align: top; white-space: nowrap; }
+.facts td { color: var(--ink-2); padding: 1.8mm 2.6mm; line-height: 1.38; vertical-align: top; background: #fff; }
+
+.side-stack { display: flex; flex-direction: column; gap: 3.2mm; }
+.card { background: var(--bg); border: 0.25mm solid var(--line); border-radius: 2mm; padding: 2.6mm 3.2mm; }
+.pills { display: flex; flex-wrap: wrap; gap: 1.5mm; }
+.pill { font-size: 7.5pt; font-weight: 500; background: #fff; border: 0.25mm solid var(--line); color: var(--ink); padding: 0.9mm 2.1mm; border-radius: 1.4mm; }
+.pill.accent { border-color: var(--ui-red); color: var(--ui-red); font-weight: 600; }
+
+.stab-list { list-style: none; display: flex; flex-direction: column; gap: 1.6mm; }
+.stab-list li { font-size: 7.55pt; line-height: 1.38; color: var(--ink-2); }
+.badge { display: inline-block; font-family: 'Fira Code', monospace; font-size: 6.7pt; font-weight: 600; padding: 0.2mm 1.3mm; border-radius: 1mm; margin-right: 1mm; vertical-align: 0.2mm; }
+.badge.beta { background: #FEE2E2; color: #B91C1C; }
+.badge.alpha { background: var(--surface); color: var(--ink-2); border: 0.2mm solid var(--line); }
+
+/* capabilities 2x2 */
+.caps { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.cap { border: 0.25mm solid var(--line); border-radius: 2mm; padding: 2.8mm 3.2mm; background: #fff; }
+.cap h3 { font-size: 8pt; font-weight: 600; color: var(--ink); margin-bottom: 0.8mm; display: flex; align-items: center; gap: 1.6mm; }
+.cap h3::before { content: ''; width: 1.5mm; height: 1.5mm; border-radius: 50%; background: var(--ui-red); flex-shrink: 0; }
+.cap p { font-size: 7.55pt; line-height: 1.38; color: var(--ink-2); }
+
+/* ecosystem */
+.eco-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 3.5mm; }
+.repo-list { list-style: none; border: 0.25mm solid var(--line); border-radius: 2mm; padding: 2.8mm 3.2mm; background: #fff; display: flex; flex-direction: column; gap: 1.7mm; }
+.repo-list li { font-size: 7.45pt; line-height: 1.34; color: var(--ink-2); }
+.repo-list li b { font-family: 'Fira Code', monospace; font-size: 7.1pt; font-weight: 600; color: var(--ink); }
+
+.proofs { display: flex; flex-direction: column; gap: 3mm; }
+.proof { background: var(--bg); border: 0.25mm solid var(--line); border-radius: 2mm; padding: 2.8mm 3.2mm; }
+.proof .pt { font-size: 7.8pt; font-weight: 600; color: var(--ink); margin-bottom: 0.7mm; }
+.proof p { font-size: 7.45pt; line-height: 1.36; color: var(--ink-2); }
+
+/* links */
+.links { display: grid; grid-template-columns: 1fr 1fr; gap: 1.8mm 4.5mm; background: var(--bg); border: 0.25mm solid var(--line); border-radius: 2mm; padding: 3mm 3.6mm; }
+.links .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 7.6pt; padding: 0.55mm 0; border-bottom: 0.2mm solid var(--line); gap: 2mm; }
+.links .row:nth-last-child(-n+2) { border-bottom: none; padding-bottom: 0; }
+.links .row b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.links .row span { font-family: 'Fira Code', monospace; font-size: 6.95pt; color: var(--logo-red); text-align: right; white-space: nowrap; }
+
+footer { margin-top: auto; padding-top: 2.2mm; border-top: 0.25mm solid var(--line); display: flex; justify-content: space-between; font-size: 7.2pt; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <img class="logo" src="../01-logos/skainet-logo-light-bg.png" alt="SKaiNET logo">
+    <div class="meta"><b>FACT SHEET</b>Media kit · Step 4 · Draft for review</div>
+  </header>
+
+  <div class="snapshot">
+    <div class="kpis">
+      <div class="kpi"><span class="num">22</span><span class="lbl">Public repos</span></div>
+      <div class="kpi"><span class="num">60</span><span class="lbl">GitHub stars</span></div>
+      <div class="kpi"><span class="num">19</span><span class="lbl">Forks</span></div>
+      <div class="kpi"><span class="num">14</span><span class="lbl">Contributors</span></div>
+    </div>
+    <div class="snap-tag"><b>Snapshot</b> · as of Dec 2026</div>
+  </div>
+
+  <section class="top-grid">
+    <div>
+      <h2>Quick facts</h2>
+      <div class="facts-wrap"><table class="facts">
+        <tr><th>Project name</th><td><strong>SKaiNET</strong> — open-source on-device AI framework</td></tr>
+        <tr><th>Creator</th><td>Michal Harakal &amp; SKaiNET Developers community</td></tr>
+        <tr><th>Licence</th><td><strong>MIT</strong></td></tr>
+        <tr><th>Latest version</th><td><code>1.0.0-beta01</code> (tagged 25 December 2026)</td></tr>
+        <tr><th>Languages</th><td>Kotlin Multiplatform (Kotlin &amp; Java APIs)</td></tr>
+        <tr><th>Distribution</th><td>Maven Central BOM <code>sk.ainet:skainet-bom:1.0.0-beta01</code></td></tr>
+        <tr><th>Citation</th><td><code>CITATION.cff</code> in core repo (BibTeX &amp; APA)</td></tr>
+        <tr><th>Status note</th><td>Working open-source project name, not a commercial brand (per project FAQ)</td></tr>
+      </table></div>
+    </div>
+
+    <div class="side-stack">
+      <div>
+        <h2>Supported platforms</h2>
+        <div class="card">
+          <div class="pills">
+            <span class="pill accent">JVM</span>
+            <span class="pill">Android</span>
+            <span class="pill">iOS</span>
+            <span class="pill">macOS</span>
+            <span class="pill">Linux</span>
+            <span class="pill">Browsers (JS/Wasm)</span>
+            <span class="pill">WASI</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2>Beta &amp; stability</h2>
+        <div class="card">
+          <ul class="stab-list">
+            <li><span class="badge beta">BETA</span><strong>13 core modules</strong> (language, models, CPU backend, compiler, <code>skainet-io-core</code>, pipeline, frontends, model identity). Breaking changes carry a deprecation warning one release ahead.</li>
+            <li><span class="badge alpha">ALPHA</span>Model loaders (GGUF, ONNX, SafeTensors), data modules, and platform backends. Tested and usable; APIs may still change.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Technical capabilities &amp; formats</h2>
+    <div class="caps">
+      <div class="cap">
+        <h3>Core engine &amp; DSL</h3>
+        <p>Tensors, type-safe neural-network DSL (<code>sequential { }</code>, <code style="white-space:nowrap">dag { }</code>) recorded as a <code>ComputeGraph</code>, execution contexts, and CPU/native backends.</p>
+      </div>
+      <div class="cap">
+        <h3>Training &amp; diagnostics</h3>
+        <p>Reverse-mode autograd, SGD and Adam/AdamW optimizers, readable tensor printing (<code>println(tensor)</code>), <code>model.summary()</code>, and live step monitoring.</p>
+      </div>
+      <div class="cap">
+        <h3>Compiler path</h3>
+        <p>Lowers Kotlin DSL graphs via <code>HloGenerator</code> to MLIR StableHLO, producing IREE-compilable output for native, edge, and accelerator targets.</p>
+      </div>
+      <div class="cap">
+        <h3>Model formats &amp; compression</h3>
+        <p>Streaming GGUF (full ggml 1.0 quantization coverage), ONNX, SafeTensors, TurboQuant vector compression (3/4/8-bit), and compact <code>TurboQuantIndex</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ecosystem &amp; proof points</h2>
+    <div class="eco-grid">
+      <ul class="repo-list">
+        <li><b>SKaiNET-transformers</b> — local LLM inference (Llama, Qwen, Gemma, BERT embeddings, GGUF chat) &amp; tool calling</li>
+        <li><b>SKaiNET-vision</b> — image IO, resize, crop, letterbox &amp; bounding boxes</li>
+        <li><b>SKaiNET-audio</b> — WAV, resampling, mel spectrograms &amp; VAD</li>
+        <li><b>SKaiNET-rag</b> — local RAG in pure Kotlin Multiplatform</li>
+        <li><b>SKaiNET-embedded</b> — embedded hardware via MLIR &amp; IREE</li>
+        <li><b>SKaiNET-examples</b> — Compose Multiplatform apps (Android, iOS, desktop, web)</li>
+        <li><b>SKaiNET-labs</b> — experimental exporters &amp; incubator projects</li>
+      </ul>
+      <div class="proofs">
+        <div class="proof">
+          <div class="pt">In-browser SKaiNET-powered docs search</div>
+          <p><code>skainet-docs-ui</code> + <code>SKaiNET-rag/site-search</code> runs client-side hybrid search (BM25 + 256-d SKaiNET vectors) in the browser via a ~155 KB compressed Kotlin/Wasm engine, lazy-loaded on first use.</p>
+        </div>
+        <div class="proof">
+          <div class="pt">Hugging Face models</div>
+          <p>2 public FITQ quantized models under <code>SKaiNET-developers</code>: <code>Qwen3-1.7B-FITQ-3bit</code> and <code>Qwen3-1.7B-FITQ-4bit</code> (SafeTensors, Apache 2.0).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Official links</h2>
+    <div class="links">
+      <div class="row"><b>Website</b><span>skainet.sk</span></div>
+      <div class="row"><b>GitHub org</b><span>github.com/SKaiNET-developers</span></div>
+      <div class="row"><b>Docs</b><span>skainet-developers.github.io/SKaiNET</span></div>
+      <div class="row"><b>Core repo</b><span>github.com/SKaiNET-developers/SKaiNET</span></div>
+      <div class="row"><b>Examples</b><span>examples.skainet.sk</span></div>
+      <div class="row"><b>Hugging Face</b><span>huggingface.co/SKaiNET-developers</span></div>
+    </div>
+  </section>
+
+  <footer><span>skainet.sk · github.com/SKaiNET-developers</span><span>Draft · not yet approved by the maintainers</span></footer>
+</div>
+</body>
+</html>
