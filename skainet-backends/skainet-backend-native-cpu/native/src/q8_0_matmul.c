@@ -1,6 +1,7 @@
 #include "skainet_kernels.h"
 #include "skainet_simd.h"
 #include "skainet_row_threads.h"
+#include "skainet_cpu_features.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -164,6 +165,89 @@ static void skainet_q8_0_rows_rm(void* vctx, int32_t o_start, int32_t o_end) {
     }
 }
 
+#if (defined(__x86_64__) || defined(_M_X64)) && !defined(__wasm__)
+#define SKAINET_Q8_0_AVX2 1
+#include <immintrin.h>
+#if defined(__GNUC__) || defined(__clang__)
+#  define SKAINET_AVX2_TARGET __attribute__((target("avx2,fma")))
+#else
+#  define SKAINET_AVX2_TARGET
+#endif
+
+/*
+ * x86-64 lane, compiled per function for AVX2/FMA and selected once per call
+ * through skainet_cpu_has_avx2_fma, as in fp32_matmul_wt.c.
+ *
+ * An output is eight partial sums, carried over all blocks of its row and
+ * added up once at the end: lane j holds the weights j, j+8, j+16 and j+24 of
+ * every block. Both weight orders carry the same eight sums through the same
+ * operations, so they give the same bits, as does any row split. Against the
+ * portable lane, which adds in another order, results differ by rounding.
+ */
+SKAINET_AVX2_TARGET
+static inline __m256 skainet_q8_0_block_add_avx2(__m256 acc, const uint8_t* block, const float* in) {
+    /* 2 KB ahead, see q4k_matmul.c. */
+    _mm_prefetch((const char*) block + 2048, _MM_HINT_T0);
+    const uint8_t* codes = block + 2;
+    __m256 s = _mm256_mul_ps(_mm256_loadu_ps(in),
+        _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64((const __m128i*) codes))));
+    s = _mm256_fmadd_ps(_mm256_loadu_ps(in + 8),
+        _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64((const __m128i*) (codes + 8)))), s);
+    s = _mm256_fmadd_ps(_mm256_loadu_ps(in + 16),
+        _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64((const __m128i*) (codes + 16)))), s);
+    s = _mm256_fmadd_ps(_mm256_loadu_ps(in + 24),
+        _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64((const __m128i*) (codes + 24)))), s);
+    const float d = skainet_fp16_to_fp32((uint16_t) (block[0] | (block[1] << 8)));
+    return _mm256_fmadd_ps(s, _mm256_set1_ps(d), acc);
+}
+
+SKAINET_AVX2_TARGET
+static inline float skainet_q8_0_hadd_avx2(__m256 v) {
+    __m128 s = _mm_add_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
+    s = _mm_add_ps(s, _mm_movehl_ps(s, s));
+    return _mm_cvtss_f32(_mm_add_ss(s, _mm_shuffle_ps(s, s, 1)));
+}
+
+/* Rows whose partial sums the feed-order worker keeps on its stack (8 KB). */
+#define Q80_FEED_ROWS 256
+
+/* AVX2 counterparts of the two row workers above. */
+SKAINET_AVX2_TARGET
+static void skainet_q8_0_rows_feed_avx2(void* vctx, int32_t o_start, int32_t o_end) {
+    const skainet_q8_0_ctx* c = (const skainet_q8_0_ctx*) vctx;
+    __m256 acc[Q80_FEED_ROWS];
+    for (int32_t o0 = o_start; o0 < o_end; o0 += Q80_FEED_ROWS) {
+        const int32_t rows = o_end - o0 < Q80_FEED_ROWS ? o_end - o0 : Q80_FEED_ROWS;
+        for (int32_t r = 0; r < rows; ++r) acc[r] = _mm256_setzero_ps();
+        for (int32_t b = 0; b < c->blocks_per_input_dim; ++b) {
+            const float* in = c->in_base + (size_t) b * Q80_BLOCK_SIZE;
+            const uint8_t* block = c->weight_base
+                + ((size_t) b * c->output_dim + o0) * Q80_BYTES_PER_BLOCK;
+            for (int32_t r = 0; r < rows; ++r, block += Q80_BYTES_PER_BLOCK) {
+                acc[r] = skainet_q8_0_block_add_avx2(acc[r], block, in);
+            }
+        }
+        for (int32_t r = 0; r < rows; ++r) c->out_base[o0 + r] = skainet_q8_0_hadd_avx2(acc[r]);
+    }
+}
+
+SKAINET_AVX2_TARGET
+static void skainet_q8_0_rows_rm_avx2(void* vctx, int32_t o_start, int32_t o_end) {
+    const skainet_q8_0_ctx* c = (const skainet_q8_0_ctx*) vctx;
+    const uint8_t* block = c->weight_base
+        + (size_t) o_start * c->blocks_per_input_dim * Q80_BYTES_PER_BLOCK;
+    for (int32_t o = o_start; o < o_end; ++o) {
+        __m256 acc = _mm256_setzero_ps();
+        const float* in = c->in_base;
+        for (int32_t b = 0; b < c->blocks_per_input_dim;
+             ++b, block += Q80_BYTES_PER_BLOCK, in += Q80_BLOCK_SIZE) {
+            acc = skainet_q8_0_block_add_avx2(acc, block, in);
+        }
+        c->out_base[o] = skainet_q8_0_hadd_avx2(acc);
+    }
+}
+#endif /* x86-64 */
+
 /* Shared entry — guards, ctx fill, threaded run (skainet_row_threads.h, #1195). */
 static void skainet_q8_0_matmul_run(
     const float* SKAINET_RESTRICT input, int32_t input_offset,
@@ -183,6 +267,12 @@ static void skainet_q8_0_matmul_run(
     ctx.out_base = output + output_offset;
     ctx.blocks_per_input_dim = input_dim / Q80_BLOCK_SIZE;
     ctx.output_dim = output_dim;
+#ifdef SKAINET_Q8_0_AVX2
+    if (skainet_cpu_has_avx2_fma()) {
+        worker = worker == skainet_q8_0_rows_rm ? skainet_q8_0_rows_rm_avx2
+                                                : skainet_q8_0_rows_feed_avx2;
+    }
+#endif
     skainet_run_rows(worker, &ctx, output_dim);
 }
 

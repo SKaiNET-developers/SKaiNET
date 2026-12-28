@@ -25,7 +25,8 @@ class NativeQuantMatmulX86LaneTest {
 
     private val q4k = Format("Q4_K", "skainet_q4k_matmul", 256, 144, intArrayOf(0, 2))
     private val q6k = Format("Q6_K", "skainet_q6k_matmul", 256, 210, intArrayOf(208))
-    private val formats = listOf(q4k, q6k)
+    private val q80 = Format("Q8_0", "skainet_q8_0_matmul", 32, 34, intArrayOf(0))
+    private val formats = listOf(q4k, q6k, q80)
 
     /** Only the AVX2 lane promises equal bits for both orders; the others may differ by rounding. */
     private val avx2Expected: Boolean =
@@ -109,6 +110,11 @@ class NativeQuantMatmulX86LaneTest {
                 dot += w[at + 192 + i / 16].toInt() * code * q8[i]
             }
             dIn * half(w, at + 208) * dot
+        }
+        q80 -> {
+            var dot = 0.0
+            for (i in 0 until 32) dot += x[xFrom + i].toDouble() * w[at + 2 + i]
+            half(w, at) * dot
         }
         else -> error("no model of ${f.name}")
     }

@@ -10,13 +10,14 @@
 
 ### Changed
 
-- **Q4_K weights multiply about three times as fast on x86-64** (`skainet-backend-native-cpu`). The native kernel has
-  an AVX2 lane, chosen at run time; a processor without AVX2 keeps the code it had. On a Core i7-9750H one thread
-  went from 5.4 to 17.9 billion weights per second, against the library published with 1.0.0-beta01. The lane does
-  the float operations of the portable code in the same order, so results stay within its rounding.
-- **Q6_K weights multiply about four times as fast on x86-64** (`skainet-backend-native-cpu`), in the same way: 4.1 to
-  15.5 billion weights per second on one thread. Together with Q4_K, `Q4_K_M` files decode about twice as fast on
-  that laptop: Qwen3-1.7B 8.6 to 17 tokens per second, Qwen3.6-27B 0.61 to 1.3.
+- **`Q4_K_M` files decode more than twice as fast on x86-64** (`skainet-backend-native-cpu`). The native Q4_K, Q6_K and
+  Q8_0 kernels have an AVX2 lane, chosen at run time; a processor without AVX2 and FMA keeps the code it had. On a
+  Core i7-9750H, against 1.0.0-beta01: Qwen3-1.7B `Q4_K_M` 8.6 to 19 tokens per second, Qwen3.6-27B `Q4_K_M` 0.61 to
+  1.44, Qwen3-1.7B `Q8_0` 10 to 13. They include a faster attention loop in SKaiNET-transformers.
+  One thread of the kernel alone: Q4_K 3.8 times, Q6_K 4.7 times, Q8_0 1.7 times; with four threads memory is the limit.
+- **Results of these kernels can move in the last digits.** Q4_K and Q6_K do the float operations of the portable code
+  in the same order and give its bits when the same compiler builds both. Q8_0 adds in another order. Outputs stay
+  within 1e-6 of the largest one, and where two tokens are almost equally likely the choice can change.
 - **The architecture diagram shows the context deciding what runs** (docs, README). It no longer shows
   `ctx.ops.matmul(x, w)` and an `ExecutionContext` that hands out `TensorOps`: the code panel builds up from a tensor
   expression in `context(ctx) { }` to a model to a training run, the tensor is shown as data without operations,

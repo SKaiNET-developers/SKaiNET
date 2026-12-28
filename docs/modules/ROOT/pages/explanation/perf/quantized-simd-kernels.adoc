@@ -205,6 +205,25 @@ the split layout is friendlier than it looks — lo/hi nibble masks of a
 16-byte `ByteVector` load yield elements 0..15 and 16..31 directly, no
 lane-interleave shuffle required.
 
+== The native kernels on x86-64
+
+The kernels above are the Panama Vector ones. With `skainet-backend-native-cpu` on the classpath, packed
+weights run on the C kernels instead. On x86-64 the Q4_K, Q6_K and Q8_0 kernels have an AVX2 lane, compiled
+per function and chosen at run time; without AVX2 and FMA they run portable C code.
+
+* *Q4_K and Q6_K* round the activation to int8 per block and multiply it with the unsigned codes
+(`maddubs`), then with the block's scales (`madd`). The minimum of Q4_K and the bias of Q6_K need only
+sums of the activation, computed once per call. The integer part is exact, and the float part repeats
+the portable operations without FMA.
+* *Q8_0* keeps the activation in FP32 and carries eight partial sums over a row.
+* *Weight order and row split* never change a bit within the lane.
+* *Memory* is the limit with four threads. On a Core i7-9750H about 27 to 34 GB/s arrive from a mapped file,
+so Q8_0, with nearly twice the bytes per weight, gains less than Q4_K.
+
+To run the portable code on a processor with AVX2, for a test or a comparison, set the environment
+variable `SKAINET_DISABLE_AVX2=1`. `engine-native-quant-matmul` in
+xref:contributing/benchmarks.adoc[] times these kernels.
+
 == Per-format coverage matrix
 
 [cols="1,1,2",options="header"]
