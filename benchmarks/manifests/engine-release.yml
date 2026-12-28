@@ -58,6 +58,18 @@ scenarios:
     provider: panama
   - id: engine-q8-matmul
     provider: scalar
+  - id: engine-native-quant-matmul
+    provider: native-q4_k-1t
+  - id: engine-native-quant-matmul
+    provider: native-q4_k-4t
+  - id: engine-native-quant-matmul
+    provider: native-q6_k-1t
+  - id: engine-native-quant-matmul
+    provider: native-q6_k-4t
+  - id: engine-native-quant-matmul
+    provider: native-q8_0-1t
+  - id: engine-native-quant-matmul
+    provider: native-q8_0-4t
   - id: engine-elementwise-add
     provider: panama
   - id: engine-reductions-sum

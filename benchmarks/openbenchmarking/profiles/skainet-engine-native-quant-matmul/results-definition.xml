@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<PhoronixTestSuite>
+    <ResultsParser>
+        <OutputTemplate>engine-native-quant-matmul_gops: #_RESULT_#</OutputTemplate>
+        <LineHint>engine-native-quant-matmul_gops:</LineHint>
+    </ResultsParser>
+</PhoronixTestSuite>

@@ -28,6 +28,10 @@
         <Mode>BATCH</Mode>
     </Execute>
     <Execute>
+        <Test>local/skainet-engine-native-quant-matmul</Test>
+        <Mode>BATCH</Mode>
+    </Execute>
+    <Execute>
         <Test>local/skainet-engine-elementwise-add</Test>
         <Mode>BATCH</Mode>
     </Execute>

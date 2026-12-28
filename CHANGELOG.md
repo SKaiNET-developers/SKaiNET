@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A benchmark for the native Q4_K, Q6_K and Q8_0 kernels** (`engine-native-quant-matmul`): packed weights in GGUF
+  file order with one and four threads, the path a mapped GGUF model decodes with. The existing `engine-q4-gemm`
+  and `engine-q8-matmul` time the Panama and scalar kernels.
+
 ### Changed
 
 - **The architecture diagram shows the context deciding what runs** (docs, README). It no longer shows
