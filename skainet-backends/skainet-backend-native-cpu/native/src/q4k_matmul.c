@@ -103,11 +103,13 @@ SKAINET_DOTPROD_TARGET
 static void skainet_q4k_block_dot_dp(
     const uint8_t* SKAINET_RESTRICT qs,
     const int8_t* SKAINET_RESTRICT q8_block,
+    const int16_t* SKAINET_RESTRICT q8_sums,
     const int* SKAINET_RESTRICT scale_idx,
     const int* SKAINET_RESTRICT min_idx,
     int64_t* SKAINET_RESTRICT block_scale_dot,
     int64_t* SKAINET_RESTRICT block_min_sum
 ) {
+    const uint8x16_t low4 = vdupq_n_u8(0x0F);
     for (int group_j = 0; group_j < 4; ++group_j) {
         const uint8_t* qs_group = qs + group_j * Q4K_SUB_BLOCK_SIZE;
         const int sb_lo = 2 * group_j;
@@ -116,25 +118,17 @@ static void skainet_q4k_block_dot_dp(
         const int8_t* q8_hi = q8_block + sb_hi * Q4K_SUB_BLOCK_SIZE;
 
         int32x4_t acc_dot_lo = vdupq_n_s32(0), acc_dot_hi = vdupq_n_s32(0);
-        int32_t acc_sum_lo = 0, acc_sum_hi = 0;
         for (int off = 0; off < Q4K_SUB_BLOCK_SIZE; off += 16) {
             const uint8x16_t packed = vld1q_u8(qs_group + off);
-            const int8x16_t code_lo = vreinterpretq_s8_u8(vandq_u8(packed, vdupq_n_u8(0x0F)));
+            const int8x16_t code_lo = vreinterpretq_s8_u8(vandq_u8(packed, low4));
             const int8x16_t code_hi = vreinterpretq_s8_u8(vshrq_n_u8(packed, 4));
-            const int8x16_t a_lo = vld1q_s8(q8_lo + off);
-            const int8x16_t a_hi = vld1q_s8(q8_hi + off);
-            acc_dot_lo = vdotq_s32(acc_dot_lo, code_lo, a_lo);
-            acc_dot_hi = vdotq_s32(acc_dot_hi, code_hi, a_hi);
-            acc_sum_lo += vaddlvq_s8(a_lo);
-            acc_sum_hi += vaddlvq_s8(a_hi);
+            acc_dot_lo = vdotq_s32(acc_dot_lo, code_lo, vld1q_s8(q8_lo + off));
+            acc_dot_hi = vdotq_s32(acc_dot_hi, code_hi, vld1q_s8(q8_hi + off));
         }
-        const int32_t dot_lo = vaddvq_s32(acc_dot_lo);
-        const int32_t dot_hi = vaddvq_s32(acc_dot_hi);
-
-        *block_scale_dot += (int64_t) scale_idx[sb_lo] * dot_lo
-                          + (int64_t) scale_idx[sb_hi] * dot_hi;
-        *block_min_sum   += (int64_t) min_idx[sb_lo] * acc_sum_lo
-                          + (int64_t) min_idx[sb_hi] * acc_sum_hi;
+        *block_scale_dot += (int64_t) scale_idx[sb_lo] * vaddvq_s32(acc_dot_lo)
+                          + (int64_t) scale_idx[sb_hi] * vaddvq_s32(acc_dot_hi);
+        *block_min_sum   += (int64_t) min_idx[sb_lo] * q8_sums[sb_lo]
+                          + (int64_t) min_idx[sb_hi] * q8_sums[sb_hi];
     }
 }
 #endif
@@ -202,6 +196,8 @@ static void skainet_q4k_block_dot_generic(
  * One block's contribution to out[o]:
  *   d_in[b] * ( d * Σ_s scaleIdx[s]*intDot[s] - dMin * Σ_s minIdx[s]*intSum[s] )
  * where intDot[s] = Σ q8[i]*code[i] and intSum[s] = Σ q8[i] over the sub-block.
+ * The dotprod lane takes intSum from q8_sums (it does not depend on the row); the
+ * portable lane adds it up here and q8_sums is NULL.
  * On AArch64 with dotprod (asimddp) the inner dot uses vdotq_s32 (16 int8 MACs
  * per instruction); in the wasm sidecar i32x4.dot_i16x8_s over widened lanes;
  * otherwise a scalar integer fallback (auto-vectorized).
@@ -211,6 +207,7 @@ static void skainet_q4k_block_dot_generic(
 static inline float skainet_q4k_block_term(
     const uint8_t* SKAINET_RESTRICT block,
     const int8_t* SKAINET_RESTRICT q8_block,
+    const int16_t* SKAINET_RESTRICT q8_sums,
     float di,
     int use_dp
 ) {
@@ -231,11 +228,11 @@ static inline float skainet_q4k_block_term(
 
 #if defined(SKAINET_HAVE_DOTPROD)
     (void) use_dp;
-    skainet_q4k_block_dot_dp(qs, q8_block, scale_idx, min_idx,
+    skainet_q4k_block_dot_dp(qs, q8_block, q8_sums, scale_idx, min_idx,
                              &block_scale_dot, &block_min_sum);
 #elif defined(SKAINET_DOTPROD_DISPATCH)
     if (use_dp) {
-        skainet_q4k_block_dot_dp(qs, q8_block, scale_idx, min_idx,
+        skainet_q4k_block_dot_dp(qs, q8_block, q8_sums, scale_idx, min_idx,
                                  &block_scale_dot, &block_min_sum);
     } else {
         skainet_q4k_block_dot_generic(qs, q8_block, scale_idx, min_idx,
@@ -243,11 +240,17 @@ static inline float skainet_q4k_block_term(
     }
 #else
     (void) use_dp;
+    (void) q8_sums;
     skainet_q4k_block_dot_generic(qs, q8_block, scale_idx, min_idx,
                                   &block_scale_dot, &block_min_sum);
 #endif
 
     return di * (d * (float) block_scale_dot - d_min * (float) block_min_sum);
+}
+
+/* Sub-block sums of block b; NULL stays NULL on the portable lane. */
+static inline const int16_t* skainet_q4k_sums_at(const int16_t* q8_sums, int32_t b) {
+    return q8_sums == NULL ? NULL : q8_sums + (size_t) b * Q4K_SUB_BLOCKS;
 }
 
 /* Everything a row-range worker needs; read-only during the parallel section. */
@@ -259,7 +262,7 @@ typedef struct {
     int32_t blocks_per_input_dim;
     int32_t output_dim;
     int use_dp;                   /* meaningful only under SKAINET_DOTPROD_DISPATCH */
-    const int16_t* q8_sums;       /* AVX2 lane: sum of q8 per sub-block, else NULL */
+    const int16_t* q8_sums;       /* AVX2 and dotprod lanes: sum of q8 per sub-block, else NULL */
 } skainet_q4k_ctx;
 
 /*
@@ -276,11 +279,12 @@ static void skainet_q4k_rows_feed(void* vctx, int32_t o_start, int32_t o_end) {
     for (int32_t o = o_start; o < o_end; ++o) c->out_base[o] = 0.0f;
     for (int32_t block_idx = 0; block_idx < c->blocks_per_input_dim; ++block_idx) {
         const int8_t* q8_block = c->q8 + (size_t) block_idx * Q4K_BLOCK_SIZE;
+        const int16_t* sums = skainet_q4k_sums_at(c->q8_sums, block_idx);
         const float di = c->d_in[block_idx];
         const uint8_t* block = c->weight_base
             + ((size_t) block_idx * c->output_dim + o_start) * Q4K_BYTES_PER_BLOCK;
         for (int32_t o = o_start; o < o_end; ++o, block += Q4K_BYTES_PER_BLOCK) {
-            c->out_base[o] += skainet_q4k_block_term(block, q8_block, di, c->use_dp);
+            c->out_base[o] += skainet_q4k_block_term(block, q8_block, sums, di, c->use_dp);
         }
     }
 }
@@ -301,6 +305,7 @@ static void skainet_q4k_rows_rm(void* vctx, int32_t o_start, int32_t o_end) {
         for (int32_t block_idx = 0; block_idx < c->blocks_per_input_dim;
              ++block_idx, block += Q4K_BYTES_PER_BLOCK) {
             acc += skainet_q4k_block_term(block, c->q8 + (size_t) block_idx * Q4K_BLOCK_SIZE,
+                                          skainet_q4k_sums_at(c->q8_sums, block_idx),
                                           c->d_in[block_idx], c->use_dp);
         }
         c->out_base[o] = acc;
@@ -469,10 +474,16 @@ static void skainet_q4k_matmul_run(
 #endif
     ctx.q8_sums = NULL;
 
-#ifdef SKAINET_Q4K_AVX2
-    /* If the sums cannot be allocated, the portable worker still gives the result. */
+    int want_sums = 0;
+#if defined(SKAINET_HAVE_DOTPROD)
+    want_sums = 1;
+#elif defined(SKAINET_DOTPROD_DISPATCH)
+    want_sums = ctx.use_dp;
+#elif defined(SKAINET_Q4K_AVX2)
+    want_sums = skainet_cpu_has_avx2_fma();
+#endif
     int16_t* q8_sums = NULL;
-    if (skainet_cpu_has_avx2_fma()) {
+    if (want_sums) {
         const size_t sub_blocks = (size_t) blocks_per_input_dim * Q4K_SUB_BLOCKS;
         q8_sums = (int16_t*) malloc(sub_blocks * sizeof(int16_t));
         if (q8_sums != NULL) {
@@ -482,17 +493,25 @@ static void skainet_q4k_matmul_run(
                 q8_sums[s] = (int16_t) sum;   /* at most 32 * 127 */
             }
             ctx.q8_sums = q8_sums;
+#ifdef SKAINET_Q4K_AVX2
             worker = worker == skainet_q4k_rows_rm ? skainet_q4k_rows_rm_avx2
                                                    : skainet_q4k_rows_feed_avx2;
+#endif
+        } else {
+            /* Without the sums the portable lane still gives the result, except in a
+             * build that has only the dotprod lane. */
+#if defined(SKAINET_HAVE_DOTPROD)
+            free(q8); free(d_in);
+            return;
+#else
+            ctx.use_dp = 0;
+#endif
         }
     }
-#endif
 
     skainet_run_rows(worker, &ctx, output_dim);
 
-#ifdef SKAINET_Q4K_AVX2
     free(q8_sums);
-#endif
     free(q8);
     free(d_in);
 }
