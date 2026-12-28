@@ -259,6 +259,7 @@ typedef struct {
     int32_t blocks_per_input_dim;
     int32_t output_dim;
     int use_dp;                   /* meaningful only under SKAINET_DOTPROD_DISPATCH */
+    const int16_t* q8_sums;       /* AVX2 lane: sum of q8 per sub-block, else NULL */
 } skainet_q4k_ctx;
 
 /*
@@ -306,6 +307,119 @@ static void skainet_q4k_rows_rm(void* vctx, int32_t o_start, int32_t o_end) {
     }
 }
 
+#if (defined(__x86_64__) || defined(_M_X64)) && !defined(__wasm__)
+#define SKAINET_Q4K_AVX2 1
+#include <immintrin.h>
+#include <string.h>
+#if defined(__GNUC__) || defined(__clang__)
+#  define SKAINET_AVX2_TARGET __attribute__((target("avx2")))
+#else
+#  define SKAINET_AVX2_TARGET
+#endif
+
+/*
+ * x86-64 lane, compiled per function for AVX2 and selected once per call
+ * through skainet_cpu_has_avx2_fma, as in fp32_matmul_wt.c.
+ *
+ * acc + one block's term. The integer part is exact, so both sums equal those
+ * of the portable lane: maddubs multiplies the unsigned 4-bit codes with the
+ * int8 activations (pair sums up to 2*15*127 = 3810, far from saturating
+ * int16), madd applies the 6-bit sub-block scale and widens to int32 (a whole
+ * block stays under 2^26). The mins need only the activation sums, which do
+ * not depend on the weight: the entry computes them once per call.
+ *
+ * The float part does the portable lane's operations in its order. The target
+ * leaves FMA out on purpose: under -ffast-math the compiler would fuse them.
+ * So the result has the bits of the portable x86-64 build, in both orders. It
+ * matters because the next layer rounds its input to int8: a difference in the
+ * last bit can cross a rounding boundary and change the generated text.
+ */
+SKAINET_AVX2_TARGET
+static inline __m128 skainet_q4k_block_add_avx2(
+    __m128 acc,
+    const uint8_t* block,
+    const int8_t* q8,
+    const int16_t* q8_sums,
+    float di
+) {
+    /* 12 packed bytes -> eight 6-bit scales (bytes 0..7), eight mins (8..15). */
+    uint32_t u[4];
+    memcpy(u, block + 4, 12);
+    u[3] = ((u[2] >> 4) & 0x0F0F0F0Fu) | (((u[1] >> 6) & 0x03030303u) << 4);
+    const uint32_t mins_lo = u[1] & 0x3F3F3F3Fu;
+    u[1] = (u[2] & 0x0F0F0F0Fu) | (((u[0] >> 6) & 0x03030303u) << 4);
+    u[2] = mins_lo;
+    u[0] &= 0x3F3F3F3Fu;
+    const __m256i scales_mins = _mm256_cvtepu8_epi16(_mm_loadu_si128((const __m128i*) u));
+    const __m128i scales128 = _mm256_castsi256_si128(scales_mins);
+    const __m256i scales = _mm256_broadcastsi128_si256(scales128);
+    const __m128i min_sum = _mm_madd_epi16(_mm256_extracti128_si256(scales_mins, 1),
+                                           _mm_loadu_si128((const __m128i*) q8_sums));
+
+    const __m256i nibble = _mm256_set1_epi8(0x0F);
+    const __m256i next = _mm256_set1_epi16(0x0202);
+    __m256i pick = _mm256_set1_epi16(0x0100);   /* byte pair of sub-block 0's scale */
+    __m256i dot = _mm256_setzero_si256();
+    const uint8_t* qs = block + 16;
+    for (int g = 0; g < 4; ++g, qs += 32, q8 += 64) {
+        const __m256i packed = _mm256_loadu_si256((const __m256i*) qs);
+        const __m256i lo = _mm256_and_si256(packed, nibble);
+        const __m256i hi = _mm256_and_si256(_mm256_srli_epi16(packed, 4), nibble);
+        const __m256i s_lo = _mm256_shuffle_epi8(scales, pick);
+        pick = _mm256_add_epi8(pick, next);
+        const __m256i s_hi = _mm256_shuffle_epi8(scales, pick);
+        pick = _mm256_add_epi8(pick, next);
+        const __m256i p_lo = _mm256_maddubs_epi16(lo, _mm256_loadu_si256((const __m256i*) q8));
+        const __m256i p_hi = _mm256_maddubs_epi16(hi, _mm256_loadu_si256((const __m256i*) (q8 + 32)));
+        dot = _mm256_add_epi32(dot, _mm256_add_epi32(_mm256_madd_epi16(s_lo, p_lo),
+                                                     _mm256_madd_epi16(s_hi, p_hi)));
+    }
+    /* [dot, min, dot, min] as int32, then as float. */
+    const __m128i dot4 = _mm_add_epi32(_mm256_castsi256_si128(dot), _mm256_extracti128_si256(dot, 1));
+    __m128i sums = _mm_hadd_epi32(dot4, min_sum);
+    sums = _mm_hadd_epi32(sums, sums);
+    const __m128 fsums = _mm_cvtepi32_ps(_mm_shuffle_epi32(sums, _MM_SHUFFLE(3, 1, 2, 0)));
+
+    const float d     = skainet_half_to_float((uint16_t) (block[0] | (block[1] << 8)));
+    const float d_min = skainet_half_to_float((uint16_t) (block[2] | (block[3] << 8)));
+    const __m128 term = _mm_sub_ss(_mm_mul_ss(_mm_set_ss(d), fsums),
+                                   _mm_mul_ss(_mm_set_ss(d_min), _mm_movehl_ps(fsums, fsums)));
+    return _mm_add_ss(acc, _mm_mul_ss(_mm_set_ss(di), term));
+}
+
+/* AVX2 counterparts of the two row workers above; same traversal. */
+SKAINET_AVX2_TARGET
+static void skainet_q4k_rows_feed_avx2(void* vctx, int32_t o_start, int32_t o_end) {
+    const skainet_q4k_ctx* c = (const skainet_q4k_ctx*) vctx;
+    for (int32_t o = o_start; o < o_end; ++o) c->out_base[o] = 0.0f;
+    for (int32_t b = 0; b < c->blocks_per_input_dim; ++b) {
+        const uint8_t* block = c->weight_base
+            + ((size_t) b * c->output_dim + o_start) * Q4K_BYTES_PER_BLOCK;
+        for (int32_t o = o_start; o < o_end; ++o, block += Q4K_BYTES_PER_BLOCK) {
+            _mm_store_ss(c->out_base + o, skainet_q4k_block_add_avx2(
+                _mm_load_ss(c->out_base + o), block, c->q8 + (size_t) b * Q4K_BLOCK_SIZE,
+                c->q8_sums + (size_t) b * Q4K_SUB_BLOCKS, c->d_in[b]));
+        }
+    }
+}
+
+SKAINET_AVX2_TARGET
+static void skainet_q4k_rows_rm_avx2(void* vctx, int32_t o_start, int32_t o_end) {
+    const skainet_q4k_ctx* c = (const skainet_q4k_ctx*) vctx;
+    const uint8_t* block = c->weight_base
+        + (size_t) o_start * c->blocks_per_input_dim * Q4K_BYTES_PER_BLOCK;
+    for (int32_t o = o_start; o < o_end; ++o) {
+        __m128 acc = _mm_setzero_ps();
+        for (int32_t b = 0; b < c->blocks_per_input_dim; ++b, block += Q4K_BYTES_PER_BLOCK) {
+            acc = skainet_q4k_block_add_avx2(
+                acc, block, c->q8 + (size_t) b * Q4K_BLOCK_SIZE,
+                c->q8_sums + (size_t) b * Q4K_SUB_BLOCKS, c->d_in[b]);
+        }
+        _mm_store_ss(c->out_base + o, acc);
+    }
+}
+#endif /* x86-64 */
+
 /*
  * Shared entry: quantize the input row to Q8 once (reused across all rows and
  * all threads — read-only after this point), then run the worker over the
@@ -349,9 +463,32 @@ static void skainet_q4k_matmul_run(
 #else
     ctx.use_dp = 0;
 #endif
+    ctx.q8_sums = NULL;
+
+#ifdef SKAINET_Q4K_AVX2
+    /* If the sums cannot be allocated, the portable worker still gives the result. */
+    int16_t* q8_sums = NULL;
+    if (skainet_cpu_has_avx2_fma()) {
+        const size_t sub_blocks = (size_t) blocks_per_input_dim * Q4K_SUB_BLOCKS;
+        q8_sums = (int16_t*) malloc(sub_blocks * sizeof(int16_t));
+        if (q8_sums != NULL) {
+            for (size_t s = 0; s < sub_blocks; ++s) {
+                int sum = 0;
+                for (int i = 0; i < Q4K_SUB_BLOCK_SIZE; ++i) sum += q8[s * Q4K_SUB_BLOCK_SIZE + i];
+                q8_sums[s] = (int16_t) sum;   /* at most 32 * 127 */
+            }
+            ctx.q8_sums = q8_sums;
+            worker = worker == skainet_q4k_rows_rm ? skainet_q4k_rows_rm_avx2
+                                                   : skainet_q4k_rows_feed_avx2;
+        }
+    }
+#endif
 
     skainet_run_rows(worker, &ctx, output_dim);
 
+#ifdef SKAINET_Q4K_AVX2
+    free(q8_sums);
+#endif
     free(q8);
     free(d_in);
 }

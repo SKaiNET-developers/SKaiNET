@@ -37,6 +37,14 @@ int skainet_cpu_has_dotprod(void) {
 
 #if (defined(__x86_64__) || defined(_M_X64)) && !defined(__wasm__)
 
+#include <stdlib.h>
+
+/* SKAINET_DISABLE_AVX2 set to anything but empty or 0: see the header. */
+static int skainet_avx2_disabled(void) {
+    const char* v = getenv("SKAINET_DISABLE_AVX2");
+    return v != NULL && v[0] != '\0' && !(v[0] == '0' && v[1] == '\0');
+}
+
 #if defined(_MSC_VER) && !defined(__clang__)
 #include <intrin.h>
 
@@ -59,7 +67,7 @@ int skainet_cpu_has_avx2_fma(void) {
                 ok = (_xgetbv(0) & 0x6) == 0x6;
             }
         }
-        cached = ok;
+        cached = ok && !skainet_avx2_disabled();
     }
     return cached;
 }
@@ -69,7 +77,8 @@ int skainet_cpu_has_avx2_fma(void) {
 int skainet_cpu_has_avx2_fma(void) {
     static int cached = -1;
     if (cached < 0) {
-        cached = __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma");
+        cached = __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma")
+            && !skainet_avx2_disabled();
     }
     return cached;
 }

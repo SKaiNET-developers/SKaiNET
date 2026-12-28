@@ -20,6 +20,10 @@ int skainet_cpu_has_dotprod(void);
  * The shared library is built for baseline x86-64, so kernels that want these
  * instructions compile the hot body a second time with the avx2+fma target
  * and pick it per call through this probe (fp32_matmul_wt.c).
+ *
+ * The environment variable SKAINET_DISABLE_AVX2=1, read at the first call,
+ * makes it answer 0. It is there to test and compare the portable lane on a
+ * host with AVX2, not a setting for users.
  */
 int skainet_cpu_has_avx2_fma(void);
 
