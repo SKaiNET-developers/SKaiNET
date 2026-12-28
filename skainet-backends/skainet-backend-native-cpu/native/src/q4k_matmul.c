@@ -342,6 +342,10 @@ static inline __m128 skainet_q4k_block_add_avx2(
     const int16_t* q8_sums,
     float di
 ) {
+    /* The block 2 KB ahead. Weights come from memory once per token, and this gave about 15 % more
+     * over a mapped model file (i7-9750H). A prefetch past the end of the weight does nothing. */
+    for (int i = 0; i < Q4K_BYTES_PER_BLOCK; i += 64) _mm_prefetch((const char*) block + 2048 + i, _MM_HINT_T0);
+
     /* 12 packed bytes -> eight 6-bit scales (bytes 0..7), eight mins (8..15). */
     uint32_t u[4];
     memcpy(u, block + 4, 12);
