@@ -780,6 +780,8 @@ public class WeightsScopeImpl<T : DType, V>(
 ) : WeightsScope<T, V> {
     /** Seeded by the model; `null` when the scope is used outside a model builder. */
     internal var random: Random? = null
+
+    override val defaultRandom: Random get() = random ?: executionContext.random
 }
 
 /**
@@ -789,7 +791,15 @@ public class BiasScopeImpl<T : DType, V>(
     override val executionContext: ExecutionContext,
     override val shape: Shape,
     override val dtype: KClass<T>,
-) : BiasScope<T, V>
+) : BiasScope<T, V> {
+    /** Seeded by the model; `null` when the scope is used outside a model builder. */
+    internal var random: Random? = null
+
+    override val defaultRandom: Random get() = random ?: executionContext.random
+}
+
+/** The seed of a layer's bias: another stream than its weights, which use the layer's seed itself. */
+internal fun biasSeed(layerSeed: Long): Long = layerSeed xor 0x62696173L
 
 @NetworkDsl
 public interface FLATTEN<T : DType, V> : NetworkDslItem {
@@ -993,6 +1003,7 @@ public class DenseImpl<T : DType, V>(
 
     override fun bias(initBlock: BiasScope<T, V>.(Shape) -> Tensor<T, V>) {
         val scope = BiasScopeImpl<T, V>(executionContext, biasShape, kClass)
+        scope.random = Random(biasSeed(seed))
         biasValue = scope.initBlock(biasShape)
     }
 }
@@ -1077,6 +1088,7 @@ public class Conv2dImpl<T : DType, V>(
 
     override fun bias(initBlock: BiasScope<T, V>.(Shape) -> Tensor<T, V>) {
         val scope = BiasScopeImpl<T, V>(executionContext, biasShape, kClass)
+        scope.random = Random(biasSeed(seed))
         biasValue = scope.initBlock(biasShape)
     }
 }
@@ -1206,6 +1218,7 @@ public class Conv1dImpl<T : DType, V>(
 
     override fun bias(initBlock: BiasScope<T, V>.(Shape) -> Tensor<T, V>) {
         val scope = BiasScopeImpl<T, V>(executionContext, biasShape, kClass)
+        scope.random = Random(biasSeed(seed))
         biasValue = scope.initBlock(biasShape)
     }
 }
@@ -1281,6 +1294,7 @@ public class Conv3dImpl<T : DType, V>(
 
     override fun bias(initBlock: BiasScope<T, V>.(Shape) -> Tensor<T, V>) {
         val scope = BiasScopeImpl<T, V>(executionContext, biasShape, kClass)
+        scope.random = Random(biasSeed(seed))
         biasValue = scope.initBlock(biasShape)
     }
 }

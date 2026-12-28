@@ -25,6 +25,13 @@
 
 ### Fixed
 
+- **An explicit `randn`, `uniform` or `randomInit` in a `weights { }` or `bias { }` block follows the seed**
+  (#1843). They took `Random.Default` unless a random source was given, so a model like
+  `dense(500) { weights { randn(std = 0.1f) } }` started with other weights on every run, also with
+  `sequential(ctx, seed = 42)` or a seeded context. They now use the new `TensorCreationScope.defaultRandom`,
+  which in a model follows the seed of the model, or of the context when the model has none. A random source
+  that is given still wins, and outside a model the default stays `Random.Default`. The bias of a layer draws
+  from another stream than its weights.
 - **An Android app can use `skainet-data-simple`** (#1841). The module declared the Android namespace of
   `skainet-data-api`, `sk.ainet.core.api`, and the manifest merger refuses two libraries with one namespace, so
   an app with the MNIST loader did not build. The namespace is now `sk.ainet.data.simple`. The new task
