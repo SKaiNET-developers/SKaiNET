@@ -529,3 +529,15 @@ tasks.withType<Test>().configureEach {
 tasks.withType<JavaExec>().configureEach {
     jvmArgs("--enable-preview", "--enable-native-access=ALL-UNNAMED", "--add-modules", "jdk.incubator.vector")
 }
+
+// The x86-64 kernels choose their AVX2 lane at run time, so a host with AVX2 never runs the
+// portable lane by itself. This runs the same tests with the lane switched off.
+val jvmTestTask = tasks.named<Test>("jvmTest")
+val jvmTestNoAvx2 by tasks.registering(Test::class) {
+    group = "verification"
+    description = "Runs the JVM tests on the kernels' portable x86-64 lane."
+    testClassesDirs = jvmTestTask.get().testClassesDirs
+    classpath = jvmTestTask.get().classpath
+    environment("SKAINET_DISABLE_AVX2", "1")
+}
+tasks.named("check") { dependsOn(jvmTestNoAvx2) }

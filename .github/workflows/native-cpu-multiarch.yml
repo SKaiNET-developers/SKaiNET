@@ -92,6 +92,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --stacktrace \
             :skainet-backends:skainet-backend-native-cpu:jvmTest \
+            :skainet-backends:skainet-backend-native-cpu:jvmTestNoAvx2 \
             :skainet-backends:skainet-backend-native-cpu:jvmJar
 
       # Apple K/N lane (#959, iOS kernel track of #920): builds the simulator +
@@ -115,6 +116,7 @@ jobs:
         run: |
           .\gradlew.bat --no-daemon --stacktrace `
             :skainet-backends:skainet-backend-native-cpu:jvmTest `
+            :skainet-backends:skainet-backend-native-cpu:jvmTestNoAvx2 `
             :skainet-backends:skainet-backend-native-cpu:jvmJar
 
       - name: Upload native library

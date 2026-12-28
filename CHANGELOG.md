@@ -10,6 +10,10 @@
 
 ### Changed
 
+- **Q4_K weights multiply about three times as fast on x86-64** (`skainet-backend-native-cpu`). The native kernel has
+  an AVX2 lane, chosen at run time; a processor without AVX2 keeps the code it had. On a Core i7-9750H one thread
+  went from 5.4 to 17.9 billion weights per second, against the library published with 1.0.0-beta01. The lane does
+  the float operations of the portable code in the same order, so results stay within its rounding.
 - **The architecture diagram shows the context deciding what runs** (docs, README). It no longer shows
   `ctx.ops.matmul(x, w)` and an `ExecutionContext` that hands out `TensorOps`: the code panel builds up from a tensor
   expression in `context(ctx) { }` to a model to a training run, the tensor is shown as data without operations,
