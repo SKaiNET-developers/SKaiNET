@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.js.Js
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sk.ainet.data.common.BrowserDownload
 import sk.ainet.data.common.DatasetDownload
 import sk.ainet.data.common.DatasetLimits
 import sk.ainet.data.common.Gzip
@@ -23,7 +24,7 @@ public class FashionMNISTLoaderJs(config: FashionMNISTLoaderConfig) : FashionMNI
     private suspend fun downloadFile(url: String): ByteArray {
         val client = HttpClient(Js) {}
         try {
-            return DatasetDownload.get(client, url, DatasetLimits.IDX_FILE_BYTES)
+            return BrowserDownload.explained(url) { DatasetDownload.get(client, url, DatasetLimits.IDX_FILE_BYTES) }
         } finally {
             client.close()
         }

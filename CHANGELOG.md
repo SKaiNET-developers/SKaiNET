@@ -25,6 +25,11 @@
 
 ### Fixed
 
+- **A failed dataset download in a browser says why** (#1842). `MNIST.loadTrain()` with its default addresses
+  cannot work in a page: the server sends no `Access-Control-Allow-Origin` header, and the browser reports only
+  "Failed to fetch". The MNIST and Fashion-MNIST loaders for Kotlin/JS and Kotlin/Wasm now name the address,
+  the usual cause and the way out. The data-sources tutorial and the documentation of `MNIST` show the
+  configuration with files served by the page itself.
 - **An explicit `randn`, `uniform` or `randomInit` in a `weights { }` or `bias { }` block follows the seed**
   (#1843). They took `Random.Default` unless a random source was given, so a model like
   `dense(500) { weights { randn(std = 0.1f) } }` started with other weights on every run, also with
