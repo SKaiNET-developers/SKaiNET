@@ -15,9 +15,10 @@
   Core i7-9750H, against 1.0.0-beta01: Qwen3-1.7B `Q4_K_M` 8.6 to 19 tokens per second, Qwen3.6-27B `Q4_K_M` 0.61 to
   1.44, Qwen3-1.7B `Q8_0` 10 to 13. They include a faster attention loop in SKaiNET-transformers.
   One thread of the kernel alone: Q4_K 3.8 times, Q6_K 4.7 times, Q8_0 1.7 times; with four threads memory is the limit.
-- **The native Q4_K kernel does less work on ARM processors with dot-product instructions**
-  (`skainet-backend-native-cpu`). It adds up the activations once per call, no longer once per row and block, as the
-  AVX2 lane does. Results are bit-identical.
+- **The native Q4_K kernel is faster on ARM processors with dot-product instructions**
+  (`skainet-backend-native-cpu`). It adds up the activations once per call, no longer once per row and block, and
+  unpacks the block scales with vector instructions. On one Cortex-A55 core (Synaptics SL2619): 1.5 times as fast
+  built with GCC 8.3, 1.28 times with Clang 19. Results are bit-identical.
 - **Results of these kernels can move in the last digits.** Q4_K and Q6_K do the float operations of the portable code
   in the same order and give its bits when the same compiler builds both. Q8_0 adds in another order. Outputs stay
   within 1e-6 of the largest one, and where two tokens are almost equally likely the choice can change.
