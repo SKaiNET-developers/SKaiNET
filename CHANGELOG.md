@@ -23,6 +23,12 @@
   expression in `context(ctx) { }` to a model to a training run, the tensor is shown as data without operations,
   and each execution box names the context that gives it.
 
+### Fixed
+
+- **SKaiNET-transformers builds against a local engine again** (`-PuseLocalSkainet=true`). This build now includes its
+  `build-logic` inside `pluginManagement`, so its convention plugins no longer replace the published
+  `sk.ainet.multiplatform` in a build that includes this one.
+
 ## [1.0.0-beta01] - 2026-12-25
 
 Headline: **the first beta of SKaiNET Core.** Thirteen modules carry a promise from here on: a change that breaks
