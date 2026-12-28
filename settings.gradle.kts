@@ -1,4 +1,8 @@
 pluginManagement {
+    // In this block, not as a plain includeBuild: then the plugins stay private to this build. A build
+    // that includes this repository (SKaiNET-transformers with -PuseLocalSkainet=true) would otherwise
+    // get these copies in place of the published sk.ainet.multiplatform version it asked for.
+    includeBuild("build-logic")
     repositories {
         google()
         mavenCentral()
@@ -17,8 +21,6 @@ dependencyResolutionManagement {
 
 
 rootProject.name = "SKaiNET"
-
-includeBuild("build-logic")
 
 // ====== LANG
 include("skainet-lang:skainet-lang-core")
