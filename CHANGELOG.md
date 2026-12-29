@@ -7,6 +7,10 @@
 - **A benchmark for the native Q4_K, Q6_K and Q8_0 kernels** (`engine-native-quant-matmul`): packed weights in GGUF
   file order with one and four threads, the path a mapped GGUF model decodes with. The existing `engine-q4-gemm`
   and `engine-q8-matmul` time the Panama and scalar kernels.
+- **Resident tensors** (`skainet-lang-core`, `skainet-backend-cpu`; SKEEP-015, draft, #1849): `ResidentTensorOps`, an
+  optional interface of a backend beside `TensorOps`. A resident tensor lives between forward steps in the memory the
+  backend calculates in, `writeSlice` writes one step into it, and `evaluate` runs deferred work at the end of a step.
+  The CPU backend implements it with a heap array. It is `@InternalSkainetApi`, for backends and model libraries.
 
 ### Changed
 

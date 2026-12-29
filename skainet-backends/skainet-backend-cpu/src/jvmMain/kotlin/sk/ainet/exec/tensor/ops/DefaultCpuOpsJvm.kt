@@ -46,6 +46,12 @@ internal class DefaultCpuOpsJvm(
     override fun withSchedule(schedule: sk.ainet.context.schedule.Schedule): sk.ainet.lang.tensor.ops.TensorOps =
         if (schedule === this.schedule) this else DefaultCpuOpsJvm(dataFactory, schedule)
 
+    /** What the heap can still grow to: its limit less what is in use now (SKEEP-015). */
+    override fun residentBytesAvailable(): Long? {
+        val runtime = Runtime.getRuntime()
+        return runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory())
+    }
+
     // Read through JvmVectorKernels (an object → static final field): C2 constant-folds static
     // finals but not instance finals, and the Vector API only intrinsifies with a constant species.
     // As an instance field every FloatVector op here ran the allocating Java fallback.

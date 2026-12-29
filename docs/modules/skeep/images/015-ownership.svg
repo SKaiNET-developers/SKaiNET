@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" font-family="Helvetica, Arial, sans-serif">
+<style>
+.band{fill:#f4f6f7;stroke:#cfd8dd}.bx{fill:#fff;stroke:#cfd8dd;stroke-width:1.2}
+.bx-tr{fill:#e6e7f7;stroke:#4a4fb5;stroke-width:1.4}.bx-core{fill:#e7ecef;stroke:#5d6b75;stroke-width:1.4}
+.bx-dev{fill:#d9f0ee;stroke:#0b7d77;stroke-width:1.4}.bx-host{fill:#fbecd2;stroke:#a8640a;stroke-width:1.4}
+.bx-miss{fill:none;stroke:#a8640a;stroke-width:1.4;stroke-dasharray:5 4}.bx-pend{fill:none;stroke:#5a6a74;stroke-width:1.2;stroke-dasharray:4 4}
+.t{fill:#17232b;font-size:13px}.tb{fill:#17232b;font-size:13px;font-weight:600}
+.tm{fill:#5a6a74;font-size:11.5px}.tl{fill:#5a6a74;font-size:12px;font-weight:600;letter-spacing:.04em}
+.tc{fill:#17232b;font-size:11.5px;font-family:Menlo,Consolas,monospace}
+.ar{stroke:#17232b;stroke-width:1.4;fill:none}.ar-host{stroke:#a8640a;stroke-width:2;fill:none}.ar-dev{stroke:#0b7d77;stroke-width:2;fill:none}
+.ar-impl{stroke:#17232b;stroke-width:1.3;fill:none;stroke-dasharray:5 4}
+.ah{fill:#17232b}.ah-host{fill:#a8640a}.ah-dev{fill:#0b7d77}.ah-open{fill:#fff;stroke:#17232b;stroke-width:1.2}
+</style>
+<rect width="960" height="430" fill="#ffffff"/>
+      <defs>
+        <marker id="c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+      </defs>
+      <rect class="band" x="10" y="10" width="940" height="84" rx="6"/><text class="tl" x="24" y="34">RUNTIME</text><text class="tm" x="24" y="52">model library</text>
+      <rect class="band" x="10" y="104" width="940" height="116" rx="6"/><text class="tl" x="24" y="128">LAYERS</text><text class="tm" x="24" y="146">model library</text>
+      <rect class="band" x="10" y="230" width="940" height="84" rx="6"/><text class="tl" x="24" y="254">ENGINE</text><text class="tm" x="24" y="272">SKaiNET core</text>
+      <rect class="band" x="10" y="324" width="940" height="96" rx="6"/><text class="tl" x="24" y="348">BACKENDS</text>
+
+      <rect class="bx-tr" x="180" y="24" width="330" height="56" rx="5"/><text class="tb" x="194" y="46">Decoder runtime</text><text class="tm" x="194" y="64">end of step: evaluate all layer state, once</text>
+      <rect class="bx-tr" x="530" y="24" width="390" height="56" rx="5"/><text class="tb" x="544" y="46">Model loaders</text><text class="tm" x="544" y="64">cache kind AUTO: resident when the ops support it</text>
+
+      <rect class="bx-tr" x="180" y="122" width="200" height="80" rx="5"/><text class="tb" x="194" y="146">MultiHeadAttention</text><text class="tm" x="194" y="164">unchanged</text>
+      <rect class="bx-tr" x="400" y="122" width="250" height="80" rx="5"/><text class="tb" x="414" y="146">KVCache, host variants</text><text class="tm" x="414" y="164">kept for tracing, export and</text><text class="tm" x="414" y="180">backends without the primitives</text>
+      <rect class="bx-tr" x="670" y="122" width="250" height="80" rx="5" style="stroke-width:2.6"/><text class="tb" x="684" y="146">ResidentKVCache (new)</text><text class="tm" x="684" y="164">window, growth, position,</text><text class="tm" x="684" y="180">snapshot, sharing, layout</text>
+
+      <rect class="bx-core" x="180" y="244" width="200" height="56" rx="5"/><text class="tb" x="194" y="266">TensorOps</text><text class="tm" x="194" y="284">narrow, attention</text>
+      <rect class="bx-core" x="400" y="244" width="200" height="56" rx="5"/><text class="tb" x="414" y="266">ForwardScope</text><text class="tm" x="414" y="284">unchanged</text>
+      <rect class="bx-core" x="620" y="244" width="300" height="56" rx="5" style="stroke-width:2.6"/><text class="tb" x="634" y="266">ResidentTensorOps (new)</text><text class="tm" x="634" y="284">allocateResident, writeSlice, evaluate, release</text>
+
+      <rect class="bx-dev" x="180" y="342" width="230" height="60" rx="5"/><text class="tb" x="194" y="366">CPU ops</text><text class="tm" x="194" y="384">array copy; evaluate is a no-op</text>
+      <rect class="bx-dev" x="430" y="342" width="230" height="60" rx="5"/><text class="tb" x="444" y="366">GPU backend</text><text class="tm" x="444" y="384">array update, evaluate</text>
+      <rect class="bx-dev" x="680" y="342" width="240" height="60" rx="5"/><text class="tb" x="694" y="366">another backend</text><text class="tm" x="694" y="384">blit into a buffer</text>
+
+      <path class="ar" d="M795 202 L795 242" marker-end="url(#c1)"/><text class="tm" x="803" y="226">uses</text>
+      <path class="ar" d="M545 342 L545 322 L700 322 L700 302" marker-end="url(#c1)"/>
+      <path class="ar" d="M295 342 L295 322 L545 322"/>
+      <path class="ar" d="M800 342 L800 322 L700 322"/>
+      <text class="tm" x="560" y="336">implement</text>
+    </svg>
