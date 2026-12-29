@@ -85,6 +85,10 @@ class ResidentTensorOpsTest {
                 scope.reset()
             }
             assertContentEquals(floatArrayOf(2f, 1f, 4f, 1f, 6f, 1f), history.data.copyToFloatArray())
+            // A tensor of the step is not a target: it would be gone at the next reset.
+            val ofTheStep = scoped.zeros<FP32, Float>(Shape(3, 2), FP32::class)
+            val row = scoped.fromFloatArray<FP32, Float>(Shape(1, 2), FP32::class, floatArrayOf(1f, 2f))
+            assertFailsWith<IllegalArgumentException> { ops.writeSlice(ofTheStep, row, dim = 0, start = 0) }
             ops.release(history)
         }
     }

@@ -400,8 +400,11 @@ public open class DefaultCpuOpsBase(
         require(start >= 0 && start + updateDims[axis] <= targetDims[axis]) {
             "writeSlice: start=$start length=${updateDims[axis]} exceeds dim size ${targetDims[axis]}"
         }
-        val dst = (target.data as? sk.ainet.lang.tensor.data.DenseFloatArrayTensorData<*>)?.buffer
-            ?: throw IllegalArgumentException("writeSlice: target is not a resident tensor of this backend")
+        // Asked of the data, not of its class (SKEEP-003): heap floats that no step scope owns.
+        val dst = heapFloatWindow(target.data)
+        require(dst != null && target.data.view?.storage?.scope != sk.ainet.lang.memory.ScopeKind.FORWARD) {
+            "writeSlice: target is not a resident tensor of this backend"
+        }
         val src = heapFloatWindow(update.data) ?: FloatWindow(update.data.copyToFloatArray(), 0)
         var inner = 1
         for (i in axis + 1 until rank) inner *= targetDims[i]
@@ -411,7 +414,7 @@ public open class DefaultCpuOpsBase(
         val dstRun = targetDims[axis] * inner
         if (srcRun > 0) {
             for (o in 0 until outer) {
-                src.arr.copyInto(dst, o * dstRun + start * inner, src.off + o * srcRun, src.off + (o + 1) * srcRun)
+                src.arr.copyInto(dst.arr, dst.off + o * dstRun + start * inner, src.off + o * srcRun, src.off + (o + 1) * srcRun)
             }
         }
         return target
