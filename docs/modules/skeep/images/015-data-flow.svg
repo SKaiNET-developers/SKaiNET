@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" font-family="Helvetica, Arial, sans-serif">
+<style>
+.band{fill:#f4f6f7;stroke:#cfd8dd}.bx{fill:#fff;stroke:#cfd8dd;stroke-width:1.2}
+.bx-tr{fill:#e6e7f7;stroke:#4a4fb5;stroke-width:1.4}.bx-core{fill:#e7ecef;stroke:#5d6b75;stroke-width:1.4}
+.bx-dev{fill:#d9f0ee;stroke:#0b7d77;stroke-width:1.4}.bx-host{fill:#fbecd2;stroke:#a8640a;stroke-width:1.4}
+.bx-miss{fill:none;stroke:#a8640a;stroke-width:1.4;stroke-dasharray:5 4}.bx-pend{fill:none;stroke:#5a6a74;stroke-width:1.2;stroke-dasharray:4 4}
+.t{fill:#17232b;font-size:13px}.tb{fill:#17232b;font-size:13px;font-weight:600}
+.tm{fill:#5a6a74;font-size:11.5px}.tl{fill:#5a6a74;font-size:12px;font-weight:600;letter-spacing:.04em}
+.tc{fill:#17232b;font-size:11.5px;font-family:Menlo,Consolas,monospace}
+.ar{stroke:#17232b;stroke-width:1.4;fill:none}.ar-host{stroke:#a8640a;stroke-width:2;fill:none}.ar-dev{stroke:#0b7d77;stroke-width:2;fill:none}
+.ar-impl{stroke:#17232b;stroke-width:1.3;fill:none;stroke-dasharray:5 4}
+.ah{fill:#17232b}.ah-host{fill:#a8640a}.ah-dev{fill:#0b7d77}.ah-open{fill:#fff;stroke:#17232b;stroke-width:1.2}
+</style>
+<rect width="960" height="330" fill="#ffffff"/>
+      <defs>
+        <marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-host"/></marker>
+        <marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-dev"/></marker>
+      </defs>
+      <text class="tb" x="20" y="24">History on the host</text>
+      <rect class="band" x="20" y="40" width="450" height="110" rx="6"/><text class="tl" x="32" y="60">DEVICE</text>
+      <rect class="band" x="20" y="190" width="450" height="110" rx="6"/><text class="tl" x="32" y="210">HOST</text>
+      <rect class="bx-dev" x="40" y="76" width="130" height="54" rx="5"/><text class="tb" x="105" y="100" text-anchor="middle">K, V of the step</text><text class="tm" x="105" y="118" text-anchor="middle">one position</text>
+      <rect class="bx-dev" x="320" y="76" width="130" height="54" rx="5"/><text class="tb" x="385" y="100" text-anchor="middle">attention</text><text class="tm" x="385" y="118" text-anchor="middle">over the history</text>
+      <rect class="bx-host" x="140" y="226" width="210" height="54" rx="5"/><text class="tb" x="245" y="250" text-anchor="middle">history in a FloatArray</text><text class="tm" x="245" y="268" text-anchor="middle">grows with every token</text>
+      <path class="ar-host" d="M105 130 L105 253 L138 253" marker-end="url(#b1)"/><text class="tm" x="36" y="172">read back</text>
+      <path class="ar-host" d="M350 253 L385 253 L385 132" marker-end="url(#b1)"/><text class="tm" x="394" y="172">upload all</text>
+      <text class="tm" x="20" y="320">per layer and token: a read-back, then the whole history uploaded</text>
+
+      <text class="tb" x="490" y="24">Resident history</text>
+      <rect class="band" x="490" y="40" width="450" height="110" rx="6"/><text class="tl" x="502" y="60">DEVICE</text>
+      <rect class="band" x="490" y="190" width="450" height="110" rx="6"/><text class="tl" x="502" y="210">HOST</text>
+      <rect class="bx-dev" x="504" y="76" width="118" height="54" rx="5"/><text class="tb" x="563" y="100" text-anchor="middle">K, V of the step</text><text class="tm" x="563" y="118" text-anchor="middle">one position</text>
+      <rect class="bx-dev" x="656" y="76" width="124" height="54" rx="5" style="stroke-width:2.6"/><text class="tb" x="718" y="100" text-anchor="middle">resident buffer</text><text class="tm" x="718" y="118" text-anchor="middle">outlives the step</text>
+      <rect class="bx-dev" x="814" y="76" width="112" height="54" rx="5"/><text class="tb" x="870" y="100" text-anchor="middle">attention</text><text class="tm" x="870" y="118" text-anchor="middle">on a view</text>
+      <path class="ar-dev" d="M622 103 L654 103" marker-end="url(#b2)"/><text class="tm" x="638" y="70" text-anchor="middle">write slice</text>
+      <path class="ar-dev" d="M780 103 L812 103" marker-end="url(#b2)"/><text class="tm" x="796" y="70" text-anchor="middle">narrow</text>
+      <rect class="bx-host" x="700" y="226" width="226" height="54" rx="5"/><text class="tb" x="813" y="250" text-anchor="middle">logits</text><text class="tm" x="813" y="268" text-anchor="middle">after the last layer</text>
+      <path class="ar-host" d="M870 130 L870 224" marker-end="url(#b1)"/><text class="tm" x="860" y="172" text-anchor="end">1 read-back per token</text>
+      <text class="tm" x="490" y="320">the cost of a step does not depend on the position</text>
+    </svg>

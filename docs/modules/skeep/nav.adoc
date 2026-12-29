@@ -16,3 +16,4 @@
 ** xref:skeep:012-layer-selection.adoc[SKEEP-012: Selecting layers by role and name]
 ** xref:skeep:013-execution-context-naming.adoc[SKEEP-013: Execution context naming]
 ** xref:skeep:014-tensors-without-operations.adoc[SKEEP-014: Tensors without operations]
+** xref:skeep:015-resident-tensors.adoc[SKEEP-015: Resident tensors]

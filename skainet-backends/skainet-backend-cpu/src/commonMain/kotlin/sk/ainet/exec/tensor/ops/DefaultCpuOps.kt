@@ -56,7 +56,8 @@ public open class DefaultCpuOpsBase(
     protected val dataFactory: TensorDataFactory,
     /** How this ops instance maps independent work onto cores (SKEEP-005); [Schedule.Sequential] by default. */
     final override val schedule: sk.ainet.context.schedule.Schedule,
-) : TensorOps, sk.ainet.context.schedule.ScheduledOps, sk.ainet.lang.tensor.ops.FusedNormOps {
+) : TensorOps, sk.ainet.context.schedule.ScheduledOps, sk.ainet.lang.tensor.ops.FusedNormOps,
+    sk.ainet.lang.tensor.ops.ResidentTensorOps {
     public constructor(dataFactory: TensorDataFactory) : this(dataFactory, sk.ainet.context.schedule.Schedule.Sequential)
 
     /**
@@ -361,6 +362,69 @@ public open class DefaultCpuOpsBase(
             as sk.ainet.lang.tensor.data.TensorData<T, V>
         return newTensor(outData, dtype, *inputs)
     }
+
+    // ---- Resident tensors (SKEEP-015) ----
+
+    /** A resident tensor of this backend is a heap array outside every scope; the collector frees it. */
+    override val residentDomain: sk.ainet.lang.tensor.storage.MemoryDomain
+        get() = sk.ainet.lang.tensor.storage.MemoryDomain.HOST_HEAP
+
+    /** Common code cannot ask the platform for the free heap; the JVM ops answer. */
+    override fun residentBytesAvailable(): Long? = null
+
+    /**
+     * Zeros in an array of its own, not in the slab of the step scope the data factory may draw
+     * from, so `ForwardScope.reset()` leaves it alone.
+     */
+    override fun <T : DType, V> allocateResident(shape: Shape, dtype: KClass<T>): Tensor<T, V> {
+        require(dtype == FP32::class) { "allocateResident: FP32 only, got ${dtype.simpleName}" }
+        @Suppress("UNCHECKED_CAST")
+        val data = sk.ainet.lang.tensor.data.DenseFloatArrayTensorData<T>(shape, FloatArray(shape.volume))
+            as TensorData<T, V>
+        return DataTensor(data, dtype, GradState(requiresGrad = false))
+    }
+
+    /** Block copies into the array of [target]; returns [target] itself. */
+    override fun <T : DType, V> writeSlice(target: Tensor<T, V>, update: Tensor<T, V>, dim: Int, start: Int): Tensor<T, V> {
+        val rank = target.shape.rank
+        val axis = if (dim < 0) rank + dim else dim
+        require(axis in 0 until rank) { "writeSlice dim $dim out of bounds for rank $rank" }
+        require(update.shape.rank == rank) { "writeSlice: update has rank ${update.shape.rank}, target has rank $rank" }
+        val targetDims = target.shape.dimensions
+        val updateDims = update.shape.dimensions
+        for (i in 0 until rank) {
+            require(i == axis || targetDims[i] == updateDims[i]) {
+                "writeSlice: update ${update.shape} does not fit target ${target.shape} outside dim $axis"
+            }
+        }
+        require(start >= 0 && start + updateDims[axis] <= targetDims[axis]) {
+            "writeSlice: start=$start length=${updateDims[axis]} exceeds dim size ${targetDims[axis]}"
+        }
+        // Asked of the data, not of its class (SKEEP-003): heap floats that no step scope owns.
+        val dst = heapFloatWindow(target.data)
+        require(dst != null && target.data.view?.storage?.scope != sk.ainet.lang.memory.ScopeKind.FORWARD) {
+            "writeSlice: target is not a resident tensor of this backend"
+        }
+        val src = heapFloatWindow(update.data) ?: FloatWindow(update.data.copyToFloatArray(), 0)
+        var inner = 1
+        for (i in axis + 1 until rank) inner *= targetDims[i]
+        var outer = 1
+        for (i in 0 until axis) outer *= targetDims[i]
+        val srcRun = updateDims[axis] * inner
+        val dstRun = targetDims[axis] * inner
+        if (srcRun > 0) {
+            for (o in 0 until outer) {
+                src.arr.copyInto(dst.arr, dst.off + o * dstRun + start * inner, src.off + o * srcRun, src.off + (o + 1) * srcRun)
+            }
+        }
+        return target
+    }
+
+    /** Every operation of this backend has run when it returns: nothing to do. */
+    override fun evaluate(tensors: List<Tensor<*, *>>) {}
+
+    /** The collector frees the array once nothing refers to the tensor. */
+    override fun release(tensor: Tensor<*, *>) {}
 
     /** From this many floats on, one `copyInto` beats the loop that moves them one by one. */
     private val BLOCK_COPY_FROM = 16

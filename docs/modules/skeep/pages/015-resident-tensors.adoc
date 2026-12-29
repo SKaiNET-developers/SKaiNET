@@ -1,0 +1,247 @@
+= SKEEP-015: Resident tensors
+:description: SKaiNET proposal for an optional interface of a backend, ResidentTensorOps: a tensor that lives between forward steps in the memory the backend calculates in, a write of one slice into it, and one call that runs deferred work. State that grows step by step, such as the key and value history of attention, is built on it once, above the backends.
+
+Status: Draft +
+Audience: SKaiNET maintainers and contributors; authors of backends; authors of model libraries that keep state between forward steps +
+Created: 2026-12-29 +
+Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1849[#1849] +
+Depends on: SKEEP-003, the storage model and its scopes +
+Origin: a decoder keeps the keys and values of every earlier token. Where that history lives decides how fast a backend with memory of its own generates text, and today no part of the engine lets a library keep it there.
+
+== Summary
+
+A model that generates step by step carries state from one forward step to the next. This proposal adds
+the three things a library needs to keep such state in the memory of the backend, as one optional
+interface beside `TensorOps`:
+
+. `allocateResident`: a tensor that belongs to no step scope and lives until it is released.
+. `writeSlice`: writes one step into that tensor and does not copy the rest.
+. `evaluate`: runs the work a backend has deferred, once, at the end of a step.
+
+Two members describe the memory, so a caller can size its state: `residentDomain` and
+`residentBytesAvailable()`.
+
+[source,kotlin]
+----
+val ops = ctx.ops as? ResidentTensorOps ?: return functionalHistory()
+
+var keys = ops.allocateResident<FP32, Float>(Shape(heads, capacity, headDim), FP32::class)
+
+// every step
+keys = ops.writeSlice(keys, newKey, dim = 1, start = held)
+held += 1
+val window = ctx.ops.narrow(keys, 1, held - kept, kept)   // what attention reads
+// ... the rest of the step ...
+ops.evaluate(listOf(keys))
+----
+
+The CPU backend implements the interface with a heap array, a block copy and an empty `evaluate`.
+It is the reference the other backends are compared with.
+
+== Motivation
+
+=== Today
+
+The runtime of a decoder runs each step inside a `ForwardScope`. Every tensor of the step dies when the
+scope resets. `ForwardScope.retain` is the one way out, and it takes heap storage: the history is copied
+to a float array of the host.
+
+For the CPU backend that is the right place. For a backend that calculates in memory of its own it means
+two transfers per attention layer and token: the new keys and values are read back, and the whole
+history is uploaded again for the next step. The cost of a step then grows with the position.
+
+image::015-data-flow.svg[Left: the history is kept in a host array. The keys and values of a step are read back and the whole history is uploaded again for attention. Right: the step is written into a resident buffer on the device and only the result of the last layer is read back.]
+
+Such a backend can avoid the transfers only by bringing a cache class of its own. That class repeats
+what is not specific to a backend: the window of a sliding-window layer, the growth of the buffer, the
+position, reset. A defect in that logic is found and repaired once per backend.
+
+`TensorOps` cannot express the alternative:
+
+[cols="2,1,3",options="header"]
+|===
+| What state on the device needs | In `TensorOps` | Closest
+| Write a step into an existing tensor | no | `scatterNd` and `concat` return a new tensor
+| A tensor that outlives the step, in the memory of the backend | no | `ForwardScope.retain`, heap only
+| Run deferred work now | no | reading the data, as a side effect
+| Read a window of the tensor | yes | `narrow`
+| Attention over the history | yes | `scaledDotProductAttention`
+|===
+
+=== The deferred backend
+
+A backend that builds a graph and runs it when a value is read has one more problem. A prompt is fed
+token by token and nothing is read until the last token. Each step then adds its writes to the graph of
+the step before. The graph of the history grows with the position, and so does the time of a step. One
+evaluation at the end of every step keeps the time constant. Only the runtime knows where a step ends,
+so the runtime has to be able to say it.
+
+image::015-deferred.svg[Left: without an evaluation the work of every step stays pending on the step before it. Right: with one evaluation at the end of a step the resident buffer is computed and only the current step is pending.]
+
+=== Why this needs a SKEEP
+
+It adds a public interface that concerns the lifetime and the place of tensor storage, and it gives the
+step boundary a meaning for backends.
+
+== Goals
+
+* State kept between steps can live in the memory of the backend, and a write costs one step, not the
+  history.
+* The policy of such state (window, growth, position, snapshot) is written once, above the backends.
+* A caller can size the state by the memory that is free, on the host or on the device.
+* A backend implements a few small functions and nothing about models.
+
+== Non-Goals
+
+* No cache class in this repository. The attention caches belong to the model libraries.
+* No change to `TensorOps`, to `ForwardScope` or to the functional way of keeping state. A recording or
+  differentiating context keeps the history with `concat` as before.
+* No general mutation of tensors. Only a resident tensor is written, and only by its owner.
+* No gradient through a resident tensor.
+
+== Proposed Design
+
+image::015-ownership.svg[Four layers. The runtime and the cache with its policy are in the model library. The engine offers TensorOps, ForwardScope and the new ResidentTensorOps. The backends implement ResidentTensorOps.]
+
+The engine offers the interface, the backends implement it, and the policy of the state stays in the
+model library. The class names in the two upper layers are examples.
+
+=== The interface
+
+[source,kotlin]
+----
+@InternalSkainetApi
+public interface ResidentTensorOps {
+    public val residentDomain: MemoryDomain
+    public fun residentBytesAvailable(): Long?
+
+    public fun <T : DType, V> allocateResident(shape: Shape, dtype: KClass<T>): Tensor<T, V>
+    public fun <T : DType, V> writeSlice(
+        target: Tensor<T, V>, update: Tensor<T, V>, dim: Int, start: Int,
+    ): Tensor<T, V>
+    public fun evaluate(tensors: List<Tensor<*, *>>)
+    public fun release(tensor: Tensor<*, *>)
+}
+----
+
+It lives in `sk.ainet.lang.tensor.ops`, beside `FusedNormOps`, and follows the same pattern: a backend
+may implement it, and a caller finds it with `ctx.ops as? ResidentTensorOps`. An op set that records or
+differentiates does not implement it, so the recorded graph and the gradients keep their functional
+form.
+
+It is `@InternalSkainetApi`, like the scopes it complements: backends and model libraries are built on
+it, and an application has no reason to call it.
+
+image::015-class-hierarchy.svg[TensorOps, FusedNormOps and ResidentTensorOps are interfaces. DefaultCpuOpsBase implements all three and the CPU tiers extend it. A backend with memory of its own implements TensorOps and ResidentTensorOps. The recording and the void ops implement TensorOps only.]
+
+=== A resident tensor
+
+`allocateResident` returns zeros of the given shape. The tensor belongs to no step scope, so
+`ForwardScope.reset()` does not touch it. It lives until `release`. FP32 is always taken; a backend may
+refuse other types with `IllegalArgumentException`.
+
+A resident tensor is an ordinary `Tensor` for every operation that reads it. `narrow`,
+`scaledDotProductAttention` and the rest take it as an operand.
+
+=== Writing a slice
+
+`writeSlice(target, update, dim, start)` writes `update` into `target` along `dim` from `start` on.
+`update` has the shape of `target` except along `dim`.
+
+The call returns the tensor that holds the result, and `target` must not be used again. This one rule
+covers both kinds of backend:
+
+* A backend with mutable storage writes in place and returns `target`.
+* A backend with immutable arrays returns a new array that took over the storage of the old one.
+
+In neither case is the history copied. `update` may belong to the current step; the result is resident.
+
+=== The end of a step
+
+`evaluate(tensors)` runs the work the given tensors still depend on, in one pass. A backend that
+calculates every operation when it is called does nothing. A backend that defers work needs the call
+once per step in which a resident tensor was written. A runtime calls it with the state of all layers
+before it resets the step scope.
+
+=== Sizing by memory
+
+How much state to reserve is not a constant. It depends on the memory the state lives in:
+
+* `residentDomain` names it: `HOST_HEAP` for the CPU backend, `UNIFIED` or `DEVICE_LOCAL` for a backend
+  with memory of its own. The memory planner prices the state in that pool.
+* `residentBytesAvailable()` is what is free now, or `null` when the backend cannot tell.
+
+A caller decides with the two: whether the state is resident at all, how many positions it reserves at
+the start, how it grows, and the longest context it accepts. A phone with a small heap and a desktop
+GPU get different answers from the same model code. The JVM CPU backend answers with the free heap;
+common code answers `null`.
+
+=== The CPU backend
+
+`DefaultCpuOpsBase` implements the interface:
+
+* `allocateResident`: a float array of its own, not a window of the slab of the step scope.
+* `writeSlice`: block copies into that array; returns `target`.
+* `evaluate` and `release`: empty.
+
+Every CPU tier inherits it.
+
+The CPU backend is not expected to get faster by this. Its history is in host memory either way, and a
+library that already writes the history into a heap array in place has nothing to save. `narrow` copies
+on the CPU backend, so reading a window of a resident tensor costs one block copy per call. The CPU
+implementation exists so that state built on the interface runs and is tested on every target.
+
+=== Alternatives considered
+
+A `DEVICE` variant of `ForwardScope.retain`:: It keeps the copy per step that this proposal removes. The
+history would stay on the device but would be copied there once per token.
+
+A write operation in `TensorOps`:: Every backend and every wrapper would have to implement it, and a
+recording context would have to give it a meaning in a graph without mutation.
+
+Leave it to each backend:: That is the state today for backends outside this repository. The policy is
+written again per backend.
+
+== Compatibility and Migration
+
+Additive. No existing declaration changes. A backend that does not implement the interface behaves as
+before, and so does a library that does not ask for it.
+
+== Rollout Plan
+
+. This repository: the interface and the CPU implementation, with tests.
+. Model libraries: a cache built on the interface, tested on the CPU backend against the existing
+  caches; the runtime calls `evaluate` at the end of a step.
+. Backends with memory of their own implement the interface and drop their cache classes.
+
+== Acceptance Criteria
+
+* `ResidentTensorOps` is in `skainet-lang-core`; the CPU ops implement it.
+* A resident tensor written inside a `ForwardScope` holds its values after `reset()`.
+* `writeSlice` on the CPU backend gives the values of the functional form (`concat` of the parts) for
+  the first, a middle and the last axis.
+* A shape that does not fit and a write past the end are refused with `IllegalArgumentException`.
+* The API dumps of the two modules contain the new declarations and nothing else changes.
+
+== Risks
+
+* *Use after write.* A caller that keeps the old reference after `writeSlice` reads undefined contents
+  on a backend that moves the storage. The CPU backend returns the same tensor and would hide the
+  mistake. The rule is stated on the function; a debug check may follow.
+* *A second way to keep state.* The functional caches stay for recording and export. A library has to
+  test both against each other.
+* *`residentBytesAvailable` is a snapshot.* It can change before the allocation. A caller treats it as
+  an estimate and still handles a failed allocation.
+
+== Open Questions
+
+* Should the memory planner get an entry for resident state per `MemoryDomain`, so that
+  `MemoryPlan` shows it beside weights and activations?
+* Does a resident tensor need a snapshot operation (a resident copy of a prefix) for prompt reuse, or
+  is `narrow` followed by `writeSlice` into a second resident tensor enough?
+* Should `ModelScope` own resident tensors, so that closing a model releases them?
+
+== Related Work
+
+* SKEEP-003, the storage model: scopes, `ForwardScope.retain`, memory domains.
+* `FusedNormOps`: the pattern of an optional interface beside `TensorOps`.
