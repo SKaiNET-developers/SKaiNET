@@ -29,6 +29,7 @@ kotlin {
     // (SKaiNET-transformers builds gemma-iree for androidNativeArm32). Unlike
     // skainet-io-core this module has no posix-typed code, so arm32's Int-width
     // ssize_t/size_t needs no separate 64-bit source set here.
+    // The default hierarchy template already places Android Native under nativeMain, not linuxMain.
     androidNativeArm64()
     androidNativeArm32()
 
