@@ -80,7 +80,7 @@ Add the core dependencies (Gradle Kotlin DSL):
 ```kotlin
 dependencies {
     // Recommended: import the umbrella BOM and drop versions on the engine modules.
-    implementation(platform("sk.ainet:skainet-bom:1.0.0-beta01"))
+    implementation(platform("sk.ainet:skainet-bom:1.0.0-beta02"))
 
     implementation("sk.ainet.core:skainet-lang-core")
     implementation("sk.ainet.core:skainet-backend-cpu")
@@ -148,7 +148,7 @@ them, and a change that breaks your code comes with a deprecation warning one re
 - Inside a beta module, API marked `@ExperimentalSkainetApi` or `@InternalSkainetApi` is outside the promise. The
   compiler tells you when you use it.
 
-A build tool does not pick a beta by itself: ask for it by its full version, `1.0.0-beta01`. The
+A build tool does not pick a beta by itself: ask for it by its full version, `1.0.0-beta02`. The
 [stability page](https://skainet-developers.github.io/SKaiNET/skainet/reference/stability.html) has the level of
 every module and the rules.
 
@@ -333,23 +333,24 @@ val withoutLabel = dataPipeline<RawDataset>()
 
 ---
 
-## What's New in 1.0.0-beta01
+## What's New in 1.0.0-beta02
 
-The first beta of SKaiNET Core. Thirteen modules carry a promise from here on; the [Stability](#stability) section
-says which, and the changelog has the details.
+Quantized GGUF models decode faster on the CPU, and a backend can keep state between forward steps. Nothing breaks
+against 1.0.0-beta01; the changelog has the details.
 
-- **A beta promise** — in a beta module, a change that breaks your code comes with a deprecation warning one
-  release before. Source, binary and behaviour are covered.
-- **Opt-in annotations** — `@InternalSkainetApi` marks the API the modules share (storage, memory planning,
-  tracing), `@ExperimentalSkainetApi` what is meant for you and not settled. The compiler warns where you use one.
-- **Readable tensors and models** — `println(tensor)` shows the values the way NumPy and PyTorch do,
-  `model.summary()` shows the layers with their settings and parameter counts, and `tensor.stats()` and
-  `tensor.histogram()` give the numbers behind a tensor.
-- **Watch a model train** — `run.stepFlow(ctx, data, watch = Watch(model.select(".block"), every = 10))` reports
-  the gradients, the weights and the update ratio of the chosen layers, for a live chart or to stop a run at the
-  step where a value is no longer finite.
-- **Breaking against 0.70.0** — `MLP` is `Sequential`, `ActivationsWrapperModule` is `Activation`, `pprint()` is
-  removed in favour of `println(tensor)`, and the deprecated `QuantizedMatmul` and `TernaryMatmul` are gone.
+- **Twice the tokens per second on x86-64** — the native Q4_K, Q6_K and Q8_0 kernels have an AVX2 lane, chosen at
+  run time. On a Core i7-9750H a Qwen3-1.7B `Q4_K_M` file goes from 8.6 to 19 tokens per second.
+- **A faster Q4_K kernel on ARM** — on processors with dot-product instructions, 1.3 to 1.5 times as fast on one
+  Cortex-A55 core, with the same bits.
+- **Resident tensors** — `ResidentTensorOps` is an optional interface of a backend: a tensor that lives between
+  forward steps in the memory the backend calculates in, for state such as a KV cache that should not travel to
+  the host and back. It is `@InternalSkainetApi`, for backends and model libraries.
+- **Seeded models are reproducible** — an explicit `randn`, `uniform` or `randomInit` in a `weights { }` or
+  `bias { }` block follows the seed of the model or the context.
+- **`skainet-data-simple` in an Android app** — the module has its own Android namespace and passes on the
+  modules its API uses.
+- **A clear message for a dataset download in a browser** — the MNIST loaders on JS and Wasm name the address
+  and the cross-origin cause.
 
 ---
 
@@ -377,10 +378,13 @@ We love contributions! Whether it's a new operator, documentation, or a bug fix:
 
 Browse the full codebase documentation on [DeepWiki](https://deepwiki.com/SKaiNET-developers/SKaiNET).
 
-### Contributors (1.0.0-beta01)
+### Contributors (1.0.0-beta02)
 
-- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — the stability levels and the beta
-  promise, the opt-in annotations, readable tensors and models, the watch of a training run, and the release
+- **Michal Harakal** ([@michalharakal](https://github.com/michalharakal)) — the AVX2 and ARM kernels for quantized
+  weights, resident tensors, the fixes for seeded initializers and `skainet-data-simple`, and the release
+- **Shad Adman** ([@ShadAdman](https://github.com/ShadAdman)) — the default Kotlin Multiplatform source set
+  hierarchy in `skainet-backend-api` and `skainet-backend-cpu`
+- **Miro Hudak** ([@mocarancan](https://github.com/mocarancan)) — the SKaiNET media kit
 
 ---
 
@@ -395,7 +399,7 @@ from it). Ready-to-paste BibTeX:
   author       = {Harakal, Michal and {SKaiNET-developers contributors}},
   title        = {{SKaiNET}: A {Kotlin} Multiplatform {AI} Framework},
   year         = {2026},
-  note         = {Version 1.0.0-beta01. MIT License},
+  note         = {Version 1.0.0-beta02. MIT License},
   howpublished = {\url{https://github.com/SKaiNET-developers/SKaiNET}}
 }
 ```
