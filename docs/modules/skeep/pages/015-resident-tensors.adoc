@@ -1,7 +1,7 @@
 = SKEEP-015: Resident tensors
 :description: SKaiNET proposal for an optional interface of a backend, ResidentTensorOps: a tensor that lives between forward steps in the memory the backend calculates in, a write of one slice into it, and one call that runs deferred work. State that grows step by step, such as the key and value history of attention, is built on it once, above the backends.
 
-Status: Draft +
+Status: Implemented (1.0.0-beta02) +
 Audience: SKaiNET maintainers and contributors; authors of backends; authors of model libraries that keep state between forward steps +
 Created: 2026-12-29 +
 Tracking issue: https://github.com/SKaiNET-developers/SKaiNET/issues/1849[#1849] +
@@ -148,8 +148,9 @@ A resident tensor is an ordinary `Tensor` for every operation that reads it. `na
 `writeSlice(target, update, dim, start)` writes `update` into `target` along `dim` from `start` on.
 `update` has the shape of `target` except along `dim`.
 
-The call returns the tensor that holds the result, and `target` must not be used again. This one rule
-covers both kinds of backend:
+The call returns the tensor that holds the result, and `target` must not be used again. The same holds
+for a view cut from `target` before the call, such as a `narrow` of it: take a new view from the
+returned tensor. This one rule covers both kinds of backend:
 
 * A backend with mutable storage writes in place and returns `target`.
 * A backend with immutable arrays returns a new array that took over the storage of the old one.
@@ -225,8 +226,8 @@ before, and so does a library that does not ask for it.
 
 == Risks
 
-* *Use after write.* A caller that keeps the old reference after `writeSlice` reads undefined contents
-  on a backend that moves the storage. The CPU backend returns the same tensor and would hide the
+* *Use after write.* A caller that keeps the old reference, or a view of it, after `writeSlice` reads
+  undefined contents or gets an error on a backend that moves the storage. The CPU backend returns the same tensor and would hide the
   mistake. The rule is stated on the function; a debug check may follow.
 * *A second way to keep state.* The functional caches stay for recording and export. A library has to
   test both against each other.
@@ -237,8 +238,8 @@ before, and so does a library that does not ask for it.
 
 * Should the memory planner get an entry for resident state per `MemoryDomain`, so that
   `MemoryPlan` shows it beside weights and activations?
-* Does a resident tensor need a snapshot operation (a resident copy of a prefix) for prompt reuse, or
-  is `narrow` followed by `writeSlice` into a second resident tensor enough?
+* Does a resident tensor need a snapshot operation (a resident copy of a prefix) for prompt reuse?
+  So far `narrow` followed by `writeSlice` into a second resident tensor has been enough.
 * Should `ModelScope` own resident tensors, so that closing a model releases them?
 
 == Related Work

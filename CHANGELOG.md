@@ -2,12 +2,21 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta02] - 2026-12-30
+
+Headline: **quantized GGUF models decode faster on the CPU, and a backend can keep state between forward steps.**
+The native Q4_K, Q6_K and Q8_0 kernels have an AVX2 lane on x86-64, about twice the tokens per second on a
+`Q4_K_M` file, and the Q4_K kernel is faster on ARM with dot-product instructions. `ResidentTensorOps` is a new
+optional interface of a backend for tensors that live between steps in the memory it calculates in. A seeded model
+with explicit initializers is reproducible, and an Android app can use `skainet-data-simple`. Nothing breaks
+against 1.0.0-beta01.
+
 ### Added
 
 - **A benchmark for the native Q4_K, Q6_K and Q8_0 kernels** (`engine-native-quant-matmul`): packed weights in GGUF
   file order with one and four threads, the path a mapped GGUF model decodes with. The existing `engine-q4-gemm`
   and `engine-q8-matmul` time the Panama and scalar kernels.
-- **Resident tensors** (`skainet-lang-core`, `skainet-backend-cpu`; SKEEP-015, draft, #1849): `ResidentTensorOps`, an
+- **Resident tensors** (`skainet-lang-core`, `skainet-backend-cpu`; SKEEP-015, #1849): `ResidentTensorOps`, an
   optional interface of a backend beside `TensorOps`. A resident tensor lives between forward steps in the memory the
   backend calculates in, `writeSlice` writes one step into it, and `evaluate` runs deferred work at the end of a step.
   The CPU backend implements it with a heap array. It is `@InternalSkainetApi`, for backends and model libraries.
@@ -26,6 +35,10 @@
 - **Results of these kernels can move in the last digits.** Q4_K and Q6_K do the float operations of the portable code
   in the same order and give its bits when the same compiler builds both. Q8_0 adds in another order. Outputs stay
   within 1e-6 of the largest one, and where two tokens are almost equally likely the choice can change.
+- **`skainet-backend-api` and `skainet-backend-cpu` use the default source set hierarchy of Kotlin Multiplatform**
+  (#902, #1851). The hand-written `dependsOn` wiring is gone, and with it the build warning that the default
+  hierarchy template was not applied. The published variants and dependencies are the same; the metadata now also
+  has a `webMain` source set shared by JS and Wasm.
 - **The architecture diagram shows the context deciding what runs** (docs, README). It no longer shows
   `ctx.ops.matmul(x, w)` and an `ExecutionContext` that hands out `TensorOps`: the code panel builds up from a tensor
   expression in `context(ctx) { }` to a model to a training run, the tensor is shown as data without operations,
