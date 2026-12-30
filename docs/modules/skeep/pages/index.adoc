@@ -168,6 +168,6 @@ Every proposal should include:
 | Tensors without operations — a tensor is data, type, shape and gradient state; the execution context in scope decides which operations run, and `a + b` takes it through a context parameter
 
 | xref:skeep:015-resident-tensors.adoc[SKEEP-015]
-| Draft
+| Implemented
 | Resident tensors — an optional interface of a backend: a tensor that lives between forward steps in the memory the backend calculates in, a write of one slice into it, and one call that runs deferred work
 |===

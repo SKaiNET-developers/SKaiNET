@@ -51,6 +51,9 @@ public interface ResidentTensorOps {
      * backend that writes in place returns [target] itself, and one whose tensors are immutable
      * returns a new one that took over the storage. The history is not copied in either case.
      * The result is resident like [target]; [update] may belong to the current step.
+     *
+     * A view cut from [target] before the call, such as a `narrow` of it, must not be used after
+     * the call either: take a new view from the returned tensor.
      */
     public fun <T : DType, V> writeSlice(
         target: Tensor<T, V>,
