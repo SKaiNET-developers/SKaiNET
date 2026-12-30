@@ -29,6 +29,7 @@ kotlin {
     // (SKaiNET-transformers builds gemma-iree for androidNativeArm32). Unlike
     // skainet-io-core this module has no posix-typed code, so arm32's Int-width
     // ssize_t/size_t needs no separate 64-bit source set here.
+    // The default hierarchy template already places Android Native under nativeMain, not linuxMain.
     androidNativeArm64()
     androidNativeArm32()
 
@@ -62,63 +63,6 @@ kotlin {
             // this module instead of pulling in skainet-backend-cpu just to
             // reach TensorOps / TensorDataFactory / TensorData.
             api(project(":skainet-lang:skainet-lang-core"))
-        }
-
-        val jvmMain by getting
-        val androidMain by getting
-        val wasmJsMain by getting
-
-        val commonMain by getting
-
-        val nativeMain by creating {
-            dependsOn(commonMain)
-        }
-
-        val appleMain by creating {
-            dependsOn(nativeMain)
-        }
-
-        val linuxMain by creating {
-            dependsOn(nativeMain)
-        }
-
-        val iosMain by creating {
-            dependsOn(appleMain)
-        }
-
-        val macosMain by creating {
-            dependsOn(appleMain)
-        }
-
-        val iosArm64Main by getting {
-            dependsOn(iosMain)
-        }
-
-        val iosSimulatorArm64Main by getting {
-            dependsOn(iosMain)
-        }
-
-        val macosArm64Main by getting {
-            dependsOn(macosMain)
-        }
-
-        val linuxX64Main by getting {
-            dependsOn(linuxMain)
-        }
-
-        val linuxArm64Main by getting {
-            dependsOn(linuxMain)
-        }
-
-        // Straight onto nativeMain rather than linuxMain: Android's native targets are
-        // Linux-based, but linuxMain is free to grow glibc-specific code that bionic would
-        // not carry. nativeMain holds what actually applies to both.
-        val androidNativeArm64Main by getting {
-            dependsOn(nativeMain)
-        }
-
-        val androidNativeArm32Main by getting {
-            dependsOn(nativeMain)
         }
     }
 }
