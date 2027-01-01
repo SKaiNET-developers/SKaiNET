@@ -100,6 +100,37 @@ Your article must be written in AsciiDoc and include the following sections (use
   }
   ----
 
+=== Kernel metadata
+
+A backend's kernels (shader functions, SIMD routines in C, functions of a platform library) are not Kotlin, so
+the processor cannot see them. Two further annotations state them in Kotlin:
+
+[source,kotlin]
+----
+@Kernel(
+    name = "add_f32", source = "elementwise.metal",
+    computes = "out[i] = a[i] + b[i]", grid = "one thread per element",
+    dtypes = ["FP32"], variants = ["add_f16"],
+)
+internal object ElementwiseKernels
+
+@Backend(id = "gpu")
+class GpuTensorOps : TensorOps {
+    @UsesKernel("add_f32", otherwise = "host loop for integer tensors")
+    override fun <T : DType, V> add(a: Tensor<T, V>, b: Tensor<T, V>): Tensor<T, V> = TODO()
+}
+----
+
+`KernelDocProcessor` writes `kernels.json` (schema `kernel-doc/v1`): every kernel with the functions that name
+it, every annotated function with its kernels, and the operators of `@Backend` classes that carry no
+`@UsesKernel`. The file has no timestamp, so a backend can commit what it renders from it and check in CI that
+it is current. The processor fails the build for a `@UsesKernel` name that no `@Kernel` declares and for a name
+declared twice. Two options make it stricter:
+
+`skainet.kernels.requireOperators=true`:: every `override` of a `@Backend` class must carry `@UsesKernel`.
+`skainet.kernels.manifest=<file>`:: a list of the kernel names that exist in the sources, one per line, written
+by the backend's build (from the compiled shader library, for example). Declared and existing names must match.
+
 == 4. Documentation Generation (AsciiDoc fragments)
 - Explain a Gradle task that converts the KSP JSON into AsciiDoc fragments (one per Operator and optionally one per function).
 - Show how fragments embed:

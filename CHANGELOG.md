@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Kernel annotations and a generated kernel catalog** (`skainet-lang-ksp-annotations`,
+  `skainet-lang-ksp-processor`): `@Kernel` declares a compute kernel of a backend (a shader function, a SIMD routine,
+  a library function) with what it computes, its unit of parallel work and its element types; `@UsesKernel` on a
+  backend's operator names the kernels that compute it. `KernelDocProcessor` writes `kernels.json` from both: the
+  catalog, who uses each kernel, and the kernels nothing uses. It reports a name that no `@Kernel` declares, and on
+  request (`skainet.kernels.requireOperators`, `skainet.kernels.manifest`) an operator of a `@Backend` class without
+  the annotation and a difference between the declared kernels and the ones in the sources. Source retention:
+  nothing reaches a binary.
+
 ## [1.0.0-beta02] - 2026-12-30
 
 Headline: **quantized GGUF models decode faster on the CPU, and a backend can keep state between forward steps.**
