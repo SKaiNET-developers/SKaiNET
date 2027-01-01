@@ -353,8 +353,8 @@ Each phase is a DARC feature with lane sub-issues, linked from the tracking issu
 * *Hidden cost per forward.* Every boundary copies its input and output. A network that switches
   dtype often can be slower than all-FP32, especially while narrow dtypes are float-backed and
   give no bandwidth benefit. The DSL docs must say so.
-* *Precision surprise.* BF16 keeps FP32's range with 8 bits of mantissa; FP16 overflows past
-  65504. The `convert` codecs handle overflow to infinity and NaN, but a model can still
+* *Precision surprise.* BF16 keeps FP32's range with 8 bits of mantissa; FP16 overflows
+  past 65504. The `convert` codecs handle overflow to infinity and NaN, but a model can still
   silently degrade. Narrow layers are opt-in per call, never a network default.
 * *Overload resolution.* `dense(64, FP16)` and `dense(64, "id")` differ in the second parameter's
   type, so resolution is unambiguous, but named arguments (`dtype = …`) are the documented form.
