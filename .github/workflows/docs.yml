@@ -138,6 +138,13 @@ jobs:
         # "Failed to create directory docs/build/site/api" because
         # the Antora container otherwise writes the site tree as
         # root and Gradle running as runner can't mkdir inside it.
+        #
+        # --log-failure-level=error: a broken xref, a missing image or a
+        # missing include target fails the job (Antora's default fails
+        # only on fatal, so these used to pass). Not `warn` yet: the
+        # site-search extension logs an informational "section has N
+        # tokens" message at warn level; tighten to `warn` once a release
+        # of @skainet/antora-site-search logs it at info.
         run: |
           docker run --rm \
             --user "$(id -u):$(id -g)" \
@@ -145,6 +152,7 @@ jobs:
             --workdir /antora/docs \
             skainet-antora:local \
             --stacktrace \
+            --log-failure-level=error \
             antora-playbook.yml
 
       # Bundle Dokka HTML under a sibling `/api/` path of the
