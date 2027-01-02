@@ -46,7 +46,8 @@ concurrency:
   cancel-in-progress: true
 
 # Set default permission for all jobs to none. The Pages write grants live on
-# deploy-docs alone — build-docs only reads the repo and uploads an artifact.
+# deploy-docs alone, and pull-requests:write on comment-site-artifact alone —
+# build-docs only reads the repo and uploads artifacts.
 permissions: {}
 
 jobs:
@@ -56,6 +57,9 @@ jobs:
 
     permissions:
       contents: read
+
+    outputs:
+      site-artifact-url: ${{ steps.site-artifact.outputs.artifact-url }}
 
     steps:
       - name: Checkout
@@ -155,6 +159,19 @@ jobs:
             --log-failure-level=error \
             antora-playbook.yml
 
+      # The rendered site of a pull request, for the reviewer: a diff of
+      # AsciiDoc does not show what a formula, a diagram or a badge looks
+      # like. Uploaded before the Dokka bundle so the zip stays small; the
+      # `/api/` links of the site lead nowhere in it.
+      - name: Upload the rendered site of the pull request
+        id: site-artifact
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site-pr-${{ github.event.number }}
+          path: docs/build/site
+          retention-days: 7
+
       # Bundle Dokka HTML under a sibling `/api/` path of the
       # Antora site. Must run AFTER Antora has populated
       # docs/build/site/, never before — bundleDokkaIntoSite is a
@@ -167,6 +184,64 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: docs/build/site
+
+  comment-site-artifact:
+    # One comment on the pull request with the link to the rendered site,
+    # updated on every push. A pull request from a fork gets a read-only
+    # GITHUB_TOKEN, so only same-repo pull requests get the comment; the
+    # artifact is on the run page either way.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: build-docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    # Pull request comments are issue comments: pull-requests:write covers
+    # listComments, createComment and updateComment.
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Comment with the link to the rendered site
+        continue-on-error: true
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ARTIFACT_URL: ${{ needs.build-docs.outputs.site-artifact-url }}
+          ARTIFACT_NAME: docs-site-pr-${{ github.event.number }}
+        with:
+          script: |
+            const marker = '<!-- docs-site-artifact -->';
+            const sha = context.payload.pull_request.head.sha.slice(0, 8);
+            const body = [
+              marker,
+              '**Rendered docs for this pull request**',
+              '',
+              `[Download \`${process.env.ARTIFACT_NAME}\`](${process.env.ARTIFACT_URL}) (built from \`${sha}\`, kept for 7 days; you need to be signed in to GitHub).`,
+              '',
+              'Unpack the zip and open `index.html`. If search or a page does not work from the file, serve the folder instead: `python3 -m http.server 8000` in the unpacked folder, then open http://localhost:8000.',
+              '',
+              'The API reference (`/api/`) is not in the zip.',
+            ].join('\n');
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
 
   deploy-docs:
     # Deploy on every push to develop that touched docs-relevant paths (see

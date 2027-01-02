@@ -129,14 +129,16 @@ jobs:
             
             const commentBody = `📖 **Documentation Preview**
             
-            The documentation has been built successfully for this PR.
+            The documentation sources have been generated successfully for this PR.
             
             **Generated Files:**
-            - Operator documentation: \`docs/modules/operators/_generated_/\`
+            - Operator documentation: \`docs/modules/ROOT/pages/reference/operators/generated/\`
+            - Coverage matrix: \`docs/modules/ROOT/pages/reference/ops-status-matrix.adoc\`
             - JSON schema output: \`operators.json\`
             
             **Artifacts:** 
-            - Download the \`documentation-preview-${{ github.event.number }}\` artifact to view the complete documentation locally.
+            - \`documentation-preview-${{ github.event.number }}\` holds the AsciiDoc sources, not the rendered pages.
+            - The rendered site is the \`docs-site-pr-${{ github.event.number }}\` artifact of the Docs workflow; its own comment on this PR links to it.
             
             _This comment will be updated automatically when the PR is updated._`;
             
