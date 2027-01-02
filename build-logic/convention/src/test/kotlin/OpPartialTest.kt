@@ -24,6 +24,8 @@ class OpPartialTest {
         assertEquals(emptyList(), faults)
     }
 
+    // The SPDX lines in the two tests below are test input, not the licence of this file.
+    // REUSE-IgnoreStart
     @Test
     fun readsHeaderTagsAndReferenceKeys() {
         val partial = OpPartial.parse(
@@ -66,6 +68,7 @@ class OpPartialTest {
         assertNull(partial.spdxCopyright)
         assertNull(partial.documentedBy, "header lines count only before the first tag")
     }
+    // REUSE-IgnoreEnd
 
     @Test
     fun aCommentInsideASourceBlockDoesNotMakeTheRegionEmpty() {

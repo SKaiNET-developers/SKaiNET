@@ -8,6 +8,9 @@ import java.io.File
  * region under its own heading, so the generator has to know which regions
  * exist: Antora warns on an include of a tag the file lacks, `optional` or not.
  */
+// The SPDX tag names below are what the parser looks for, not the licence of this file;
+// `reuse lint` must not read them as one.
+// REUSE-IgnoreStart
 internal data class OpPartial(
     /** Region name to its body, in file order. The tag lines are not part of a body. */
     val tags: Map<String, String>,
@@ -104,3 +107,4 @@ internal data class OpPartial(
         }
     }
 }
+// REUSE-IgnoreEnd
