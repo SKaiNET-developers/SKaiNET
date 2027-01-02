@@ -103,4 +103,25 @@ class OpPartialTest {
         assertEquals("one\ntwo\n", partial.tags["a"])
         assertEquals("two\n", partial.tags["b"])
     }
+
+    @Test
+    fun theBadgeNeedsCompleteProseAndTheAnnotationOnTopOfIt() {
+        val complete = OpPartial.parse(OpPartial.MANDATORY_TAGS.joinToString("\n") { "// tag::$it[]\ntext\n// end::$it[]" })
+        val withoutMath = OpPartial.parse("// tag::math[]\n// end::math[]\n// tag::intuition[]\ntext\n// end::intuition[]\n")
+        assertTrue(complete.isComplete)
+        assertFalse(withoutMath.isComplete)
+
+        assertEquals(DarcState.NONE, darcState(validated = false, partial = null))
+        assertEquals(DarcState.NONE, darcState(validated = true, partial = null))
+        assertEquals(DarcState.NONE, darcState(validated = false, partial = withoutMath))
+        assertEquals(DarcState.NONE, darcState(validated = true, partial = withoutMath))
+        assertEquals(DarcState.PROSE, darcState(validated = false, partial = complete))
+        assertEquals(DarcState.VALIDATED, darcState(validated = true, partial = complete))
+        assertEquals(listOf("✅", "⚠", "✖"), DarcState.entries.map { it.symbol })
+    }
+
+    @Test
+    fun thePageShowsEveryKnownRegionOnce() {
+        assertEquals(OpPartial.SECTION_TAGS, PROSE_BEFORE_NOTES + PROSE_AFTER_NOTES)
+    }
 }

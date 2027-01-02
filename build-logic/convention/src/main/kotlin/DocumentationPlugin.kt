@@ -22,6 +22,10 @@ class DocumentationPlugin : Plugin<Project> {
                 task.backwardCoverageFile.set(extension.backwardCoverageFile)
                 task.onnxCoverageFile.set(extension.onnxCoverageFile)
                 task.issueBaseUrl.set(extension.issueBaseUrl)
+                task.opPartials.from(extension.outputDirectory.map { output ->
+                    val opsDir = partialsRootFor(output.asFile)?.resolve("ops")
+                    if (opsDir?.isDirectory == true) project.fileTree(opsDir) { include("**/*.adoc") } else project.files()
+                })
             }
         })
 

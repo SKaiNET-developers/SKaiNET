@@ -34,6 +34,9 @@ internal data class OpPartial(
     /** The regions of [MANDATORY_TAGS] that are absent or have no content. */
     val missingMandatoryTags: List<String> get() = MANDATORY_TAGS.filterNot(::hasContent)
 
+    /** True when every region of [MANDATORY_TAGS] has content. */
+    val isComplete: Boolean get() = missingMandatoryTags.isEmpty()
+
     companion object {
         /** A partial without content in each of these gets no prose badge. */
         val MANDATORY_TAGS: List<String> = listOf("math", "intuition", "examples", "references")
@@ -108,3 +111,43 @@ internal data class OpPartial(
     }
 }
 // REUSE-IgnoreEnd
+
+/** Documentation state of one operator, layer, loss, optimizer or metric. */
+internal enum class DarcState(val symbol: String) {
+    /** Complete prose, and a reviewer signed it off with `@DarcValidated`. */
+    VALIDATED("✅"),
+
+    /** Complete prose that no reviewer has signed off. */
+    PROSE("⚠"),
+
+    /** No partial, or one without content in a mandatory region. */
+    NONE("✖"),
+}
+
+/**
+ * The state for a declaration whose `@DarcValidated` presence is [validated] and whose
+ * partial is [partial]. The annotation counts only on complete prose: a signature on a
+ * partial that has since lost a mandatory region is [DarcState.NONE].
+ */
+internal fun darcState(validated: Boolean, partial: OpPartial?): DarcState = when {
+    partial == null || !partial.isComplete -> DarcState.NONE
+    validated -> DarcState.VALIDATED
+    else -> DarcState.PROSE
+}
+
+/**
+ * The `partials/` directory of the Antora module that [outputDir] is a `pages/` subdirectory
+ * of, or null when [outputDir] is not inside an Antora module.
+ */
+internal fun partialsRootFor(outputDir: File): File? {
+    val path = outputDir.absolutePath.replace(File.separatorChar, '/')
+    val idx = path.indexOf("/pages/")
+    if (idx < 0) return null
+    return File(File(path.substring(0, idx)), "partials")
+}
+
+/** The regions the generated page shows before the generated notes, in order. */
+internal val PROSE_BEFORE_NOTES: List<String> = listOf("math", "intuition", "shapes", "numerics", "examples", "plot")
+
+/** The regions the generated page shows after the generated notes, in order. */
+internal val PROSE_AFTER_NOTES: List<String> = listOf("references", "attribution")
