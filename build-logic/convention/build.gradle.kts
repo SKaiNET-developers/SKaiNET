@@ -25,6 +25,19 @@ dependencies {
     // compileOnly gives us the types while deferring to the classes the consuming build loads.
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.android.gradlePlugin)
+
+    testImplementation(kotlin("test"))
+    testImplementation(platform("org.junit:junit-bom:${libs.versions.junitJupiter.get()}"))
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // OpPartialTest parses the operator partials of the repo, so a partial that
+    // the generator cannot read fails here, before the docs build.
+    val partialsDir = rootDir.resolve("../docs/modules/ROOT/partials")
+    inputs.dir(partialsDir).withPropertyName("opPartials").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("skainet.partialsDir", partialsDir.canonicalPath)
 }
 
 kotlin {

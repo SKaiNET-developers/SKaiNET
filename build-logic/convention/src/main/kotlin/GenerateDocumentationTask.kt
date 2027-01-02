@@ -1,6 +1,7 @@
 import models.*
 import kotlinx.serialization.json.Json
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -63,6 +64,15 @@ abstract class GenerateDocumentationTask : DefaultTask() {
     @get:Input
     @get:Optional
     abstract val issueBaseUrl: Property<String>
+
+    /**
+     * The hand-written operator partials. The task reads them through [derivePartialsRoot];
+     * this input only makes a changed, added or removed partial rerun the task.
+     */
+    @get:InputFiles
+    @get:Optional
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val opPartials: ConfigurableFileCollection
     
     @TaskAction
     fun generateDocumentation() {
@@ -247,13 +257,11 @@ abstract class GenerateDocumentationTask : DefaultTask() {
         data class Row(
             val operator: String,
             val function: FunctionDoc,
-            val hasPartial: Boolean,
+            val partial: OpPartial?,
         )
         val rows: List<Row> = module.operators.flatMap { op ->
             op.functions.map { fn ->
-                val relative = "ops/${op.name.lowercase()}/${fn.name.lowercase()}.adoc"
-                val present = partialsRoot?.let { File(it, relative).isFile } == true
-                Row(op.name, fn, present)
+                Row(op.name, fn, readPartial(partialsRoot, "ops/${op.name.lowercase()}/${fn.name.lowercase()}.adoc"))
             }
         }
 
@@ -291,7 +299,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
 
             rows.forEach { row ->
                 append("| `${row.operator}.${row.function.name}` ")
-                append("| ${darcCell(row.function, row.hasPartial)} ")
+                append("| ${darcCell(row.function, row.partial)} ")
                 append("| ${row.function.lowering.ifEmpty { "—" }} ")
                 if (hloOps != null) append("| ${if (row.function.name.lowercase() in hloOps) "✅" else "❌"} ")
                 if (backward != null) append("| ${backwardCell(row.function, backward)} ")
@@ -308,7 +316,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
 
             // Totals footer: validated count, declared-lowering count, then per-backend done count.
             appendLine("")
-            val validatedCount = rows.count { it.function.validated }
+            val validatedCount = rows.count { darcState(it.function.validated, it.partial) == DarcState.VALIDATED }
             val loweringCount = rows.count { it.function.lowering.isNotEmpty() }
             append("| *Done* | *$validatedCount / ${rows.size}* | *$loweringCount / ${rows.size}* ")
             if (hloOps != null) append("| *${rows.count { it.function.name.lowercase() in hloOps }} / ${rows.size}* ")
@@ -340,15 +348,38 @@ abstract class GenerateDocumentationTask : DefaultTask() {
         }
     }
 
-    /** Whether `partials/ops/metrics/<name>.adoc` holds hand-written prose for the metric. */
-    private fun metricHasPartial(metric: MetricDoc, partialsRoot: File?): Boolean =
-        partialsRoot?.let { File(it, "ops/metrics/${metric.name.lowercase()}.adoc").exists() } ?: false
+    /** The hand-written prose of the metric, `partials/ops/metrics/<name>.adoc`, or null. */
+    private fun metricPartial(metric: MetricDoc, partialsRoot: File?): OpPartial? =
+        readPartial(partialsRoot, "ops/metrics/${metric.name.lowercase()}.adoc")
 
     /** Same three states as [darcCell], for a metric. */
-    private fun metricDarcCell(metric: MetricDoc, hasPartial: Boolean): String = when {
-        metric.validated -> "✅"
-        hasPartial -> "⚠"
-        else -> "✖"
+    private fun metricDarcCell(metric: MetricDoc, partial: OpPartial?): String =
+        darcState(metric.validated, partial).symbol
+
+    private val partialCache = mutableMapOf<String, OpPartial?>()
+
+    /**
+     * The partial at [relative] under [partialsRoot], parsed once per run; null when there is
+     * no such file. A partial with a broken tag structure fails the task. One that lacks
+     * content in a mandatory region is reported once and counts as no prose in the badge.
+     */
+    private fun readPartial(partialsRoot: File?, relative: String): OpPartial? {
+        if (partialsRoot == null) return null
+        return partialCache.getOrPut(relative) {
+            val file = File(partialsRoot, relative)
+            if (!file.isFile) return@getOrPut null
+            val partial = OpPartial.parse(file)
+            if (partial.problems.isNotEmpty()) {
+                throw GradleException("partials/$relative: ${partial.problems.joinToString("; ")}")
+            }
+            if (!partial.isComplete) {
+                logger.warn(
+                    "partials/$relative: no content in ${partial.missingMandatoryTags.joinToString { "'$it'" }}; " +
+                        "the badge stays ✖ until each mandatory region has content",
+                )
+            }
+            partial
+        }
     }
 
     /** Who validated a metric and when; `—` when it is not validated. */
@@ -376,11 +407,11 @@ abstract class GenerateDocumentationTask : DefaultTask() {
         appendLine("| Metric | Package | Validated | Reviewed")
         appendLine("")
         metrics.forEach { metric ->
-            val cell = metricDarcCell(metric, metricHasPartial(metric, partialsRoot))
+            val cell = metricDarcCell(metric, metricPartial(metric, partialsRoot))
             appendLine("| `${metric.name}` | `${metric.packageName}` | $cell | ${metricReviewCell(metric)}")
         }
         appendLine("")
-        val done = metrics.count { it.validated }
+        val done = metrics.count { darcState(it.validated, metricPartial(it, partialsRoot)) == DarcState.VALIDATED }
         appendLine("| *Done* | | *$done / ${metrics.size}* |")
         appendLine("|===")
     }
@@ -412,38 +443,47 @@ abstract class GenerateDocumentationTask : DefaultTask() {
 
     /**
      * One-line DARC validation badge rendered above each function's
-     * signature on the generated page.
-     *
-     * Three states, ordered from strongest to weakest signal:
+     * signature on the generated page. The states are those of [DarcState]:
      *   - validated: a reviewer (not the original author) has signed off
      *     on the partial prose. Carries the validator and date.
-     *   - prose without validation: a partial exists but no
-     *     `@DarcValidated` annotation backs it. Treated as a stub.
-     *   - no prose: only auto-generated facts (signature, parameters,
-     *     return type). The reader is told explicitly so they don't
-     *     mistake terseness for completeness.
+     *   - prose without validation: the partial has content in every
+     *     mandatory region but no `@DarcValidated` annotation backs it.
+     *   - no prose: no partial, or one that lacks a mandatory region. The
+     *     reader is told explicitly so they don't mistake terseness for
+     *     completeness.
      *
      * The bracketed CSS class is a hook for the Antora UI bundle to
      * style the badge; the visible text is the contract.
      */
-    private fun darcBadge(function: FunctionDoc, hasPartial: Boolean): String = when {
-        function.validated -> {
-            val on = function.validatedOn.ifBlank { "an unspecified date" }
-            val by = function.validatedBy.ifBlank { "an unspecified reviewer" }
-            "[.darc-validated]#✅ DARC-validated by $by on $on#"
+    private fun darcBadge(function: FunctionDoc, partial: OpPartial?): String =
+        when (darcState(function.validated, partial)) {
+            DarcState.VALIDATED -> {
+                val on = function.validatedOn.ifBlank { "an unspecified date" }
+                val by = function.validatedBy.ifBlank { "an unspecified reviewer" }
+                "[.darc-validated]#✅ DARC-validated by $by on $on#"
+            }
+            DarcState.PROSE -> "[.darc-stub]#⚠ Prose present but not DARC-validated#"
+            DarcState.NONE ->
+                if (partial == null) "[.darc-none]#✖ Generated facts only (no human prose)#"
+                else "[.darc-none]#✖ Prose incomplete: ${partial.missingMandatoryTags.joinToString { proseHeading(it) }} missing#"
         }
-        hasPartial -> "[.darc-stub]#⚠ Prose present but not DARC-validated#"
-        else -> "[.darc-none]#✖ Generated facts only (no human prose)#"
-    }
 
-    /**
-     * Emoji-only DARC status for the coverage matrix column.
-     * Matches the three branches of [darcBadge].
-     */
-    private fun darcCell(function: FunctionDoc, hasPartial: Boolean): String = when {
-        function.validated -> "✅"
-        hasPartial -> "⚠"
-        else -> "✖"
+    /** Emoji-only DARC status for the coverage matrix column. */
+    private fun darcCell(function: FunctionDoc, partial: OpPartial?): String =
+        darcState(function.validated, partial).symbol
+
+    /** The heading of a prose region on the generated page. */
+    private fun proseHeading(tag: String): String =
+        if (tag == "math") "Definition" else tag.replaceFirstChar { it.uppercase() }
+
+    /** One heading and one include for each of [tags] that has content in [partial]. */
+    private fun StringBuilder.appendProse(partialRelative: String, partial: OpPartial, tags: List<String>) {
+        tags.filter(partial::hasContent).forEach { tag ->
+            appendLine("=== ${proseHeading(tag)}")
+            appendLine("")
+            appendLine("include::partial\$$partialRelative[tag=$tag,optional]")
+            appendLine("")
+        }
     }
 
     /**
@@ -598,12 +638,10 @@ abstract class GenerateDocumentationTask : DefaultTask() {
         val backward = readBackwardCoverage()
 
         val partialsRoot = derivePartialsRoot(outputDir)
-        data class Row(val operator: String, val function: FunctionDoc, val hasPartial: Boolean)
+        data class Row(val operator: String, val function: FunctionDoc, val partial: OpPartial?)
         val rows: List<Row> = module.operators.flatMap { op ->
             op.functions.map { fn ->
-                val relative = "ops/${op.name.lowercase()}/${fn.name.lowercase()}.adoc"
-                val present = partialsRoot?.let { File(it, relative).isFile } == true
-                Row(op.name, fn, present)
+                Row(op.name, fn, readPartial(partialsRoot, "ops/${op.name.lowercase()}/${fn.name.lowercase()}.adoc"))
             }
         }
 
@@ -637,7 +675,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
 
             rows.forEach { row ->
                 append("| `${row.operator}.${row.function.name}` ")
-                append("| ${darcCell(row.function, row.hasPartial)} ")
+                append("| ${darcCell(row.function, row.partial)} ")
                 append("| ${row.function.lowering.ifEmpty { "—" }} ")
                 if (hloOps != null) append("| ${if (row.function.name.lowercase() in hloOps) "✅" else "❌"} ")
                 if (backward != null) append("| ${backwardCell(row.function, backward)} ")
@@ -651,7 +689,7 @@ abstract class GenerateDocumentationTask : DefaultTask() {
                 appendLine("|")
             }
 
-            val validatedCount = rows.count { it.function.validated }
+            val validatedCount = rows.count { darcState(it.function.validated, it.partial) == DarcState.VALIDATED }
             val loweringCount = rows.count { it.function.lowering.isNotEmpty() }
             append("| **Done** | **$validatedCount / ${rows.size}** | **$loweringCount / ${rows.size}** ")
             if (hloOps != null) append("| **${rows.count { it.function.name.lowercase() in hloOps }} / ${rows.size}** ")
@@ -682,11 +720,11 @@ abstract class GenerateDocumentationTask : DefaultTask() {
         appendLine("| Metric | Package | Validated | Reviewed |")
         appendLine("| --- | --- | --- | --- |")
         metrics.forEach { metric ->
-            val cell = metricDarcCell(metric, metricHasPartial(metric, partialsRoot))
+            val cell = metricDarcCell(metric, metricPartial(metric, partialsRoot))
             appendLine("| `${metric.name}` | `${metric.packageName}` | $cell | ${metricReviewCell(metric)} |")
         }
         appendLine("")
-        val done = metrics.count { it.validated }
+        val done = metrics.count { darcState(it.validated, metricPartial(it, partialsRoot)) == DarcState.VALIDATED }
         appendLine("| **Done** | | **$done / ${metrics.size}** | |")
     }
 
@@ -805,23 +843,17 @@ abstract class GenerateDocumentationTask : DefaultTask() {
      * generator must only emit include directives for partials that are
      * actually present on disk.
      */
-    private fun derivePartialsRoot(outputDir: File): File? {
-        val path = outputDir.absolutePath.replace(File.separatorChar, '/')
-        val marker = "/pages/"
-        val idx = path.indexOf(marker)
-        if (idx < 0) return null
-        val moduleRoot = File(path.substring(0, idx))
-        return File(moduleRoot, "partials")
-    }
+    private fun derivePartialsRoot(outputDir: File): File? = partialsRootFor(outputDir)
 
     /**
      * Per-function section layout fuses auto-derived facts (signature,
      * parameters, return type, backend matrix) with optional hand-written
      * prose pulled from a partial at
      * `partials/ops/<operator>/<function>.adoc`. The partial is sliced by
-     * AsciiDoc tags — `math`, `intuition`, `examples`, `references` — so a
-     * single file per function carries all the human content, and missing
-     * tags render as empty via `optional`, keeping un-prosed ops valid.
+     * AsciiDoc tags ([OpPartial.SECTION_TAGS]), so a single file per
+     * function carries all the human content. A region gets a heading and
+     * an include only when it has content: Antora warns on an include of a
+     * tag the file lacks, `optional` or not.
      */
     private fun generateFunctionSection(
         operator: OperatorDoc,
@@ -830,13 +862,16 @@ abstract class GenerateDocumentationTask : DefaultTask() {
         partialsRoot: File?,
     ) {
         val partialRelative = "ops/${operator.name.lowercase()}/${function.name.lowercase()}.adoc"
-        val partialFile = partialsRoot?.let { File(it, partialRelative) }
-        val hasPartial = partialFile?.isFile == true
+        val partial = readPartial(partialsRoot, partialRelative)
         builder.apply {
             appendLine("== ${function.name}")
             appendLine("")
-            appendLine(darcBadge(function, hasPartial))
+            appendLine(darcBadge(function, partial))
             appendLine("")
+            partial?.documentedBy?.let {
+                appendLine("[.darc-author]#Documented by $it#")
+                appendLine("")
+            }
             appendLine("=== Signature")
             appendLine("")
             appendLine("[source,kotlin]")
@@ -867,19 +902,8 @@ abstract class GenerateDocumentationTask : DefaultTask() {
             // `partial$` resource refs, so emitting includes for missing
             // partials produces "unresolved include" errors on the
             // published site.
-            if (hasPartial) {
-                appendLine("=== Definition")
-                appendLine("")
-                appendLine("include::partial\$$partialRelative[tag=math,optional]")
-                appendLine("")
-                appendLine("=== Intuition")
-                appendLine("")
-                appendLine("include::partial\$$partialRelative[tag=intuition,optional]")
-                appendLine("")
-                appendLine("=== Examples")
-                appendLine("")
-                appendLine("include::partial\$$partialRelative[tag=examples,optional]")
-                appendLine("")
+            if (partial != null) {
+                appendProse(partialRelative, partial, PROSE_BEFORE_NOTES)
             }
 
             if (function.notes.isNotEmpty()) {
@@ -893,11 +917,8 @@ abstract class GenerateDocumentationTask : DefaultTask() {
                 }
             }
 
-            if (hasPartial) {
-                appendLine("=== References")
-                appendLine("")
-                appendLine("include::partial\$$partialRelative[tag=references,optional]")
-                appendLine("")
+            if (partial != null) {
+                appendProse(partialRelative, partial, PROSE_AFTER_NOTES)
             }
         }
     }
