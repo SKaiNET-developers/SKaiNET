@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKaiNET brand sheet</title>
+<style>
+@font-face { font-family: 'Orbitron'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Orbitron/Orbitron-VariableFont_wght.ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Fira Code'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Fira Code/FiraCode-VariableFont_wght.ttf'); font-weight: 300 700; }
+
+:root {
+  --logo-red: #C33A32;
+  --ui-red: #DC2626;
+  --logo-grey: #3B403C;
+  --ink: #0F172A;
+  --muted: #64748B;
+  --bg: #FAFAFA;
+  --line: #E2E8F0;
+  --dark: #0A0B0D;
+  --dark-text: #F2F2F2;
+}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 210mm; height: 297mm; }
+body { font-family: 'Inter', sans-serif; color: var(--ink); background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 10mm 14mm 9mm; display: flex; flex-direction: column; overflow: hidden; }
+
+header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 0.6mm solid var(--ui-red); padding-bottom: 3.5mm; }
+header h1 { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 21pt; letter-spacing: 0.12em; }
+header h1 span { color: var(--ui-red); }
+header .meta { text-align: right; font-size: 8.5pt; color: var(--muted); line-height: 1.45; }
+header .meta b { display: block; font-family: 'Orbitron', sans-serif; font-weight: 500; font-size: 10pt; letter-spacing: 0.18em; color: var(--ink); }
+
+h2 { font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 9.5pt; letter-spacing: 0.2em; text-transform: uppercase; margin: 0 0 3mm; display: flex; align-items: center; gap: 3mm; }
+h2::after { content: ''; flex: 1; height: 0.25mm; background: var(--line); }
+section { margin-top: 3.6mm; }
+
+/* logo */
+.logos { display: grid; grid-template-columns: 1fr 1fr 0.62fr; gap: 4mm; }
+.tile { border-radius: 2.5mm; height: 31mm; display: flex; align-items: center; justify-content: center; position: relative; border: 0.25mm solid var(--line); }
+.tile.light { background: #fff; }
+.tile.dark { background: var(--dark); border-color: var(--dark); }
+.tile img.lock { width: 78%; }
+.tile img.sym { height: 66%; }
+.cap { font-size: 7.8pt; color: var(--muted); margin-top: 1.6mm; }
+.cap b { color: var(--ink); font-weight: 600; }
+
+/* tagline */
+.tagline { background: var(--dark); color: var(--dark-text); border-radius: 2.5mm; padding: 4.5mm 7mm; display: flex; align-items: center; justify-content: space-between; gap: 6mm; }
+.tagline .t { font-family: 'Orbitron', sans-serif; font-weight: 500; font-size: 14pt; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.35; }
+.tagline .s { font-size: 7.8pt; letter-spacing: 0.22em; color: #9CA3AF; margin-top: 2mm; }
+.tagline .src { font-size: 7.5pt; color: #9CA3AF; text-align: right; max-width: 42mm; line-height: 1.4; }
+
+/* colours */
+.sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5mm; }
+.sw .c { border: 0.25mm solid var(--line); border-radius: 2mm; overflow: hidden; }
+.sw .chip { height: 10mm; }
+.sw .info { padding: 1.8mm 2.4mm 2.2mm; }
+.sw .hex { font-family: 'Fira Code', monospace; font-size: 8.6pt; font-weight: 500; }
+.sw .role { font-size: 7.4pt; color: var(--muted); line-height: 1.35; margin-top: 0.6mm; }
+.note { font-size: 7.6pt; color: var(--muted); margin-top: 2.4mm; line-height: 1.4; }
+
+/* type */
+.type { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3.5mm; }
+.type .f { border: 0.25mm solid var(--line); border-radius: 2mm; padding: 3mm 3.5mm 3.2mm; }
+.type .name { font-size: 7.6pt; color: var(--muted); margin-bottom: 1.5mm; }
+.type .name b { color: var(--ink); font-weight: 600; font-size: 8.6pt; }
+.type .sample { font-size: 15pt; line-height: 1.2; white-space: nowrap; }
+.type .abc { font-size: 8pt; color: var(--muted); margin-top: 1.4mm; letter-spacing: 0.02em; white-space: nowrap; }
+.orb { font-family: 'Orbitron', sans-serif; font-weight: 600; letter-spacing: 0.08em; }
+.int { font-family: 'Inter', sans-serif; font-weight: 500; }
+.fir { font-family: 'Fira Code', monospace; font-weight: 500; font-size: 12.5pt !important; }
+
+/* rules */
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+.rules .col { border-radius: 2mm; padding: 3mm 4mm 3.2mm; border: 0.25mm solid var(--line); }
+.rules h3 { font-size: 8.8pt; font-weight: 600; margin-bottom: 1.6mm; display: flex; align-items: center; gap: 2mm; }
+.rules h3 .m { width: 4.2mm; height: 4.2mm; border-radius: 50%; color: #fff; font-size: 7.5pt; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.do h3 .m { background: #15803D; }
+.dont h3 .m { background: var(--ui-red); }
+.rules ul { list-style: none; }
+.rules li { font-size: 7.9pt; line-height: 1.38; padding-left: 3.2mm; position: relative; margin-bottom: 0.9mm; }
+.rules li::before { content: ''; position: absolute; left: 0; top: 1.45mm; width: 1.3mm; height: 1.3mm; border-radius: 50%; background: var(--muted); }
+
+footer { margin-top: 3.5mm; padding-top: 2.5mm; border-top: 0.25mm solid var(--line); display: flex; justify-content: space-between; font-size: 7.4pt; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>SK<span>ai</span>NET</h1>
+    <div class="meta"><b>BRAND SHEET</b>Media kit · Step 2 · Draft for review</div>
+  </header>
+
+  <section>
+    <h2>Logo</h2>
+    <div class="logos">
+      <div><div class="tile light"><img class="lock" src="../01-logos/skainet-logo-light-bg.png" alt="SKaiNET logo"></div><div class="cap"><b>Light backgrounds</b> · skainet-logo-light-bg</div></div>
+      <div><div class="tile dark"><img class="lock" src="../01-logos/skainet-logo-dark-bg.png" alt="SKaiNET logo on dark"></div><div class="cap"><b>Dark backgrounds</b> · skainet-logo-dark-bg</div></div>
+      <div><div class="tile light"><img class="sym" src="../01-logos/skainet-symbol.png" alt="SKaiNET symbol"></div><div class="cap"><b>Symbol</b> · icons, avatars</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tagline</h2>
+    <div class="tagline">
+      <div>
+        <div class="t">Deep learning framework<br>for Kotlin Multiplatform</div>
+        <div class="s">DATA · LANGUAGE · TOOLS · COMPILER · DEVELOPERS</div>
+      </div>
+      <div class="src">From the social<br>preview image<br>on skainet.sk</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Colours</h2>
+    <div class="sw">
+      <div class="c"><div class="chip" style="background:#C33A32"></div><div class="info"><div class="hex">#C33A32</div><div class="role">Logo red · logo artwork only</div></div></div>
+      <div class="c"><div class="chip" style="background:#DC2626"></div><div class="info"><div class="hex">#DC2626</div><div class="role">UI red · website and docs accents</div></div></div>
+      <div class="c"><div class="chip" style="background:#3B403C"></div><div class="info"><div class="hex">#3B403C</div><div class="role">Logo grey · symbol nodes and bars</div></div></div>
+      <div class="c"><div class="chip" style="background:#000000"></div><div class="info"><div class="hex">#000000</div><div class="role">Wordmark on light backgrounds</div></div></div>
+      <div class="c"><div class="chip" style="background:#FFFFFF;border-bottom:0.25mm solid #E2E8F0;box-shadow:inset 0 0 0 0.25mm #E2E8F0"></div><div class="info"><div class="hex">#FFFFFF</div><div class="role">Wordmark on dark backgrounds</div></div></div>
+      <div class="c"><div class="chip" style="background:#FAFAFA;border-bottom:0.25mm solid #E2E8F0;box-shadow:inset 0 0 0 0.25mm #E2E8F0"></div><div class="info"><div class="hex">#FAFAFA</div><div class="role">Light background</div></div></div>
+      <div class="c"><div class="chip" style="background:#0A0B0D"></div><div class="info"><div class="hex">#0A0B0D</div><div class="role">Dark background</div></div></div>
+      <div class="c"><div class="chip" style="background:#0F172A"></div><div class="info"><div class="hex">#0F172A</div><div class="role">Text on light backgrounds</div></div></div>
+    </div>
+    <div class="note">Secondary text #64748B · borders #E2E8F0 · text on dark #F2F2F2 · hover/glow red #EF4444 · dark surfaces #0F1114 and #121418. Logo colours come from the logo files; UI colours and neutrals come from the docs UI theme (<code style="font-family:'Fira Code',monospace;font-size:7.2pt">skainet-docs-ui/src/css/vars.css</code>) and the <code style="font-family:'Fira Code',monospace;font-size:7.2pt">skainet-ui</code> Compose theme in SKaiNET-examples.</div>
+  </section>
+
+  <section>
+    <h2>Typography</h2>
+    <div class="type">
+      <div class="f"><div class="name"><b>Orbitron</b> · display and headings</div><div class="sample orb">On-device AI</div><div class="abc orb">ABCDEFG abcdefg 0123</div></div>
+      <div class="f"><div class="name"><b>Inter</b> · body text and UI</div><div class="sample int">Local AI for developers</div><div class="abc int">ABCDEFG abcdefg 0123</div></div>
+      <div class="f"><div class="name"><b>Fira Code</b> · code in the docs</div><div class="sample fir">sequential { }</div><div class="abc fir">ABCDEFG abcdefg 0123</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Logo rules</h2>
+    <div class="rules">
+      <div class="col do">
+        <h3><span class="m">✓</span>Do</h3>
+        <ul>
+          <li>Use the light-background logo on white or light backgrounds, and the dark-background logo on dark backgrounds.</li>
+          <li>Keep clear space around the logo of at least the diameter of the dot above the “i”.</li>
+          <li>Keep the lockup at least 120 px wide on screen (30 mm in print); use the symbol below that, down to 24 px.</li>
+          <li>Use the SVG files when the logo is scaled up, and the mono versions on sponsor walls.</li>
+        </ul>
+      </div>
+      <div class="col dont">
+        <h3><span class="m">✕</span>Don’t</h3>
+        <ul>
+          <li>Don’t stretch, squash, rotate or skew the logo.</li>
+          <li>Don’t recolour the logo or add effects; use only the approved variants.</li>
+          <li>Don’t place text, other logos or image edges inside the clear space.</li>
+          <li>Don’t put the black wordmark on dark backgrounds or the white wordmark on light ones.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer><span>skainet.sk · github.com/SKaiNET-developers</span><span>Draft · not yet approved by the maintainers</span></footer>
+</div>
+</body>
+</html>

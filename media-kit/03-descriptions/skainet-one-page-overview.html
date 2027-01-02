@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKaiNET — One-Page Overview</title>
+<style>
+@font-face { font-family: 'Orbitron'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Orbitron/Orbitron-VariableFont_wght.ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Fira Code'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Fira Code/FiraCode-VariableFont_wght.ttf'); font-weight: 300 700; }
+
+:root {
+  --logo-red: #C33A32;
+  --ui-red: #DC2626;
+  --logo-grey: #3B403C;
+  --ink: #0F172A;
+  --muted: #64748B;
+  --bg: #FAFAFA;
+  --line: #E2E8F0;
+  --dark: #0A0B0D;
+  --dark-text: #F2F2F2;
+}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 210mm; height: 297mm; }
+body { font-family: 'Inter', sans-serif; color: var(--ink); background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 10mm 14mm 10mm; display: flex; flex-direction: column; overflow: hidden; }
+
+header { display: flex; justify-content: space-between; align-items: center; border-bottom: 0.6mm solid var(--ui-red); padding-bottom: 3.5mm; }
+header img.logo { height: 12.5mm; width: auto; display: block; }
+header .meta { text-align: right; font-size: 8.2pt; color: var(--muted); line-height: 1.45; }
+header .meta b { display: block; font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 10pt; letter-spacing: 0.16em; color: var(--ink); }
+
+.banner { margin-top: 3.6mm; background: var(--dark); color: var(--dark-text); border-radius: 2.5mm; padding: 4.2mm 6mm; display: flex; justify-content: space-between; align-items: center; gap: 5mm; }
+.banner .tag { font-family: 'Orbitron', sans-serif; font-weight: 500; font-size: 11.5pt; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.35; }
+.banner .pills { display: flex; gap: 2mm; flex-shrink: 0; }
+.banner .pill { font-family: 'Fira Code', monospace; font-size: 7.4pt; background: #121418; border: 0.25mm solid #262B31; color: #D9D9D9; padding: 1.1mm 2.4mm; border-radius: 1.5mm; white-space: nowrap; }
+.banner .pill.red { border-color: var(--ui-red); color: #FCA5A5; }
+
+h2 { font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 9pt; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); margin: 0 0 2.2mm; display: flex; align-items: center; gap: 2.8mm; }
+h2::after { content: ''; flex: 1; height: 0.25mm; background: var(--line); }
+section { margin-top: 2.8mm; }
+
+p { font-size: 8.8pt; line-height: 1.45; color: var(--ink); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.card { background: var(--bg); border: 0.25mm solid var(--line); border-radius: 2mm; padding: 3.2mm 4mm; }
+
+code { font-family: 'Fira Code', monospace; font-size: 7.8pt; background: #F1F5F9; padding: 0.2mm 1.1mm; border-radius: 1mm; color: var(--ink); }
+
+.caps { display: grid; grid-template-columns: 1fr 1fr; gap: 3.2mm; }
+.cap-item { border: 0.25mm solid var(--line); border-radius: 2mm; padding: 2.3mm 3.6mm; background: #fff; }
+.cap-item h3 { font-size: 8.6pt; font-weight: 600; color: var(--ink); margin-bottom: 1mm; display: flex; align-items: center; gap: 1.8mm; }
+.cap-item h3::before { content: ''; width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--ui-red); flex-shrink: 0; }
+.cap-item p { font-size: 8.1pt; line-height: 1.4; color: #1E293B; }
+
+.meta-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 4.5mm; }
+.links-box { background: var(--bg); border: 0.25mm solid var(--line); border-radius: 2mm; padding: 3mm 3.8mm; }
+.links-box .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 8pt; padding: 1mm 0; border-bottom: 0.2mm solid #E2E8F0; gap: 2mm; }
+.links-box .row:last-child { border-bottom: none; padding-bottom: 0; }
+.links-box .row b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.links-box .row span { font-family: 'Fira Code', monospace; font-size: 7.1pt; color: var(--logo-red); text-align: right; white-space: nowrap; }
+
+.status-note { margin-top: 1.8mm; font-size: 7.7pt; color: var(--muted); line-height: 1.4; }
+
+footer { margin-top: auto; padding-top: 2.2mm; border-top: 0.25mm solid var(--line); display: flex; justify-content: space-between; font-size: 7.4pt; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <img class="logo" src="../01-logos/skainet-logo-light-bg.png" alt="SKaiNET logo">
+    <div class="meta"><b>PROJECT OVERVIEW</b>Media kit · Step 3 · Draft for review</div>
+  </header>
+
+  <div class="banner">
+    <div class="tag">Deep learning framework for Kotlin Multiplatform</div>
+    <div class="pills">
+      <span class="pill red">1.0.0-beta01</span>
+      <span class="pill">MIT Licence</span>
+      <span class="pill">Kotlin &amp; Java</span>
+    </div>
+  </div>
+
+  <section>
+    <div class="two-col">
+      <div>
+        <h2>What SKaiNET is</h2>
+        <p>SKaiNET is an open-source AI and deep learning framework written in Kotlin Multiplatform, created by Michal Harakal and the SKaiNET Developers community. It lets Kotlin and Java teams define, train, load, and run neural networks directly on the devices where their applications run, without leaving the Kotlin/JVM toolchain. The core repository provides the general compute engine, while companion repositories build on it for local LLMs (<code>SKaiNET-transformers</code>), computer vision (<code>SKaiNET-vision</code>), audio preprocessing (<code>SKaiNET-audio</code>), local RAG (<code>SKaiNET-rag</code>), and embedded targets (<code>SKaiNET-embedded</code>).</p>
+      </div>
+      <div>
+        <h2>Why it exists</h2>
+        <p>Most machine learning tooling is Python-first and built around cloud GPUs, while native on-device runtimes are often tied to a single hardware vendor or operating system. SKaiNET addresses the gap between model development and production app stacks. It does not aim to replace PyTorch for research; it gives application developers a single, type-safe, cross-platform codebase for private, low-latency, offline-capable AI, prototyping and deploying under real device constraints from day one.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Core capabilities</h2>
+    <div class="caps">
+      <div class="cap-item">
+        <h3>Write once, run eagerly or compile</h3>
+        <p>Models are defined once with a type-safe Kotlin DSL (<code>sequential { }</code> and <code>dag { }</code>) and captured as a <code>ComputeGraph</code>. An execution context decides how and where the graph runs: eagerly on CPU/native backends, or lowered through <code>HloGenerator</code> to MLIR StableHLO for IREE-compilable native and edge targets.</p>
+      </div>
+      <div class="cap-item">
+        <h3>Training and diagnostics</h3>
+        <p>Reverse-mode autograd with SGD and Adam/AdamW optimizers, readable tensor printing (<code>println(tensor)</code>), layer and parameter tables via <code>model.summary()</code>, and live training-step monitoring.</p>
+      </div>
+      <div class="cap-item">
+        <h3>Model formats and low-bit weights</h3>
+        <p>Streaming GGUF reader with full ggml 1.0 quantization coverage (checked against llama.cpp), plus ONNX and SafeTensors loaders, TurboQuant vector compression, and a compact inner-product vector index.</p>
+      </div>
+      <div class="cap-item">
+        <h3>Data pipelines</h3>
+        <p>URI-backed datasets (<code>file://</code>, <code>https://</code>, <code>hf://</code>), CSV/TSV/JSON/JSONL parsers, deterministic splits, and type-safe image, tensor, and raw data transform pipelines.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Supported platforms &amp; licence</h2>
+    <div class="card">
+      <p>SKaiNET targets the <strong>JVM, Android, iOS, macOS, Linux, browsers (JS/Wasm), and WASI</strong> from a single Kotlin Multiplatform codebase, and integrates with Gradle and Maven via Maven Central (<code>sk.ainet:skainet-bom:1.0.0-beta01</code>). The project is released under the <strong>MIT licence</strong>. Per the project FAQ, “SKaiNET” is a working open-source project name rather than a commercial brand.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Current status &amp; links</h2>
+    <div class="meta-grid">
+      <div>
+        <p>SKaiNET Core entered beta with <code>1.0.0-beta01</code> on 25 December 2026, introducing a deprecation-before-breaking-change promise across 13 beta core modules. Model loaders, data modules, and platform backends remain in alpha. Roadmap priorities are JVM focus in Q1 2027 and Apple Silicon in Q2 2027. The SKaiNET documentation sites also use SKaiNET itself: their search runs entirely in the visitor's browser on a Kotlin/Wasm engine of about 155 KB compressed, combining BM25 keyword matching with SKaiNET vectors and loading only when the search box is first used.</p>
+        <div class="status-note">Citation metadata is published in <code>CITATION.cff</code> in the core repository. Contributions and discussions are coordinated via GitHub Issues and Discussions.</div>
+      </div>
+      <div class="links-box">
+        <div class="row"><b>Website</b><span>skainet.sk</span></div>
+        <div class="row"><b>Docs</b><span>skainet-developers.github.io/SKaiNET</span></div>
+        <div class="row"><b>GitHub</b><span>github.com/SKaiNET-developers/SKaiNET</span></div>
+        <div class="row"><b>Examples</b><span>examples.skainet.sk</span></div>
+        <div class="row"><b>Hugging Face</b><span>huggingface.co/SKaiNET-developers</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer><span>skainet.sk · github.com/SKaiNET-developers</span><span>Draft · not yet approved by the maintainers</span></footer>
+</div>
+</body>
+</html>

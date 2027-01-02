@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKaiNET social templates preview</title>
+<style>
+@font-face { font-family: 'Orbitron'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Orbitron/Orbitron-VariableFont_wght.ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Fira Code'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Fira Code/FiraCode-VariableFont_wght.ttf'); font-weight: 300 700; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1600px; background: #FAFAFA; color: #0F172A; font-family: 'Inter', sans-serif; }
+.sheet { width: 1600px; padding: 40px 44px 32px; background: #FAFAFA; }
+header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #DC2626; padding-bottom: 16px; margin-bottom: 28px; }
+header img { height: 48px; width: auto; }
+header .meta { text-align: right; }
+header .meta b { display: block; font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.14em; text-transform: uppercase; }
+header .meta span { display: block; margin-top: 4px; font-size: 13px; color: #64748B; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.card { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; }
+.thumb { background: #F1F5F9; padding: 14px; display: flex; align-items: center; justify-content: center; }
+.thumb img { max-width: 100%; height: auto; display: block; border-radius: 4px; }
+.wide { margin-top: 22px; }
+.squares { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.cap { padding: 12px 16px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border-top: 1px solid #E2E8F0; }
+.fname { font-family: 'Fira Code', monospace; font-size: 13px; font-weight: 600; }
+.dims { font-family: 'Fira Code', monospace; font-size: 13px; color: #DC2626; font-weight: 600; white-space: nowrap; }
+.use { display: block; margin-top: 3px; font-family: 'Inter', sans-serif; font-size: 13px; color: #64748B; font-weight: 400; }
+footer { margin-top: 22px; padding-top: 14px; border-top: 1px solid #E2E8F0; display: flex; justify-content: space-between; font-size: 13px; color: #64748B; }
+footer .draft { font-family: 'Fira Code', monospace; color: #DC2626; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <img src="../../01-logos/skainet-logo-light-bg.png" alt="SKaiNET">
+    <div class="meta">
+      <b>Social Image Templates</b>
+      <span>Media kit · Step 7 · 5 templates</span>
+    </div>
+  </header>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="thumb"><img src="../skainet-social-banner-dark-1200x630.png" alt=""></div>
+      <div class="cap"><div><span class="fname">skainet-social-banner-dark-1200x630.png</span><span class="use">OG, LinkedIn, X and GitHub social preview · dark</span></div><span class="dims">1200×630</span></div>
+    </div>
+    <div class="card">
+      <div class="thumb"><img src="../skainet-social-banner-light-1200x630.png" alt=""></div>
+      <div class="cap"><div><span class="fname">skainet-social-banner-light-1200x630.png</span><span class="use">Press, blog and conference card · light</span></div><span class="dims">1200×630</span></div>
+    </div>
+  </div>
+
+  <div class="card wide">
+    <div class="thumb"><img src="../skainet-header-banner-1500x500.png" alt=""></div>
+    <div class="cap"><div><span class="fname">skainet-header-banner-1500x500.png</span><span class="use">Profile, organisation and event header · dark</span></div><span class="dims">1500×500</span></div>
+  </div>
+
+  <div class="squares">
+    <div class="card">
+      <div class="thumb"><img src="../skainet-social-square-announcement-1080x1080.png" alt=""></div>
+      <div class="cap"><div><span class="fname">skainet-social-square-announcement-1080x1080.png</span><span class="use">Release announcement · dark square</span></div><span class="dims">1080×1080</span></div>
+    </div>
+    <div class="card">
+      <div class="thumb"><img src="../skainet-social-square-talk-1080x1080.png" alt=""></div>
+      <div class="cap"><div><span class="fname">skainet-social-square-talk-1080x1080.png</span><span class="use">Talk and event announcement · light square</span></div><span class="dims">1080×1080</span></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>skainet.sk · github.com/SKaiNET-developers</span>
+    <span class="draft">Draft · not yet approved by the maintainers</span>
+  </footer>
+</div>
+</body>
+</html>

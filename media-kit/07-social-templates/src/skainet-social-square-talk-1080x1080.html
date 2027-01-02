@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKaiNET talk square 1080×1080</title>
+<style>
+
+@font-face { font-family: 'Orbitron'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Orbitron/Orbitron-VariableFont_wght.ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Fira Code'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Fira Code/FiraCode-VariableFont_wght.ttf'); font-weight: 300 700; }
+:root {
+  --ui-red: #DC2626;
+  --glow: #EF4444;
+  --logo-red: #C33A32;
+  --dark: #0A0B0D;
+  --dark-surface: #0F1114;
+  --dark-card: #121418;
+  --dark-line: #262B31;
+  --light: #FAFAFA;
+  --surface: #F1F5F9;
+  --ink: #0F172A;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --on-dark: #F2F2F2;
+  --on-dark-muted: #94A3B8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { overflow: hidden; }
+img { display: block; }
+
+html, body { width: 1080px; height: 1080px; background: var(--light); }
+.card {
+  position: relative; width: 1080px; height: 1080px; overflow: hidden;
+  background: var(--light); color: var(--ink);
+  padding: 76px 78px 70px;
+  display: flex; flex-direction: column;
+}
+.card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: var(--ui-red);
+}
+.top { display: flex; justify-content: space-between; align-items: center; }
+.logo { height: 78px; width: auto; }
+.label {
+  font-family: 'Fira Code', monospace; font-size: 18px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--ui-red);
+}
+.event {
+  margin-top: 110px;
+  font-family: 'Inter', sans-serif; font-weight: 600; font-size: 28px;
+  color: var(--ui-red); letter-spacing: 0.01em;
+}
+h1 {
+  margin-top: 22px;
+  font-family: 'Orbitron', sans-serif; font-weight: 650;
+  font-size: 52px; line-height: 1.18; letter-spacing: 0.01em; color: var(--ink);
+  max-width: 900px;
+}
+.rule { width: 92px; height: 6px; background: var(--ui-red); margin-top: 36px; border-radius: 3px; }
+.speaker {
+  margin-top: 32px;
+  font-family: 'Inter', sans-serif; font-size: 32px; font-weight: 550; color: var(--ink);
+}
+.place {
+  margin-top: 10px;
+  font-family: 'Inter', sans-serif; font-size: 24px; color: var(--muted);
+}
+.bottom {
+  margin-top: auto; border-top: 1px solid var(--line); padding-top: 26px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: 'Fira Code', monospace; font-size: 20px; color: var(--ink);
+}
+.bottom span { color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <img class="logo" src="../../01-logos/skainet-logo-light-bg.png" alt="SKaiNET">
+      <div class="label">Upcoming talk</div>
+    </div>
+    <div class="event">LLVM Social Darmstadt · 27 Jan 2027</div>
+    <h1>From Kotlin to IREE: Model as Code with MLIR and StableHLO</h1>
+    <div class="rule"></div>
+    <div class="speaker">Michal Harakal</div>
+    <div class="place">TU Darmstadt, Darmstadt, Germany</div>
+    <div class="bottom"><span>skainet.sk</span><span>github.com/SKaiNET-developers</span></div>
+  </div>
+</body>
+</html>

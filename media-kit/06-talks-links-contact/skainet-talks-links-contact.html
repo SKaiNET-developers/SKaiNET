@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKaiNET — Talks, Links &amp; Contact</title>
+<style>
+@font-face { font-family: 'Orbitron'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Orbitron/Orbitron-VariableFont_wght.ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Fira Code'; src: url('file:///usr/share/fonts/truetype/sand-box/google/Fira Code/FiraCode-VariableFont_wght.ttf'); font-weight: 300 700; }
+:root {
+  --logo-red: #C33A32;
+  --ui-red: #DC2626;
+  --ink: #0F172A;
+  --ink-2: #1E293B;
+  --muted: #64748B;
+  --bg: #FAFAFA;
+  --surface: #F1F5F9;
+  --line: #E2E8F0;
+  --dark: #0A0B0D;
+}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 210mm; height: 297mm; }
+body { font-family: 'Inter', sans-serif; color: var(--ink); background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 8.5mm 12mm 7.5mm; display: flex; flex-direction: column; overflow: hidden; }
+header { display: flex; justify-content: space-between; align-items: center; border-bottom: 0.6mm solid var(--ui-red); padding-bottom: 2.6mm; }
+header img.logo { height: 11mm; width: auto; display: block; }
+header .meta { text-align: right; font-size: 7.6pt; color: var(--muted); line-height: 1.35; }
+header .meta b { display: block; font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 9.6pt; letter-spacing: 0.14em; color: var(--ink); }
+h2 { font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 8pt; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); margin: 0 0 1.6mm; display: flex; align-items: center; gap: 2.4mm; }
+h2::after { content: ''; flex: 1; height: 0.25mm; background: var(--line); }
+section { margin-top: 5.2mm; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 6.6pt; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 1.1mm 1.8mm; background: var(--bg); border-bottom: 0.25mm solid var(--line); }
+td { font-size: 7.25pt; line-height: 1.36; color: var(--ink-2); padding: 1.7mm 1.8mm; vertical-align: top; border-bottom: 0.2mm solid var(--line); background: #fff; }
+tr:last-child td { border-bottom: none; }
+.wrap { border: 0.25mm solid var(--line); border-radius: 1.8mm; overflow: hidden; }
+td b, .ttl { color: var(--ink); font-weight: 600; }
+.url { font-family: 'Fira Code', monospace; font-size: 6.35pt; color: var(--logo-red); overflow-wrap: anywhere; word-break: normal; }
+.muted { color: var(--muted); }
+.note { font-size: 6.7pt; color: var(--muted); line-height: 1.35; margin-top: 1.3mm; }
+.up { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.ucard { background: var(--dark); color: #F2F2F2; border-radius: 2mm; padding: 2.6mm 3.2mm; }
+.ucard .when { font-family: 'Orbitron', sans-serif; font-size: 8pt; letter-spacing: 0.06em; color: #FCA5A5; font-weight: 600; }
+.ucard .ev { font-size: 7pt; color: #94A3B8; margin-top: 0.6mm; }
+.ucard .ti { font-size: 7.6pt; font-weight: 600; margin-top: 1.1mm; line-height: 1.3; }
+.ucard .lk { font-family: 'Fira Code', monospace; font-size: 5.7pt; color: #CBD5E1; margin-top: 1mm; overflow-wrap: anywhere; }
+.cols { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 3.4mm; align-items: start; }
+.links td:first-child { width: 38%; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.contact { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.box { border: 0.25mm solid var(--line); border-radius: 1.8mm; padding: 2.2mm 2.8mm; background: var(--bg); }
+.box h3 { font-size: 7.4pt; font-weight: 650; margin-bottom: 1mm; color: var(--ink); }
+.box p, .box li { font-size: 6.9pt; line-height: 1.36; color: var(--ink-2); }
+.box ul { list-style: none; }
+.box li { margin-bottom: 0.55mm; }
+.flag { color: var(--ui-red); font-weight: 600; }
+footer { margin-top: auto; padding-top: 2mm; border-top: 0.25mm solid var(--line); display: flex; justify-content: space-between; font-size: 7pt; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <img class="logo" src="../01-logos/skainet-logo-light-bg.png" alt="SKaiNET logo">
+    <div class="meta"><b>TALKS, LINKS &amp; CONTACT</b>Media kit · Step 6 · Draft for review</div>
+  </header>
+
+  <section>
+    <h2>Upcoming talks · as of 28 Dec 2026</h2>
+    <div class="up">
+      <div class="ucard">
+        <div class="when">27 January 2027</div>
+        <div class="ev">LLVM Social Darmstadt · TU Darmstadt, Darmstadt, Germany</div>
+        <div class="ti">From Kotlin to IREE: Model as Code with MLIR and StableHLO</div>
+        <div class="lk">Talk page on harakal.de</div>
+      </div>
+      <div class="ucard">
+        <div class="when">3 March 2027 · 12:00–12:40</div>
+        <div class="ev">JavaLand 2027 · Europa-Park Rust · with Falk Sippach</div>
+        <div class="ti">Datenwissenschaft und KI für JVM-Entwickler: Welche Technik für welches Problem?</div>
+        <div class="lk">Talk page on harakal.de</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Recorded talks &amp; videos</h2>
+    <div class="wrap"><table>
+      <thead><tr><th style="width:34%">Title</th><th style="width:24%">Where</th><th style="width:16%">Date</th><th>Link</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>Redefining Machine Learning with Kotlin: A Device-First Approach to AI</b><br><span class="muted">Michal Harakal · SKaiNET talk</span></td>
+          <td>KotlinConf 2026, München<br><span class="muted">Kotlin by JetBrains</span></td>
+          <td>Talk 22 May 2026<br><span class="muted">Video 24 Aug 2026</span></td>
+          <td class="url">youtube.com/watch?v=uTmCE0SlvSM</td>
+        </tr>
+        <tr>
+          <td><b>KotlinConf 2026 Interview - Michal Harakal</b><br><span class="muted">Michal Harakal with Enrique</span></td>
+          <td>Snapp Technology<br><span class="muted">YouTube interview</span></td>
+          <td>Published<br>14 Jul 2026</td>
+          <td class="url">youtube.com/watch?v=WHl90qrf6Xw</td>
+        </tr>
+        <tr>
+          <td><b>@kotlin highlight · about 2 min</b><br><span class="muted">Introduces Michal Harakal and SKaiNET</span></td>
+          <td>Kotlin by JetBrains on X<br><span class="muted">Links to the KotlinConf recording</span></td>
+          <td>Posted<br>13 Oct 2026</td>
+          <td class="url">x.com/kotlin/status/<br>2110058577612145136</td>
+        </tr>
+        <tr>
+          <td><b>From Dumb Client to Hybrid Intelligence: Building Production On-Device AI Systems</b><br><span class="muted">Michal Harakal</span></td>
+          <td>next.app devcon 2026, Berlin<br><span class="muted">nextapp devCon</span></td>
+          <td>Talk 11 Oct 2026<br><span class="muted">Video 15 Oct 2026</span></td>
+          <td class="url">youtube.com/watch?v=qhOkKfuQodA</td>
+        </tr>
+      </tbody>
+    </table></div>
+    <p class="note">Also listed, without a recording: ML Conference Berlin, 19 Nov 2026 — “Model as Code: Code-Driven Model Development for Intelligent Apps with Small LLMs”; ML Conference Munich and VibeKode Conference Munich, 24 Jun 2026 — “On-Device AI: from dumb client to hybrid intelligence”. Those abstracts do not name SKaiNET.</p>
+  </section>
+
+  <section class="cols">
+    <div>
+      <h2>Official project links</h2>
+      <div class="wrap"><table class="links">
+        <tr><td>Website</td><td class="url">https://skainet.sk</td></tr>
+        <tr><td>Documentation</td><td class="url">skainet-developers.github.io/SKaiNET</td></tr>
+        <tr><td>GitHub organisation</td><td class="url">github.com/SKaiNET-developers</td></tr>
+        <tr><td>Core repository</td><td class="url">github.com/SKaiNET-developers/SKaiNET</td></tr>
+        <tr><td>Live examples</td><td class="url">https://examples.skainet.sk/</td></tr>
+        <tr><td>Hugging Face</td><td class="url">huggingface.co/SKaiNET-developers</td></tr>
+        <tr><td>Maven Central BOM</td><td class="url">sk.ainet:skainet-bom:1.0.0-beta01</td></tr>
+        <tr><td>Citation</td><td class="url">…/SKaiNET/blob/develop/CITATION.cff</td></tr>
+      </table></div>
+    </div>
+    <div>
+      <h2>Companion repositories</h2>
+      <div class="wrap"><table class="links">
+        <tr><td>transformers</td><td class="url">…/SKaiNET-transformers</td></tr>
+        <tr><td>vision</td><td class="url">…/SKaiNET-vision</td></tr>
+        <tr><td>audio</td><td class="url">…/SKaiNET-audio</td></tr>
+        <tr><td>rag</td><td class="url">…/SKaiNET-rag</td></tr>
+        <tr><td>embedded</td><td class="url">…/SKaiNET-embedded</td></tr>
+        <tr><td>examples</td><td class="url">…/SKaiNET-examples</td></tr>
+        <tr><td>labs</td><td class="url">…/SKaiNET-labs</td></tr>
+        <tr><td>cartridge</td><td class="url">…/SKaiNET-cartridge</td></tr>
+      </table></div>
+      <p class="note">All under github.com/SKaiNET-developers/</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Contact &amp; social channels</h2>
+    <div class="contact">
+      <div class="box">
+        <h3>Verified public profiles</h3>
+        <ul>
+          <li>Talks: <span class="url">https://harakal.de/talks</span></li>
+          <li>GitHub: <span class="url">github.com/michalharakal</span></li>
+          <li>LinkedIn: <span class="url">linkedin.com/in/michal-harakal-92b368451</span></li>
+          <li>Imprint email: <span class="url">contact@harakal.de</span></li>
+          <li>ORCID: <span class="url">orcid.org/0009-0006-7981-4075</span></li>
+          <li>Issues: <span class="url">github.com/SKaiNET-developers/SKaiNET/issues</span></li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>To confirm</h3>
+        <p><span class="flag">[To confirm with Michal: preferred press / speaking contact email]</span></p>
+        <p style="margin-top:1.2mm">No dedicated SKaiNET press email is published. <span class="url">contact@harakal.de</span> appears on Michal’s personal imprint and is not labelled for press.</p>
+        <p style="margin-top:1.2mm">SKaiNET currently has no dedicated project social accounts linked from the site, the core repository, or the GitHub organisation.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer><span>skainet.sk · github.com/SKaiNET-developers · checked 28 December 2026</span><span>Draft · not yet approved by the maintainers</span></footer>
+</div>
+</body>
+</html>
